@@ -20,8 +20,8 @@ graph TD
     AXIOS_INTERCEPT --> STATUS_BRANCH{HTTP Status Code}
     
     STATUS_BRANCH -->|400 Bad Request| PARSE_RFC[Parse RFC 7807 Problem Details<br>Extract errors dictionary]
-    STATUS_BRANCH -->|401 Unauthorized| HANDLE_401[Invalid Token or PIN<br>Redirect to /login/pin]
-    STATUS_BRANCH -->|403 Forbidden| HANDLE_403[Role Denied<br>Show Admin-Only Alert Toast]
+    STATUS_BRANCH -->|401 Unauthorized| HANDLE_401[Invalid Token or PIN<br>Redirect to /login]
+    STATUS_BRANCH -->|403 Forbidden| HANDLE_403[Access Denied<br>Show Alert Toast]
     STATUS_BRANCH -->|404 Not Found| HANDLE_404[Resource Missing / DEC-11 Notice]
     STATUS_BRANCH -->|409 Conflict| HANDLE_409[Duplicate Entity Index<br>e.g. DEC-05 Purchase Inv #]
     STATUS_BRANCH -->|429 Rate Limit| HANDLE_429[Auth Rate Limit Triggered<br>Show Cooldown Warning]
@@ -80,13 +80,25 @@ export function parseProblemDetails(error: unknown): { title: string; detail: st
 
 To provide instant validation feedback before making network requests, client forms use **Zod** schemas matching the backend FluentValidation rules:
 
-### 3.1 Cashier PIN Schema (`^[0-9]{6,8}$`)
+### 3.1 Shared System PIN Schemas (`^[0-9]{6,8}$`)
 ```typescript
-export const cashierPinSchema = z.object({
+export const systemPinSchema = z.object({
   pin: z
     .string()
     .min(1, 'الرمز السري مطلوب.')
-    .regex(/^[0-9]{6,8}$/, 'يجب أن يتكون رمز الكاشير من 6 إلى 8 أرقام فقط.')
+    .regex(/^[0-9]{6,8}$/, 'يجب أن يتكون رمز النظام من 6 إلى 8 أرقام فقط.')
+});
+
+export const changeSystemPinSchema = z.object({
+  currentPin: z.string().optional(),
+  newPin: z
+    .string()
+    .min(1, 'الرمز الجديد مطلوب.')
+    .regex(/^[0-9]{6,8}$/, 'يجب أن يتكون رمز الدخول الجديد من 6 إلى 8 أرقام فقط.'),
+  confirmPin: z.string().min(1, 'تأكيد الرمز مطلوب.')
+}).refine((data) => data.newPin === data.confirmPin, {
+  message: 'رمز الدخول الجديد وتأكيده غير متطابقين.',
+  path: ['confirmPin']
 });
 ```
 
@@ -136,11 +148,11 @@ export const checkoutTenderSchema = z.object({
 | HTTP Status | Trigger Condition in POS Backend | Frontend Interceptor & UI Response |
 | :---: | :--- | :--- |
 | **400 BadRequest** | Validation failure (e.g. overpayment $\text{Paid} > \text{Total}$, invalid PIN length, or calling DELETE on received purchase DEC-06). | Maps `errors` object to React Hook Form field errors; displays localized toast. |
-| **401 Unauthorized** | Expired JWT bearer token or wrong PIN. | Clears local token; displays toast: "انتهت صلاحية الجلسة — يرجى إدخال رمز PIN مجدداً"; navigates to `/login/pin`. |
-| **403 Forbidden** | Cashier attempting Admin action (e.g. Purchase Cancellation DEC-09, Admin PIN reset). | Displays warning toast: "غير مصرح لك بتنفيذ هذه العملية — صلاحيات المدير مطلوبة". User remains on current screen. |
+| **401 Unauthorized** | Expired JWT bearer token or wrong PIN. | Clears local token; displays toast: "انتهت صلاحية الجلسة أو الرمز غير صحيح — يرجى إدخال رمز PIN مجدداً"; navigates to `/login`. |
+| **403 Forbidden** | Access denied by server policy (rarely encountered as all authenticated sessions hold the single `Admin` role). | Displays warning toast: "غير مصرح لك بتنفيذ هذه العملية". User remains on current screen. |
 | **404 NotFound** | Unreceived product stock lookup (DEC-11) or missing draft ID. | Intercepts specifically for DEC-11 to display informative "غير مستلم بعد" badge rather than crash. |
 | **409 Conflict** | Unique constraint violation (e.g. duplicate Purchase Invoice Number DEC-05, duplicate Phone Number, duplicate Category). | Highlights conflicting field in red with: "هذه القيمة مسجلة مسبقاً في النظام ويجب أن تكون فريدة". |
-| **429 TooManyRequests** | Auth rate limiting triggered after multiple rapid requests. | Displays countdown alert: "تم تجاوز معدل محاولات الدخول المسموح — يرجى الانتظار ثوانٍ معدودة". |
+| **429 TooManyRequests** | Auth rate limiting triggered after multiple rapid requests on IP address. | Displays countdown alert: "تم تجاوز معدل محاولات الدخول المسموح — يرجى الانتظار ثوانٍ معدودة قبل المحاولة مجدداً". |
 | **500 InternalServerError** | Unhandled server exception. | Error boundary captures crash, offering "إعادة المحاولة" button while keeping terminal alive. |
 
 ---

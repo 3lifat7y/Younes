@@ -19,6 +19,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     }
 
     public DbSet<AppUser> AppUsers => Set<AppUser>();
+    public DbSet<SystemAuthSetting> SystemAuthSettings => Set<SystemAuthSetting>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();

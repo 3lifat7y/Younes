@@ -6,6 +6,7 @@ using PosSystem.Api.Controllers;
 using PosSystem.Application.Features.Auth.Commands.ChangePassword;
 using PosSystem.Application.Features.Auth.Commands.ChangeUsername;
 using PosSystem.Application.Features.Auth.Commands.Login;
+using PosSystem.Application.Features.Auth.Commands.PinLogin;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Barcodes.DTOs;
 using PosSystem.Application.Features.Categories.Commands.CreateCategory;
@@ -51,7 +52,7 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         var adminToken = await AuthenticateAsync("admin", "Admin@123456");
         adminToken.Should().NotBeNullOrWhiteSpace();
 
-        var cashierToken = await AuthenticateAsync("cashier1", "Cashier@123456");
+        var cashierToken = await AuthenticateViaPinAsync("123456");
         cashierToken.Should().NotBeNullOrWhiteSpace();
 
         // =========================================================================
@@ -245,10 +246,12 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         // =========================================================================
         // STEP 10: Reversible Purchase Cancellation & Negative Stock Guard (Decisions 06 & 09)
         // =========================================================================
-        // Cashier cannot cancel purchase (Decision 09 -> 403 Forbidden)
-        var cashierCancelAttempt = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/purchases/{purchase.Id}/cancel", cashierToken,
-            new CancelPurchaseRequest("Attempted by cashier")));
-        cashierCancelAttempt.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        // Unauthenticated request cannot cancel purchase (401 Unauthorized)
+        var unauthCancelAttempt = await _client.SendAsync(new HttpRequestMessage(HttpMethod.Post, $"/api/v1/purchases/{purchase.Id}/cancel")
+        {
+            Content = JsonContent.Create(new CancelPurchaseRequest("Unauthenticated attempt"))
+        });
+        unauthCancelAttempt.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         // Admin attempts to cancel purchase of 20 units. Since 5 were sold, available stock is only 15.
         // Reversal would cause negative stock (15 - 20 = -5) -> Must be rejected with 400 Bad Request!
@@ -269,13 +272,18 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         // =========================================================================
         // Test username change conflict check (Decision 12 & Phase 01 baseline)
         var conflictUsernameRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/auth/change-username", adminToken,
-            new ChangeUsernameCommand("cashier1")));
+            new ChangeUsernameCommand("admin")));
         conflictUsernameRes.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-        // Change password successfully
-        var changePwRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/auth/change-password", cashierToken,
-            new ChangePasswordCommand("Cashier@123456", "NewCashier@654321")));
-        changePwRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        // Test updating shared System PIN via Settings endpoint
+        var changePinRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, "/api/v1/settings/pin", adminToken,
+            new ChangePinRequest("123456", "654321")));
+        changePinRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // Restore original PIN
+        var restorePinRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, "/api/v1/settings/pin", adminToken,
+            new ChangePinRequest("654321", "123456")));
+        restorePinRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string uri, string token, object? content = null)
@@ -292,6 +300,14 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
     private async Task<string> AuthenticateAsync(string username, string password)
     {
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginCommand(username, password));
+        response.EnsureSuccessStatusCode();
+        var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+        return payload!.Token;
+    }
+
+    private async Task<string> AuthenticateViaPinAsync(string pin)
+    {
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand(pin));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

@@ -17,7 +17,7 @@
 - **Module:** Purchases
 - **Purpose**: Displays the complete ledger of supplier purchase invoices. Enables filtering across suppliers, globally unique invoice numbers, date ranges, and invoice statuses (`Draft`, `Received`, `Cancelled`). Houses contextual row actions governed by user roles and invoice statuses per **Decisions 05, 06, and 09**.
 - **Route**: `/purchases`
-- **User Roles**: Cashier (view-only), Administrator (full access to create, edit, confirm receiving, and cancel).
+- **User Roles**: Authenticated POS Operators (All authenticated sessions hold the system role `Admin`).
 - **Requirement References**: `REQ-PUR-01`, `REQ-PUR-04`, `REQ-PUR-05`, `REQ-PUR-06`, `DEC-05`, `DEC-06`, `DEC-09`, `DEC-11`, `DEC-12`.
 
 ---
@@ -43,7 +43,7 @@
 | | PI-2026-0084 | النور     | 01/11/2026     | 32,400.00 ج.م   | 25 صنفاً   |[مستلمة]|[👁][✏️*][🚫*]| |
 | | PI-2026-0072 | العالمية  | 25/10/2026     | 12,000.00 ج.م   | 8 أصناف    |[ملغاة] |[👁]     | |
 | +-------------------------------------------------------------------------------------+ |
-| (* إجراءات التعديل والإلغاء للفواتير المستلمة مقتصرة حصرياً على المدير - DEC-09)         |
+| (* إجراءات التعديل والإلغاء للفواتير المستلمة متاحة للمستخدمين المصادق عليهم - DEC-09)  |
 | [PAGINATION: صفحة 1 من 10]                                                              |
 +-----------------------------------------------------------------------------------------+
 ```
@@ -73,8 +73,8 @@
    - `[🗑️] حذف المسودة`: Calls `DELETE /api/v1/purchases/{id}` (permitted for drafts per Decision 06).
 2. **If Status is `Received`**:
    - `[👁] عرض التفاصيل`: Navigates to `/purchases/:id`.
-   - `[✏️] تعديل (مدير فقط)`: Enabled strictly for `Admin` role per Decision 09.
-   - `[🚫] إلغاء الفاتورة (مدير فقط)`: Opens `PurchaseCancelModal` (Decision 06 & 09).
+   - `[✏️] تعديل`: Available for authenticated operators (holding `Admin` role) per Decision 09.
+   - `[🚫] إلغاء الفاتورة`: Opens `PurchaseCancelModal` (Decision 06 & 09).
    - `[🗑️] حذف`: **Disabled / Prohibited**. (Decision 06: Received purchases cannot be deleted).
 3. **If Status is `Cancelled`**:
    - `[👁] عرض التفاصيل`: View-only mode.
@@ -106,10 +106,10 @@
 
 ---
 
-## F. Validation & Role Enforcement
+## F. Validation & Access Enforcement
 
 - **Decision 06 Enforcement**: Calling `DELETE /api/v1/purchases/{id}` on a received invoice returns 400 Bad Request. The UI prevents this by hiding or disabling delete on received rows and pointing to cancel.
-- **Decision 09 Enforcement**: If a non-admin clicks cancel or edit on a received invoice, backend returns 403 Forbidden. The UI hides these buttons for cashiers.
+- **Decision 09 Enforcement**: Edit and cancel actions require authentication (`401 Unauthorized` if unauthenticated). Because all authenticated sessions hold the system role `Admin`, all authenticated users have access to these actions.
 
 ---
 
@@ -132,7 +132,7 @@
 ## I. Implementation Tasks
 
 1. **Task 15-01-01**: Build `PurchasesListScreen.tsx` with multi-criteria filter bar.
-2. **Task 15-01-02**: Implement contextual row actions based on status and user role.
+2. **Task 15-01-02**: Implement contextual row actions based on status.
 3. **Task 15-01-03**: Integrate confirm receiving mutation hook and stock cache invalidation.
 
 ---
@@ -141,5 +141,5 @@
 
 - Filters function smoothly across supplier, status, date, and invoice number.
 - Drafts can be deleted cleanly.
-- Received invoices cannot be deleted, exposing cancel only to Admin users.
+- Received invoices cannot be deleted, exposing cancel to authenticated operators.
 - Confirm receiving transitions invoice to `Received` and updates inventory.

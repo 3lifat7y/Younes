@@ -17,7 +17,7 @@
 - **Module**: Physical Inventory
 - **Purpose**: Displays the central physical stock ledger of Younes Perfumes & Cosmetics. Provides multi-criteria querying across Barcode, Product Name, Category, and Supplier, real-time stock levels, low-stock threshold indicators, and last-updated timestamps. Unreceived products are excluded per **Decision 11**.
 - **Route**: `/inventory`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Authenticated POS Operator (System role `Admin`).
 - **Requirement References**: `REQ-INV-01`, `REQ-INV-02`, `DEC-11`, `DEC-12`.
 
 ---

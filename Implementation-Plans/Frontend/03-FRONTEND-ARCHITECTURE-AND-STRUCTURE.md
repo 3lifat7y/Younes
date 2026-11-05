@@ -26,7 +26,7 @@ The frontend for Younes Perfumes & Cosmetics POS is architected as a high-perfor
 | :--- | :--- | :--- | :--- |
 | **Framework & Runtime** | **React** with **TypeScript** | `React 19.x` / `TypeScript 5.7+` | React 19 provides enhanced action transitions, lightweight DOM updates, and an unmatched ecosystem for retail POS peripherals (hardware barcode listeners, raw thermal printing, touch keypads). |
 | **Build & Dev Tooling** | **Vite** | `Vite 6.x` | Near-instant hot module replacement (HMR), optimized Rollup production bundling, and fast asset handling. |
-| **Client Routing** | **React Router** | `v7.x` | Strongly-typed route definitions, nested layouts (Application Shell, Cashier fullscreen, Auth screens), and declarative role-based route guards. |
+| **Client Routing** | **React Router** | `v7.x` | Strongly-typed route definitions, nested layouts (Application Shell, Cashier fullscreen, Auth screens), and declarative authentication route guards (all authenticated users have single `Admin` role with identical permissions). |
 | **Server State Sync** | **TanStack Query (React Query)** | `v5.x` | Automatic background refetching, cache invalidation on mutations (e.g. invalidating inventory upon purchase receiving or checkout completion), and declarative loading/error states. |
 | **Client Store (POS Terminal)** | **Zustand** | `v5.x` | Extremely lightweight (<2KB), unopinionated, fast reactive store for terminal register state, barcode buffer, active draft caching, and scanner event bus. |
 | **Styling & Tokens** | **Tailwind CSS** with **CSS Variables** | `v4.x` | Utility-first CSS compiling down to minimal CSS payload, direct binding to approved luxury design tokens (Deep Plum, Dark Purple, Gold), and full CSS variable theming. |
@@ -84,18 +84,18 @@ Frontend/
 │   │
 │   ├── layouts/                               # Application framing & navigational shells
 │   │   ├── AppLayout.tsx                      # Main authenticated layout (Sidebar + Header + Viewport)
-│   │   ├── AuthLayout.tsx                     # Clean, focused layout for Cashier PIN & Admin Login
+│   │   ├── AuthLayout.tsx                     # Clean, focused layout for System PIN Login
 │   │   ├── PosFullscreenLayout.tsx            # Maximum screen real-estate layout for cashiers
 │   │   └── components/
 │   │       ├── Sidebar.tsx                    # Collapsible sidebar with navigation items
-│   │       ├── Header.tsx                     # Topbar with store name, Cairo time, user badge
+│   │       ├── Header.tsx                     # Topbar with store name, Cairo time, operator status
 │   │       └── PerfumeShowcase.tsx            # Lower sidebar image display with subtle botanical motion
 │   │
 │   ├── features/                              # Domain feature modules
-│   │   ├── auth/                              # Authentication & Cashier PIN
-│   │   │   ├── api/                           # login, cashierPinLogin, getCurrentUser
-│   │   │   ├── components/                    # PinPad, PinDisplay, AdminLoginForm
-│   │   │   ├── hooks/                         # useAuth, useCashierPin, useSessionTimeout
+│   │   ├── auth/                              # Authentication & Shared System PIN
+│   │   │   ├── api/                           # pinLogin, getCurrentUser
+│   │   │   ├── components/                    # PinPad, PinDisplay, SystemPinCard
+│   │   │   ├── hooks/                         # useAuth, useSessionTimeout
 │   │   │   └── types/                         # Auth DTO contracts
 │   │   │
 │   │   ├── dashboard/                         # Cairo-bounded operational dashboard
@@ -155,9 +155,9 @@ Frontend/
 │   │   │   ├── components/                    # SuppliersTable, SupplierModal
 │   │   │   └── types/                         # Supplier DTO contracts
 │   │   │
-│   │   └── settings/                          # Credentials & Cashier PIN maintenance
-│   │       ├── api/                           # changeUsername, changePassword, changeCashierPin, resetCashierPin
-│   │       ├── components/                    # ChangeCredentialsForm, CashierPinSettingsForm
+│   │   └── settings/                          # System Security & PIN maintenance
+│   │       ├── api/                           # changeSystemPin, getHealth
+│   │       ├── components/                    # ChangeSystemPinForm
 │   │       └── types/                         # Settings DTO contracts
 │   │
 │   ├── lib/                                   # Cross-cutting utilities & infrastructure
@@ -200,8 +200,8 @@ graph TD
 
     subgraph AuthState ["Authentication State (Context + Secure Storage)"]
         TOKEN["Bearer JWT (stateless)"]
-        USER["User Profile (Username, Role: Admin | Cashier)"]
-        LOCK["Cashier Lockout Countdown"]
+        ROLE["System Role: Admin (Identical Permissions)"]
+        STATUS["Session Status & Expiration Watchdog"]
     end
 
     TerminalState -->|Trigger Checkout / Complete| BackendAPI["PosSystem.Api (.NET 10)"]

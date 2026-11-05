@@ -2,8 +2,8 @@
 ## Younes Perfumes & Cosmetics POS System (يونس للعطور ومستحضرات التجميل)
 
 **Document Reference:** `Implementation-Plans/Frontend/16-SETTINGS/SCREENS/SETTINGS-OVERVIEW-SCREEN.md`  
-**Module:** Settings & User Administration (`16-SETTINGS`)  
-**Screen Name:** Settings Hub & Account Overview  
+**Module:** Settings & Security (`16-SETTINGS`)  
+**Screen Name:** Settings Hub & Security Overview  
 **Route:** `/settings`  
 **Author:** Senior Frontend Architect & Security Engineer  
 **Date:** November 5, 2026  
@@ -15,10 +15,10 @@
 
 - **Screen Name**: Settings Overview Screen (`SettingsOverviewScreen.tsx`)
 - **Module:** Settings & Security
-- **Purpose**: Acts as the central navigation hub for account security and operational parameters. Displays active user profile claims (Username, Role, Creation Date) and presents modular cards to navigate to Credential Updates, Cashier PIN Management, and System Health.
+- **Purpose**: Acts as the central navigation hub for system security and operational parameters. Displays active system operator status (`Admin`) and presents modular cards to navigate to System PIN Management and System Health.
 - **Route**: `/settings`
-- **User Roles**: Cashier, Administrator.
-- **Requirement References**: `REQ-SET-01`, `REQ-SET-02`, `REQ-SET-03`, `DEC-12`.
+- **User Roles**: Single role `Admin` (all authenticated sessions).
+- **Requirement References**: `REQ-SET-02`, `DEC-12`.
 
 ---
 
@@ -27,31 +27,25 @@
 ```text
 +-----------------------------------------------------------------------------------------+
 | [SETTINGS HEADER]                                                                       |
-| - Title: إعدادات الحساب والأمان (Settings & Security)                                   |
-| - Subtitle: إدارة بيانات الدخول والرمز السري للكاشير وتفاصيل النظام التشغيلي            |
+| - Title: إعدادات النظام والأمان (Settings & Security)                                   |
+| - Subtitle: إدارة رمز PIN المشترك للنظام وفحص تفاصيل الخادم التشغيلي                     |
 +-----------------------------------------------------------------------------------------+
-| [CURRENT USER PROFILE CARD] (Muted Purple Card)                                         |
+| [SYSTEM OPERATOR STATUS CARD] (Muted Purple Card)                                       |
 |                                                                                         |
-|  المستخدم الحالي: cashier1 (كاشير المتجر)                                               |
-|  نوع الصلاحية: [كاشير - Cashier Role]                                                   |
-|  حالة الحساب: [نشط - Active]                                                            |
-|  تاريخ إنشاء الحساب: 05 نوفمبر 2026                                                     |
+|  جلسة العمل الحالية: مشغل النظام (System Operator)                                      |
+|  نوع الصلاحية: [مشرف عام - Admin Role (صلاحيات كاملة لكافة العمليات)]                   |
+|  حالة الاتصال: [متصل بالخادم - Online]                                                  |
+|  طريقة الدخول: رمز PIN المشترك للنظام                                                   |
 +-----------------------------------------------------------------------------------------+
 | [SETTINGS NAVIGATION CARDS GRID]                                                        |
 |                                                                                         |
 |  +------------------------------------+  +------------------------------------+         |
-|  | [🔑 بيانات الدخول (اسم وكلمة المرور)]|  | [🔢 الرمز السري للكاشير (PIN)]     |         |
-|  | تغيير اسم المستخدم وكلمة المرور لحساب|  | تحديث الرمز الرقمي السريع (6-8     |         |
-|  | الدخول الحالي مع التحقق من الأمان.  |  | أرقام) أو إعادة تعيينه للموظفين.   |         |
-|  | [ الانتقال لتعديل البيانات -> ]    |  | [ إدارة رمز PIN -> ]               |         |
+|  | [🔢 الرمز السري المشترك (System PIN)] |  | [ℹ️ معلومات الخادم والنظام]        |         |
+|  | تحديث رمز PIN المشترك (6 إلى 8     |  | فحص صحة اتصال السيرفر (.NET 10 LTS)|         |
+|  | أرقام) لجميع موظفي نقطة البيع.     |  | وبيئة التشغيل وإصدار البرنامج.     |         |
+|  | [ إدارة رمز PIN المشترك -> ]       |  | [ فحص حالة الاتصال -> ]            |         |
 |  +------------------------------------+  +------------------------------------+         |
 |                                                                                         |
-|  +------------------------------------+                                                 |
-|  | [ℹ️ معلومات الخادم والنظام]        |                                                 |
-|  | فحص صحة اتصال السيرفر (.NET 10 LTS)|                                                 |
-|  | وبيئة التشغيل وإصدار البرنامج.     |                                                 |
-|  | [ فحص حالة الاتصال -> ]            |                                                 |
-|  +------------------------------------+                                                 |
 +-----------------------------------------------------------------------------------------+
 ```
 
@@ -61,15 +55,14 @@
 
 - **Canvas Background**: Deep Plum (`#100B18`).
 - **Cards**: Muted Purple background (`#30213D`), Purple Border (`#453157`), rounded $16\text{ px}$. Hover: subtle gold glow and border highlight (`hover:border-[#F2BE45]/60`).
-- **Profile Avatar**: Muted Purple circle with Warm Gold border and initials.
+- **Status Badge**: Warm Gold outline pill (`border-[#D99B32] text-[#F2BE45] font-semibold`).
 
 ---
 
 ## D. User Interactions
 
-1. **Clicking "بيانات الدخول" Card**: Navigates to `/settings/credentials`.
-2. **Clicking "الرمز السري للكاشير" Card**: Navigates to `/settings/pin`.
-3. **Clicking "معلومات الخادم" Card**: Opens health dialog polling `GET /api/health`.
+1. **Clicking "الرمز السري المشترك" Card**: Navigates to `/settings/pin`.
+2. **Clicking "معلومات الخادم" Card**: Opens health dialog or navigates to `/settings/info` polling `GET /api/health`.
 
 ---
 
@@ -80,9 +73,9 @@
 - **Response Body (`UserProfileDto`)**:
   ```json
   {
-    "id": 2,
-    "username": "cashier1",
-    "role": "Cashier",
+    "id": 1,
+    "username": "System",
+    "role": "Admin",
     "isActive": true,
     "createdAtUtc": "2026-11-05T01:00:00Z"
   }
@@ -92,14 +85,14 @@
 
 ## F. Validation & Scope Boundaries
 
-- **Strict Scope Boundary**: Hides any mock configuration cards (e.g. tax, discounts, marketing). Only approved backend settings are linked.
+- **Strict Scope Boundary**: Excludes individual user profiles or mock configuration cards (e.g. tax, discounts, marketing). Only approved backend settings are displayed.
 
 ---
 
 ## G. Screen States
 
 1. **Loading**: Skeleton placeholder cards.
-2. **Success**: Profile and navigation cards loaded.
+2. **Success**: Operator status and navigation cards loaded.
 3. **Error**: Red alert banner with retry button.
 
 ---
@@ -113,14 +106,14 @@
 
 ## I. Implementation Tasks
 
-1. **Task 16-01-01**: Build `SettingsOverviewScreen.tsx` with user profile panel.
+1. **Task 16-01-01**: Build `SettingsOverviewScreen.tsx` with operator status panel.
 2. **Task 16-01-02**: Connect `useCurrentUser` query.
-3. **Task 16-01-03**: Integrate responsive navigation cards grid.
+3. **Task 16-01-03**: Integrate responsive navigation cards linking to `/settings/pin` and `/settings/info`.
 
 ---
 
 ## J. Acceptance Criteria
 
-- Displays logged-in user profile, role, and active status.
-- Card links navigate cleanly to Credential and PIN sub-views.
-- No unapproved system settings are exposed.
+- Displays active system session status with single role `Admin`.
+- Card links navigate cleanly to Change System PIN and System Health sub-views.
+- No unapproved individual user or marketing settings are exposed.

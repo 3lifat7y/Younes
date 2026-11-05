@@ -15,9 +15,9 @@
 
 - **Screen Name**: Create / Edit Purchase Draft Screen (`PurchaseDraftScreen.tsx`)
 - **Module:** Purchases
-- **Purpose**: Facilitates recording supplier purchase invoices with globally unique invoice numbers (**Decision 05**). Cashiers and managers can select suppliers from dynamic lookups, scan or search existing products to populate line items, input actual purchase unit costs (frozen per **REQ-PUR-03**), save the invoice as a Draft, or immediately confirm goods receiving to initialize or increment physical inventory (**Decision 11**).
+- **Purpose**: Facilitates recording supplier purchase invoices with globally unique invoice numbers (**Decision 05**). Operators can select suppliers from dynamic lookups, scan or search existing products to populate line items, input actual purchase unit costs (frozen per **REQ-PUR-03**), save the invoice as a Draft, or immediately confirm goods receiving to initialize or increment physical inventory (**Decision 11**).
 - **Route**: `/purchases/create`, `/purchases/:id/edit`
-- **User Roles**: Cashier (create/edit drafts), Administrator (full access including received invoice editing per Decision 09).
+- **User Roles**: Authenticated POS Operators (All authenticated sessions hold the system role `Admin`).
 - **Requirement References**: `REQ-PUR-01`, `REQ-PUR-02`, `REQ-PUR-03`, `DEC-05`, `DEC-09`, `DEC-11`, `DEC-12`.
 
 ---
@@ -71,9 +71,9 @@
 
 ## D. User Interactions
 
-1. **Entering Invoice Number**: Cashier inputs supplier invoice number string.
+1. **Entering Invoice Number**: Operator inputs supplier invoice number string.
 2. **Scanning Product Flacon**: Scanner emits Code 128 barcode. Barcode lookup query retrieves product ID and pre-populates default purchase price; appends line item with quantity $1$.
-3. **Editing Actual Purchase Price**: Cashier overrides price if current invoice cost differs from default. This frozen price is saved permanently to this line item (REQ-PUR-03).
+3. **Editing Actual Purchase Price**: Operator overrides price if current invoice cost differs from default. This frozen price is saved permanently to this line item (REQ-PUR-03).
 4. **Save Draft**: Submits `POST /api/v1/purchases`. Saves invoice in `Draft` status without modifying inventory.
 5. **Confirm Receiving**: Submits invoice and immediately triggers `POST /api/v1/purchases/{id}/confirm-receiving`, initializing or incrementing physical stock.
 

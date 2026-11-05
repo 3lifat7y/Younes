@@ -27,32 +27,11 @@ public class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.Property(u => u.Role)
             .HasMaxLength(50)
             .IsRequired()
-            .HasDefaultValue(Roles.Cashier);
+            .HasDefaultValue(Roles.Admin);
 
         builder.Property(u => u.IsActive)
             .IsRequired()
             .HasDefaultValue(true);
-
-        builder.Property(u => u.PinHash)
-            .HasMaxLength(500)
-            .IsRequired(false);
-
-        builder.Property(u => u.PinLookupHash)
-            .HasMaxLength(128)
-            .IsUnicode(false)
-            .IsRequired(false);
-
-        builder.HasIndex(u => u.PinLookupHash)
-            .IsUnique()
-            .HasFilter("[PinLookupHash] IS NOT NULL AND [IsDeleted] = 0 AND [IsActive] = 1")
-            .HasDatabaseName("UX_AppUsers_PinLookupHash_Active");
-
-        builder.Property(u => u.FailedPinAttempts)
-            .IsRequired()
-            .HasDefaultValue(0);
-
-        builder.Property(u => u.PinLockoutEndUtc)
-            .IsRequired(false);
 
         builder.Property(u => u.CreatedAtUtc)
             .IsRequired()

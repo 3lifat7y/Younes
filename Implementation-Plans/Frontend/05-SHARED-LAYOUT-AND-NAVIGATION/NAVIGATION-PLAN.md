@@ -1,100 +1,99 @@
-# Navigation Hierarchy & Route Guards Implementation Plan
+# Navigation Hierarchy & Route Protection Implementation Plan
 ## Younes Perfumes & Cosmetics POS System (يونس للعطور ومستحضرات التجميل)
 
 **Document Reference:** `Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/NAVIGATION-PLAN.md`  
-**Module:** Shared Layout & Navigation  
-**Author:** Senior Frontend Architect  
+**Module:** Shared Application Shell & Navigation Engine  
+**Author:** Senior Frontend Architect & UI Systems Engineer  
 **Date:** November 5, 2026  
 **Status:** Approved Implementation Plan  
 
 ---
 
-## 1. Route Table & Hierarchy
+## 1. Application Route Tree
 
-The application routing is implemented via **React Router v7** using declarative route objects. The route tree is partitioned into Public Auth routes and Authenticated Application Shell routes:
+The POS application utilizes client-side routing (`react-router-dom` v7) with layout routes, authentication guards, and identical full permissions for all authenticated sessions:
 
 ```text
 Router Tree
-├── /login/pin                          # Default Cashier PIN Entry (Public)
-├── /login/admin                        # Administrator Username/Password (Public)
+├── /login                                  # Shared System PIN Login (Public)
 │
-└── / [AppLayout - Protected]           # Requires Valid JWT Token
-    ├── /dashboard                      # Operational Home (All Roles)
-    ├── /pos                            # Cashier Register / POS (All Roles)
+└── / [AppLayout - Protected]               # Requires Valid JWT Token (Role: Admin)
+    ├── /dashboard                          # Operational Home & Daily Summary
+    ├── /pos                                # POS Cashier Register & Sales Workspace
     │
-    ├── /sales                          # Historical Sales Review (All Roles)
-    │   └── /sales/:id                  # Sales Invoice Details (All Roles)
+    ├── /sales                              # Historical Sales Review
+    │   └── /sales/:id                      # Sales Invoice Details
     │
-    ├── /sales/credit                   # Outstanding Invoices (All Roles)
-    │   └── /sales/credit/:id/pay       # Collect Subsequent Payment (All Roles)
+    ├── /sales/credit                       # Outstanding Sales Credit Invoices
+    │   └── /sales/credit/:id/pay           # Collect Subsequent Payment
     │
-    ├── /products                       # Product Catalog (All Roles)
-    │   ├── /products/create            # Create Product (All Roles / Admin)
-    │   ├── /products/:id               # Product Details & Barcode View (All Roles)
-    │   └── /products/:id/edit          # Edit Product Commercial Info (All Roles / Admin)
+    ├── /products                           # Product Catalog & Search
+    │   ├── /products/create                # Create Product
+    │   ├── /products/:id                   # Product Details & Barcode View
+    │   └── /products/:id/edit              # Edit Product Commercial Info
     │
-    ├── /inventory                      # Physical Stock List (All Roles)
-    │   └── /inventory/:productId       # Single Product Stock Details (All Roles)
+    ├── /inventory                          # Physical Stock Monitoring
+    │   └── /inventory/:productId           # Single Product Stock Details
     │
-    ├── /purchases                      # Supplier Purchases List (All Roles)
-    │   ├── /purchases/create           # Create Draft Purchase (All Roles)
-    │   ├── /purchases/:id              # Purchase Details (All Roles)
-    │   └── /purchases/:id/edit         # Edit Purchase (Admin Only - DEC-09)
+    ├── /purchases                          # Supplier Purchases & Intake
+    │   ├── /purchases/create               # Create Draft Purchase
+    │   ├── /purchases/:id                  # Purchase Details
+    │   └── /purchases/:id/edit             # Edit Purchase Invoice
     │
-    ├── /customers                      # Customer Registry (All Roles)
-    │   ├── /customers/:id              # Customer Profile & History (All Roles)
-    │   └── /customers/:id/adjust       # Manual Balance Adjustment (All Roles - DEC-08)
+    ├── /customers                          # Customer Registry
+    │   ├── /customers/:id                  # Customer Profile & History
+    │   └── /customers/:id/adjust           # Manual Balance Adjustment (DEC-08)
     │
-    ├── /categories                     # Master Categories (All Roles)
+    ├── /categories                         # Master Categories & Taxonomies
     │
-    ├── /returns                        # Returns & Refunds (Admin Only - Pending Backend)
+    ├── /returns                            # Returns & Refunds (Pending Backend Extension)
     │
-    └── /settings                       # Account & PIN Settings
-        ├── /settings/credentials       # Change Username & Password (All Roles)
-        └── /settings/pin               # Cashier PIN Self-Service / Admin Reset
+    └── /settings                           # System Security & Diagnostics
+        ├── /settings/pin                   # Change Shared System PIN
+        └── /settings/info                  # System Info & Backend Diagnostics
 ```
 
 ---
 
 ## 2. Route Guarding Architecture
 
+All authenticated POS sessions share the single system role `Admin`. Therefore, route protection is strictly authentication-based without arbitrary permission barriers between staff:
+
 ```mermaid
 graph TD
-    REQ[Incoming Route Request] --> AUTH_CHK{Is User Authenticated?<br>Valid JWT in store?}
+    REQ[Incoming Route Request] --> AUTH_CHK{Is Session Authenticated?<br>Valid JWT in store?}
     
-    AUTH_CHK -->|No| REDIR_LOGIN[Redirect to /login/pin<br>with returnUrl]
-    AUTH_CHK -->|Yes| ROLE_CHK{Does Route Require Specific Role?<br>e.g. Admin Only}
-    
-    ROLE_CHK -->|No / Role Allowed| RENDER[Render Target Route View]
-    ROLE_CHK -->|Role Denied| FORBIDDEN[Render 403 Forbidden Screen<br>or Toast & Redirect to /dashboard]
+    AUTH_CHK -->|No| REDIR_LOGIN[Redirect to /login<br>with returnUrl in location state]
+    AUTH_CHK -->|Yes| RENDER[Render Target Route View<br>All Authenticated Sessions Have Full Access]
 ```
 
 ### 2.1 Route Guard Components
 1. **`ProtectedRoute.tsx`**:
    - Inspects `useAuthStore.getState().token`.
    - Checks token expiration against current UTC timestamp.
-   - If invalid or expired: redirects to `/login/pin` preserving requested pathname in location state.
-2. **`RoleGuard.tsx`**:
-   - Compares user claim `Role` against allowed roles array (e.g. `['Admin']`).
-   - If user is `Cashier` attempting to access an Admin-only route (e.g. `/purchases/:id/edit` or `/settings/pin/:userId`):
-     - Displays an immediate access-denied alert toast ("غير مصرح لك بالوصول — صلاحيات المدير مطلوبة").
-     - Gracefully redirects user back to `/dashboard`.
+   - Checks lock status via `useLockStore.getState().isLocked`.
+   - If invalid, expired, missing, or locked:
+     - Captures `location.pathname`, `location.search`, and active screen context into `sessionRestorationStore`.
+     - Completely unmounts protected view children from the DOM.
+     - Redirects immediately to `/login`.
+   - On successful re-authentication, `react-router` consumes the saved state, restores the previous route, and revalidates server data.
 
 ---
 
 ## 3. Retail POS Keyboard Shortcuts for Rapid Navigation
 
-To maximize cashier efficiency and minimize mouse dependency, the navigation engine registers global keyboard hotkeys:
+To maximize POS efficiency and minimize mouse dependency, the navigation engine registers global keyboard hotkeys:
 
 | Hotkey | Action / Destination | Target Route | Context / Scope |
 | :---: | :--- | :--- | :--- |
+| **Ctrl + L** | Manual Terminal Lock (Purges JWT & navigates to `/login`) | `/login` | Global |
 | **F1** | Navigate to Dashboard | `/dashboard` | Global |
-| **F2** | Open Cashier Register (New Sale) | `/pos` | Global |
+| **F2** | Open POS Register (New Sale) | `/pos` | Global |
 | **F3** | Open Sales History | `/sales` | Global |
 | **F4** | Open Product Catalog | `/products` | Global |
 | **F5** | Focus Barcode Scanner Search Bar | Current Active Route | POS / Inventory / Purchases |
 | **F7** | Open Active Sales Drafts Drawer | `/pos` (Drafts Drawer) | POS / Global |
-| **F8** | Quick Lock Terminal (PIN challenge) | `/login/pin` | Global |
+| **F8** | Alternative Quick Lock Trigger | `/login` | Global |
 | **F9** | Open Outstanding Sales Credit | `/sales/credit` | Global |
 | **Escape** | Close open modal or slide-over drawer | Active Modal | Global |
 
@@ -102,16 +101,18 @@ To maximize cashier efficiency and minimize mouse dependency, the navigation eng
 
 ## 4. Implementation Tasks
 
-1. **Task 05-04-01**: Implement `Router.tsx` registering full route tree with nested layouts.
-2. **Task 05-04-02**: Implement `ProtectedRoute` and `RoleGuard` wrapper components.
-3. **Task 05-04-03**: Create `useKeyboardNavigation` global hook binding `F1`–`F9` hotkeys.
-4. **Task 05-04-04**: Implement `NotFoundPage` (404) and `ForbiddenPage` (403) with luxury styling.
+1. **Task 05-04-01**: Implement `Router.tsx` registering the full route tree with nested layouts.
+2. **Task 05-04-02**: Implement `ProtectedRoute` wrapper component validating token presence, expiration, and lock status with state preservation.
+3. **Task 05-04-03**: Create `useKeyboardNavigation` global hook binding `Ctrl + L` and `F1`–`F9` hotkeys.
+4. **Task 05-04-04**: Implement `NotFoundPage` (404) with luxury styling.
 
 ---
 
 ## 5. Acceptance Criteria
 
-- Unauthenticated users cannot navigate to any protected route.
-- Cashier users are strictly blocked from Admin-only endpoints/routes (e.g. purchase editing).
+- Unauthenticated or locked users cannot navigate to any protected route; attempting access redirects to `/login`.
+- All authenticated users have identical permissions across all modules.
 - Keyboard shortcuts execute instantly without disrupting active text field inputs.
 - Browser back/forward navigation preserves search query filters across list views.
+- Manual Lock (`Ctrl + L` or Topbar button) immediately clears active credentials and returns to full-page `/login`.
+- Re-authentication seamlessly returns to the previous route and context.

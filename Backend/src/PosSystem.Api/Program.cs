@@ -84,7 +84,8 @@ builder.Services.AddCors(options =>
 });
 
 // Configure Rate Limiting for Auth Endpoints
-var authPermitLimit = builder.Environment.IsProduction() ? 15 : 10_000;
+var authPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:AuthPermitLimit")
+    ?? (builder.Environment.IsProduction() ? 15 : 10_000);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

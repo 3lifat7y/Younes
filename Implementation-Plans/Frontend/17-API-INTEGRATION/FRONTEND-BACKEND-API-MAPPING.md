@@ -15,13 +15,13 @@ This document provides the authoritative mapping between all Frontend screens an
 
 ---
 
-## 2. Authentication & Settings Endpoints (`AuthController`, `SettingsController`)
+## 2. Authentication & System PIN Endpoints (`AuthController`, `SettingsController`)
 
-### 2.1 Cashier PIN Authentication
-- **Screen**: Cashier PIN Entry Screen (`/login/pin`)
-- **HTTP Method & Endpoint**: `POST /api/v1/auth/cashier-pin`
+### 2.1 Shared System PIN Authentication (Single Entry Point)
+- **Screen**: System PIN Login Screen (`/login`)
+- **HTTP Method & Endpoint**: `POST /api/v1/auth/login` (with backward-compatible alias `POST /api/v1/auth/cashier-pin`)
 - **Auth Level**: `[AllowAnonymous]`, `[EnableRateLimiting("AuthRateLimit")]`
-- **Request DTO (`CashierPinLoginCommand`)**:
+- **Request DTO (`UnifiedLoginRequest` / `PinLoginCommand`)**:
   ```json
   { "pin": "123456" }
   ```
@@ -29,75 +29,46 @@ This document provides the authoritative mapping between all Frontend screens an
   ```json
   {
     "token": "string (JWT)",
-    "username": "cashier1",
-    "role": "Cashier",
+    "username": "System",
+    "role": "Admin",
     "expiresAtUtc": "2026-11-05T22:45:00Z"
   }
   ```
-- **Error Codes**:
+- **Error Codes & Rate Limiting**:
   - `400 BadRequest`: PIN does not match `^[0-9]{6,8}$`.
-  - `401 Unauthorized`: Invalid PIN or Account locked out for 15 minutes.
-  - `429 TooManyRequests`: Rate limit exceeded.
+  - `401 Unauthorized`: Invalid PIN or System locked out due to consecutive failed attempts (RFC 7807 ProblemDetails).
+  - `429 TooManyRequests`: Rate limit exceeded on IP address (AuthRateLimit policy).
 
-### 2.2 Administrator Password Login
-- **Screen**: Admin Login Screen (`/login/admin`)
-- **HTTP Method & Endpoint**: `POST /api/v1/auth/login`
-- **Auth Level**: `[AllowAnonymous]`, `[EnableRateLimiting("AuthRateLimit")]`
-- **Request DTO (`LoginCommand`)**:
-  ```json
-  { "username": "admin", "password": "Password123!" }
-  ```
-- **Response DTO (`LoginResponseDto`)**: Same as 2.1, with `role: "Admin"`.
-- **Error Codes**: `400 BadRequest`, `401 Unauthorized`.
-
-### 2.3 Current User Profile
+### 2.2 System Operator Profile
 - **Screen**: Header Topbar & Settings Overview
 - **HTTP Method & Endpoint**: `GET /api/v1/auth/me`
 - **Auth Level**: `[Authorize]`
 - **Response DTO (`UserProfileDto`)**:
   ```json
-  { "id": 1, "username": "admin", "role": "Admin", "isActive": true, "createdAtUtc": "2026-11-05T01:00:00Z" }
+  {
+    "id": 1,
+    "username": "System",
+    "role": "Admin",
+    "isActive": true,
+    "createdAtUtc": "2026-11-05T01:00:00Z"
+  }
   ```
 
-### 2.4 Change Username
-- **Screen**: Change Credentials Screen (`/settings/credentials`)
-- **HTTP Method & Endpoint**: `POST /api/v1/auth/change-username`
-- **Auth Level**: `[Authorize]`
-- **Request DTO (`ChangeUsernameCommand`)**:
+### 2.3 Change Shared System PIN
+- **Screen**: Change System PIN Screen (`/settings/pin`)
+- **HTTP Method & Endpoint**: `PUT /api/v1/settings/pin` (with alias `PUT /api/v1/settings/cashier-pin`)
+- **Auth Level**: `[Authorize]` (accessible by all authenticated sessions holding system role `Admin`)
+- **Request DTO (`ChangePinRequest`)**:
   ```json
-  { "currentPassword": "Password123!", "newUsername": "new_admin" }
+  {
+    "currentPin": "123456",
+    "newPin": "654321"
+  }
   ```
-- **Response**: `204 NoContent`. Error: `400 BadRequest`, `409 Conflict`.
-
-### 2.5 Change Password
-- **Screen**: Change Credentials Screen (`/settings/credentials`)
-- **HTTP Method & Endpoint**: `POST /api/v1/auth/change-password`
-- **Auth Level**: `[Authorize]`
-- **Request DTO (`ChangePasswordCommand`)**:
-  ```json
-  { "currentPassword": "Password123!", "newPassword": "NewPassword456!" }
-  ```
-- **Response**: `204 NoContent`. Error: `400 BadRequest`.
-
-### 2.6 Cashier Change Own PIN
-- **Screen**: Cashier PIN Settings (`/settings/pin`)
-- **HTTP Method & Endpoint**: `PUT /api/v1/settings/cashier-pin`
-- **Auth Level**: `[Authorize(Roles = "Cashier")]`
-- **Request DTO (`ChangeCashierPinRequest`)**:
-  ```json
-  { "currentPin": "123456", "newPin": "654321" }
-  ```
-- **Response**: `204 NoContent`. Error: `400 BadRequest`, `401 Unauthorized`, `403 Forbidden`.
-
-### 2.7 Admin Reset Cashier PIN
-- **Screen**: Cashier PIN Settings (`/settings/pin`)
-- **HTTP Method & Endpoint**: `PUT /api/v1/settings/cashier-pin/{userId}`
-- **Auth Level**: `[Authorize(Roles = "Admin")]`
-- **Request DTO (`AdminResetCashierPinRequest`)**:
-  ```json
-  { "newPin": "654321" }
-  ```
-- **Response**: `204 NoContent`. Error: `400 BadRequest`, `403 Forbidden`, `404 NotFound`.
+- **Response**: `204 NoContent`.
+- **Error Codes**:
+  - `400 BadRequest`: Current PIN incorrect, or new PIN does not conform to `^[0-9]{6,8}$`.
+  - `401 Unauthorized`: Token missing or expired.
 
 ---
 

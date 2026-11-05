@@ -17,7 +17,7 @@
 - **Module:** Categories
 - **Purpose**: Displays the complete list of product categories in Younes Perfumes & Cosmetics. Enables search by category name, creation of new categories, editing of descriptions, and safe soft-deletion.
 - **Route**: `/categories`
-- **User Roles**: Cashier (view-only), Administrator (full CRUD).
+- **User Roles**: Authenticated POS Operator (System role `Admin`).
 - **Requirement References**: `REQ-CAT-01`, `DEC-12`.
 
 ---

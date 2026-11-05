@@ -12,26 +12,28 @@ For normal, secure Production operation, **exactly two (2)** environment variabl
 | Exact Variable Name | Purpose | Safe Placeholder Example | Startup Fails if Missing? |
 |---|---|---|:---:|
 | `ConnectionStrings__DefaultConnection` | SQL Server connection string for the Production database. | `Server=tcp:sql.younes.com,1433;Database=YounesPosProd;User Id=pos_app;Password=YOUR_STRONG_DB_PASSWORD;TrustServerCertificate=False;Encrypt=True;` | **YES** |
-| `Jwt__SecretKey` | Cryptographic secret key ($\ge 32$ chars) used for signing JWT bearer tokens and securely deriving the deterministic Cashier PIN blind-index HMAC pepper. | `YounesPerfumes_Production_Jwt_Secret_Key_2026_Min_32_Chars!` | **YES** |
+| `Jwt__SecretKey` | Cryptographic secret key ($\ge 32$ chars) used for signing JWT bearer tokens issued upon PIN authentication. | `YounesPerfumes_Production_Jwt_Secret_Key_2026_Min_32_Chars!` | **YES** |
 
-> **Cryptographic Separation Note on PIN Pepper**:  
-> The Cashier PIN blind lookup index derives its 256-bit HMAC pepper from `Jwt__SecretKey` using SHA-256 with domain separation (`"PosSystem_CashierPinPepper_Salt_{jwtSecret}"`). If you prefer an independently managed pepper for PIN hashing, you can optionally provide `Security__PinPepper` (see Section C).
+> **Shared System PIN Authentication Model**:  
+> The POS application authenticates via a single shared System PIN stored securely in the `SystemAuthSettings` table with PBKDF2 (SHA-256, 100,000 iterations, random salt). Every authenticated session receives the single role `Admin`. No individual user accounts, per-user PINs, or HMAC pepper keys are required.
 
 ---
 
-### Section B — One-Time Setup (Initial Admin Provisioning)
+### Section B — One-Time Setup (Initial Shared PIN & Admin Provisioning)
 
-When deploying to a brand-new database with zero user accounts, supply these **two temporary variables** during the first startup to bootstrap the initial Administrator account:
+When deploying to a brand-new database, supply these temporary variables during the first startup to bootstrap the shared System PIN and the system user identity:
 
 | Exact Variable Name | Purpose | Safe Placeholder Example | Lifecycle |
 |---|---|---|---|
-| `AdminProvisioning__Username` | Initial Admin username. (Alias: `SEED_ADMIN_USERNAME`) | `superadmin` | **Remove after first launch** |
-| `AdminProvisioning__Password` | Initial Admin strong password. (Alias: `SEED_ADMIN_PASSWORD`) | `Admin@SecurePass2026!` | **Remove after first launch** |
+| `SYSTEM_PIN` | Initial shared POS System PIN (6–8 numeric digits). (Alias: `DEFAULT_SYSTEM_PIN`) | `849201` | **Remove after first launch** |
+| `AdminProvisioning__Username` | Initial system administrator username. (Alias: `SEED_ADMIN_USERNAME`, default: `admin`) | `admin` | **Remove after first launch** |
+| `AdminProvisioning__Password` | Initial system administrator password. (Alias: `SEED_ADMIN_PASSWORD`) | `Admin@SecurePass2026!` | **Remove after first launch** |
 
 #### Provisioning Rules:
-1. **One-Time Only**: Once the initial Administrator is created, `ApplicationDbContextInitializer` detects existing accounts and permanently bypasses seeding on all subsequent startups.
-2. **Safe to Remove**: Immediately remove these two variables from your hosting environment (Azure App Service, Docker, Kubernetes, etc.) after the first container/service launch. Existing administrator accounts will never be overwritten.
-3. **No Passwords Logged**: Credentials are never printed to console or logs.
+1. **One-Time Only**: Once the initial System PIN is created in `SystemAuthSettings`, `ApplicationDbContextInitializer` detects existing configuration and bypasses provisioning on all subsequent startups.
+2. **Safe to Remove**: Immediately remove `SYSTEM_PIN` from your hosting environment (Azure App Service, Docker, Kubernetes, etc.) after the first container/service launch.
+3. **No Passwords or PINs Logged**: Secrets are never printed to console or logs.
+4. **Changing the PIN**: The shared System PIN can subsequently be changed at any time by authenticated users via the Settings page (`PUT /api/v1/settings/pin`).
 
 ---
 
@@ -41,7 +43,6 @@ These variables are **optional**. Normal Production startup succeeds without the
 
 | Exact Variable Name | Purpose | Safe Placeholder Example | Default if Omitted |
 |---|---|---|---|
-| `Security__PinPepper` | Dedicated HMAC-SHA256 pepper for Cashier PIN blind indexing. | `Cashier_Pin_Dedicated_Hmac_Pepper_Key_2026!` | Derived deterministically from `Jwt__SecretKey` with domain separation. |
 | `Database__ApplyMigrationsOnStartup` | Auto-apply EF Core migrations during container startup. | `false` | `false` in Production (database updates should typically run via CI/CD release pipeline). |
 | `Cors__AllowedOrigins__0` | Production Frontend domain origin. | `https://pos.younes.com` | No external browser origins allowed if empty. |
 

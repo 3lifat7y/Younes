@@ -30,12 +30,44 @@ To ensure that the Younes Perfumes & Cosmetics POS operates with 100% reliabilit
 | :--- | :--- | :--- |
 | **Unit Tests** | **Vitest** | Zod schemas, barcode scanner keystroke interval calculation, Cairo timezone conversions, EGP currency formatting, math totals ($>90\%$ coverage). |
 | **Component Tests** | **React Testing Library** | Component renders, accessibility (axe-core), focus management, receipt strictly 9 fields (DEC-07), label strictly 4 fields (DEC-01). |
-| **Hook / Store Tests** | **Vitest + RTL Hooks** | `usePosCart` line aggregation (DEC-05), `useAuthStore` JWT expiration and lockout, `useBarcodeScanner` HID events. |
-| **E2E Integration** | **Playwright** | Full browser automation against running API: PIN login, sale completion, thermal receipt print, purchase receiving, admin cancellation. |
+| **Hook / Store Tests** | **Vitest + RTL Hooks** | `usePosCart` line aggregation (DEC-05), `useAuthStore` PIN authentication and token expiration, `useBarcodeScanner` HID events. |
+| **E2E Integration** | **Playwright** | Full browser automation against running API: System PIN login, sale completion, thermal receipt print, purchase receiving, purchase cancellation, change system PIN. |
 
 ---
 
 ## 2. Decision Verification Test Scenarios (Decisions 01 to 12)
+
+### Scenario AUT-01: Shared System PIN Authentication & Session
+- **Test Objective**: Verify single shared System PIN authentication, JWT storage, rate-limit feedback, and Settings PIN update.
+- **Verification Steps**:
+  1. Open `/login`. Verify absence of username, email, or role dropdown fields.
+  2. Enter valid shared PIN (6–8 digits) via numeric keypad. Submit.
+  3. Verify `POST /api/v1/auth/login` is called; response returns token and role `Admin`.
+  4. Verify user is redirected to `/dashboard`.
+  5. Navigate to `/settings/pin`. Enter current PIN and new 6–8 digit PIN with confirmation.
+  6. Submit `PUT /api/v1/settings/pin`. Verify 204 response and success toast.
+  7. Verify current session remains active immediately following PIN change (no unwanted logout).
+  8. Log out. Attempt login with old PIN; verify 401 error. Log in with new PIN; verify 200 OK.
+
+### Scenario AUT-02: Inactivity Auto Lock, Manual Lock & Session Restoration
+- **Test Objective**: Verify 10-minute idle lock, interaction timer reset, `Ctrl + L` manual lock, token wipe, full-page `/login` coverage, and post-authentication route/draft restoration.
+- **Verification Steps**:
+  1. Log in with shared System PIN. Navigate to `/pos`.
+  2. Add products to cart and save as Draft (`draftId = 104`).
+  3. Emulate user inactivity using Vitest fake timers: advance time by $9\text{ minutes}$ ($540{,}000\text{ ms}$). Verify application remains unlocked.
+  4. Dispatch a simulated `mousemove` event. Verify inactivity timer resets back to 0.
+  5. Advance time by $10\text{ minutes}$ ($600{,}000\text{ ms}$) without interaction.
+  6. Verify application triggers Auto Lock:
+     - URL changes to `/login`.
+     - Active JWT token is completely purged from `useAuthStore` and `sessionStorage`.
+     - Underlying application views and sidebars are 100% removed from the DOM.
+     - Screen displays locked notice with Cairo timestamp.
+  7. Enter shared PIN and submit.
+  8. Verify re-authentication:
+     - Returns immediately to `/pos`.
+     - Re-fetches draft #104 via `GET /api/v1/pos/drafts/104`.
+     - Restores all draft items, quantities, and prices without creating a duplicate draft.
+  9. Press `Ctrl + L` (Manual Lock). Verify immediate transition to `/login` and token purge.
 
 ### Scenario DEC-01: Barcode Label Price Exclusivity
 - **Test Objective**: Verify that generated barcode labels strictly display Selling Price, and NEVER contain Purchase Price or Supplier Name.
@@ -58,12 +90,13 @@ To ensure that the Younes Perfumes & Cosmetics POS operates with 100% reliabilit
   4. Query stock of Product A via `GET /api/v1/inventory/by-product/A`. Verify stock is unchanged.
 
 ### Scenario DEC-06 & DEC-09: Received Purchase Cancellation vs Deletion
-- **Test Objective**: Verify that Cashier cannot cancel or edit received purchases, Received purchases cannot be deleted, and Admin cancellation reverses stock atomically.
+- **Test Objective**: Verify that unauthenticated requests are denied (401), Received purchases cannot be deleted (400), and authenticated cancellation reverses stock atomically.
 - **Verification Steps**:
-  1. Log in as `Cashier`. Navigate to `/purchases`. Verify "Cancel" button is hidden.
-  2. Attempt `DELETE /api/v1/purchases/{id}` on received purchase. Verify 400 Bad Request error is rendered: "Received invoices cannot be deleted; use POST cancel instead."
-  3. Log in as `Admin`. Open received purchase. Click "Cancel Purchase". Enter reason. Confirm.
-  4. Verify stock is reduced by received quantity.
+  1. Unauthenticated request to `/purchases` redirects to `/login`.
+  2. Log in with shared System PIN. Open purchases list.
+  3. Attempt `DELETE /api/v1/purchases/{id}` on received purchase. Verify 400 Bad Request error is rendered: "Received invoices cannot be deleted; use POST cancel instead."
+  4. Open received purchase details. Click "Cancel Purchase". Enter reason. Confirm.
+  5. Verify `POST /api/v1/purchases/{id}/cancel` is invoked and stock is reduced by received quantity without allowing negative stock.
 
 ### Scenario DEC-07: Simple Thermal Receipt 9-Field Strict Conformance
 - **Test Objective**: Verify that rendered thermal sales receipt outputs strictly the 9 approved items without cashier, customer, or payment breakdowns.

@@ -1,43 +1,60 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using PosSystem.Application.Features.Auth.Commands.CashierPinLogin;
 using PosSystem.Application.Features.Auth.Commands.ChangePassword;
 using PosSystem.Application.Features.Auth.Commands.ChangeUsername;
 using PosSystem.Application.Features.Auth.Commands.Login;
+using PosSystem.Application.Features.Auth.Commands.PinLogin;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Auth.Queries.GetCurrentUser;
 
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// User identity, authentication, and basic settings management.
+/// Authentication and POS access management powered by the shared System PIN.
 /// </summary>
 [EnableRateLimiting("AuthRateLimit")]
 public class AuthController : ApiControllerBase
 {
     /// <summary>
-    /// Authenticate user via username and password and issue signed JWT bearer token.
+    /// Authenticate via the shared System PIN (or administrative credentials) and issue a signed JWT bearer token.
     /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<LoginResponseDto>> Login([FromBody] LoginCommand command)
+    public async Task<ActionResult<LoginResponseDto>> Login([FromBody] UnifiedLoginRequest request)
     {
-        var result = await Mediator.Send(command);
-        return Ok(result);
+        if (!string.IsNullOrWhiteSpace(request.Pin))
+        {
+            var result = await Mediator.Send(new PinLoginCommand(request.Pin));
+            return Ok(result);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Username) && !string.IsNullOrWhiteSpace(request.Password))
+        {
+            var result = await Mediator.Send(new LoginCommand(request.Username, request.Password));
+            return Ok(result);
+        }
+
+        return BadRequest(new ProblemDetails
+        {
+            Status = StatusCodes.Status400BadRequest,
+            Title = "Bad Request",
+            Detail = "Shared PIN is required for authentication."
+        });
     }
 
     /// <summary>
-    /// Authenticate a cashier using their secure numeric PIN and issue a Cashier-scoped JWT bearer token.
+    /// Authenticate via the shared System PIN and issue an Admin-scoped JWT bearer token.
     /// </summary>
     [HttpPost("cashier-pin")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<LoginResponseDto>> CashierPinLogin([FromBody] CashierPinLoginCommand command)
+    public async Task<ActionResult<LoginResponseDto>> CashierPinLogin([FromBody] PinLoginCommand command)
     {
         var result = await Mediator.Send(command);
         return Ok(result);
@@ -83,3 +100,5 @@ public class AuthController : ApiControllerBase
         return Ok(result);
     }
 }
+
+public record UnifiedLoginRequest(string? Pin = null, string? Username = null, string? Password = null);

@@ -125,16 +125,15 @@ public class PurchasesEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task CancelReceivedPurchase_WhenCalledByNonAdmin_ShouldReturn_403Forbidden()
+    public async Task CancelReceivedPurchase_WhenUnauthenticated_ShouldReturn_401Unauthorized()
     {
         var adminToken = await AuthenticateAsync("admin", "Admin@123456");
-        var cashierToken = await AuthenticateAsync("cashier1", "Cashier@123456");
 
         var supplierId = await CreateSupplierAsync(adminToken);
         var productId = await CreateProductAsync(adminToken, supplierId);
         var invoiceNum = $"CANC_AUTH_{Guid.NewGuid():N}"[..22];
 
-        // Create & Receive as Admin
+        // Create & Receive
         var cmd = new CreatePurchaseInvoiceCommand(
             invoiceNum,
             supplierId,
@@ -147,11 +146,14 @@ public class PurchasesEndpointTests : IClassFixture<CustomWebApplicationFactory>
         var confirmReq = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/purchases/{created.Id}/confirm-receiving", adminToken);
         await _client.SendAsync(confirmReq);
 
-        // Attempt cancel as Cashier (Decisions 06 & 09: Admin-only)
-        var cancelReq = CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/purchases/{created.Id}/cancel", cashierToken, new CancelPurchaseRequest("Mistake"));
+        // Attempt cancel unauthenticated -> strictly rejected
+        var cancelReq = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/purchases/{created.Id}/cancel")
+        {
+            Content = JsonContent.Create(new CancelPurchaseRequest("Unauthenticated"))
+        };
         var cancelRes = await _client.SendAsync(cancelReq);
 
-        cancelRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        cancelRes.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

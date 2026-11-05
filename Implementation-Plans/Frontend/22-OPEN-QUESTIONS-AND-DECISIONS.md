@@ -21,10 +21,10 @@ The system baseline is firmly grounded in 12 authoritative business decisions th
 6. **DEC-06 (Purchase Cancellation vs Deletion)**: Received purchases cannot be deleted (returns 400 Bad Request); must be cancelled by Admin, reversing stock atomically. Draft purchases can be deleted cleanly.
 7. **DEC-07 (Simple Sales Receipt)**: Exactly 9 items: Store Name, Inv Number, Date/Time, Items, Qty, Unit Price, Total, Paid, Remaining. (No cashier, customer, or payment breakdown on simple receipt).
 8. **DEC-08 (Customer Balance Decoupled)**: Kept; managed independently via manual operations; not modified by sales or subsequent payments.
-9. **DEC-09 (Purchase Permissions)**: Only Admin users may edit or cancel received purchase invoices. Cashiers denied (403 Forbidden).
+9. **DEC-09 (Purchase Permissions & System Roles)**: The system operates with exactly one system role: `Admin`. All authenticated POS sessions hold the `Admin` role and have permission to edit or cancel received purchase invoices. Unauthenticated requests are rejected with `401 Unauthorized`.
 10. **DEC-10 (Barcode Historical Reuse)**: Assigned barcode numbers are permanently reserved; previously used codes are never reassigned. Old codes archived in `BarcodeHistories`.
 11. **DEC-11 (Inventory Initialization)**: Product creation does not create inventory records. First confirmed receiving initializes inventory with received quantity. Negative stock prevented.
-12. **DEC-12 (Target Framework)**: Standardized on .NET 10 LTS (`net10.0`) and EF Core 10.0 across all projects.
+12. **DEC-12 (Target Framework & Shared System PIN)**: Standardized on .NET 10 LTS (`net10.0`) and EF Core 10.0 across all projects. Authentication is unified under a single shared System PIN (6–8 digits) with PBKDF2 hashing, issuing an `Admin`-scoped JWT without individual user accounts. Shared PIN replacement is managed in Settings.
 
 ---
 

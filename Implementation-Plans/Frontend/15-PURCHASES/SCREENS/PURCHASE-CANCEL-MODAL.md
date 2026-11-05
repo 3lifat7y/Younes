@@ -1,9 +1,9 @@
-# Screen Implementation Plan: Admin Purchase Cancellation Modal
+# Screen Implementation Plan: Purchase Cancellation & Stock Reversal Modal
 ## Younes Perfumes & Cosmetics POS System (يونس للعطور ومستحضرات التجميل)
 
 **Document Reference:** `Implementation-Plans/Frontend/15-PURCHASES/SCREENS/PURCHASE-CANCEL-MODAL.md`  
 **Module:** Purchases & Receiving (`15-PURCHASES`)  
-**Screen Name:** Admin Purchase Invoice Cancellation & Stock Reversal Modal  
+**Screen Name:** Purchase Invoice Cancellation & Stock Reversal Modal  
 **Route:** Modal Overlay on `/purchases` and `/purchases/:id`  
 **Author:** Senior Frontend Architect & Inventory Specialist  
 **Date:** November 5, 2026  
@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Admin Purchase Cancellation Modal (`PurchaseCancelModal.tsx`)
+- **Screen Name**: Purchase Cancellation Modal (`PurchaseCancelModal.tsx`)
 - **Module:** Purchases
-- **Purpose**: Strictly enforces **Decisions 06 and 09**. Enables Administrators to cancel a finalized `Received` purchase invoice, reversing the received stock atomically from physical inventory while preventing negative inventory balances. Captures an immutable operational cancellation reason.
+- **Purpose**: Strictly enforces **Decisions 06 and 09**. Enables authenticated operators to cancel a finalized `Received` purchase invoice, reversing the received stock atomically from physical inventory while preventing negative inventory balances. Captures an immutable operational cancellation reason.
 - **Route**: Modal dialog launched from Purchases List or Purchase Details screen.
-- **User Roles**: **Administrator Only** (`[Authorize(Roles = "Admin")]`). Cashiers are strictly denied.
+- **User Roles**: Authenticated POS Operator (System role `Admin` via `[Authorize(Roles = "Admin")]`).
 - **Requirement References**: `REQ-PUR-05`, `REQ-PUR-06`, `DEC-06`, `DEC-09`, `DEC-11`, `DEC-12`.
 
 ---
@@ -39,12 +39,12 @@
 |                                                                         |
 |  +-------------------------------------------------------------------+  |
 |  | [!] تحذير أمني ومخزني صارم (DEC-06 & DEC-09):                     |  |
-|  | 1. هذه العملية مقتصرة حصرياً على المدير (Admin).                  |  |
+|  | 1. هذه العملية تتطلب جلسة نظام نشطة ومصادق عليها (Admin Claim).     |  |
 |  | 2. عند التأكيد، سيقوم النظام بعكس وخصم كميات البضاعة المستلمة من  |  |
 |  |    المخزون الفعلي ذرياً.                                          |  |
-|  | 3. إذا تم بيع جزء من هذه العطور في الكاشير وكان الرصيد المتوفر حالياً|  |
-|  |    أقل من الكمية المستلمة، سيرفض النظام الإلغاء فوراً لمنع المخزون|  |
-|  |    السالب (Negative Inventory Prohibited).                        |  |
+|  | 3. إذا تم بيع جزء من هذه العطور في نقطة البيع وكان الرصيد المتوفر |  |
+|  |    حالياً أقل من الكمية المستلمة، سيرفض النظام الإلغاء فوراً لمنع |  |
+|  |    المخزون السالب (Negative Inventory Prohibited).                |  |
 |  +-------------------------------------------------------------------+  |
 +-------------------------------------------------------------------------+
 | [CANCELLATION REASON FORM]                                              |
@@ -52,7 +52,7 @@
 |  سبب ومبرر إلغاء الفاتورة (Cancellation Reason) * (إلزامي للتدقيق):     |
 |  [ تم توريد دفعة معيبة وتم إرجاع البضاعة بالكامل للمورد...             ] |
 |                                                                         |
-|  [ ] أقر بأنني بصفتي مديراً أتحمل مسؤولية عكس الكميات من المخزون.       |
+|  [ ] أقر بمسؤولية عكس وإلغاء الكميات المستلمة من المخزون.               |
 |                                                                         |
 |  [ تراجع وإلغاء ]         [ 🚫 تأكيد الإلغاء وعكس المخزون (Confirm) ]   |
 +-------------------------------------------------------------------------+
@@ -101,9 +101,10 @@
 
 ---
 
-## F. Validation & Role Enforcement (Decisions 06 & 09)
+## F. Validation & Access Enforcement (Decisions 06 & 09)
 
-- **Admin Role Check**: Frontend verifies `useAuthStore.getState().user.role === 'Admin'`. Cashiers cannot open this modal.
+- **Authentication Guard**: Frontend verifies `useAuthStore.getState().isAuthenticated`. Unauthenticated users are redirected to `/login`.
+- **System Role Claim**: API endpoint is guarded by `[Authorize(Roles = "Admin")]`, which is held by all authenticated System PIN sessions.
 - **Mandatory Reason Rule**: `cancellationReason` cannot be blank.
 - **Non-Negative Stock Rule**: Enforced by backend atomic transaction; handled cleanly by UI error parser.
 
@@ -127,7 +128,7 @@
 
 ## I. Implementation Tasks
 
-1. **Task 15-04-01**: Build `PurchaseCancelModal.tsx` with role guard and acknowledgment checkbox.
+1. **Task 15-04-01**: Build `PurchaseCancelModal.tsx` with authentication guard and acknowledgment checkbox.
 2. **Task 15-04-02**: Integrate `POST /api/v1/purchases/{id}/cancel` mutation.
 3. **Task 15-04-03**: Handle 400 Bad Request negative inventory error responses with tailored Arabic explanations.
 
@@ -135,7 +136,7 @@
 
 ## J. Acceptance Criteria
 
-- Restricted strictly to Administrator users (Decision 09).
+- Restricted strictly to authenticated sessions holding the `Admin` system role (Decision 09).
 - Mandatory reason is required before submission.
 - Reverses stock atomically without allowing negative inventory (Decision 06).
 - Negative stock rejection renders clear, helpful diagnostic feedback.

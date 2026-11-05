@@ -30,7 +30,7 @@ The Application Shell provides the persistent framing for the authenticated user
 |   (Dark Purple    |   - Store Title: "يونس للعطور ومستحضرات التجميل"                       |
 |     #1C1426)      |   - Real-time Cairo Clock (Africa/Cairo)                            |
 |                   |   - Active Drafts Pill (Badge counter)                             |
-|  - Logo / Header  |   - Logged-in User Pill (Role: Cashier / Admin) & Logout Action     |
+|  - Logo / Header  |   - System Operator Badge (Role: Admin) & Lock Terminal Action      |
 |                   +---------------------------------------------------------------------+
 |  - Navigation     |                        MAIN CONTENT VIEWPORT                        |
 |    Links          |                       (Deep Plum Canvas #100B18)                    |
@@ -67,7 +67,7 @@ The Application Shell provides the persistent framing for the authenticated user
 | :--- | :--- | :--- |
 | **Standard App Shell** | Dashboard, Products, Inventory, Purchases, Customers, Categories, Settings, Sales History | Full sidebar ($260\text{ px}$), standard header ($64\text{ px}$), standard scrollable padding ($24\text{ px}$). |
 | **Cashier POS Fullscreen** | `/pos` (New Sale Workspace) | Sidebar can be collapsed to icon-only rail ($72\text{ px}$) or hidden into a drawer to allocate $>90\%$ horizontal canvas to the product scanner and cart table. Topbar condensed to $48\text{ px}$. |
-| **Auth Shell** | `/login`, `/login/pin` | Clean, centered single container on Deep Plum background with luxury perfume ambient glow; no sidebar or header. |
+| **Auth Shell** | `/login` | Clean, centered single container on Deep Plum background with luxury perfume ambient glow; no sidebar or header. Completely unmounts all protected application views when locked. |
 
 ---
 
@@ -84,8 +84,9 @@ The Application Shell provides the persistent framing for the authenticated user
 
 1. **Task 05-01-01**: Implement `AppLayout.tsx` using Tailwind CSS flex/grid layout matching Deep Plum (`#100B18`) and Dark Purple (`#1C1426`).
 2. **Task 05-01-02**: Integrate `Outlet` from `react-router-dom` with top-level `ErrorBoundary` and route change scroll reset.
-3. **Task 05-01-03**: Implement layout toggle state store (Sidebar expanded vs collapsed, POS fullscreen mode).
-4. **Task 05-01-04**: Implement responsive drawer backdrop and focus trapping for mobile/tablet screens.
+3. **Task 05-01-03**: Mount centralized `useInactivityLock` hook in `AppLayout.tsx` with 10-minute (600,000 ms) idle detection and `Ctrl + L` hotkey listener.
+4. **Task 05-01-04**: Implement layout toggle state store (Sidebar expanded vs collapsed, POS fullscreen mode).
+5. **Task 05-01-05**: Implement responsive drawer backdrop and focus trapping for mobile/tablet screens.
 
 ---
 
@@ -95,3 +96,4 @@ The Application Shell provides the persistent framing for the authenticated user
 - Main viewport scrolls independently without causing window-level scrollbar double-scrolling.
 - Responsive collapse functions cleanly on tablet and mobile viewports.
 - Keyboard navigation (Tab key) flows naturally from Header to Navigation to Main Viewport.
+- Inactivity or manual lock triggers complete unmounting of protected layouts and immediately routes to `/login`.

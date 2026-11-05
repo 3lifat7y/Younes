@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Domain.Constants;
 using PosSystem.Domain.Entities;
 
 namespace PosSystem.Infrastructure.Services;
@@ -19,7 +20,17 @@ public class JwtTokenService : IJwtTokenService
         _dateTimeProvider = dateTimeProvider;
     }
 
+    public (string Token, DateTime ExpiresAtUtc) GenerateSystemToken()
+    {
+        return GenerateToken(1, "System", Roles.Admin);
+    }
+
     public (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user)
+    {
+        return GenerateToken(user.Id, user.Username, user.Role);
+    }
+
+    private (string Token, DateTime ExpiresAtUtc) GenerateToken(int userId, string username, string role)
     {
         var secretKey = _configuration["Jwt:SecretKey"] ?? "YounesPerfumesAndCosmeticsPOSDefaultDevSecretKey20261105!";
         var issuer = _configuration["Jwt:Issuer"] ?? "PosSystem.Api";
@@ -33,9 +44,9 @@ public class JwtTokenService : IJwtTokenService
 
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.Username),
-            new(ClaimTypes.Role, user.Role),
+            new(ClaimTypes.NameIdentifier, userId.ToString()),
+            new(ClaimTypes.Name, username),
+            new(ClaimTypes.Role, role),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 

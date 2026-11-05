@@ -14,7 +14,7 @@ This discovery report documents the comprehensive technical audit of the Younes 
 
 **Key Findings:**
 1. **Frontend Repository Status**: There is currently **zero existing frontend code** in the repository. No frontend framework, build tooling, package manager manifests (`package.json`), or client-side assets have been initialized.
-2. **Backend Completeness**: The backend is fully implemented, verified, and audited under **.NET 10 LTS (`net10.0`)** and C# 13, complete with ASP.NET Core Identity, JWT authentication, Cashier PIN authentication, Code 128 sequential barcode engine, and an extensive suite of unit, integration, and SQL Server concurrency tests.
+2. **Backend Completeness**: The backend is fully implemented, verified, and audited under **.NET 10 LTS (`net10.0`)** and C# 13, complete with Shared System PIN authentication (`SystemAuthSettings`), JWT bearer tokens, Code 128 sequential barcode engine, and an extensive suite of 266 unit, integration, and SQL Server concurrency tests.
 3. **Approved Business Invariants**: Twelve Authoritative Business Decisions (Decisions 01 through 12) have been established and codified in backend behavior, establishing strict boundaries for sales receipts, barcode labels, inventory initialization, customer balances, and purchase lifecycles.
 4. **Design Assets Provided**: Two distinct visual inputs were provided:
    - **Reference Image A**: A POS UI screenshot designated **strictly as a color palette reference** (Deep Plum, Dark Purple, Muted Purple, Golden Yellow, Warm Gold, Off White, Muted Text).
@@ -58,7 +58,7 @@ d:\Projects\Unes/
 | **Frontend Location** | Does not exist yet in root or subdirectories. | Standalone SPA project directory (e.g., `Frontend/` or `src/PosSystem.Web/`). |
 | **Framework & Version** | None detected. | Modern, reactive SPA framework: **React 19 / Vite** or **Angular 19 / Vue 3**. React 19 + TypeScript + Vite recommended for rich POS ecosystem, barcode scanner listeners, and high-density cashier performance. |
 | **Language Baseline** | N/A | **TypeScript 5.x** with strict null checking enabled. |
-| **Routing Strategy** | N/A | Client-side client routing (`react-router-dom` v7 or framework native) with role-based route guards (`Admin` vs `Cashier`). |
+| **Routing Strategy** | N/A | Client-side routing (`react-router-dom` v7 or framework native) with authentication route guards (all authenticated users have single `Admin` role with identical permissions). |
 | **State Management** | N/A | Hybrid architecture: **TanStack Query (React Query)** for server cache synchronization and invalidation; **Zustand** or **Redux Toolkit** for local terminal cashier cart state and active draft memory. |
 | **Styling & Design System**| N/A | **Tailwind CSS v4** or modern CSS Variables design tokens mapped directly to the approved Deep Plum / Dark Purple / Gold palette. |
 | **UI Component Library** | N/A | Headless primitives (**Radix UI** or **shadcn/ui**) styled with custom luxury perfume design tokens to ensure strict accessibility (WCAG AA) and keyboard navigation. |
@@ -74,7 +74,7 @@ The backend is fully operational and exposes 14 controllers via REST over HTTPS:
 
 | Controller | Route | Methods Exposed | Security Level | Core Responsibilities |
 | :--- | :--- | :--- | :--- | :--- |
-| `AuthController` | `/api/v1/auth` | `POST login`<br>`POST cashier-pin`<br>`POST change-username`<br>`POST change-password`<br>`GET me` | Public for login & PIN; Authorize for me & credentials. | Dual authentication: Admin password login & 6-8 digit Cashier PIN login. Profile and credential management. |
+| `AuthController` | `/api/v1/auth` | `POST login`<br>`POST cashier-pin`<br>`GET me` | Public for login & PIN; Authorize for me. | Shared System PIN authentication (6–8 numeric digits). Issues JWT with single role `Admin`. |
 | `BarcodesController` | `/api/v1/barcodes` | `GET lookup/{barcode}` | `[Authorize]` | Instant Code 128 scanner lookup for cashier register and purchase intake. |
 | `CategoriesController` | `/api/v1/categories` | `GET`<br>`GET {id}`<br>`GET lookup`<br>`POST`<br>`PUT {id}`<br>`DELETE {id}` | `[Authorize]` | Master catalog categories with dynamic lightweight lookup for dropdowns. |
 | `CustomersController` | `/api/v1/customers` | `GET`<br>`GET {id}`<br>`GET lookup`<br>`GET {id}/balance-history`<br>`POST`<br>`PUT {id}`<br>`DELETE {id}`<br>`POST {id}/balance-adjustment` | `[Authorize]` | Customer registry, fast POS autocomplete lookup, and independent manual balance adjustment with audit logging. |
@@ -85,7 +85,7 @@ The backend is fully operational and exposes 14 controllers via REST over HTTPS:
 | `ProductsController` | `/api/v1/products` | `GET`<br>`GET {id}`<br>`POST`<br>`PUT {id}`<br>`DELETE {id}`<br>`POST {id}/barcode`<br>`GET {id}/barcode/label` | `[Authorize]` | Isolated product creation (no auto-stock, no auto-barcode), sequential Code 128 barcode generator with replacement confirmation, and 4-field label payload (Decision 01). |
 | `PurchasesController` | `/api/v1/purchases` | `GET`<br>`GET {id}`<br>`POST`<br>`POST {id}/confirm-receiving`<br>`PUT {id}` (Admin)<br>`POST {id}/cancel` (Admin)<br>`DELETE {id}` (Draft only) | `[Authorize]` / `[Authorize(Roles = "Admin")]` | Supplier purchase intake with globally unique invoice numbers (Decision 05), receiving confirmation initializing stock (Decision 11), Admin-only reversible edit and cancellation (Decisions 06 & 09). |
 | `SalesController` | `/api/v1/sales` | `GET`<br>`GET {id}/details`<br>`GET {id}/print` | `[Authorize]` | Historical completed sales review with Cairo interval filtering (Daily, Weekly, Monthly, Custom), frozen line snapshots, and thermal receipt reprinting. |
-| `SettingsController` | `/api/v1/settings` | `PUT cashier-pin` (Cashier)<br>`PUT cashier-pin/{userId}` (Admin) | Role-restricted | Cashier self-service PIN change and Admin PIN reset. |
+| `SettingsController` | `/api/v1/settings` | `PUT pin`<br>`PUT cashier-pin` | `[Authorize]` | Atomic update of the shared System PIN across all POS terminals with current PIN verification. |
 | `SuppliersController` | `/api/v1/suppliers` | `GET`<br>`GET {id}`<br>`GET lookup`<br>`POST`<br>`PUT {id}`<br>`DELETE {id}` | `[Authorize]` | Supplier master data and dynamic lookup for products and purchases. |
 
 ---

@@ -5,23 +5,19 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// User identity entity supporting Admin and Cashier roles for authentication and authorization.
+/// User identity entity representing the POS system operator with Admin role.
 /// </summary>
 public class AppUser : AuditableEntity<int>, IAggregateRoot
 {
     public string Username { get; private set; } = string.Empty;
     public string PasswordHash { get; private set; } = string.Empty;
-    public string Role { get; private set; } = Roles.Cashier;
+    public string Role { get; private set; } = Roles.Admin;
     public bool IsActive { get; private set; } = true;
-    public string? PinHash { get; private set; }
-    public string? PinLookupHash { get; private set; }
-    public int FailedPinAttempts { get; private set; } = 0;
-    public DateTime? PinLockoutEndUtc { get; private set; }
 
     // EF Core parameterless constructor
     protected AppUser() { }
 
-    public AppUser(string username, string passwordHash, string role)
+    public AppUser(string username, string passwordHash, string role = Roles.Admin)
     {
         SetUsername(username);
         SetPasswordHash(passwordHash);
@@ -48,7 +44,7 @@ public class AppUser : AuditableEntity<int>, IAggregateRoot
 
         if (!Roles.All.Contains(role))
         {
-            throw new BusinessRuleValidationException("INVALID_USER_ROLE", $"Role '{role}' is not supported. Supported roles: Admin, Cashier.");
+            throw new BusinessRuleValidationException("INVALID_USER_ROLE", $"Role '{role}' is not supported. Supported role: Admin.");
         }
 
         Role = role;
@@ -62,47 +58,6 @@ public class AppUser : AuditableEntity<int>, IAggregateRoot
     public void Activate()
     {
         IsActive = true;
-    }
-
-    public void SetPin(string pinHash, string? pinLookupHash = null)
-    {
-        if (string.IsNullOrWhiteSpace(pinHash))
-        {
-            throw new BusinessRuleValidationException("PIN_HASH_REQUIRED", "PIN hash cannot be empty.");
-        }
-
-        PinHash = pinHash;
-        PinLookupHash = pinLookupHash;
-        FailedPinAttempts = 0;
-        PinLockoutEndUtc = null;
-    }
-
-    public void RemovePin()
-    {
-        PinHash = null;
-        PinLookupHash = null;
-        FailedPinAttempts = 0;
-        PinLockoutEndUtc = null;
-    }
-
-    public void RecordFailedPinAttempt(int maxAttempts, TimeSpan lockoutDuration, DateTime now)
-    {
-        FailedPinAttempts++;
-        if (FailedPinAttempts >= maxAttempts)
-        {
-            PinLockoutEndUtc = now.Add(lockoutDuration);
-        }
-    }
-
-    public void ResetPinLockout()
-    {
-        FailedPinAttempts = 0;
-        PinLockoutEndUtc = null;
-    }
-
-    public bool IsPinLockedOut(DateTime now)
-    {
-        return PinLockoutEndUtc.HasValue && PinLockoutEndUtc.Value > now;
     }
 
     private void SetUsername(string username)

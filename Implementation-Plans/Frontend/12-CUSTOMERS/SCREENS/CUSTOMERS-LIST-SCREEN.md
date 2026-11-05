@@ -17,7 +17,7 @@
 - **Module**: Customers
 - **Purpose**: Displays the client registry for Younes Perfumes & Cosmetics. Enables cashiers and managers to search customers by name or phone number, review independent account balances (`OutstandingBalance`), register new clients, initiate manual balance adjustments, and review customer transaction histories.
 - **Route**: `/customers`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Authenticated POS Operator (System role `Admin`).
 - **Requirement References**: `REQ-CST-01`, `DEC-08`, `DEC-12`.
 
 ---

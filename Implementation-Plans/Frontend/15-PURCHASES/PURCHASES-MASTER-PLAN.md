@@ -30,7 +30,7 @@ stateDiagram-v2
     ReceivedPurchase --> DeletionAttempt: DELETE /api/v1/purchases/{id}
     DeletionAttempt --> Error400: REJECTED with 400 Bad Request!<br>"Received invoices cannot be deleted;<br>use POST cancel instead" (DEC-06)
     
-    ReceivedPurchase --> CancelledPurchase: POST /purchases/{id}/cancel<br>(ADMIN ONLY - DEC-09)<br>Atomically reverses stock (DEC-06)
+    ReceivedPurchase --> CancelledPurchase: POST /purchases/{id}/cancel<br>(Authenticated Admin - DEC-09)<br>Atomically reverses stock (DEC-06)
     
     state CancelledPurchase {
         [*] --> ReversalCheck: Checks if stock - receivedQty < 0
@@ -49,8 +49,8 @@ stateDiagram-v2
 4. **Draft Deletion vs. Received Cancellation (DEC-06)**:
    - `Draft` invoices can be deleted cleanly via `DELETE /api/v1/purchases/{id}` (204 No Content).
    - `Received` invoices CANNOT be deleted. Calling `DELETE` on a received invoice returns **400 Bad Request**: `"Received invoices cannot be deleted; use POST /api/v1/purchases/{id}/cancel instead."`
-5. **Admin-Only Cancellation & Reversible Stock (DEC-06 & DEC-09)**:
-   - Only **Admin** users have permission to edit or cancel received purchase invoices. Cashiers receive **403 Forbidden**.
+5. **Authenticated Cancellation & Reversible Stock (DEC-06 & DEC-09)**:
+   - All authenticated POS operators hold the single system role `Admin` and have permission to edit or cancel received purchase invoices. Unauthenticated requests are rejected with **401 Unauthorized**.
    - Cancellation requires a mandatory reason, reverses previously received stock atomically, and is **strictly rejected if resulting stock would become negative** ($\text{Stock} < 0$).
 
 ---
@@ -60,14 +60,14 @@ stateDiagram-v2
 1. **[Purchases List Screen](file:///d:/Projects/Unes/Implementation-Plans/Frontend/15-PURCHASES/SCREENS/PURCHASES-LIST-SCREEN.md)**: Search, supplier filter, status filter, and contextual row actions (Edit Draft, Confirm Receiving, Cancel).
 2. **[Create / Edit Purchase Draft Screen](file:///d:/Projects/Unes/Implementation-Plans/Frontend/15-PURCHASES/SCREENS/PURCHASE-CREATE-EDIT-DRAFT-SCREEN.md)**: Multi-line invoice intake with barcode scanner lookup and actual price entry.
 3. **[Purchase Invoice Details Screen](file:///d:/Projects/Unes/Implementation-Plans/Frontend/15-PURCHASES/SCREENS/PURCHASE-DETAILS-SCREEN.md)**: Frozen invoice snapshot view showing line items, received timestamps, and cancellation audit trails.
-4. **[Admin-Only Purchase Cancellation Modal](file:///d:/Projects/Unes/Implementation-Plans/Frontend/15-PURCHASES/SCREENS/PURCHASE-CANCEL-MODAL.md)**: Guard modal enforcing Decisions 06 & 09 before reversing inventory.
+4. **[Purchase Cancellation Modal](file:///d:/Projects/Unes/Implementation-Plans/Frontend/15-PURCHASES/SCREENS/PURCHASE-CANCEL-MODAL.md)**: Guard modal enforcing Decisions 06 & 09 before reversing inventory.
 
 ---
 
 ## 4. Implementation Tasks
 
-1. **Task 15-00-01**: Implement `purchasesApi.ts` covering CRUD, receiving confirmation, and admin cancellation.
-2. **Task 15-00-02**: Build `PurchasesTable.tsx` with role-aware and status-aware action buttons.
+1. **Task 15-00-01**: Implement `purchasesApi.ts` covering CRUD, receiving confirmation, and cancellation.
+2. **Task 15-00-02**: Build `PurchasesTable.tsx` with status-aware action buttons.
 3. **Task 15-00-03**: Build `PurchaseDraftForm.tsx` supporting Code 128 barcode scanning for rapid product addition.
 4. **Task 15-00-04**: Build `PurchaseCancelModal.tsx` displaying inventory reversal risk warnings.
 
@@ -78,4 +78,4 @@ stateDiagram-v2
 - Invoice number uniqueness is strictly enforced across all suppliers.
 - Confirming receiving initializes physical inventory records (Decision 11).
 - Received invoices cannot be deleted; DELETE returns 400 Bad Request.
-- Cancellation is strictly restricted to Admin role, reversing inventory without negative stock.
+- Cancellation is strictly restricted to authenticated sessions holding the `Admin` system role, reversing inventory without negative stock.

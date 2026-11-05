@@ -18,7 +18,7 @@ The Header fulfills 5 critical responsibilities:
 2. **Local Cairo Operational Clock**: Displays live local date and time in **Africa/Cairo** (Egypt Standard Time), ensuring cashiers are constantly aware of daily closing cutoffs.
 3. **Active Drafts Counter & Drawer Trigger**: Real-time counter badge showing open server-persisted sales drafts (`SalesInvoices.Status = 'Draft'`) per Decision 04. Clicking immediately opens the Active Drafts Drawer.
 4. **Backend Health & Connectivity Status**: Real-time beacon polling `GET /api/health` to confirm active connectivity to the .NET 10 API.
-5. **Session & Security Quick Controls**: Shows current cashier username, role badge (`Admin` or `Cashier`), and a one-click "Lock Terminal" button returning directly to Cashier PIN entry.
+5. **System Operator Status & Manual Lock Controls**: Displays the single system operator badge (`مشغل النظام | Admin`) and provides an immediate manual terminal lock trigger (via dedicated button or `Ctrl + L`) that purges active JWT authentication and redirects to `/login`.
 
 ---
 
@@ -26,8 +26,8 @@ The Header fulfills 5 critical responsibilities:
 
 ```text
 +-----------------------------------------------------------------------------------------+
-| [=]  YOUNES PERFUMES & COSMETICS       [LIVE CAIRO CLOCK]   [DRAFTS: 3] [OK]  [USER] [X]|
-| Menu يونس للعطور ومستحضرات التجميل     05 Nov 2026 14:45    Gold Badge  Net   Ahmed  Lock|
+| [=]  YOUNES PERFUMES & COSMETICS       [LIVE CAIRO CLOCK]   [DRAFTS: 3] [OK]  [ADMIN] [🔒]|
+| Menu يونس للعطور ومستحضرات التجميل     05 Nov 2026 14:45    Gold Badge  Net    مشغل   قفل |
 +-----------------------------------------------------------------------------------------+
 ```
 
@@ -47,13 +47,13 @@ The Header fulfills 5 critical responsibilities:
 5. **System Connectivity Indicator (`<ApiStatusIndicator />`)**:
    - Green pulsing dot: Connected to .NET 10 API.
    - Amber / Red dot with tooltip: Offline or connection degraded.
-6. **User Profile & Quick Lock (`<UserSessionPill />`)**:
-   - Avatar icon or user initials in Muted Purple container (`#30213D`).
-   - Display: Username (`cashier1` or `admin`).
-   - Role Badge:
-     - `Cashier`: Warm Gold outline pill (`border-[#D99B32] text-[#F2BE45]`).
-     - `Admin`: Purple/Gold luxury badge (`bg-[#30213D] border-[#F2BE45] text-[#F4EFF8]`).
-   - **Lock Terminal Button (`<LockTerminalButton />`)**: Instant click clears local in-memory session and redirects to `/login/pin`.
+6. **System Operator Status & Manual Lock Button (`<SystemSessionPill />`)**:
+   - System Operator Badge: Luxury badge (`bg-[#30213D] border-[#F2BE45] text-[#F4EFF8] font-medium`) displaying "مشغل النظام (Admin)" representing the single system authorization role with identical permissions.
+   - **Dedicated Manual Lock Button (`<LockTerminalButton />`)**: High-visibility lock button with tooltip *"قفل الشاشة فوراً (Ctrl + L)"*. On click or when `Ctrl + L` is triggered:
+     - Captures current route and restorable UI state into `sessionRestorationStore`.
+     - Purges active JWT token and authentication claims from `useAuthStore` and `sessionStorage`.
+     - Sets `useLockStore.isLocked = true` with `lockReason = 'ManualLock'`.
+     - Navigates immediately to the full-page `/login` screen.
 
 ---
 
@@ -72,7 +72,7 @@ The Header fulfills 5 critical responsibilities:
 2. **Task 05-03-02**: Implement `CairoClock.tsx` using `Intl.DateTimeFormat` configured with Egypt local time.
 3. **Task 05-03-03**: Implement `ActiveDraftsBadge.tsx` querying `useActiveDrafts` hook.
 4. **Task 05-03-04**: Implement `UserSessionPill.tsx` reading auth state from `useAuthStore`.
-5. **Task 05-03-05**: Implement fast terminal lock handler triggering immediate PIN challenge.
+5. **Task 05-03-05**: Implement manual terminal lock button and `Ctrl + L` keyboard shortcut handler triggering session state preservation, token wipe, and `/login` navigation.
 
 ---
 
@@ -81,4 +81,4 @@ The Header fulfills 5 critical responsibilities:
 - Topbar renders with correct store name in Arabic and English.
 - Clock accurately computes and displays local time in `Africa/Cairo` across all client timezones.
 - Active drafts badge dynamically updates when a draft is saved, completed, or deleted in POS.
-- Lock Terminal button instantly invalidates session and navigates to Cashier PIN screen without full browser reload.
+- Lock Terminal button (and `Ctrl + L`) instantly invalidates the session, purges the JWT, and navigates to the separate `/login` page with full viewport coverage.

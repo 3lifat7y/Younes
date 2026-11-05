@@ -1,72 +1,140 @@
-# Authentication & Cashier PIN Master Implementation Plan
+# Authentication & System PIN Master Implementation Plan
 ## Younes Perfumes & Cosmetics POS System (يونس للعطور ومستحضرات التجميل)
 
 **Document Reference:** `Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md`  
-**Module:** Authentication & Cashier PIN Entry  
+**Module:** Authentication & Shared System PIN  
 **Author:** Senior Frontend Architect & Security Engineer  
 **Date:** November 5, 2026  
 **Status:** Approved Master Plan  
 
 ---
 
-## 1. Overview & Dual-Auth Architecture
+## 1. Overview & Shared System PIN Architecture
 
-The Younes Perfumes & Cosmetics POS system requires two distinct authentication workflows:
+The Younes Perfumes & Cosmetics POS system operates on a **Shared System PIN Authentication Model** with complete session lifecycle management:
 
 ```mermaid
 graph TD
-    AUTH_ENTRY[User Arrives at POS Terminal] --> AUTH_CHOICE{Select Authentication Method}
+    AUTH_ENTRY[User Arrives at POS Terminal] --> PIN_PAD[System PIN Login Screen<br>/login<br>6-8 Numeric Digits]
     
-    AUTH_CHOICE -->|Default Cashier Mode| PIN_PAD[Cashier PIN Entry Screen<br>6-8 Numeric Digits]
-    AUTH_CHOICE -->|Manager / Admin Mode| ADMIN_FORM[Admin Login Screen<br>Username & Password]
+    PIN_PAD -->|POST /api/v1/auth/login| API_PIN[Backend PinLoginHandler]
     
-    PIN_PAD -->|POST /api/v1/auth/cashier-pin| API_PIN[Backend CashierPinLoginHandler]
-    ADMIN_FORM -->|POST /api/v1/auth/login| API_ADMIN[Backend LoginHandler]
+    API_PIN -->|200 OK + JWT| SYSTEM_SESSION[Issue System JWT Session<br>Role: Admin, Subject: 1, Name: System]
     
-    API_PIN -->|200 OK + JWT| CASHIER_SESSION[Issue Cashier JWT Session<br>Role: Cashier]
-    API_ADMIN -->|200 OK + JWT| ADMIN_SESSION[Issue Admin JWT Session<br>Role: Admin]
+    API_PIN -->|401 Wrong PIN| SHAKE[Shake Animation & Re-enter PIN]
+    API_PIN -->|429 Rate Limited| COOLDOWN[Display Temporary IP Cooldown Alert]
     
-    API_PIN -->|401 Locked Out| LOCKOUT[Display 15-Minute Countdown Lockout Screen]
-    API_PIN -->|401 Wrong PIN| RETRY[Display Failed Attempts Counter (e.g. 2/5)]
+    SYSTEM_SESSION --> ROUTE_CHECK{Is Previous Route Stored?}
+    ROUTE_CHECK -->|Yes| RESTORE[Restore Previous Route & State<br>Re-fetch Active Draft without Duplicate]
+    ROUTE_CHECK -->|No| DASHBOARD[Redirect to /dashboard]
+    
+    RESTORE --> ACTIVE_WORK[Active POS Operation]
+    DASHBOARD --> ACTIVE_WORK
+    
+    ACTIVE_WORK -->|10 Minutes Inactivity (600,000 ms)| AUTO_LOCK[Auto Lock Triggered]
+    ACTIVE_WORK -->|Manual Lock Button / Ctrl + L| MANUAL_LOCK[Manual Lock Triggered]
+    
+    AUTO_LOCK --> LOCK_PROCESS[Capture Route & Navigation Context<br>Purge Active JWT from Memory & Storage<br>Destroy Views from DOM<br>Navigate to /login]
+    MANUAL_LOCK --> LOCK_PROCESS
+    
+    LOCK_PROCESS --> PIN_PAD
 ```
 
 ### Core Architecture Invariants:
-1. **Default Terminal State**: The POS terminal defaults directly to the **Cashier PIN Entry Screen** for rapid, frictionless cashier shift starts and unlocks.
-2. **Stateless JWT Tokens**: The backend returns a signed JWT containing claims: `sub`, `unique_name`, `role` (`Cashier` or `Admin`), and expiration timestamp (`ExpiresAtUtc`).
-3. **Account Lockout Policy**: After 5 consecutive failed PIN attempts, the backend locks the cashier account for 15 minutes (`PinLockoutEndUtc`). The frontend parses this and renders a live countdown timer.
-4. **Rate Limiting**: The backend enforces `AuthRateLimit`. The frontend displays informative cooldown feedback if HTTP 429 is encountered.
-5. **No Public Registration**: Account registration does not exist; accounts are provisioned exclusively via database seeding or admin management.
+1. **Single Shared Secret**: Exactly one shared System PIN is used by all staff to authenticate into the POS terminal. There are no individual user accounts, usernames, or per-cashier PINs.
+2. **Single System Role (`Admin`)**: Every authenticated POS user receives the `Admin` role with identical, full permissions across the entire system.
+3. **Stateless JWT Tokens**: The backend returns a signed JWT containing claims: `sub: "1"`, `name: "System"`, `role: "Admin"`, and expiration timestamp (`ExpiresAtUtc`, 8 hours standard lifetime).
+4. **Rate Limiting Protection**: The backend enforces `AuthRateLimit` per client IP address. The frontend displays informative cooldown feedback if HTTP 429 is encountered, without locking out other terminals.
+5. **No Public Registration & No User Selection**: The login interface contains strictly the numeric PIN input; there are no usernames, passwords, emails, user dropdowns, or registration forms.
+6. **Inactivity Auto Lock (10 Minutes / 600,000 ms)**: Continuous monitoring of user activity (`mousemove`, `mousedown`, `keydown`, `touchstart`, `touchmove`, `scroll`, `pointerdown`). After 10 consecutive minutes of inactivity, the application purges the JWT and redirects to `/login`.
+7. **Instant Manual Lock (`Ctrl + L` / Topbar Lock Button)**: Immediately triggers the lock workflow without waiting for timeout.
+8. **Lock Destination**: Separate full-page `/login` route. Prior screen views are completely removed from the DOM; no modal overlay over sensitive business data is permitted.
+9. **Seamless Session Restoration**: Re-authenticating restores the previous route, filters, pagination, and active Sales Draft (by ID via `GET /api/v1/pos/drafts/{id}`) without duplicate draft creation.
+10. **Shared PIN Change Continuity**: Changing the PIN in Settings requires the current PIN; successful replacement does NOT revoke the current active session.
 
 ---
 
-## 2. Token Storage & Lifecycle Management
+## 2. Inactivity Detection & Lock Architecture (`useInactivityLock`)
 
-- **Storage Location**: In-memory state managed by `useAuthStore` (Zustand), mirrored to `sessionStorage` or secure HTTP-only cookies where applicable.
-- **Axios Request Interceptor**: Automatically attaches `Authorization: Bearer <Token>` to every outgoing API request.
-- **Axios Response Interceptor**: Intercepts HTTP 401 Unauthorized responses. If a 401 is received during an active session, the interceptor clears the token, displays an alert ("انتهت صلاحية الجلسة"), and redirects immediately to `/login/pin`.
-- **Inactivity Timeout**: Configurable auto-lock after 10 minutes of cashier terminal idle time (no mouse move, touch, or keystrokes).
+The application implements a single centralized inactivity monitoring hook:
+
+```typescript
+export interface InactivityLockConfig {
+  inactivityTimeoutMs: number; // Strictly 600000 ms (10 minutes)
+  throttleIntervalMs: number;  // 1000 ms (prevents unnecessary re-renders)
+}
+```
+
+### Monitored User Interactions:
+- Mouse: `mousemove`, `mousedown`
+- Keyboard: `keydown`
+- Touchscreen: `touchstart`, `touchmove`, `pointerdown`
+- Viewport: `scroll`
+
+### Design Principles:
+1. **Single Centralized Timer**: Mounted once at `AppLayout.tsx`. No duplicate timers per module.
+2. **Throttled Timestamp Updates**: Interaction events do not trigger React re-renders or state updates on every pixel of mouse movement; they update an internal ref timestamp (`lastActivityTimestamp`) throttled to at most once per second.
+3. **Tab Sleep & Visibility Handling**: When the user switches tabs or the operating system sleeps, `visibilitychange` and `focus` events calculate elapsed time:
+   $$\Delta t = \text{Date.now()} - \text{lastActivityTimestamp}$$
+   If $\Delta t \ge 600{,}000\text{ ms}$, it locks immediately. If $\Delta t < 600{,}000\text{ ms}$, it reschedules the remaining timeout without prematurely locking.
+4. **Exclusion of Background Traffic**: Background TanStack Query data refetches or silent ping polls do NOT reset the inactivity timer. Only genuine physical user interactions reset the timer.
 
 ---
 
-## 3. Screens in This Module
+## 3. Session State Categories & Restoration Strategy
 
-1. **[Cashier PIN Entry Screen](file:///d:/Projects/Unes/Implementation-Plans/Frontend/06-AUTHENTICATION/SCREENS/CASHIER-PIN-ENTRY-SCREEN.md)**: Fast numeric keypad interface for cashiers.
-2. **[Admin Password Login Screen](file:///d:/Projects/Unes/Implementation-Plans/Frontend/06-AUTHENTICATION/SCREENS/ADMIN-LOGIN-SCREEN.md)**: Username & password interface for store administrators and inventory managers.
+```text
++-----------------------+-------------------------+-----------------------------+
+| AUTHENTICATION STATE  | LOCK STATE              | RESTORATION STATE           |
+| (Cleared on Lock)     | (Preserved in Lock)     | (Restored on Re-auth)       |
++-----------------------+-------------------------+-----------------------------+
+| - token (JWT)         | - isLocked (boolean)    | - previousRoute (string)    |
+| - isAuthenticated     | - lockReason            | - searchParams (URLQuery)   |
+| - role: 'Admin'       |   ('AutoLock'|'Manual') | - filters & pagination      |
+| - expiresAtUtc        | - lockedAtUtc           | - activeSalesDraftId        |
++-----------------------+-------------------------+-----------------------------+
+```
+
+### Safety & Security Invariants:
+- The JWT is strictly purged upon lock and never stored in the restoration snapshot.
+- The shared PIN is never stored in browser storage.
+- Protected route views are completely destroyed from the DOM upon lock.
 
 ---
 
-## 4. Implementation Tasks
+## 4. Sales Draft Preservation & Restoration Workflow
 
-1. **Task 06-00-01**: Implement `authApi.ts` calling `POST /api/v1/auth/cashier-pin`, `POST /api/v1/auth/login`, and `GET /api/v1/auth/me`.
-2. **Task 06-00-02**: Implement `authStore.ts` managing token, current user, role, and lockout status.
-3. **Task 06-00-03**: Implement automatic token expiration watchdog and idle auto-lock hook (`useIdleTimer`).
-4. **Task 06-00-04**: Write unit tests for PIN validation regex (`^[0-9]{6,8}$`) and lockout countdown.
+1. **Persisted Server Drafts**:
+   - If an active draft was saved (`currentDraftId` exists), its ID is stored in `sessionRestorationStore.activeSalesDraftId`.
+   - On re-authentication, the POS workspace calls `GET /api/v1/pos/drafts/{id}`, restoring products, quantities, prices, and customer associations without creating a duplicate.
+2. **Unsaved Client Cart Items**:
+   - If items were entered into the POS cart but not yet saved, the cart lines are preserved in a temporary client recovery key (`sessionStorage.getItem('pos_cart_temp_recovery')`).
+   - On re-authentication, the POS checks for this recovery payload and re-populates the Zustand terminal store.
 
 ---
 
-## 5. Acceptance Criteria
+## 5. Screens in This Module
 
-- Cashier can log in under 3 seconds using the touch keypad or physical numeric keyboard.
-- Correct role is assigned (`Cashier` vs `Admin`), controlling feature accessibility.
-- Failed attempts show clear feedback; 5 failed attempts locks out the UI with a live countdown timer.
-- Logging out or locking terminal immediately purges the active token from memory.
+1. **[System PIN Login Screen](file:///d:/Projects/Unes/Implementation-Plans/Frontend/06-AUTHENTICATION/SCREENS/SYSTEM-PIN-LOGIN-SCREEN.md)**: The single, unified touch- and keyboard-friendly PIN authentication interface for the POS.
+
+---
+
+## 6. Implementation Tasks
+
+1. **Task 06-00-01**: Implement `authApi.ts` calling `POST /api/v1/auth/login` and `GET /api/v1/auth/me`.
+2. **Task 06-00-02**: Implement `authStore.ts` managing token, `role: 'Admin'`, and session status.
+3. **Task 06-00-03**: Implement `useInactivityLock.ts` hook with 10-minute (600,000 ms) idle detection, throttle control, and tab visibility checks.
+4. **Task 06-00-04**: Implement `sessionRestorationStore.ts` managing `previousRoute`, navigation context, and active Sales Draft recovery.
+5. **Task 06-00-05**: Implement manual lock trigger in `Header.tsx` and global `Ctrl + L` hotkey listener.
+6. **Task 06-00-06**: Write unit tests for inactivity timer reset, lock transition, token wipe, and draft rehydration.
+
+---
+
+## 7. Acceptance Criteria
+
+- System automatically locks after exactly 10 minutes (600,000 ms) of continuous inactivity.
+- Any physical mouse, keyboard, touch, or scroll interaction resets the 10-minute countdown.
+- Clicking the Topbar lock button or pressing `Ctrl + L` immediately locks the terminal.
+- Under lock, the screen navigates to a separate full-page `/login` route, the JWT is destroyed, and previous views are hidden.
+- Re-entering the shared PIN restores the previous route, active filters, and open Sales Draft without duplicate creation.
+- Changing the shared PIN in Settings requires the current PIN and does not terminate the active session.

@@ -29,7 +29,7 @@ The entire frontend design and architecture strictly conform to the **12 Approve
 6. **DEC-06 (Received Purchase Cancellation vs Deletion)**: Draft purchase invoices can be deleted (`DELETE /api/v1/purchases/{id}`). Received purchase invoices CANNOT be deleted (returns 400 Bad Request); received invoices must be cancelled by Admin users via `POST /api/v1/purchases/{id}/cancel`, which atomically reverses stock.
 7. **DEC-07 (Simple Sales Receipt)**: Thermal receipt strictly outputs 9 fields: Store Name ("Younes Perfumes & Cosmetics"), Invoice Number, Date/Time, Products, Quantities, Unit Selling Prices, Total Amount, Paid Amount, and Remaining Amount. No cashier, customer, or tender breakdown.
 8. **DEC-08 (Independent Customer Balance)**: Customer `OutstandingBalance` is managed independently through dedicated manual operations (`CustomerBalanceAdjustments`). Sales invoices and subsequent payments do NOT automatically modify customer balance.
-9. **DEC-09 (Admin Permissions on Received Purchases)**: Only **Admin** users may edit or cancel received purchase invoices. Cashiers denied (403 Forbidden).
+9. **DEC-09 (Purchase Management Permissions)**: All authenticated POS sessions hold the single system **Admin** role and have full permissions to edit or cancel received purchase invoices with atomic inventory reversal. Unauthenticated requests are strictly rejected (401 Unauthorized).
 10. **DEC-10 (No Barcode Reuse)**: Barcode numbers are permanently reserved in `BarcodeReservations`. Replaced barcodes are archived to `BarcodeHistories` and never reused across products.
 11. **DEC-11 (Inventory Initialization via Receiving)**: Creating a product does NOT create an inventory record. Stock is initialized strictly upon the first confirmed purchase receiving operation with the received quantity.
 12. **DEC-12 (Target Framework & Standards)**: Backend built under **.NET 10 LTS (`net10.0`)** with RFC 7807 problem details and stateless JWT bearer tokens.
@@ -71,10 +71,13 @@ The planned frontend system comprises **12 core functional modules** and **26 de
   - [Perfume Showcase & Botanical Animation Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/PERFUME-SHOWCASE-AND-ANIMATION-PLAN.md)
   - [Shared UI Primitives & Components Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/SHARED-COMPONENTS-PLAN.md)
 
-### 4.2 Authentication & Cashier PIN Entry
+### 4.2 Authentication, Shared System PIN & Session Lifecycle
 - **Master Plan**: [Authentication Master Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md)
-  - [Cashier PIN Entry Screen Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/06-AUTHENTICATION/SCREENS/CASHIER-PIN-ENTRY-SCREEN.md)
-  - [Administrator Password Login Screen Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/06-AUTHENTICATION/SCREENS/ADMIN-LOGIN-SCREEN.md)
+  - [System PIN Login & Session Restoration Screen Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/06-AUTHENTICATION/SCREENS/SYSTEM-PIN-LOGIN-SCREEN.md)
+  - **Inactivity Auto Lock**: Centralized 10-minute (600,000 ms) idle detection with user interaction timer resets.
+  - **Manual Lock Controls**: Instant terminal lock via dedicated Topbar button or `Ctrl + L`.
+  - **Full-Page Route Protection**: Purges active JWT and completely removes underlying application views from the DOM upon lock.
+  - **Session Restoration**: Seamlessly returns to the previous route and reloads active Sales Drafts without duplication.
 
 ### 4.3 Main Dashboard / Operational Home
 - **Master Plan**: [Dashboard Master Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/07-DASHBOARD/DASHBOARD-MASTER-PLAN.md)
@@ -128,11 +131,10 @@ The planned frontend system comprises **12 core functional modules** and **26 de
   - [Purchase Invoice Details Screen Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/15-PURCHASES/SCREENS/PURCHASE-DETAILS-SCREEN.md)
   - [Admin-Only Purchase Cancellation Modal Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/15-PURCHASES/SCREENS/PURCHASE-CANCEL-MODAL.md)
 
-### 4.12 Settings & User Administration
+### 4.12 Settings & System Security
 - **Master Plan**: [Settings Master Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/16-SETTINGS/SETTINGS-MASTER-PLAN.md)
   - [Settings Overview Screen Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/16-SETTINGS/SCREENS/SETTINGS-OVERVIEW-SCREEN.md)
-  - [Change Username & Password Screen Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/16-SETTINGS/SCREENS/CHANGE-CREDENTIALS-SCREEN.md)
-  - [Cashier PIN Management Screen Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/16-SETTINGS/SCREENS/CASHIER-PIN-SETTINGS-SCREEN.md)
+  - [Change System PIN Screen Plan](file:///d:/Projects/Unes/Implementation-Plans/Frontend/16-SETTINGS/SCREENS/CHANGE-SYSTEM-PIN-SCREEN.md)
 
 ---
 
@@ -158,16 +160,16 @@ The planned frontend system comprises **12 core functional modules** and **26 de
 flowchart TD
     P00["Phase 00: Architecture & Discovery<br>(Completed in Documentation)"] --> P01["Phase 01: Foundations & Tooling<br>(Vite, React 19, TS, API Client, Auth Store)"]
     P01 --> P02["Phase 02: Design Tokens & Layout Shell<br>(Plum/Purple/Gold, Sidebar, Topbar, Perfume Visual)"]
-    P02 --> P03["Phase 03: Authentication & PIN Entry<br>(Cashier Keypad, Admin Login, Token Invalidation)"]
+    P02 --> P03["Phase 03: Authentication & System PIN<br>(Unified PIN Keypad, Rate Limiting, Token Invalidation)"]
     P03 --> P04["Phase 04: Dashboard & Cairo Overview<br>(Daily Summary, Todays Invoices Feed)"]
     P04 --> P05["Phase 05: Master Data (Categories & Suppliers)<br>(CRUD, Dynamic Dropdown Lookups)"]
     P05 --> P06["Phase 06: Products & Code 128 Barcodes<br>(Product CRUD, Sequential Generator, Label Print)"]
-    P06 --> P07["Phase 07: Purchases & Receiving Intake<br>(Draft Purchases, Unique Inv #, Admin Reversible Cancel)"]
+    P06 --> P07["Phase 07: Purchases & Receiving Intake<br>(Draft Purchases, Unique Inv #, Reversible Cancel)"]
     P07 --> P08["Phase 08: Inventory Monitoring<br>(Multi-criteria Query, First-receiving Initialization)"]
     P08 --> P09["Phase 09: Sales & Cashier Register<br>(POS Workspace, Scanner listener, Drafts, Multi-tender, 9-field Receipt)"]
     P09 --> P10["Phase 10: Sales Credit & Subsequent Payments<br>(Outstanding Invoices, Add Payment, Decoupled Balance)"]
     P10 --> P11["Phase 11: Customers & Independent Balances<br>(Customer CRUD, Manual Balance Adjustments)"]
-    P11 --> P12["Phase 12: Settings & Credential Maintenance<br>(Change Username/Password, Cashier PIN Self-Service/Reset)"]
+    P11 --> P12["Phase 12: Settings & System Security<br>(Change Shared System PIN, System Diagnostics)"]
     P12 --> P13["Phase 13: End-to-End Hardening & Peripherals<br>(Scanner stress test, Thermal 80mm printer test, E2E)"]
 
     subgraph BlockedModule ["Blocked on Backend Extension"]

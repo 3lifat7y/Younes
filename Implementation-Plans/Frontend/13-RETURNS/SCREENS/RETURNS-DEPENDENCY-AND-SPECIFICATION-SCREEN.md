@@ -18,7 +18,7 @@
 - **Current Status**: **BLOCKED ON BACKEND IMPLEMENTATION**. The existing backend has no `ReturnsController` or return database entities.
 - **Purpose**: Defines the comprehensive target user interface for processing customer returns once backend support is deployed. In the interim, displays an informative architectural dependency banner.
 - **Route**: `/returns`
-- **User Roles**: Administrator, Authorized Senior Cashier.
+- **User Roles**: Authenticated POS Operator (System role `Admin`).
 - **Requirement References**: `REQ-RET-01` (Gap), `DEC-12`.
 
 ---

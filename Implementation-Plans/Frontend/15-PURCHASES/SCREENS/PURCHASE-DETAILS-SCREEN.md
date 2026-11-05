@@ -17,7 +17,7 @@
 - **Module:** Purchases
 - **Purpose**: Displays the complete frozen snapshot of a supplier purchase invoice. Exposes line items, received timestamps, supplier details, and cancellation audit information. Serves as the launch point for confirming receiving on drafts, or initiating Admin-only reversible cancellation on received invoices per **Decisions 06 and 09**.
 - **Route**: `/purchases/:id`
-- **User Roles**: Cashier (view-only), Administrator (full access).
+- **User Roles**: Authenticated POS Operators (All authenticated sessions hold the system role `Admin`).
 - **Requirement References**: `REQ-PUR-01`, `REQ-PUR-03`, `REQ-PUR-05`, `REQ-PUR-06`, `DEC-05`, `DEC-06`, `DEC-09`, `DEC-11`.
 
 ---
@@ -32,7 +32,7 @@
 | - Status Badge: [مستلمة - في المخزن]                                                    |
 | - Contextual Actions:                                                                   |
 |   - If Draft:    [📦 تأكيد الاستلام]  [✏️ تعديل المسودة]  [🗑️ حذف المسودة]             |
-|   - If Received: [✏️ تعديل (مدير)]     [🚫 إلغاء الاستلام وعكس المخزون (مدير - DEC-06)]  |
+|   - If Received: [✏️ تعديل]            [🚫 إلغاء الاستلام وعكس المخزون (DEC-06)]         |
 +-----------------------------------------------------------------------------------------+
 | [INVOICE METADATA PANEL] (Muted Purple Card)                                            |
 |                                                                                         |
@@ -41,7 +41,7 @@
 |  تاريخ تأكيد الاستلام الفعلي: 04 نوفمبر 2026، 02:30 م (بتوقيت القاهرة)                   |
 |                                                                                         |
 |  [في حال الإلغاء يظهر شريط أحمر]:                                                       |
-|  تم إلغاء هذه الفاتورة بواسطة: المدير (Admin) | التاريخ: 05/11/2026                     |
+|  تم إلغاء هذه الفاتورة بواسطة: المشغّل (System) | التاريخ: 05/11/2026                   |
 |  سبب الإلغاء: تم توريد بضاعة تالفة بالخطأ وإعادتها للمورد                               |
 +-----------------------------------------------------------------------------------------+
 | [PURCHASE LINE ITEMS TABLE] (Decision 06: Frozen actual purchase unit prices)           |
@@ -74,8 +74,8 @@
 
 1. **Confirm Receiving (Draft Invoices)**: Triggers `POST /api/v1/purchases/{id}/confirm-receiving`.
 2. **Delete Draft (Draft Invoices)**: Calls `DELETE /api/v1/purchases/{id}` (allowed per Decision 06).
-3. **Cancel Invoice (Received Invoices - Admin Only)**: Opens `PurchaseCancelModal` requiring reason and stock reversal check (Decisions 06 & 09).
-4. **Attempting Delete on Received**: Delete button is disabled with tooltip: "لا يمكن حذف الفواتير المستلمة؛ استخدم خيار الإلغاء بواسطة المدير بدلاً من ذلك (DEC-06)".
+3. **Cancel Invoice (Received Invoices)**: Opens `PurchaseCancelModal` requiring reason and stock reversal check (Decisions 06 & 09).
+4. **Attempting Delete on Received**: Delete button is disabled with tooltip: "لا يمكن حذف الفواتير المستلمة؛ استخدم خيار الإلغاء بدلاً من ذلك (DEC-06)".
 
 ---
 
@@ -113,9 +113,9 @@
 
 ---
 
-## F. Validation & Role Guards (Decisions 06 & 09)
+## F. Validation & Access Guards (Decisions 06 & 09)
 
-- **Admin Enforcement**: Only users with claim `Role = 'Admin'` can see and trigger the cancellation button on received invoices.
+- **Access Enforcement**: Protected by system authentication; all authenticated sessions hold the system role `Admin` and can trigger the cancellation modal on received invoices.
 - **Stock Reversal Invariant**: When an invoice is cancelled, the UI warns that stock will be deducted and verifies available quantities.
 
 ---
@@ -124,8 +124,8 @@
 
 1. **Loading**: Skeleton placeholder for metadata panel and line items table.
 2. **Draft State**: Shows "Confirm Receiving", "Edit", and "Delete Draft" actions.
-3. **Received State**: Shows "Cancel Purchase (Admin)" action; delete button disabled.
-4. **Cancelled State**: Displays cancellation audit banner with date, authorized user, and reason.
+3. **Received State**: Shows "Cancel Purchase" action; delete button disabled.
+4. **Cancelled State**: Displays cancellation audit banner with date and reason.
 
 ---
 
@@ -149,4 +149,4 @@
 
 - Displays frozen actual purchase unit prices and line totals.
 - Accurately renders Received/Cancelled timestamps in Cairo local time.
-- Deleting received invoices is strictly blocked; cancellation is restricted to Admin role.
+- Deleting received invoices is strictly blocked; cancellation is restricted to authenticated sessions.

@@ -8,4 +8,5 @@ namespace PosSystem.Application.Common.Interfaces;
 public interface IJwtTokenService
 {
     (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user);
+    (string Token, DateTime ExpiresAtUtc) GenerateSystemToken();
 }

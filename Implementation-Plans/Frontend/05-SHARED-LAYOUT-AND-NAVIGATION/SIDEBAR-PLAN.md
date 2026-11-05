@@ -15,7 +15,7 @@ The global navigation Sidebar serves as the primary route selector for Younes Pe
 
 ### Core Requirements & Invariants:
 1. **Visual Theming**: Surfaces styled in Dark Purple (`#1C1426`). Active navigation items are highlighted with a Golden Yellow (`#F2BE45`) background pill and Dark Purple text, or a warm gold accent bar with gold icon.
-2. **Role-Based Visibility**: Certain menu items (e.g. Purchases Cancellation/Edit, Settings PIN resets) reflect role authorization policies (`Admin` vs `Cashier`).
+2. **Universal Authenticated Access**: All navigation items are accessible to all authenticated sessions with identical permissions under the single system role `Admin`. There are no hidden or disabled menu items based on user roles.
 3. **Perfume Showcase Integration**: The lower section permanently hosts the supplied perfume visual asset (`media_1793882774252_cf4ecf8f.jpg`) with subtle botanical motion.
 4. **Ergonomic Scroll**: If the menu list exceeds viewport height, only the navigation links section scrolls vertically; the store brand header and lower perfume showcase remain visually anchored.
 
@@ -25,17 +25,17 @@ The global navigation Sidebar serves as the primary route selector for Younes Pe
 
 | Order | Menu Label (Arabic / English) | Destination Route | Icon (Lucide) | Role Access | Badge / Indicator | Source Requirement |
 | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1** | **الرئيسية**<br>Dashboard | `/dashboard` | `LayoutDashboard` | All (Cashier, Admin) | None | `REQ-HOM-01`, `REQ-HOM-02` |
-| **2** | **نقطة البيع (الكاشير)**<br>POS Register | `/pos` | `ShoppingBag` | All (Cashier, Admin) | Active Drafts Counter (e.g., "3 Drafts") | `DEC-04`, `REQ-POS-01` |
-| **3** | **المبيعات**<br>Sales History | `/sales` | `Receipt` | All (Cashier, Admin) | None | `REQ-SAL-01` to `REQ-SAL-04` |
-| **4** | **آجل المبيعات**<br>Sales Credit / Outstanding | `/sales/credit` | `CreditCard` | All (Cashier, Admin) | Unpaid Invoices Counter | `REQ-CRD-01`, `REQ-CRD-02` |
-| **5** | **المنتجات**<br>Products | `/products` | `Sparkles` / `Package` | All (Cashier, Admin) | None | `REQ-PRD-01`, `DEC-01` |
-| **6** | **المخزون**<br>Inventory | `/inventory` | `Boxes` | All (Cashier, Admin) | None | `REQ-INV-01`, `DEC-11` |
-| **7** | **المشتريات**<br>Purchases | `/purchases` | `Truck` / `FileInput` | All (Cashier, Admin) | None | `REQ-PUR-01`, `DEC-05` |
-| **8** | **العملاء**<br>Customers | `/customers` | `Users` | All (Cashier, Admin) | None | `REQ-CST-01`, `DEC-08` |
-| **9** | **التصنيفات**<br>Categories | `/categories` | `Tags` | All (Cashier, Admin) | None | `REQ-CAT-01` |
-| **10**| **المرتجعات**<br>Returns | `/returns` | `RotateCcw` | Admin Only | "Pending API" Badge | `REQ-RET-01` (Backend Gap) |
-| **11**| **الإعدادات**<br>Settings | `/settings` | `Settings` | All (Role-scoped subviews) | None | `REQ-SET-01` to `REQ-SET-03` |
+| **1** | **الرئيسية**<br>Dashboard | `/dashboard` | `LayoutDashboard` | All (Admin) | None | `REQ-HOM-01`, `REQ-HOM-02` |
+| **2** | **نقطة البيع (الكاشير)**<br>POS Register | `/pos` | `ShoppingBag` | All (Admin) | Active Drafts Counter (e.g., "3 Drafts") | `DEC-04`, `REQ-POS-01` |
+| **3** | **المبيعات**<br>Sales History | `/sales` | `Receipt` | All (Admin) | None | `REQ-SAL-01` to `REQ-SAL-04` |
+| **4** | **آجل المبيعات**<br>Sales Credit / Outstanding | `/sales/credit` | `CreditCard` | All (Admin) | Unpaid Invoices Counter | `REQ-CRD-01`, `REQ-CRD-02` |
+| **5** | **المنتجات**<br>Products | `/products` | `Sparkles` / `Package` | All (Admin) | None | `REQ-PRD-01`, `DEC-01` |
+| **6** | **المخزون**<br>Inventory | `/inventory` | `Boxes` | All (Admin) | None | `REQ-INV-01`, `DEC-11` |
+| **7** | **المشتريات**<br>Purchases | `/purchases` | `Truck` / `FileInput` | All (Admin) | None | `REQ-PUR-01`, `DEC-05`, `DEC-09` |
+| **8** | **العملاء**<br>Customers | `/customers` | `Users` | All (Admin) | None | `REQ-CST-01`, `DEC-08` |
+| **9** | **التصنيفات**<br>Categories | `/categories` | `Tags` | All (Admin) | None | `REQ-CAT-01` |
+| **10**| **المرتجعات**<br>Returns | `/returns` | `RotateCcw` | All (Admin) | "Pending API" Badge | `REQ-RET-01` (Backend Gap) |
+| **11**| **الإعدادات**<br>Settings | `/settings` | `Settings` | All (Admin) | None | `REQ-SET-02` |
 
 ---
 

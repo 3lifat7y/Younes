@@ -89,6 +89,11 @@
 9. **Complete Sale Action (`F10`)**:
    - Persists or updates draft, then calls `POST /api/v1/pos/drafts/{id}/complete`.
    - On success: clears cart, updates daily summary, triggers silent thermal print (`GET /api/v1/pos/invoices/{id}/receipt`), and shows receipt modal.
+10. **Auto-Lock & Manual Lock Session Restoration (Decision 04)**:
+   - When an Auto Lock (10m inactivity) or Manual Lock (`Ctrl + L`) occurs, `currentDraftId` is preserved in `sessionRestorationStore.activeSalesDraftId`.
+   - Any unsaved local cart line items are either auto-persisted via `POST /api/v1/pos/drafts` before locking or held in a local temporary cart recovery snapshot (`sessionStorage.getItem('pos_cart_temp_recovery')`).
+   - Upon re-authenticating with the shared PIN, the user is redirected back to `/pos`.
+   - The screen re-fetches the draft via `GET /api/v1/pos/drafts/{id}`, restoring products, quantities, prices, and customer links without creating a duplicate draft.
 
 ---
 
@@ -158,6 +163,7 @@
 4. **Task 08-01-04**: Implement multi-tender payment inputs with cash and wallet split validation.
 5. **Task 08-01-05**: Implement `ActiveDraftsDrawer.tsx` listing open terminal drafts.
 6. **Task 08-01-06**: Connect complete sale mutation and auto-print thermal receipt integration.
+7. **Task 08-01-07**: Implement Sales Draft session restoration handler to recover active drafts post-re-authentication without duplication.
 
 ---
 
@@ -168,3 +174,4 @@
 - Total calculation strictly enforces zero sales tax.
 - Checkout completes atomically and prints strictly the 9-field simple receipt.
 - Customer balance remains 100% untouched by invoice remaining amounts (Decision 08).
+- Locking the register (Auto Lock or `Ctrl + L`) preserves the active draft; re-authenticating reloads the draft with all items, quantities, and prices intact.

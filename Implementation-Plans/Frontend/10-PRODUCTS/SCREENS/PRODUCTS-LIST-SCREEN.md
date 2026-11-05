@@ -17,7 +17,7 @@
 - **Module**: Products Catalog
 - **Purpose**: Displays the central master catalog of perfumes and cosmetics. Provides real-time name search, dynamic category and supplier dropdown filtering, commercial pricing review (Selling Price vs Default Purchase Price), barcode assignment indicators, and row-level actions (Edit, View Details, Print Label, Soft-Delete).
 - **Route**: `/products`
-- **User Roles**: Cashier (read-only view / print labels), Administrator (full CRUD).
+- **User Roles**: Authenticated POS Operator (System role `Admin`).
 - **Requirement References**: `REQ-PRD-01`, `REQ-PRD-05`, `REQ-PRD-10`, `DEC-01`, `DEC-02`, `DEC-12`.
 
 ---

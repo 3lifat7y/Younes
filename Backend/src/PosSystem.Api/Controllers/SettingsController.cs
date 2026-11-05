@@ -1,48 +1,44 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PosSystem.Application.Features.Auth.Commands.AdminResetCashierPin;
-using PosSystem.Application.Features.Auth.Commands.ChangeCashierPin;
-using PosSystem.Domain.Constants;
+using PosSystem.Application.Features.Auth.Commands.ChangeSharedPin;
 
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Operational settings endpoints including secure Cashier PIN management.
+/// Operational settings endpoints including secure shared System PIN management.
 /// </summary>
 [Route("api/v1/[controller]")]
 public class SettingsController : ApiControllerBase
 {
     /// <summary>
-    /// Update the numeric PIN of the currently authenticated cashier session.
+    /// Update the shared system numeric PIN for POS access.
+    /// Current PIN is mandatory and verified against stored hash before replacing.
     /// </summary>
-    [HttpPut("cashier-pin")]
-    [Authorize(Roles = Roles.Cashier)]
+    [HttpPut("pin")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> ChangeCashierPin([FromBody] ChangeCashierPinRequest request)
+    public async Task<IActionResult> ChangePin([FromBody] ChangePinRequest request)
     {
-        await Mediator.Send(new ChangeCashierPinCommand(request.CurrentPin, request.NewPin));
+        await Mediator.Send(new ChangeSharedPinCommand(request.CurrentPin, request.NewPin));
         return NoContent();
     }
 
     /// <summary>
-    /// Administrator endpoint to set or reset the numeric PIN of a cashier account.
+    /// Backward-compatible alias to update the shared system PIN.
     /// </summary>
-    [HttpPut("cashier-pin/{userId:int}")]
-    [Authorize(Roles = Roles.Admin)]
+    [HttpPut("cashier-pin")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> AdminResetCashierPin(int userId, [FromBody] AdminResetCashierPinRequest request)
+    public async Task<IActionResult> ChangeCashierPin([FromBody] ChangePinRequest request)
     {
-        await Mediator.Send(new AdminResetCashierPinCommand(userId, request.NewPin));
+        await Mediator.Send(new ChangeSharedPinCommand(request.CurrentPin, request.NewPin));
         return NoContent();
     }
 }
 
+public record ChangePinRequest(string CurrentPin, string NewPin);
 public record ChangeCashierPinRequest(string CurrentPin, string NewPin);
-public record AdminResetCashierPinRequest(string NewPin);

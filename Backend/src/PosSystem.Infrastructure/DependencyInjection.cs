@@ -25,7 +25,6 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
 
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
-        services.AddSingleton<IPinSecurityService, PinSecurityService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IBarcodeService, BarcodeService>();
         services.AddScoped<IBarcodeSequenceGenerator, BarcodeSequenceGenerator>();

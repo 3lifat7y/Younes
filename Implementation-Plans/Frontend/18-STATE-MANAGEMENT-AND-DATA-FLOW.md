@@ -16,7 +16,7 @@ Retail Point of Sale applications require high reactivity, optimistic UI updates
 To achieve this, the state architecture strictly separates:
 1. **Server State (TanStack Query)**: Authoritative remote data, cached locally, automatically re-synchronized, and invalidated upon business mutations.
 2. **Terminal Client State (Zustand)**: Fast, transient local memory managing active cart lines, barcode buffer streams, touch keypad entries, and UI layout toggles.
-3. **Session & Security State (React Context / Store)**: JWT bearer token, active cashier claims (`Role`), and security lockout timers.
+3. **Session & Security State (React Context / Store)**: JWT bearer token, system authorization role (`Admin`), and token expiration status.
 
 ---
 
@@ -135,15 +135,126 @@ To prevent stale numbers across the terminal, mutations trigger precise query in
 | **Save / Delete Draft** | `POST /api/v1/pos/drafts`<br>`DELETE /api/v1/pos/drafts/{id}` | `['pos', 'drafts']` | Updates active drafts counter badge in Header Topbar and Active Drafts Drawer. |
 | **Add Subsequent Payment** | `POST /api/v1/pos/invoices/{id}/payments` | `['sales']`<br>`['dashboard', 'daily-summary']`<br>`['sales', 'credit']` | Updates invoice remaining amount, transitions to `Paid` if zero, updates daily cash/wallet revenue. |
 | **Confirm Purchase Receiving** | `POST /api/v1/purchases/{id}/confirm-receiving` | `['purchases']`<br>`['inventory']`<br>`['products']` | Transitions purchase to `Received`, initializes or increments physical stock (DEC-11). |
-| **Cancel Purchase (Admin)** | `POST /api/v1/purchases/{id}/cancel` | `['purchases']`<br>`['inventory']` | Transitions purchase to `Cancelled`, reverses physical inventory stock atomically. |
+| **Cancel Purchase** | `POST /api/v1/purchases/{id}/cancel` | `['purchases']`<br>`['inventory']` | Transitions purchase to `Cancelled`, reverses physical inventory stock atomically (DEC-06 & DEC-09). |
 | **Adjust Customer Balance** | `POST /api/v1/customers/{id}/balance-adjustment` | `['customers', id]`<br>`['customers', id, 'balance-history']` | Updates customer independent balance and appends audit row (DEC-08). |
 | **Create / Edit Category** | `POST /api/v1/categories`<br>`PUT /api/v1/categories/{id}` | `['categories']`<br>`['categories', 'lookup']` | Updates dynamic dropdowns in Product Creation and Inventory Filter immediately. |
 
 ---
 
-## 5. Security & Session State (`authStore.ts`)
+## 5. Security & Session State Architecture
 
-- **State Held**: `token: string | null`, `user: { id: number; username: string; role: 'Admin' | 'Cashier' } | null`, `pinLockoutEndUtc: string | null`.
-- **Stateless Storage**: Stored in `sessionStorage` (cleared on browser tab close) or encrypted browser storage.
-- **Auto-Lock Trigger**: Listens to user activity (clicks, keypresses, touches). If idle for $>10\text{ minutes}$, invalidates session and navigates to `/login/pin`.
-- **Logout / Terminal Switch**: Clears active token, resets terminal Zustand cart, and redirects to `/login/pin`.
+The frontend separates session, locking, and restoration concerns into three distinct stores to ensure strict security boundaries:
+
+### 5.1 Authentication State Store (`useAuthStore.ts`)
+Manages the active JWT bearer token and authorization status.
+```typescript
+export interface AuthState {
+  token: string | null;
+  isAuthenticated: boolean;
+  role: 'Admin';
+  isLoading: boolean;
+  error: string | null;
+  expiresAtUtc: string | null;
+
+  loginWithPin: (pin: string) => Promise<void>;
+  logout: () => void;
+  clearError: () => void;
+}
+```
+- **Security Rule**: The JWT token is strictly in-memory and mirrored only to `sessionStorage` during an active session. The shared PIN is NEVER persisted.
+- **Lock Invariant**: The JWT token is **strictly purged** upon Auto Lock or Manual Lock. It never survives a lock event.
+
+### 5.2 Terminal Lock State Store (`useLockStore.ts`)
+Manages terminal lock awareness and reasons without keeping sensitive credentials:
+```typescript
+export interface LockState {
+  isLocked: boolean;
+  lockReason: 'AutoLock' | 'ManualLock' | null;
+  lockedAtUtc: string | null;
+  
+  lockTerminal: (reason: 'AutoLock' | 'ManualLock') => void;
+  unlockTerminal: () => void;
+}
+```
+
+### 5.3 Session Restoration State Store (`sessionRestorationStore.ts`)
+Preserves non-sensitive navigation context and active draft pointers across locks:
+```typescript
+export interface SessionRestorationState {
+  previousRoute: string | null;
+  searchParams: Record<string, string>;
+  activeSalesDraftId: number | null;
+  tempCartRecovery: CartItem[] | null;
+  
+  captureSnapshot: (route: string, params?: Record<string, string>, draftId?: number | null, cart?: CartItem[]) => void;
+  consumeSnapshot: () => { route: string | null; params: Record<string, string>; draftId: number | null; cart: CartItem[] | null };
+  clearSnapshot: () => void;
+}
+```
+
+---
+
+## 6. Inactivity Detection Hook Design (`useInactivityLock.ts`)
+
+A dedicated, centralized React hook mounted exclusively in `AppLayout.tsx`:
+
+```typescript
+export const INACTIVITY_THRESHOLD_MS = 600_000; // Exactly 10 minutes (600,000 milliseconds)
+export const THROTTLE_INTERVAL_MS = 1_000;     // 1 second throttle for event listeners
+
+export function useInactivityLock() {
+  // Centralized timer and interaction listener implementation
+}
+```
+
+### Monitored Hardware & User Events:
+- Mouse: `mousemove`, `mousedown`
+- Keyboard: `keydown`
+- Touchscreen: `touchstart`, `touchmove`, `pointerdown`
+- Viewport: `scroll`
+
+### Performance & Stability Controls:
+1. **Zero Re-Render Churn**: Event handlers do NOT call `setState` on every mouse move. They update a mutable `useRef<number>` timestamp (`lastActivityRef.current = Date.now()`).
+2. **Throttled Updates**: Event listeners are throttled using an internal timestamp interval check ($\ge 1{,}000\text{ ms}$).
+3. **Tab Sleep / Visibility Reconciliation**:
+   - Listens to `document.addEventListener('visibilitychange', ...)` and `window.addEventListener('focus', ...)`.
+   - When tab becomes visible or focused, computes:
+     $$\Delta t = \text{Date.now()} - \text{lastActivityRef.current}$$
+   - If $\Delta t \ge 600{,}000\text{ ms}$, immediately triggers `lockTerminal('AutoLock')`.
+   - If $\Delta t < 600{,}000\text{ ms}$, reschedules the timer for the remaining duration.
+4. **Background Exclusions**: Background TanStack Query refetches or HTTP heartbeat pings do not reset the inactivity timer.
+5. **Clean Teardown**: Removes all DOM window event listeners on component unmount to prevent memory leaks.
+
+---
+
+## 7. Sales Draft Preservation & Restoration Logic
+
+Retail draft data is persisted on the backend (Decision 04). To ensure seamless continuity when locking occurs during an active sale:
+
+```mermaid
+flowchart TD
+    LOCK_EVENT["Lock Triggered (Auto or Manual)"] --> CHECK_DRAFT{"Was user on /pos<br>with active items?"}
+    
+    CHECK_DRAFT -->|No| SAVE_ROUTE["Save previousRoute to Restoration Store"]
+    CHECK_DRAFT -->|Yes| HAS_SERVER_ID{"Does draft have<br>currentDraftId?"}
+    
+    HAS_SERVER_ID -->|Yes| CAPTURE_ID["Record activeSalesDraftId in snapshot"]
+    HAS_SERVER_ID -->|No (Unsaved Cart)| AUTO_PERSIST["Auto-persist draft via POST /pos/drafts<br>OR store cart in sessionStorage recovery"]
+    
+    CAPTURE_ID --> WIPE_AUTH["Purge JWT Token from authStore & sessionStorage"]
+    AUTO_PERSIST --> WIPE_AUTH
+    SAVE_ROUTE --> WIPE_AUTH
+    
+    WIPE_AUTH --> NAV_LOGIN["Navigate to /login (Full-page)"]
+    
+    NAV_LOGIN --> RE_AUTH["User Enters Shared PIN<br>POST /api/v1/auth/login -> New JWT"]
+    
+    RE_AUTH --> RESTORE_NAV["Navigate back to previousRoute (/pos)"]
+    RESTORE_NAV --> FETCH_DRAFT["Fetch GET /api/v1/pos/drafts/{id}<br>(No duplicate draft created)"]
+    FETCH_DRAFT --> POPULATE_CART["Populate posTerminalStore with draft items,<br>quantities, unit prices, and customer link"]
+```
+
+### Invariants:
+1. Re-opening a draft by ID does NOT create a duplicate draft record.
+2. Draft items, quantities, and prices remain identical to before the lock.
+3. The cashier can immediately resume scanning or proceed to checkout (`F10`).

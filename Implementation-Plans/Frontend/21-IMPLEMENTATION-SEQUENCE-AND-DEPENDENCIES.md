@@ -17,7 +17,7 @@ flowchart TD
     
     P01 --> P02["Phase 02: Design Tokens, Shell & Perfume Showcase"]
     
-    P02 --> P03["Phase 03: Cashier PIN & Admin Authentication"]
+    P02 --> P03["Phase 03: Shared System PIN Authentication"]
     
     P03 --> P04["Phase 04: Master Data (Categories & Suppliers)"]
     
@@ -37,7 +37,7 @@ flowchart TD
     P03 --> P11["Phase 11: Customers Registry & Independent Balances (DEC-08)"]
     P10 --> P11
     
-    P03 --> P12["Phase 12: Settings & Cashier PIN Management"]
+    P03 --> P12["Phase 12: Settings & System PIN Management"]
     
     P08 --> P13["Phase 13: Dashboard Overview & Real-Time Feeds"]
     
@@ -72,13 +72,15 @@ flowchart TD
   - `AppLayout.tsx`, `Sidebar.tsx`, `Header.tsx`.
   - `PerfumeShowcase.tsx` integrating `media_1793882774252_cf4ecf8f.jpg` in lower sidebar with atmospheric gradient dissolve and botanical swaying animation.
 
-### Phase 03 — Cashier PIN & Admin Authentication
+### Phase 03 — Shared System PIN Authentication & Inactivity Lifecycle
 - **Prerequisites**: Phase 02.
 - **Deliverables**:
-  - `CashierPinScreen.tsx` with on-screen numeric touch keypad and physical keyboard listener.
-  - Account lockout UI with live 15-minute countdown.
-  - `AdminLoginScreen.tsx` for username/password manager login.
-  - `authStore.ts` managing token, user claims, role-based guards, and auto-lock timer.
+  - `SystemPinLoginScreen.tsx` supporting initial authentication, lock notice banners, on-screen touch keypad, physical keyboard listener, show/hide toggle, and 6–8 numeric PIN validation.
+  - Rate limit cooldown UI (429 handling) and invalid PIN error messaging (401 ProblemDetails).
+  - `useInactivityLock.ts` centralized inactivity hook monitoring mouse, keyboard, touch, and scroll with exact 10-minute (600,000 ms) threshold and interaction resets.
+  - Manual Lock button in `Header.tsx` and global `Ctrl + L` hotkey handler.
+  - `authStore.ts` and `useLockStore.ts` executing complete token wipe, DOM view removal, and `/login` routing upon lock.
+  - `sessionRestorationStore.ts` seamlessly restoring `previousRoute`, navigation context, and active Sales Drafts by ID via `GET /api/v1/pos/drafts/{id}` without creating duplicates.
 
 ### Phase 04 — Master Data (Categories & Suppliers)
 - **Prerequisites**: Phase 03.
@@ -102,7 +104,7 @@ flowchart TD
   - Purchase Draft Screen (`/purchases/create`) enforcing globally unique invoice numbers (DEC-05).
   - Barcode scanner input populating line items with actual purchase prices frozen (REQ-PUR-03).
   - Confirm Goods Receiving workflow initializing or incrementing physical stock (DEC-11).
-  - Admin-only reversible purchase cancellation modal preventing negative stock (DEC-06, DEC-09).
+  - Reversible purchase cancellation modal preventing negative stock (DEC-06, DEC-09).
   - Enforcing prohibition of DELETE on received purchase invoices (DEC-06).
 
 ### Phase 07 — Physical Inventory Monitoring
@@ -145,12 +147,12 @@ flowchart TD
   - Customer Profile with immutable balance audit history table (`/customers/:id`).
   - Manual Balance Adjustment Modal enforcing mandatory audit reason (DEC-08).
 
-### Phase 12 — Settings & Cashier PIN Management
+### Phase 12 — Settings & System PIN Management
 - **Prerequisites**: Phase 03.
 - **Deliverables**:
-  - Change Username and Change Password screens (`/settings/credentials`).
-  - Cashier self-service PIN change (`PUT /api/v1/settings/cashier-pin`).
-  - Admin cashier PIN reset console (`PUT /api/v1/settings/cashier-pin/{userId}`).
+  - `ChangeSystemPinScreen.tsx` (`/settings/pin`): Change shared System PIN via `PUT /api/v1/settings/pin`, requiring numeric-only 6–8 digits and confirmation matching.
+  - `SettingsOverviewScreen.tsx` (`/settings`): System operator status card, security settings link, and system information card.
+  - Complete removal of individual user credential management and cashier admin reset screens.
 
 ### Phase 13 — Operational Dashboard & Cairo Overview
 - **Prerequisites**: Phase 08, Phase 09, Phase 10.

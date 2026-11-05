@@ -14,7 +14,7 @@
 A rigorous audit of the existing backend codebase (`Backend/src/PosSystem.Api`, `Backend/src/PosSystem.Application`, `Backend/src/PosSystem.Domain`, `Backend/src/PosSystem.Infrastructure`) was conducted to evaluate coverage against the comprehensive POS requirements.
 
 **Results Summary:**
-- **Fully Supported Modules**: Authentication, Cashier PIN, Products Catalog, Sequential Code 128 Barcodes, Purchases Intake & Receiving, Inventory Monitoring, Customers & Independent Balances, Categories Master Data, Suppliers Master Data, Operational Dashboard, Historical Sales Auditing, and Subsequent Invoice Payments.
+- **Fully Supported Modules**: Shared System PIN Authentication, Products Catalog, Sequential Code 128 Barcodes, Purchases Intake & Receiving, Inventory Monitoring, Customers & Independent Balances, Categories Master Data, Suppliers Master Data, Operational Dashboard, Historical Sales Auditing, and Subsequent Invoice Payments.
 - **Critical Functional Gaps (Unimplemented in Backend)**: **Sales Returns & Refunds Module**.
 - **Intentional Negative Scope (By Design)**: Manual Stock Adjustments, Sales Tax / VAT, Marketing Loyalty Tiers, Sourcing Brands.
 

@@ -3,8 +3,18 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
 using PosSystem.Api.Controllers;
-using PosSystem.Application.Features.Auth.Commands.CashierPinLogin;
+using PosSystem.Application.Features.Auth.Commands.PinLogin;
 using PosSystem.Application.Features.Auth.DTOs;
+using PosSystem.Application.Features.Categories.Commands.CreateCategory;
+using PosSystem.Application.Features.Categories.DTOs;
+using PosSystem.Application.Features.Pos.Commands.SaveSalesDraft;
+using PosSystem.Application.Features.Pos.DTOs;
+using PosSystem.Application.Features.Products.Commands.CreateProduct;
+using PosSystem.Application.Features.Products.DTOs;
+using PosSystem.Application.Features.Purchases.Commands.CreatePurchaseInvoice;
+using PosSystem.Application.Features.Purchases.DTOs;
+using PosSystem.Application.Features.Suppliers.Commands.CreateSupplier;
+using PosSystem.Application.Features.Suppliers.DTOs;
 using PosSystem.Domain.Constants;
 using Xunit;
 
@@ -20,12 +30,10 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     }
 
     [Fact]
-    public async Task CashierPinLogin_WithValidPin_ShouldReturn_200Ok_AndCashierRole()
+    public async Task CashierPinLogin_WithValidPin_ShouldReturn_200Ok_AndAdminRole()
     {
-        await ResetCashierPinAsync("123456");
-
-        // "123456" is seeded for cashier1 in Development/Testing
-        var request = new CashierPinLoginCommand("123456");
+        // "123456" is seeded for Shared System PIN in Testing
+        var request = new PinLoginCommand("123456");
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", request);
 
@@ -33,8 +41,23 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
         var result = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         result.Should().NotBeNull();
         result!.Token.Should().NotBeNullOrWhiteSpace();
-        result.Role.Should().Be(Roles.Cashier);
-        result.Username.Should().Be("cashier1");
+        result.Role.Should().Be(Roles.Admin);
+        result.Username.Should().Be("System");
+    }
+
+    [Fact]
+    public async Task UnifiedLogin_WithSharedPin_ShouldReturn_200Ok_AndAdminRole()
+    {
+        var request = new UnifiedLoginRequest(Pin: "123456");
+
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+        result.Should().NotBeNull();
+        result!.Token.Should().NotBeNullOrWhiteSpace();
+        result.Role.Should().Be(Roles.Admin);
+        result.Username.Should().Be("System");
     }
 
     [Theory]
@@ -44,7 +67,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     [InlineData("123 456")]     // Spaces
     public async Task CashierPinLogin_WithMalformedPin_ShouldReturn_400BadRequest(string malformedPin)
     {
-        var request = new CashierPinLoginCommand(malformedPin);
+        var request = new PinLoginCommand(malformedPin);
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", request);
 
@@ -54,7 +77,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     [Fact]
     public async Task CashierPinLogin_WithIncorrectPin_ShouldReturn_401Unauthorized()
     {
-        var request = new CashierPinLoginCommand("999999");
+        var request = new PinLoginCommand("999999");
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", request);
 
@@ -62,122 +85,288 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     }
 
     [Fact]
-    public async Task CashierPinLogin_AfterFiveFailedAttempts_ShouldLockoutAccount()
+    public async Task ChangeSharedPin_FullLifecycle_ShouldUpdatePinAndAllowLoginWithNewPin()
     {
         try
         {
-            await ResetCashierPinAsync("123456");
+            // 1. Authenticate with initial PIN "123456"
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            loginRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
 
-            // 5 consecutive wrong attempts
-            for (int i = 0; i < 5; i++)
-            {
-                var wrongResponse = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new CashierPinLoginCommand("888888"));
-                wrongResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-            }
+            // 2. Change PIN to "445566" using Settings endpoint (CurrentPin: "123456", NewPin: "445566")
+            var changeReq = CreateAuthorizedRequest(
+                HttpMethod.Put,
+                "/api/v1/settings/pin",
+                loginDto!.Token,
+                new ChangePinRequest("123456", "445566"));
+            var changeRes = await _client.SendAsync(changeReq);
+            changeRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
-            // Even with the correct PIN, access must now be locked out
-            var correctResponse = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new CashierPinLoginCommand("123456"));
-            correctResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-            var content = await correctResponse.Content.ReadAsStringAsync();
-            content.Should().Contain("locked");
+            // 3. Verify old PIN "123456" stops working immediately
+            var oldLoginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            oldLoginRes.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+            // 4. Verify new PIN "445566" succeeds with single Admin role
+            var newLoginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("445566"));
+            newLoginRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var newLoginDto = await newLoginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
+            newLoginDto.Should().NotBeNull();
+            newLoginDto!.Role.Should().Be(Roles.Admin);
+            newLoginDto.Username.Should().Be("System");
         }
         finally
         {
-            await ResetCashierPinAsync("123456");
+            // Restore PIN to "123456"
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("445566"));
+            if (loginRes.IsSuccessStatusCode)
+            {
+                var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
+                var restoreReq = CreateAuthorizedRequest(
+                    HttpMethod.Put,
+                    "/api/v1/settings/pin",
+                    loginDto!.Token,
+                    new ChangePinRequest("445566", "123456"));
+                await _client.SendAsync(restoreReq);
+            }
         }
     }
 
     [Fact]
-    public async Task CashierSession_FromPinLogin_CannotAccessAdminEndpoints_Returns403()
+    public async Task ChangeSharedPin_WithIncorrectCurrentPin_ShouldReturn_400BadRequest()
     {
-        // 1. Authenticate cashier via PIN
-        await ResetCashierPinAsync("654321");
-
-        var pinResponse = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new CashierPinLoginCommand("654321"));
-        pinResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var authResult = await pinResponse.Content.ReadFromJsonAsync<LoginResponseDto>();
-
-        // 2. Attempt to cancel a purchase (Admin-only operation)
-        var cancelRequest = CreateAuthorizedRequest(
-            HttpMethod.Post,
-            "/api/v1/purchases/1/cancel",
-            authResult!.Token,
-            new { CancellationReason = "Unauthorized attempt" });
-
-        var cancelResponse = await _client.SendAsync(cancelRequest);
-
-        // Assert: Cashier PIN session is strictly forbidden from Admin endpoints
-        cancelResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-    }
-
-    [Fact]
-    public async Task ChangeCashierPin_FullLifecycle_ShouldUpdatePinAndAllowLoginWithNewPin()
-    {
-        // 1. Admin sets initial PIN "112233" for cashier1 (Id: 2)
-        await ResetCashierPinAsync("112233");
-
-        // 2. Login via PIN "112233"
-        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new CashierPinLoginCommand("112233"));
-        loginRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
         var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
 
-        // 3. Change PIN to "445566"
         var changeReq = CreateAuthorizedRequest(
             HttpMethod.Put,
-            "/api/v1/settings/cashier-pin",
+            "/api/v1/settings/pin",
             loginDto!.Token,
-            new ChangeCashierPinRequest("112233", "445566"));
-        var changeRes = await _client.SendAsync(changeReq);
-        changeRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        // 4. Verify old PIN "112233" is rejected
-        var oldLoginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new CashierPinLoginCommand("112233"));
-        oldLoginRes.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-
-        // 5. Verify new PIN "445566" succeeds
-        var newLoginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new CashierPinLoginCommand("445566"));
-        newLoginRes.StatusCode.Should().Be(HttpStatusCode.OK);
-        var newLoginDto = await newLoginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
-        newLoginDto.Should().NotBeNull();
-        newLoginDto!.Role.Should().Be(Roles.Cashier);
-    }
-
-    [Fact]
-    public async Task ChangeCashierPin_WithIncorrectCurrentPin_ShouldReturn_400BadRequest()
-    {
-        // 1. Reset PIN to known state
-        await ResetCashierPinAsync("778899");
-
-        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new CashierPinLoginCommand("778899"));
-        var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
-
-        // 2. Attempt change with wrong current PIN
-        var changeReq = CreateAuthorizedRequest(
-            HttpMethod.Put,
-            "/api/v1/settings/cashier-pin",
-            loginDto!.Token,
-            new ChangeCashierPinRequest("000000", "998877"));
+            new ChangePinRequest("000000", "998877"));
 
         var changeRes = await _client.SendAsync(changeReq);
         changeRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    private async Task ResetCashierPinAsync(string pin)
+    [Fact]
+    public async Task ChangeSharedPin_WithMissingCurrentPin_ShouldReturn_400BadRequest()
     {
-        var adminToken = await AuthenticateAdminAsync();
-        var req = CreateAuthorizedRequest(
+        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+        var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
+
+        var changeReq = CreateAuthorizedRequest(
             HttpMethod.Put,
-            "/api/v1/settings/cashier-pin/2",
-            adminToken,
-            new AdminResetCashierPinRequest(pin));
-        await _client.SendAsync(req);
+            "/api/v1/settings/pin",
+            loginDto!.Token,
+            new ChangePinRequest("", "998877"));
+
+        var changeRes = await _client.SendAsync(changeReq);
+        changeRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
-    private async Task<string> AuthenticateAdminAsync()
+    [Fact]
+    public async Task ChangeSharedPin_WithIdenticalPins_ShouldReturn_400BadRequest()
     {
-        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new { Username = "admin", Password = "Admin@123456" });
-        var dto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
-        return dto!.Token;
+        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+        var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
+
+        var changeReq = CreateAuthorizedRequest(
+            HttpMethod.Put,
+            "/api/v1/settings/pin",
+            loginDto!.Token,
+            new ChangePinRequest("123456", "123456"));
+
+        var changeRes = await _client.SendAsync(changeReq);
+        changeRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ChangeSharedPin_ExistingJwt_RemainsValidAfterPinReplacement()
+    {
+        try
+        {
+            // 1. Authenticate with initial PIN "123456" -> obtain initial JWT token
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            loginRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var initialToken = (await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>())!.Token;
+
+            // 2. Change PIN to "778899" using the initial JWT
+            var changeReq = CreateAuthorizedRequest(
+                HttpMethod.Put,
+                "/api/v1/settings/pin",
+                initialToken,
+                new ChangePinRequest("123456", "778899"));
+            var changeRes = await _client.SendAsync(changeReq);
+            changeRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+            // 3. Verify that the initial JWT token remains completely valid and unrevoked
+            var meReq = CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/auth/me", initialToken);
+            var meRes = await _client.SendAsync(meReq);
+            meRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var profile = await meRes.Content.ReadFromJsonAsync<UserProfileDto>();
+            profile.Should().NotBeNull();
+            profile!.Role.Should().Be(Roles.Admin);
+
+            // 4. Verify access to protected domain resources remains functional with original JWT
+            var purchasesReq = CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/purchases", initialToken);
+            var purchasesRes = await _client.SendAsync(purchasesReq);
+            purchasesRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+        finally
+        {
+            // Restore PIN to "123456"
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("778899"));
+            if (loginRes.IsSuccessStatusCode)
+            {
+                var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
+                var restoreReq = CreateAuthorizedRequest(
+                    HttpMethod.Put,
+                    "/api/v1/settings/pin",
+                    loginDto!.Token,
+                    new ChangePinRequest("778899", "123456"));
+                await _client.SendAsync(restoreReq);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task AuthenticatedPinSession_HasFullAdminPermissions()
+    {
+        // 1. Authenticate via PIN
+        var pinResponse = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+        pinResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var authResult = await pinResponse.Content.ReadFromJsonAsync<LoginResponseDto>();
+
+        // 2. Access protected endpoint (purchases list)
+        var purchasesReq = CreateAuthorizedRequest(
+            HttpMethod.Get,
+            "/api/v1/purchases",
+            authResult!.Token);
+
+        var purchasesRes = await _client.SendAsync(purchasesReq);
+
+        purchasesRes.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task SalesDrafts_PersistAcrossLogoutAndReauthenticationWithNewPin()
+    {
+        try
+        {
+            // 1. Session 1: Authenticate with initial PIN "123456"
+            var login1Res = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            login1Res.StatusCode.Should().Be(HttpStatusCode.OK);
+            var session1Token = (await login1Res.Content.ReadFromJsonAsync<LoginResponseDto>())!.Token;
+
+            // 2. Setup product with stock
+            var (productId, sellingPrice) = await CreateProductWithStockAsync(session1Token, initialStock: 10, sellingPrice: 250m);
+
+            // 3. Save Sales Draft in session 1
+            var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput>
+            {
+                new DraftItemInput(productId, 3)
+            });
+            var draftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", session1Token, draftReq));
+            draftRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var savedDraft = await draftRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+            savedDraft.Should().NotBeNull();
+            savedDraft!.Id.Should().BeGreaterThan(0);
+            savedDraft.TotalAmount.Should().Be(750m); // 3 * 250
+
+            // 4. Update System PIN to "334455"
+            var changeReq = CreateAuthorizedRequest(
+                HttpMethod.Put,
+                "/api/v1/settings/pin",
+                session1Token,
+                new ChangePinRequest("123456", "334455"));
+            var changeRes = await _client.SendAsync(changeReq);
+            changeRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+            // 5. Simulating Frontend Inactivity Auto-Lock / Manual Lock:
+            // Drop session1Token completely.
+            // Attempt login with old PIN fails
+            var failedOldLogin = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            failedOldLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+            // 6. Session 2: Re-authenticate with new PIN "334455"
+            var login2Res = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("334455"));
+            login2Res.StatusCode.Should().Be(HttpStatusCode.OK);
+            var session2Token = (await login2Res.Content.ReadFromJsonAsync<LoginResponseDto>())!.Token;
+
+            // 7. Verify Drafts remain fully accessible with Session 2 token
+            var activeDraftsRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/pos/drafts", session2Token));
+            activeDraftsRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var activeDrafts = await activeDraftsRes.Content.ReadFromJsonAsync<List<SalesInvoiceDraftSummaryDto>>();
+            activeDrafts.Should().NotBeNull();
+            activeDrafts.Should().Contain(d => d.Id == savedDraft.Id);
+
+            // 8. Reopen draft by ID with Session 2 token and verify product, quantity, and price intact
+            var reopenRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/pos/drafts/{savedDraft.Id}", session2Token));
+            reopenRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var reopenedDraft = await reopenRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+            reopenedDraft.Should().NotBeNull();
+            reopenedDraft!.Id.Should().Be(savedDraft.Id);
+            reopenedDraft.TotalAmount.Should().Be(750m);
+            reopenedDraft.Items.Should().HaveCount(1);
+            reopenedDraft.Items[0].ProductId.Should().Be(productId);
+            reopenedDraft.Items[0].QuantitySold.Should().Be(3);
+            reopenedDraft.Items[0].SellingPricePerUnit.Should().Be(250m);
+
+            // 9. Complete the draft with Session 2 token
+            var completeReq = new CompleteSaleRequest(new List<PaymentInput>
+            {
+                new PaymentInput(750m, PaymentMethod.Cash)
+            });
+            var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{savedDraft.Id}/complete", session2Token, completeReq));
+            completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var completedDto = await completeRes.Content.ReadFromJsonAsync<CompleteSaleResultDto>();
+            completedDto.Should().NotBeNull();
+            completedDto!.RemainingAmount.Should().Be(0m);
+        }
+        finally
+        {
+            // Restore PIN to "123456"
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("334455"));
+            if (loginRes.IsSuccessStatusCode)
+            {
+                var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
+                var restoreReq = CreateAuthorizedRequest(
+                    HttpMethod.Put,
+                    "/api/v1/settings/pin",
+                    loginDto!.Token,
+                    new ChangePinRequest("334455", "123456"));
+                await _client.SendAsync(restoreReq);
+            }
+        }
+    }
+
+    private async Task<(int ProductId, decimal SellingPrice)> CreateProductWithStockAsync(string token, int initialStock, decimal sellingPrice)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+
+        var supRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/suppliers", token,
+            new CreateSupplierCommand($"PinSup_{suffix}", "Contact", "0100000000", "Cairo")));
+        var sup = await supRes.Content.ReadFromJsonAsync<SupplierDto>();
+
+        var catRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/categories", token,
+            new CreateCategoryCommand($"PinCat_{suffix}")));
+        var cat = await catRes.Content.ReadFromJsonAsync<CategoryDto>();
+
+        var prodRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/products", token,
+            new CreateProductCommand($"PinProd_{suffix}", cat!.Id, sup!.Id, sellingPrice * 0.6m, sellingPrice)));
+        var prod = await prodRes.Content.ReadFromJsonAsync<ProductDto>();
+
+        var invoiceNumber = $"PUR-{suffix}";
+        var purRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/purchases", token,
+            new CreatePurchaseInvoiceCommand(invoiceNumber, sup.Id, DateTime.UtcNow, new List<PurchaseItemInputDto>
+            {
+                new PurchaseItemInputDto(prod!.Id, initialStock, sellingPrice * 0.6m)
+            })));
+        var pur = await purRes.Content.ReadFromJsonAsync<PurchaseInvoiceDto>();
+
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/purchases/{pur!.Id}/confirm-receiving", token));
+
+        return (prod.Id, sellingPrice);
     }
 
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string uri, string token, object? body = null)

@@ -1,14 +1,14 @@
 using FluentAssertions;
-using PosSystem.Application.Features.Auth.Commands.CashierPinLogin;
-using PosSystem.Application.Features.Auth.Commands.ChangeCashierPin;
+using PosSystem.Application.Features.Auth.Commands.ChangeSharedPin;
+using PosSystem.Application.Features.Auth.Commands.PinLogin;
 using Xunit;
 
 namespace PosSystem.UnitTests.Validators;
 
 public class CashierPinValidatorTests
 {
-    private readonly CashierPinLoginCommandValidator _loginValidator = new();
-    private readonly ChangeCashierPinCommandValidator _changeValidator = new();
+    private readonly PinLoginCommandValidator _loginValidator = new();
+    private readonly ChangeSharedPinCommandValidator _changeValidator = new();
 
     [Theory]
     [InlineData("123456")]     // 6 digits
@@ -16,7 +16,7 @@ public class CashierPinValidatorTests
     [InlineData("12345678")]   // 8 digits
     public void LoginValidator_WithValidNumericPin_ShouldPass(string validPin)
     {
-        var result = _loginValidator.Validate(new CashierPinLoginCommand(validPin));
+        var result = _loginValidator.Validate(new PinLoginCommand(validPin));
         result.IsValid.Should().BeTrue();
     }
 
@@ -31,7 +31,7 @@ public class CashierPinValidatorTests
     [InlineData("123#56")]      // Special characters
     public void LoginValidator_WithInvalidPin_ShouldFail(string invalidPin)
     {
-        var result = _loginValidator.Validate(new CashierPinLoginCommand(invalidPin));
+        var result = _loginValidator.Validate(new PinLoginCommand(invalidPin));
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == "Pin");
     }
@@ -39,15 +39,24 @@ public class CashierPinValidatorTests
     [Fact]
     public void ChangeValidator_WithValidPins_ShouldPass()
     {
-        var command = new ChangeCashierPinCommand("123456", "654321");
+        var command = new ChangeSharedPinCommand("123456", "654321");
         var result = _changeValidator.Validate(command);
         result.IsValid.Should().BeTrue();
     }
 
     [Fact]
+    public void ChangeValidator_WithMissingCurrentPin_ShouldFail()
+    {
+        var command = new ChangeSharedPinCommand("", "654321");
+        var result = _changeValidator.Validate(command);
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "CurrentPin");
+    }
+
+    [Fact]
     public void ChangeValidator_WithIdenticalPins_ShouldFail()
     {
-        var command = new ChangeCashierPinCommand("123456", "123456");
+        var command = new ChangeSharedPinCommand("123456", "123456");
         var result = _changeValidator.Validate(command);
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.ErrorMessage.Contains("different from current PIN"));
@@ -60,7 +69,7 @@ public class CashierPinValidatorTests
     [InlineData("123456", "abcdef")]   // Non-numeric new
     public void ChangeValidator_WithMalformedPins_ShouldFail(string current, string newPin)
     {
-        var command = new ChangeCashierPinCommand(current, newPin);
+        var command = new ChangeSharedPinCommand(current, newPin);
         var result = _changeValidator.Validate(command);
         result.IsValid.Should().BeFalse();
     }

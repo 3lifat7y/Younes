@@ -200,66 +200,79 @@ public class SqlServerIntegrationFeaturesTests
     }
 
     [Fact]
-    public async Task DuplicateCashierPin_OnSqlServer_MustThrowDbUpdateException_DueToFilteredUniqueIndex()
+    public async Task SharedSystemPin_OnSqlServer_MustPersistAndVerifyAtomically()
     {
-        var pinSecurityService = new PinSecurityService(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
         var passwordHasher = new PasswordHasher();
-        var pin = "556677";
-        var lookupHash = pinSecurityService.ComputePinLookupHash(pin);
+        var initialPin = "778899";
+        var updatedPin = "998877";
 
-        var cashierA = new AppUser("cashier_pin_a", passwordHasher.HashPassword("Pass@123"), Roles.Cashier);
-        cashierA.SetPin(passwordHasher.HashPassword(pin), lookupHash);
-
-        var cashierB = new AppUser("cashier_pin_b", passwordHasher.HashPassword("Pass@123"), Roles.Cashier);
-        cashierB.SetPin(passwordHasher.HashPassword(pin), lookupHash);
-
+        // 1. Store shared PIN setting in SQL Server
         await using (var context1 = _fixture.CreateContext())
         {
-            context1.AppUsers.Add(cashierA);
+            var auth = await context1.SystemAuthSettings.FirstOrDefaultAsync();
+            if (auth == null)
+            {
+                auth = new SystemAuthSetting(passwordHasher.HashPassword(initialPin));
+                context1.SystemAuthSettings.Add(auth);
+            }
+            else
+            {
+                auth.SetPinHash(passwordHasher.HashPassword(initialPin));
+            }
             await context1.SaveChangesAsync();
         }
 
+        // 2. Read back from SQL Server and verify initial PIN
         await using (var context2 = _fixture.CreateContext())
         {
-            context2.AppUsers.Add(cashierB);
+            var auth = await context2.SystemAuthSettings.FirstAsync();
+            passwordHasher.VerifyPassword(auth.PinHash, initialPin).Should().BeTrue();
+            passwordHasher.VerifyPassword(auth.PinHash, "wrongpin").Should().BeFalse();
 
-            var act = async () => await context2.SaveChangesAsync();
+            // Update PIN
+            auth.SetPinHash(passwordHasher.HashPassword(updatedPin));
+            await context2.SaveChangesAsync();
+        }
 
-            // SQL Server must throw DbUpdateException due to filtered unique index UX_AppUsers_PinLookupHash_Active
-            await act.Should().ThrowAsync<DbUpdateException>("UX_AppUsers_PinLookupHash_Active unique index strictly forbids duplicate PINs on SQL Server");
+        // 3. Verify updated PIN persisted in SQL Server and old PIN invalidated
+        await using (var context3 = _fixture.CreateContext())
+        {
+            var auth = await context3.SystemAuthSettings.FirstAsync();
+            passwordHasher.VerifyPassword(auth.PinHash, updatedPin).Should().BeTrue();
+            passwordHasher.VerifyPassword(auth.PinHash, initialPin).Should().BeFalse();
         }
     }
 
     [Fact]
-    public async Task SoftDeletedProductAndCashier_MustPreserveHistoricalSalesInvoicesAndPayments()
+    public async Task SoftDeletedProductAndUser_MustPreserveHistoricalSalesInvoicesAndPayments()
     {
         int productId;
-        int cashierId;
+        int userId;
         int salesInvoiceId;
 
         await using (var setupContext = _fixture.CreateContext())
         {
-            var cashier = new AppUser("cashier_history_test", new PasswordHasher().HashPassword("Pass@123"), Roles.Cashier);
-            setupContext.AppUsers.Add(cashier);
+            var user = new AppUser("user_history_test", new PasswordHasher().HashPassword("Pass@123"), Roles.Admin);
+            setupContext.AppUsers.Add(user);
 
             var product = new Product("Audit Perfume 50ml", _fixture.DefaultCategoryId, _fixture.DefaultSupplierId, 150m, 300m);
             setupContext.Products.Add(product);
             await setupContext.SaveChangesAsync();
 
             productId = product.Id;
-            cashierId = cashier.Id;
+            userId = user.Id;
 
-            var invoice = new SalesInvoice($"INV-HIST-{Guid.NewGuid():N}"[..18], cashierId, DateTime.UtcNow);
+            var invoice = new SalesInvoice($"INV-HIST-{Guid.NewGuid():N}"[..18], userId, DateTime.UtcNow);
             invoice.AddItem(productId, "Audit Perfume 50ml", 2, 300m);
             invoice.Complete(DateTime.UtcNow);
-            invoice.AddPayment(600m, PaymentMethod.Cash, cashierId, DateTime.UtcNow);
+            invoice.AddPayment(600m, PaymentMethod.Cash, userId, DateTime.UtcNow);
 
             setupContext.SalesInvoices.Add(invoice);
             await setupContext.SaveChangesAsync();
             salesInvoiceId = invoice.Id;
         }
 
-        // Soft-delete the Product and the Cashier
+        // Soft-delete the Product and the User
         await using (var deleteContext = _fixture.CreateContext())
         {
             var product = await deleteContext.Products.FindAsync(productId);
@@ -267,10 +280,10 @@ public class SqlServerIntegrationFeaturesTests
             product.DeletedAtUtc = DateTime.UtcNow;
             product.DeletedByUserId = _fixture.DefaultAdminId;
 
-            var cashier = await deleteContext.AppUsers.FindAsync(cashierId);
-            cashier!.IsDeleted = true;
-            cashier.DeletedAtUtc = DateTime.UtcNow;
-            cashier.DeletedByUserId = _fixture.DefaultAdminId;
+            var user = await deleteContext.AppUsers.FindAsync(userId);
+            user!.IsDeleted = true;
+            user.DeletedAtUtc = DateTime.UtcNow;
+            user.DeletedByUserId = _fixture.DefaultAdminId;
 
             await deleteContext.SaveChangesAsync();
         }
