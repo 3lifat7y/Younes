@@ -1,11 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using FluentAssertions;
 using PosSystem.Api.Controllers;
-using PosSystem.Application.Features.Auth.Commands.ChangePassword;
-using PosSystem.Application.Features.Auth.Commands.ChangeUsername;
-using PosSystem.Application.Features.Auth.Commands.Login;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Domain.Constants;
 using Xunit;
@@ -22,24 +20,9 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task Login_WithValidAdminCredentials_ShouldReturn_TokenAndAdminRole()
+    public async Task Login_WithValidSharedPin_ShouldReturn_200Ok_TokenAndAdminRole()
     {
-        var command = new LoginCommand("admin", "Admin@123456");
-
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", command);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
-        payload.Should().NotBeNull();
-        payload!.Token.Should().NotBeNullOrWhiteSpace();
-        payload.Username.Should().Be("admin");
-        payload.Role.Should().Be(Roles.Admin);
-    }
-
-    [Fact]
-    public async Task Login_WithSharedPin_ShouldReturn_TokenAndAdminRole()
-    {
-        var request = new UnifiedLoginRequest(Pin: "123456");
+        var request = new LoginRequest("123456");
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
 
@@ -49,16 +32,41 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
         payload!.Token.Should().NotBeNullOrWhiteSpace();
         payload.Username.Should().Be("System");
         payload.Role.Should().Be(Roles.Admin);
+        payload.ExpiresAtUtc.Should().BeAfter(DateTime.UtcNow);
     }
 
     [Fact]
-    public async Task Login_WithInvalidPassword_ShouldReturn_401Unauthorized()
+    public async Task Login_WithInvalidPin_ShouldReturn_401Unauthorized()
     {
-        var command = new LoginCommand("admin", "WrongPassword!999");
+        var request = new LoginRequest("999999");
 
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", command);
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory]
+    [InlineData("12345")]       // 5 digits (too short)
+    [InlineData("123456789")]   // 9 digits (too long)
+    [InlineData("abcdef")]      // non-numeric
+    [InlineData("123 456")]     // spaces
+    public async Task Login_WithMalformedPin_ShouldReturn_400BadRequest(string malformedPin)
+    {
+        var request = new LoginRequest(malformedPin);
+
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Login_WithEmptyPin_ShouldReturn_400BadRequest()
+    {
+        var request = new LoginRequest("");
+
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -70,9 +78,9 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task GetCurrentUser_WithValidToken_ShouldReturn_UserProfile()
+    public async Task GetCurrentUser_WithValidToken_ShouldReturn_UserProfileWithAdminRole()
     {
-        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var token = await AuthenticateWithPinAsync("123456");
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/me");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -86,117 +94,72 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task ChangeUsername_WithUniqueName_ShouldReturn_204NoContent()
+    public async Task ObsoleteUsernamePasswordEndpoints_ShouldReturn_404NotFound()
     {
-        var token = await AuthenticateAsync("admin", "Admin@123456");
-        var originalUsername = "admin";
-        var newUsername = "admin_renamed_" + Guid.NewGuid().ToString("N")[..6];
+        var token = await AuthenticateWithPinAsync("123456");
 
-        using (var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-username")
-        {
-            Content = JsonContent.Create(new ChangeUsernameCommand(newUsername))
-        })
-        {
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            var response = await _client.SendAsync(request);
-            response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        }
+        // Obsolete change-username endpoint
+        using var userReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-username");
+        userReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        userReq.Content = JsonContent.Create(new { newUsername = "newname" });
+        var userRes = await _client.SendAsync(userReq);
+        userRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        // Verify login with new username succeeds
-        var loginResponse = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginCommand(newUsername, "Admin@123456"));
-        loginResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var newToken = (await loginResponse.Content.ReadFromJsonAsync<LoginResponseDto>())!.Token;
+        // Obsolete change-password endpoint
+        using var passReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-password");
+        passReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        passReq.Content = JsonContent.Create(new { currentPassword = "old", newPassword = "new" });
+        var passRes = await _client.SendAsync(passReq);
+        passRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        // Restore original username
-        using (var restoreRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-username")
-        {
-            Content = JsonContent.Create(new ChangeUsernameCommand(originalUsername))
-        })
-        {
-            restoreRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", newToken);
-            await _client.SendAsync(restoreRequest);
-        }
+        // Obsolete cashier-pin alias endpoint
+        var aliasRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new { pin = "123456" });
+        aliasRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
-    public async Task ChangeUsername_WithExistingName_ShouldReturn_409Conflict()
+    public async Task SwaggerDocument_ShouldVerify_SharedPinOnly_And_NoUsernamePasswordContracts()
     {
-        var token = await AuthenticateAsync("admin", "Admin@123456");
+        // Fetch Swagger schema
+        var response = await _client.GetAsync("/swagger/v1/swagger.json");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // Attempting to change username to own existing name
-        using var requestSame = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-username")
-        {
-            Content = JsonContent.Create(new ChangeUsernameCommand("admin"))
-        };
-        requestSame.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        var responseSame = await _client.SendAsync(requestSame);
-        responseSame.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var json = await response.Content.ReadAsStringAsync();
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+
+        // 1. Verify paths
+        var paths = root.GetProperty("paths");
+        var pathMap = paths.EnumerateObject().ToDictionary(p => p.Name.ToLowerInvariant(), p => p.Value);
+
+        pathMap.ContainsKey("/api/v1/auth/login").Should().BeTrue();
+        pathMap["/api/v1/auth/login"].TryGetProperty("post", out _).Should().BeTrue();
+
+        // Verify obsolete paths are completely absent from Swagger
+        pathMap.ContainsKey("/api/v1/auth/change-username").Should().BeFalse();
+        pathMap.ContainsKey("/api/v1/auth/change-password").Should().BeFalse();
+        pathMap.ContainsKey("/api/v1/auth/cashier-pin").Should().BeFalse();
+        pathMap.ContainsKey("/api/v1/settings/cashier-pin").Should().BeFalse();
+
+        // 2. Verify Login request schema has exactly ONE property: "pin"
+        var components = root.GetProperty("components");
+        var schemas = components.GetProperty("schemas");
+        schemas.TryGetProperty("LoginRequest", out var loginSchema).Should().BeTrue();
+        var properties = loginSchema.GetProperty("properties");
+
+        var propNames = properties.EnumerateObject().Select(p => p.Name.ToLowerInvariant()).ToList();
+        propNames.Should().ContainSingle().Which.Should().Be("pin");
+
+        // Verify no username or password schemas exist in Swagger
+        schemas.TryGetProperty("LoginCommand", out _).Should().BeFalse();
+        schemas.TryGetProperty("ChangeUsernameCommand", out _).Should().BeFalse();
+        schemas.TryGetProperty("ChangePasswordCommand", out _).Should().BeFalse();
+        schemas.TryGetProperty("UnifiedLoginRequest", out _).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task ChangePassword_WithCorrectCurrentAndValidNewPassword_ShouldReturn_204NoContent()
+    private async Task<string> AuthenticateWithPinAsync(string pin)
     {
-        var token = await AuthenticateAsync("admin", "Admin@123456");
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-password")
-        {
-            Content = JsonContent.Create(new ChangePasswordCommand("Admin@123456", "NewAdminSecret@2026"))
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var response = await _client.SendAsync(request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        // Verify can login with new password
-        var loginResponse = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginCommand("admin", "NewAdminSecret@2026"));
-        loginResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        // Restore password for other tests
-        var newToken = (await loginResponse.Content.ReadFromJsonAsync<LoginResponseDto>())!.Token;
-        using var restoreRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-password")
-        {
-            Content = JsonContent.Create(new ChangePasswordCommand("NewAdminSecret@2026", "Admin@123456"))
-        };
-        restoreRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", newToken);
-        await _client.SendAsync(restoreRequest);
-    }
-
-    [Fact]
-    public async Task ChangePassword_WithIncorrectCurrentPassword_ShouldReturn_400BadRequest()
-    {
-        var token = await AuthenticateAsync("admin", "Admin@123456");
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-password")
-        {
-            Content = JsonContent.Create(new ChangePasswordCommand("WrongPassword@123", "NewSecretPass@123"))
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var response = await _client.SendAsync(request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
-    [Fact]
-    public async Task ChangePassword_WithWeakPassword_ShouldReturn_400BadRequest()
-    {
-        var token = await AuthenticateAsync("admin", "Admin@123456");
-
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-password")
-        {
-            Content = JsonContent.Create(new ChangePasswordCommand("Admin@123456", "weak"))
-        };
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var response = await _client.SendAsync(request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-    }
-
-    private async Task<string> AuthenticateAsync(string username, string password)
-    {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginCommand(username, password));
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(pin));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

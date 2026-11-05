@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
 using PosSystem.Api.Controllers;
-using PosSystem.Application.Features.Auth.Commands.PinLogin;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Categories.Commands.CreateCategory;
 using PosSystem.Application.Features.Categories.DTOs;
@@ -20,35 +19,20 @@ using Xunit;
 
 namespace PosSystem.IntegrationTests;
 
-public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
+public class SharedPinAuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
 {
     private readonly HttpClient _client;
 
-    public CashierPinAuthEndpointTests(CustomWebApplicationFactory factory)
+    public SharedPinAuthEndpointTests(CustomWebApplicationFactory factory)
     {
         _client = factory.CreateClient();
     }
 
     [Fact]
-    public async Task CashierPinLogin_WithValidPin_ShouldReturn_200Ok_AndAdminRole()
+    public async Task SharedPinLogin_WithValidPin_ShouldReturn_200Ok_AndAdminRole()
     {
         // "123456" is seeded for Shared System PIN in Testing
-        var request = new PinLoginCommand("123456");
-
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", request);
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
-        result.Should().NotBeNull();
-        result!.Token.Should().NotBeNullOrWhiteSpace();
-        result.Role.Should().Be(Roles.Admin);
-        result.Username.Should().Be("System");
-    }
-
-    [Fact]
-    public async Task UnifiedLogin_WithSharedPin_ShouldReturn_200Ok_AndAdminRole()
-    {
-        var request = new UnifiedLoginRequest(Pin: "123456");
+        var request = new LoginRequest("123456");
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
 
@@ -65,21 +49,21 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     [InlineData("123456789")]   // 9 digits
     [InlineData("abcdef")]      // Non-numeric
     [InlineData("123 456")]     // Spaces
-    public async Task CashierPinLogin_WithMalformedPin_ShouldReturn_400BadRequest(string malformedPin)
+    public async Task SharedPinLogin_WithMalformedPin_ShouldReturn_400BadRequest(string malformedPin)
     {
-        var request = new PinLoginCommand(malformedPin);
+        var request = new LoginRequest(malformedPin);
 
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", request);
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
-    public async Task CashierPinLogin_WithIncorrectPin_ShouldReturn_401Unauthorized()
+    public async Task SharedPinLogin_WithIncorrectPin_ShouldReturn_401Unauthorized()
     {
-        var request = new PinLoginCommand("999999");
+        var request = new LoginRequest("999999");
 
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", request);
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
@@ -90,7 +74,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
         try
         {
             // 1. Authenticate with initial PIN "123456"
-            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
             loginRes.StatusCode.Should().Be(HttpStatusCode.OK);
             var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
 
@@ -104,11 +88,11 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
             changeRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
             // 3. Verify old PIN "123456" stops working immediately
-            var oldLoginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            var oldLoginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
             oldLoginRes.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
             // 4. Verify new PIN "445566" succeeds with single Admin role
-            var newLoginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("445566"));
+            var newLoginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("445566"));
             newLoginRes.StatusCode.Should().Be(HttpStatusCode.OK);
             var newLoginDto = await newLoginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
             newLoginDto.Should().NotBeNull();
@@ -118,7 +102,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
         finally
         {
             // Restore PIN to "123456"
-            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("445566"));
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("445566"));
             if (loginRes.IsSuccessStatusCode)
             {
                 var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
@@ -135,7 +119,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     [Fact]
     public async Task ChangeSharedPin_WithIncorrectCurrentPin_ShouldReturn_400BadRequest()
     {
-        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
         var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
 
         var changeReq = CreateAuthorizedRequest(
@@ -151,7 +135,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     [Fact]
     public async Task ChangeSharedPin_WithMissingCurrentPin_ShouldReturn_400BadRequest()
     {
-        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
         var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
 
         var changeReq = CreateAuthorizedRequest(
@@ -167,7 +151,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     [Fact]
     public async Task ChangeSharedPin_WithIdenticalPins_ShouldReturn_400BadRequest()
     {
-        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
         var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
 
         var changeReq = CreateAuthorizedRequest(
@@ -186,7 +170,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
         try
         {
             // 1. Authenticate with initial PIN "123456" -> obtain initial JWT token
-            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
             loginRes.StatusCode.Should().Be(HttpStatusCode.OK);
             var initialToken = (await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>())!.Token;
 
@@ -215,7 +199,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
         finally
         {
             // Restore PIN to "123456"
-            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("778899"));
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("778899"));
             if (loginRes.IsSuccessStatusCode)
             {
                 var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();
@@ -233,7 +217,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
     public async Task AuthenticatedPinSession_HasFullAdminPermissions()
     {
         // 1. Authenticate via PIN
-        var pinResponse = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+        var pinResponse = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
         pinResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var authResult = await pinResponse.Content.ReadFromJsonAsync<LoginResponseDto>();
 
@@ -254,7 +238,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
         try
         {
             // 1. Session 1: Authenticate with initial PIN "123456"
-            var login1Res = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            var login1Res = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
             login1Res.StatusCode.Should().Be(HttpStatusCode.OK);
             var session1Token = (await login1Res.Content.ReadFromJsonAsync<LoginResponseDto>())!.Token;
 
@@ -285,11 +269,11 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
             // 5. Simulating Frontend Inactivity Auto-Lock / Manual Lock:
             // Drop session1Token completely.
             // Attempt login with old PIN fails
-            var failedOldLogin = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("123456"));
+            var failedOldLogin = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
             failedOldLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
             // 6. Session 2: Re-authenticate with new PIN "334455"
-            var login2Res = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("334455"));
+            var login2Res = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("334455"));
             login2Res.StatusCode.Should().Be(HttpStatusCode.OK);
             var session2Token = (await login2Res.Content.ReadFromJsonAsync<LoginResponseDto>())!.Token;
 
@@ -326,7 +310,7 @@ public class CashierPinAuthEndpointTests : IClassFixture<CustomWebApplicationFac
         finally
         {
             // Restore PIN to "123456"
-            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("334455"));
+            var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("334455"));
             if (loginRes.IsSuccessStatusCode)
             {
                 var loginDto = await loginRes.Content.ReadFromJsonAsync<LoginResponseDto>();

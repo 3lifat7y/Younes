@@ -10,7 +10,7 @@ export const environment = {
    * Default launchSettings.json HTTPS URL: https://localhost:7101
    * Alternative HTTP URL: http://localhost:5072
    */
-  apiBaseUrl: 'https://localhost:7101/api/v1',
+  apiBaseUrl: 'http://localhost:5072/api/v1',
   /**
    * Timezone pinned for all retail calendar and reporting intervals
    */

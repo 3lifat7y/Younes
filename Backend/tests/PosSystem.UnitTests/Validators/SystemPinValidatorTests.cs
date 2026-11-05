@@ -5,7 +5,7 @@ using Xunit;
 
 namespace PosSystem.UnitTests.Validators;
 
-public class CashierPinValidatorTests
+public class SystemPinValidatorTests
 {
     private readonly PinLoginCommandValidator _loginValidator = new();
     private readonly ChangeSharedPinCommandValidator _changeValidator = new();

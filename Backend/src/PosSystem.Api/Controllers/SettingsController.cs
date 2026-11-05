@@ -24,21 +24,9 @@ public class SettingsController : ApiControllerBase
         await Mediator.Send(new ChangeSharedPinCommand(request.CurrentPin, request.NewPin));
         return NoContent();
     }
-
-    /// <summary>
-    /// Backward-compatible alias to update the shared system PIN.
-    /// </summary>
-    [HttpPut("cashier-pin")]
-    [Authorize]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> ChangeCashierPin([FromBody] ChangePinRequest request)
-    {
-        await Mediator.Send(new ChangeSharedPinCommand(request.CurrentPin, request.NewPin));
-        return NoContent();
-    }
 }
 
+/// <summary>
+/// Request payload to update the shared System PIN.
+/// </summary>
 public record ChangePinRequest(string CurrentPin, string NewPin);
-public record ChangeCashierPinRequest(string CurrentPin, string NewPin);

@@ -1,9 +1,7 @@
 import { Component, inject, input, output, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
 import { CairoDateService } from '../../core/services/cairo-date.service';
-import { TokenStorageService } from '../../core/services/token-storage.service';
-import { ToastService } from '../../core/services/toast.service';
+import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 
 /**
  * Topbar / Header Component
@@ -92,9 +90,7 @@ import { ToastService } from '../../core/services/toast.service';
 })
 export class HeaderComponent {
   readonly cairoDate = inject(CairoDateService);
-  readonly tokenStorage = inject(TokenStorageService);
-  readonly toastService = inject(ToastService);
-  readonly router = inject(Router);
+  private readonly inactivityLock = inject(InactivityLockService);
 
   readonly menuToggle = output<void>();
   readonly draftsClick = output<void>();
@@ -109,13 +105,6 @@ export class HeaderComponent {
   }
 
   executeManualLock(): void {
-    const returnUrl = this.router.url;
-    // Invalidate and purge token
-    this.tokenStorage.clearToken();
-    this.toastService.showWarning('تم قفل نقطة البيع يدوياً لحماية النظام');
-    // Navigate immediately to public full-page /login
-    this.router.navigate(['/login'], {
-      queryParams: { returnUrl, locked: 'manual' }
-    });
+    this.inactivityLock.executeLock('Manual');
   }
 }

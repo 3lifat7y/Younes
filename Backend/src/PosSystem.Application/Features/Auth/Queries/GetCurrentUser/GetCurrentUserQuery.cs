@@ -2,7 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Interfaces;
 using PosSystem.Application.Features.Auth.DTOs;
-using PosSystem.Domain.Exceptions;
+using PosSystem.Domain.Constants;
 
 namespace PosSystem.Application.Features.Auth.Queries.GetCurrentUser;
 
@@ -33,9 +33,9 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
 
         if (user == null)
         {
-            throw new EntityNotFoundException("AppUser", currentUserId.Value);
+            return new UserProfileDto(currentUserId.Value, "System", Roles.Admin, true, DateTime.UtcNow);
         }
 
-        return new UserProfileDto(user.Id, user.Username, user.Role, user.IsActive, user.CreatedAtUtc);
+        return new UserProfileDto(user.Id, user.Username, Roles.Admin, user.IsActive, user.CreatedAtUtc);
     }
 }

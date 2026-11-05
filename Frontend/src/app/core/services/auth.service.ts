@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService } from './token-storage.service';
-import { UnifiedLoginRequest, LoginResponseDto } from '../models/auth.models';
+import { LoginRequest, LoginResponseDto } from '../models/auth.models';
 
 /**
  * Core Authentication Service
@@ -51,7 +51,7 @@ export class AuthService {
    * Calls POST /api/v1/auth/login
    */
   loginWithPin(pin: string): Observable<LoginResponseDto> {
-    const payload: UnifiedLoginRequest = { pin };
+    const payload: LoginRequest = { pin };
     const url = `${environment.apiBaseUrl}/auth/login`;
 
     return this.http.post<LoginResponseDto>(url, payload).pipe(

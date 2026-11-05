@@ -5,7 +5,9 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// User identity entity representing the POS system operator with Admin role.
+/// Internal system audit identity entity.
+/// Retained strictly for technical audit trails, foreign-key referential integrity, and historical invoices.
+/// Does not represent an interactive login account (all POS logins use the shared System PIN).
 /// </summary>
 public class AppUser : AuditableEntity<int>, IAggregateRoot
 {
@@ -23,16 +25,6 @@ public class AppUser : AuditableEntity<int>, IAggregateRoot
         SetPasswordHash(passwordHash);
         SetRole(role);
         IsActive = true;
-    }
-
-    public void ChangeUsername(string newUsername)
-    {
-        SetUsername(newUsername);
-    }
-
-    public void ChangePassword(string newPasswordHash)
-    {
-        SetPasswordHash(newPasswordHash);
     }
 
     public void SetRole(string role)

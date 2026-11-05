@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
 using PosSystem.Api.Controllers;
-using PosSystem.Application.Features.Auth.Commands.Login;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Barcodes.DTOs;
 using PosSystem.Application.Features.Categories.Commands.CreateCategory;
@@ -180,9 +179,9 @@ public class BarcodesEndpointTests : IClassFixture<CustomWebApplicationFactory>
         return request;
     }
 
-    private async Task<string> AuthenticateAsync(string username, string password)
+    private async Task<string> AuthenticateAsync(string username = "admin", string password = "Admin@123456")
     {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginCommand(username, password));
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

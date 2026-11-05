@@ -3,10 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
 using PosSystem.Api.Controllers;
-using PosSystem.Application.Features.Auth.Commands.ChangePassword;
-using PosSystem.Application.Features.Auth.Commands.ChangeUsername;
-using PosSystem.Application.Features.Auth.Commands.Login;
-using PosSystem.Application.Features.Auth.Commands.PinLogin;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Barcodes.DTOs;
 using PosSystem.Application.Features.Categories.Commands.CreateCategory;
@@ -268,13 +264,8 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         sales!.Invoices.Should().Contain(i => i.Id == draft.Id);
 
         // =========================================================================
-        // STEP 12: Account Settings Operations
+        // STEP 12: System PIN Settings Operations
         // =========================================================================
-        // Test username change conflict check (Decision 12 & Phase 01 baseline)
-        var conflictUsernameRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/auth/change-username", adminToken,
-            new ChangeUsernameCommand("admin")));
-        conflictUsernameRes.StatusCode.Should().Be(HttpStatusCode.Conflict);
-
         // Test updating shared System PIN via Settings endpoint
         var changePinRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, "/api/v1/settings/pin", adminToken,
             new ChangePinRequest("123456", "654321")));
@@ -297,9 +288,9 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         return request;
     }
 
-    private async Task<string> AuthenticateAsync(string username, string password)
+    private async Task<string> AuthenticateAsync(string username = "admin", string password = "Admin@123456")
     {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginCommand(username, password));
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;
@@ -307,7 +298,7 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
 
     private async Task<string> AuthenticateViaPinAsync(string pin)
     {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand(pin));
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(pin));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

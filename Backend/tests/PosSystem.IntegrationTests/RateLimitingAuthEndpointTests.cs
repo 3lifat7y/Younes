@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using PosSystem.Application.Features.Auth.Commands.PinLogin;
+using PosSystem.Api.Controllers;
 using Xunit;
 
 namespace PosSystem.IntegrationTests;
@@ -24,12 +24,12 @@ public class RateLimitingAuthEndpointTests : IClassFixture<RateLimitingAuthEndpo
         // Requests 1-3 should be processed (returning 401 for bad PIN)
         for (int i = 0; i < 3; i++)
         {
-            var res = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("999999"));
+            var res = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("999999"));
             res.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
         // 4th request must be rejected by rate limiter with 429
-        var throttledRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new PinLoginCommand("999999"));
+        var throttledRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("999999"));
         throttledRes.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
     }
 

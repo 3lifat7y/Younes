@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
 import { SystemPinLoginComponent } from './system-pin-login.component';
 import { AuthService } from '../../core/services/auth.service';
@@ -53,77 +54,146 @@ describe('SystemPinLoginComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create the login component', () => {
+  it('should create the redesigned PIN login component', () => {
     expect(component).toBeTruthy();
     expect(component.pinValue).toBe('');
-    expect(component.pinSlots.length).toBe(6);
+    expect(component.loginForm.valid).toBeFalse();
   });
 
-  it('should append digits from touch keypad up to 8 digits', () => {
-    component.handleKeypadInput('1');
-    component.handleKeypadInput('2');
-    component.handleKeypadInput('3');
-    component.handleKeypadInput('4');
-    component.handleKeypadInput('5');
-    component.handleKeypadInput('6');
+  it('should render EXACTLY ONE PIN input and NO on-screen numeric keypad', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
 
+    // Must have exactly one PIN input
+    const pinInputs = compiled.querySelectorAll('input#pinInput');
+    expect(pinInputs.length).toBe(1);
+
+    // Must NOT contain username or password inputs
+    const usernameInputs = compiled.querySelectorAll('input[type="text"]:not(#pinInput), input[name="username"], input#username');
+    expect(usernameInputs.length).toBe(0);
+
+    // Must NOT contain any on-screen numeric keypad component or touch keypad buttons
+    const keypad = compiled.querySelector('app-touch-keypad');
+    expect(keypad).toBeNull();
+
+    const keypadButtons = compiled.querySelectorAll('button.keypad-btn, [data-keypad]');
+    expect(keypadButtons.length).toBe(0);
+
+    // Verify input attributes for mobile native numeric keyboard
+    const inputEl = pinInputs[0] as HTMLInputElement;
+    expect(inputEl.getAttribute('inputmode')).toBe('numeric');
+    expect(inputEl.getAttribute('maxlength')).toBe('8');
+    expect(inputEl.getAttribute('pattern')).toBe('[0-9]*');
+    expect(inputEl.disabled).toBeFalse();
+    expect(inputEl.readOnly).toBeFalse();
+  });
+
+  it('should validate PIN strictly between 6 and 8 numeric digits', () => {
+    const pinControl = component.loginForm.get('pin');
+
+    // Empty
+    pinControl?.setValue('');
+    expect(pinControl?.valid).toBeFalse();
+
+    // 5 digits (too short)
+    pinControl?.setValue('12345');
+    expect(pinControl?.valid).toBeFalse();
+
+    // 6 digits (valid min)
+    pinControl?.setValue('123456');
+    expect(pinControl?.valid).toBeTrue();
+
+    // 7 digits (valid)
+    pinControl?.setValue('1234567');
+    expect(pinControl?.valid).toBeTrue();
+
+    // 8 digits (valid max)
+    pinControl?.setValue('12345678');
+    expect(pinControl?.valid).toBeTrue();
+
+    // 9 digits (too long)
+    pinControl?.setValue('123456789');
+    expect(pinControl?.valid).toBeFalse();
+
+    // Non-numeric
+    pinControl?.setValue('abcdef');
+    expect(pinControl?.valid).toBeFalse();
+
+    // Contains spaces
+    pinControl?.setValue('123 456');
+    expect(pinControl?.valid).toBeFalse();
+  });
+
+  it('should preserve leading zeros in PIN string without numeric truncation', () => {
+    const pinControl = component.loginForm.get('pin');
+    pinControl?.setValue('012345');
+    expect(component.pinValue).toBe('012345');
+    expect(component.pinValue.startsWith('0')).toBeTrue();
+    expect(pinControl?.valid).toBeTrue();
+  });
+
+  it('should filter non-numeric keystrokes on physical keyboard and allow navigation keys', () => {
+    const preventDefaultSpy = jasmine.createSpy('preventDefault');
+
+    // Non-numeric key 'a' must be prevented
+    component.onKeydown({
+      key: 'a',
+      preventDefault: preventDefaultSpy
+    } as unknown as KeyboardEvent);
+    expect(preventDefaultSpy).toHaveBeenCalled();
+
+    // Space must be prevented
+    preventDefaultSpy.calls.reset();
+    component.onKeydown({
+      key: ' ',
+      preventDefault: preventDefaultSpy
+    } as unknown as KeyboardEvent);
+    expect(preventDefaultSpy).toHaveBeenCalled();
+
+    // Numeric key '7' must NOT be prevented
+    preventDefaultSpy.calls.reset();
+    component.onKeydown({
+      key: '7',
+      preventDefault: preventDefaultSpy
+    } as unknown as KeyboardEvent);
+    expect(preventDefaultSpy).not.toHaveBeenCalled();
+
+    // Navigation key 'Backspace' must NOT be prevented
+    preventDefaultSpy.calls.reset();
+    component.onKeydown({
+      key: 'Backspace',
+      preventDefault: preventDefaultSpy
+    } as unknown as KeyboardEvent);
+    expect(preventDefaultSpy).not.toHaveBeenCalled();
+
+    // Escape clears PIN
+    component.loginForm.get('pin')?.setValue('123456');
     expect(component.pinValue).toBe('123456');
-    expect(component.isSlotFilled(5)).toBeTrue();
-    expect(component.isSlotFilled(6)).toBeFalse();
-
-    // 7th digit expands slots
-    component.handleKeypadInput('7');
-    expect(component.pinValue).toBe('1234567');
-    expect(component.pinSlots.length).toBe(7);
-
-    // 8th digit
-    component.handleKeypadInput('8');
-    expect(component.pinValue).toBe('12345678');
-    expect(component.pinSlots.length).toBe(8);
-
-    // 9th digit should be ignored (max 8)
-    component.handleKeypadInput('9');
-    expect(component.pinValue).toBe('12345678');
-    expect(component.pinSlots.length).toBe(8);
-  });
-
-  it('should remove digit on BACKSPACE and clear on CLEAR', () => {
-    component.appendDigit('1');
-    component.appendDigit('2');
-    component.appendDigit('3');
-    expect(component.pinValue).toBe('123');
-
-    component.handleKeypadInput('BACKSPACE');
-    expect(component.pinValue).toBe('12');
-
-    component.handleKeypadInput('CLEAR');
+    component.onKeydown({
+      key: 'Escape',
+      preventDefault: preventDefaultSpy
+    } as unknown as KeyboardEvent);
     expect(component.pinValue).toBe('');
-    expect(component.pinSlots.length).toBe(6);
   });
 
-  it('should toggle PIN visibility mask', () => {
+  it('should toggle PIN visibility mask between password and text', () => {
+    const inputEl = fixture.debugElement.query(By.css('input#pinInput')).nativeElement as HTMLInputElement;
+    expect(inputEl.type).toBe('password');
     expect(component.showPlainPin()).toBeFalse();
 
     component.toggleShowPin();
+    fixture.detectChanges();
+
     expect(component.showPlainPin()).toBeTrue();
+    expect(inputEl.type).toBe('text');
 
     component.toggleShowPin();
+    fixture.detectChanges();
+
     expect(component.showPlainPin()).toBeFalse();
+    expect(inputEl.type).toBe('password');
   });
 
-  it('should respond to physical keyboard digits, Backspace, Escape and Enter', () => {
-    component.handlePhysicalKeyboard(new KeyboardEvent('keydown', { key: '5' }));
-    component.handlePhysicalKeyboard(new KeyboardEvent('keydown', { key: '6' }));
-    expect(component.pinValue).toBe('56');
-
-    component.handlePhysicalKeyboard(new KeyboardEvent('keydown', { key: 'Backspace' }));
-    expect(component.pinValue).toBe('5');
-
-    component.handlePhysicalKeyboard(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(component.pinValue).toBe('');
-  });
-
-  it('should submit login and restore route on success', fakeAsync(() => {
+  it('should submit login and restore route upon valid PIN entry', fakeAsync(() => {
     const mockAuthResponse = {
       token: 'jwt-pos-token',
       username: 'System',
@@ -138,7 +208,8 @@ describe('SystemPinLoginComponent', () => {
       savedAtUtc: '2026-11-05T12:00:00Z'
     });
 
-    ['1', '2', '3', '4', '5', '6'].forEach(d => component.appendDigit(d));
+    component.loginForm.get('pin')?.setValue('123456');
+    fixture.detectChanges();
 
     component.submitPinLogin();
     tick();
@@ -153,9 +224,9 @@ describe('SystemPinLoginComponent', () => {
   it('should handle 401 Unauthorized by shaking and clearing PIN', fakeAsync(() => {
     authServiceSpy.loginWithPin.and.returnValue(throwError(() => ({ status: 401 })));
 
-    ['1', '2', '3', '4', '5', '6'].forEach(d => component.appendDigit(d));
-
+    component.loginForm.get('pin')?.setValue('123456');
     component.submitPinLogin();
+
     expect(component.shakeError()).toBeTrue();
     expect(component.errorMessage()).toContain('رمز PIN غير صحيح');
     expect(component.pinValue).toBe('');
@@ -167,9 +238,9 @@ describe('SystemPinLoginComponent', () => {
   it('should handle 429 Rate Limit with cooldown countdown', fakeAsync(() => {
     authServiceSpy.loginWithPin.and.returnValue(throwError(() => ({ status: 429 })));
 
-    ['1', '2', '3', '4', '5', '6'].forEach(d => component.appendDigit(d));
-
+    component.loginForm.get('pin')?.setValue('123456');
     component.submitPinLogin();
+
     expect(component.cooldownSeconds()).toBe(30);
     expect(component.errorMessage()).toContain('تم تجاوز عدد المحاولات');
 
@@ -179,6 +250,26 @@ describe('SystemPinLoginComponent', () => {
     tick(29000);
     expect(component.cooldownSeconds()).toBe(0);
   }));
+
+  it('should display AutoLock banner when locked via inactivity', () => {
+    lockServiceSpy.isLocked.and.returnValue(true);
+    lockServiceSpy.lockReason.and.returnValue('AutoLock');
+    lockServiceSpy.lockedAtCairo.and.returnValue('04:30:00 م');
+    fixture.detectChanges();
+
+    const banner = (fixture.nativeElement as HTMLElement).textContent;
+    expect(banner).toContain('تم قفل نقطة البيع تلقائياً لعدم النشاط');
+    expect(banner).toContain('04:30:00 م');
+  });
+
+  it('should display Manual lock banner when locked manually', () => {
+    lockServiceSpy.isLocked.and.returnValue(true);
+    lockServiceSpy.lockReason.and.returnValue('Manual');
+    fixture.detectChanges();
+
+    const banner = (fixture.nativeElement as HTMLElement).textContent;
+    expect(banner).toContain('تم قفل نقطة البيع يدوياً');
+  });
 
   it('should redirect immediately in ngOnInit if already authenticated and unlocked', () => {
     authServiceSpy.isAuthenticated.and.returnValue(true);

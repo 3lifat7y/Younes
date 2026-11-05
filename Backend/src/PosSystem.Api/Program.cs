@@ -29,6 +29,7 @@ builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration, builder.Environment);
 
 // Add Presentation layer
+builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
@@ -66,20 +67,24 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("DefaultCorsPolicy", policy =>
     {
-        var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
-        if (allowedOrigins.Length > 0)
+        var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+        var defaultOrigins = new[]
         {
-            policy.WithOrigins(allowedOrigins)
-                  .AllowAnyMethod()
-                  .AllowAnyHeader()
-                  .AllowCredentials();
-        }
-        else
-        {
-            policy.AllowAnyOrigin()
-                  .AllowAnyMethod()
-                  .AllowAnyHeader();
-        }
+            "http://localhost:4200",
+            "https://localhost:4200",
+            "http://localhost:3000",
+            "http://localhost:5173"
+        };
+
+        var origins = (configuredOrigins != null && configuredOrigins.Length > 0)
+            ? configuredOrigins
+            : defaultOrigins;
+
+        policy.WithOrigins(origins.Select(o => o.TrimEnd('/')).Distinct().ToArray())
+              .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD")
+              .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin")
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
 
@@ -109,8 +114,8 @@ app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 // Serilog Request Logging
 app.UseSerilogRequestLogging();
 
-// Swagger UI configuration (Development only)
-if (app.Environment.IsDevelopment())
+// Swagger configuration (Development & Testing)
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
@@ -120,9 +125,13 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
-
+// CORS middleware must execute before HttpsRedirection and endpoints to ensure preflight OPTIONS requests are handled without redirection
 app.UseCors("DefaultCorsPolicy");
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseRateLimiter();
 

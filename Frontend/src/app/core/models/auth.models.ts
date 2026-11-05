@@ -1,10 +1,9 @@
 /**
  * Authentication and authorization data contracts
- * Derived strictly from AuthController endpoints and DEC-12 (Shared System PIN)
- * Reference: Implementation-Plans/Frontend/17-API-INTEGRATION/FRONTEND-BACKEND-API-MAPPING.md
+ * Derived strictly from AuthController endpoints and DEC-12 (Single Shared System PIN)
  */
 
-export interface UnifiedLoginRequest {
+export interface LoginRequest {
   pin: string;
 }
 

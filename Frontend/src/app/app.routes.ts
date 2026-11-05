@@ -152,17 +152,19 @@ export const routes: Routes = [
         children: []
       },
 
-      // System Security & Settings (Phase 12)
+      // System Security & Settings (DEC-12 Shared System PIN)
       {
         path: 'settings',
         children: [
           {
-            path: 'pin',
-            children: []
+            path: '',
+            pathMatch: 'full',
+            redirectTo: 'pin'
           },
           {
-            path: 'info',
-            children: []
+            path: 'pin',
+            loadComponent: () =>
+              import('./features/settings/change-system-pin.component').then((m) => m.ChangeSystemPinComponent),
           }
         ]
       }
