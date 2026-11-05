@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Create / Edit Purchase Draft Screen (`PurchaseDraftScreen.tsx`)
+- **Screen Name**: Create / Edit Purchase Draft Screen (`PurchaseCreateEditDraftComponent` — `purchase-create-edit-draft.component.ts`)
 - **Module:** Purchases
 - **Purpose**: Facilitates recording supplier purchase invoices with globally unique invoice numbers (**Decision 05**). Operators can select suppliers from dynamic lookups, scan or search existing products to populate line items, input actual purchase unit costs (frozen per **REQ-PUR-03**), save the invoice as a Draft, or immediately confirm goods receiving to initialize or increment physical inventory (**Decision 11**).
 - **Route**: `/purchases/create`, `/purchases/:id/edit`
@@ -124,17 +124,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Input />`, `<Select />`.
-- **API**: `purchasesApi.createPurchase`, `purchasesApi.confirmReceiving`, `barcodesApi.lookupBarcode`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-input>`, `<app-select>`.
+- **Services**: `PurchasesService`, `BarcodeScannerService`, `ProductsService`, `SuppliersService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 15-02-01**: Build `PurchaseDraftScreen.tsx` with dynamic line item table.
-2. **Task 15-02-02**: Integrate barcode scanner listener for purchase line intake.
+1. **Task 15-02-01**: Build `PurchaseCreateEditDraftComponent` (`purchase-create-edit-draft.component.ts`) with dynamic line item FormArray.
+2. **Task 15-02-02**: Integrate `BarcodeScannerService` for purchase line intake outside NgZone.
 3. **Task 15-02-03**: Implement actual purchase price override with line total recalculations.
-4. **Task 15-02-04**: Connect create purchase mutation and confirm receiving chain.
+4. **Task 15-02-04**: Connect create purchase method and confirm receiving chain via `PurchasesService`.
 
 ---
 

@@ -82,10 +82,10 @@ The Application Shell provides the persistent framing for the authenticated user
 
 ## 5. Implementation Tasks
 
-1. **Task 05-01-01**: Implement `AppLayout.tsx` using Tailwind CSS flex/grid layout matching Deep Plum (`#100B18`) and Dark Purple (`#1C1426`).
-2. **Task 05-01-02**: Integrate `Outlet` from `react-router-dom` with top-level `ErrorBoundary` and route change scroll reset.
-3. **Task 05-01-03**: Mount centralized `useInactivityLock` hook in `AppLayout.tsx` with 10-minute (600,000 ms) idle detection and `Ctrl + L` hotkey listener.
-4. **Task 05-01-04**: Implement layout toggle state store (Sidebar expanded vs collapsed, POS fullscreen mode).
+1. **Task 05-01-01**: Implement `AppShellComponent` (`app-shell.component.ts`) as a Standalone component using Tailwind CSS flex/grid layout matching Deep Plum (`#100B18`) and Dark Purple (`#1C1426`).
+2. **Task 05-01-02**: Integrate `<router-outlet>` from `@angular/router` with global error handling and route change scroll reset.
+3. **Task 05-01-03**: Initialize centralized `InactivityLockService` in `AppShellComponent` with 10-minute (600,000 ms) idle detection (`NgZone.runOutsideAngular`) and `Ctrl + L` hotkey listener.
+4. **Task 05-01-04**: Implement layout toggle state signals (Sidebar expanded vs collapsed, POS fullscreen mode).
 5. **Task 05-01-05**: Implement responsive drawer backdrop and focus trapping for mobile/tablet screens.
 
 ---

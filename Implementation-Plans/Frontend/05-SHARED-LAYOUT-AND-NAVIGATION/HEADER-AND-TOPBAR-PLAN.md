@@ -49,10 +49,10 @@ The Header fulfills 5 critical responsibilities:
    - Amber / Red dot with tooltip: Offline or connection degraded.
 6. **System Operator Status & Manual Lock Button (`<SystemSessionPill />`)**:
    - System Operator Badge: Luxury badge (`bg-[#30213D] border-[#F2BE45] text-[#F4EFF8] font-medium`) displaying "مشغل النظام (Admin)" representing the single system authorization role with identical permissions.
-   - **Dedicated Manual Lock Button (`<LockTerminalButton />`)**: High-visibility lock button with tooltip *"قفل الشاشة فوراً (Ctrl + L)"*. On click or when `Ctrl + L` is triggered:
-     - Captures current route and restorable UI state into `sessionRestorationStore`.
-     - Purges active JWT token and authentication claims from `useAuthStore` and `sessionStorage`.
-     - Sets `useLockStore.isLocked = true` with `lockReason = 'ManualLock'`.
+   - **Dedicated Manual Lock Button (`<app-lock-terminal-button>`)**: High-visibility lock button with tooltip *"قفل الشاشة فوراً (Ctrl + L)"*. On click or when `Ctrl + L` is triggered:
+     - Captures current route and restorable UI state into `SessionRestorationService`.
+     - Purges active JWT token and authentication claims from `AuthService` and `sessionStorage`.
+     - Sets `LockService.isLocked = true` with `lockReason = 'ManualLock'`.
      - Navigates immediately to the full-page `/login` screen.
 
 ---
@@ -68,11 +68,11 @@ The Header fulfills 5 critical responsibilities:
 
 ## 4. Implementation Tasks
 
-1. **Task 05-03-01**: Create `Header.tsx` container component with sticky positioning and responsive layout.
-2. **Task 05-03-02**: Implement `CairoClock.tsx` using `Intl.DateTimeFormat` configured with Egypt local time.
-3. **Task 05-03-03**: Implement `ActiveDraftsBadge.tsx` querying `useActiveDrafts` hook.
-4. **Task 05-03-04**: Implement `UserSessionPill.tsx` reading auth state from `useAuthStore`.
-5. **Task 05-03-05**: Implement manual terminal lock button and `Ctrl + L` keyboard shortcut handler triggering session state preservation, token wipe, and `/login` navigation.
+1. **Task 05-03-01**: Create `HeaderComponent` (`header.component.ts`) Standalone component with sticky positioning and responsive layout.
+2. **Task 05-03-02**: Implement `CairoClockComponent` and `CairoDateService` using `Intl.DateTimeFormat` configured with Egypt local time (`Africa/Cairo`).
+3. **Task 05-03-03**: Implement `ActiveDraftsBadgeComponent` reading draft count signal from `PosService`.
+4. **Task 05-03-04**: Implement `UserSessionPillComponent` reading system `Admin` role signal from `AuthService`.
+5. **Task 05-03-05**: Implement `LockTerminalButtonComponent` and `Ctrl + L` keyboard shortcut handler triggering `InactivityLockService.executeLock('ManualLock')`, session snapshot capture, token wipe, and `/login` navigation.
 
 ---
 

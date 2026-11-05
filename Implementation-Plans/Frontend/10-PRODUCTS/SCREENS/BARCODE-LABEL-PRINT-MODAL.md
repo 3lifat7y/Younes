@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Barcode Thermal Label Print Modal (`BarcodeLabelPrintModal.tsx`)
+- **Screen Name**: Barcode Thermal Label Print Modal (`BarcodeLabelPrintModalComponent` — `barcode-label-print-modal.component.ts`)
 - **Module**: Products Catalog / Barcode Engine
 - **Purpose**: Generates and previews printable adhesive thermal barcode labels formatted for standard thermal label rolls (e.g. $38\text{ mm} \times 25\text{ mm}$ or $50\text{ mm} \times 30\text{ mm}$). Allows cashiers and managers to specify the copy count and print labels with strictly the 4 approved fields per **Decision 01**.
 - **Route**: Modal dialog launched from Products List, Product Details, or Purchase Receiving confirmation.
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-PRD-07`, `REQ-PRD-08`, `REQ-PRD-11`, `DEC-01`, `DEC-02`, `DEC-03`, `DEC-12`.
 
 ---
@@ -118,15 +118,15 @@
 
 ## H. Dependencies
 
-- **Components**: `<Modal />`, `<Button />`, `<Input />`.
+- **Components**: `<app-modal>`, `<app-button>`, `<app-input>`.
 - **CSS**: `@media print` thermal page rules with `@page { size: 38mm 25mm; margin: 0; }`.
-- **API**: `productsApi.getBarcodeLabel`.
+- **Services**: `ProductsService`, `ThermalPrinterService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 10-05-01**: Build `BarcodeLabelPrintModal.tsx` with physical sticker mockup.
+1. **Task 10-05-01**: Build `BarcodeLabelPrintModalComponent` (`barcode-label-print-modal.component.ts`) with physical sticker mockup.
 2. **Task 10-05-02**: Implement thermal label `@media print` styles supporting dynamic page breaks across copy counts.
 3. **Task 10-05-03**: Add unit test verifying that purchase price and supplier name NEVER appear in the rendered label DOM.
 

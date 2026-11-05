@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Sales History & Interval Filtering Screen (`SalesHistoryScreen.tsx`)
+- **Screen Name**: Sales History & Interval Filtering Screen (`SalesHistoryListComponent` — `sales-history-list.component.ts`)
 - **Module**: Sales
 - **Purpose**: Facilitates financial auditing of finalized completed sales invoices. Provides interval filtering across Egypt local time (**`Africa/Cairo`**) calendar periods (Daily, Weekly, Monthly, and Custom Date Range), aggregate gross sales period calculation, and one-click access to invoice item breakdowns and simple thermal receipt reprinting. Draft sales are strictly excluded.
 - **Route**: `/sales`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-SAL-01` to `REQ-SAL-06`, `REQ-SAL-08`, `REQ-SAL-10`, `DEC-07`, `DEC-12`.
 
 ---
@@ -135,17 +135,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Badge />`, `<Input />`.
-- **API**: `salesApi.getSalesInvoices`, `salesApi.reprintReceipt`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-badge>`, `<app-input>`.
+- **Services**: `SalesService`, `ThermalPrinterService`, `CairoDateService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 08-02-01**: Build `SalesHistoryScreen.tsx` with filter tabs and period summary bar.
-2. **Task 08-02-02**: Implement `CairoPeriodSelector.tsx` handling Daily, Weekly, Monthly, and Custom dates.
-3. **Task 08-02-03**: Integrate `DataTable` with pagination and row action buttons.
-4. **Task 08-02-04**: Implement silent receipt reprint handler.
+1. **Task 08-02-01**: Build `SalesHistoryListComponent` (`sales-history-list.component.ts`) with filter tabs and period summary bar using Angular Signals.
+2. **Task 08-02-02**: Implement `CairoPeriodSelectorComponent` handling Daily, Weekly, Monthly, and Custom dates.
+3. **Task 08-02-03**: Integrate `DataTableComponent` with pagination and row action buttons.
+4. **Task 08-02-04**: Implement thermal receipt reprint handler via `ThermalPrinterService`.
 
 ---
 

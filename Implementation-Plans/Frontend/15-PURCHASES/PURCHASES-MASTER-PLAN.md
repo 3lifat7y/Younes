@@ -66,10 +66,10 @@ stateDiagram-v2
 
 ## 4. Implementation Tasks
 
-1. **Task 15-00-01**: Implement `purchasesApi.ts` covering CRUD, receiving confirmation, and cancellation.
-2. **Task 15-00-02**: Build `PurchasesTable.tsx` with status-aware action buttons.
-3. **Task 15-00-03**: Build `PurchaseDraftForm.tsx` supporting Code 128 barcode scanning for rapid product addition.
-4. **Task 15-00-04**: Build `PurchaseCancelModal.tsx` displaying inventory reversal risk warnings.
+1. **Task 15-00-01**: Implement `PurchasesService` (`purchases.service.ts`) covering CRUD, receiving confirmation, and cancellation via `HttpClient`.
+2. **Task 15-00-02**: Build `PurchasesListComponent` with status-aware action buttons using Signals.
+3. **Task 15-00-03**: Build `PurchaseCreateEditDraftComponent` supporting Code 128 barcode scanning for rapid product addition via `BarcodeScannerService`.
+4. **Task 15-00-04**: Build `PurchaseCancelModalComponent` displaying inventory reversal risk warnings (DEC-06, DEC-09).
 
 ---
 

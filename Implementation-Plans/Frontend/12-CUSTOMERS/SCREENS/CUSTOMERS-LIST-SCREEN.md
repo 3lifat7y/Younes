@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Customers List Screen (`CustomersListScreen.tsx`)
+- **Screen Name**: Customers List Screen (`CustomersListComponent` — `customers-list.component.ts`)
 - **Module**: Customers
 - **Purpose**: Displays the client registry for Younes Perfumes & Cosmetics. Enables cashiers and managers to search customers by name or phone number, review independent account balances (`OutstandingBalance`), register new clients, initiate manual balance adjustments, and review customer transaction histories.
 - **Route**: `/customers`
@@ -112,16 +112,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Input />`, `<Badge />`.
-- **Modals**: `<CustomerCreateEditModal />`, `<CustomerBalanceAdjustmentModal />`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-input>`, `<app-badge>`.
+- **Modals**: `<app-customer-create-edit>`, `<app-customer-balance-adjustment-modal>`.
+- **Services**: `CustomersService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 12-01-01**: Build `CustomersListScreen.tsx` with search filter.
-2. **Task 12-01-02**: Implement balance formatting (Debit, Credit, Zero).
-3. **Task 12-01-03**: Integrate delete confirmation and query cache invalidation.
+1. **Task 12-01-01**: Build `CustomersListComponent` (`customers-list.component.ts`) with search filter using Signals.
+2. **Task 12-01-02**: Implement balance formatting (Debit, Credit, Zero) via `EgpCurrencyPipe`.
+3. **Task 12-01-03**: Integrate delete confirmation and service data refresh.
 
 ---
 

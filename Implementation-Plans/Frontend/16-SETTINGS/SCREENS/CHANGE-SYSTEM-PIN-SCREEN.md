@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Change System PIN Screen (`ChangeSystemPinScreen.tsx`)
+- **Screen Name**: Change System PIN Screen (`ChangeSystemPinComponent` — `change-system-pin.component.ts`)
 - **Module:** Settings & Security
 - **Purpose**: Enables authenticated store staff to securely update the single shared System PIN used across the POS application. Atomically updates the shared PIN hash in backend `SystemAuthSettings`.
 - **Route**: `/settings/pin`
@@ -115,17 +115,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<Card />`, `<Button />`, `<Input />`, `<Toast />`.
-- **API**: `settingsApi.changeSystemPin`.
+- **Components**: `<app-card>`, `<app-button>`, `<app-input>`, `<app-toast>`.
+- **Services**: `SettingsService`, `ToastService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 16-03-01**: Build `ChangeSystemPinScreen.tsx` with single unified form layout.
-2. **Task 16-03-02**: Implement Zod validation schema enforcing `^[0-9]{6,8}$`, non-empty new PIN, and confirmation match.
-3. **Task 16-03-03**: Integrate mutation hook with `PUT /api/v1/settings/pin`.
-4. **Task 16-03-04**: Write unit tests for form validation and error handling.
+1. **Task 16-03-01**: Build `ChangeSystemPinComponent` (`change-system-pin.component.ts`) with single unified Reactive Form layout.
+2. **Task 16-03-02**: Implement Reactive Form validators enforcing `^[0-9]{6,8}$`, non-empty new PIN, and cross-field confirmation match.
+3. **Task 16-03-03**: Integrate update method calling `PUT /api/v1/settings/pin` via `SettingsService`.
+4. **Task 16-03-04**: Write unit tests for Reactive Form validation and error handling using Angular `TestBed`.
 
 ---
 

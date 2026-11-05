@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Purchase Cancellation Modal (`PurchaseCancelModal.tsx`)
+- **Screen Name**: Purchase Cancellation Modal (`PurchaseCancelModalComponent` — `purchase-cancel-modal.component.ts`)
 - **Module:** Purchases
 - **Purpose**: Strictly enforces **Decisions 06 and 09**. Enables authenticated operators to cancel a finalized `Received` purchase invoice, reversing the received stock atomically from physical inventory while preventing negative inventory balances. Captures an immutable operational cancellation reason.
 - **Route**: Modal dialog launched from Purchases List or Purchase Details screen.
@@ -103,7 +103,7 @@
 
 ## F. Validation & Access Enforcement (Decisions 06 & 09)
 
-- **Authentication Guard**: Frontend verifies `useAuthStore.getState().isAuthenticated`. Unauthenticated users are redirected to `/login`.
+- **Authentication Guard**: Functional `authGuard` verifies `AuthService.isAuthenticated()`. Unauthenticated users are redirected to `/login`.
 - **System Role Claim**: API endpoint is guarded by `[Authorize(Roles = "Admin")]`, which is held by all authenticated System PIN sessions.
 - **Mandatory Reason Rule**: `cancellationReason` cannot be blank.
 - **Non-Negative Stock Rule**: Enforced by backend atomic transaction; handled cleanly by UI error parser.
@@ -121,15 +121,15 @@
 
 ## H. Dependencies
 
-- **Components**: `<Modal />`, `<Button />`, `<Input />`.
-- **API**: `purchasesApi.cancelPurchase`.
+- **Components**: `<app-modal>`, `<app-button>`, `<app-input>`.
+- **Services**: `PurchasesService`, `InventoryService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 15-04-01**: Build `PurchaseCancelModal.tsx` with authentication guard and acknowledgment checkbox.
-2. **Task 15-04-02**: Integrate `POST /api/v1/purchases/{id}/cancel` mutation.
+1. **Task 15-04-01**: Build `PurchaseCancelModalComponent` (`purchase-cancel-modal.component.ts`) with Reactive Form and acknowledgment checkbox.
+2. **Task 15-04-02**: Integrate `POST /api/v1/purchases/{id}/cancel` via `PurchasesService`.
 3. **Task 15-04-03**: Handle 400 Bad Request negative inventory error responses with tailored Arabic explanations.
 
 ---

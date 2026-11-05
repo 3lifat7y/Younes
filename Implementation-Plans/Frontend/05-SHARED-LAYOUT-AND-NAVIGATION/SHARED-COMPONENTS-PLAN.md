@@ -97,11 +97,11 @@ All components reside in `src/components/ui/` and are built on headless **Radix 
 
 ## 3. Implementation Tasks
 
-1. **Task 05-06-01**: Implement `Button.tsx` and `Input.tsx` with full TypeScript variant props.
-2. **Task 05-06-02**: Implement `DataTable.tsx` supporting column definitions, sorting, and pagination.
-3. **Task 05-06-03**: Implement `Modal.tsx` and `Drawer.tsx` wrapping Radix Dialog.
-4. **Task 05-06-04**: Implement `NumericKeypad.tsx` with on-screen digit listeners.
-5. **Task 05-06-05**: Implement `SimpleReceiptPreview.tsx` and `BarcodeLabelPreview.tsx` ensuring 100% adherence to Decisions 01 and 07.
+1. **Task 05-06-01**: Implement `ButtonComponent` and `InputComponent` as Standalone components with TypeScript signal inputs (`input()`, `output()`).
+2. **Task 05-06-02**: Implement `DataTableComponent` supporting generic column definitions, sorting, and pagination.
+3. **Task 05-06-03**: Implement accessible `ModalComponent` and `DrawerComponent` with backdrop blur, focus trap, and Escape key dismissal.
+4. **Task 05-06-04**: Implement `TouchKeypadComponent` with on-screen digit buttons and backspace/clear events.
+5. **Task 05-06-05**: Implement `SimpleReceiptPreviewComponent` and `BarcodeLabelPreviewComponent` ensuring 100% adherence to Decisions 01 and 07.
 
 ---
 

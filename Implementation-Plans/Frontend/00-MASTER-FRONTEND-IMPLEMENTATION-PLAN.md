@@ -33,6 +33,8 @@ The entire frontend design and architecture strictly conform to the **12 Approve
 10. **DEC-10 (No Barcode Reuse)**: Barcode numbers are permanently reserved in `BarcodeReservations`. Replaced barcodes are archived to `BarcodeHistories` and never reused across products.
 11. **DEC-11 (Inventory Initialization via Receiving)**: Creating a product does NOT create an inventory record. Stock is initialized strictly upon the first confirmed purchase receiving operation with the received quantity.
 12. **DEC-12 (Target Framework & Standards)**: Backend built under **.NET 10 LTS (`net10.0`)** with RFC 7807 problem details and stateless JWT bearer tokens.
+13. **DEC-13 (Session Lifecycle, Inactivity Auto Lock & Restoration)**: 10-minute (600,000 ms) idle detection with user interaction resets, Topbar lock button & `Ctrl + L` manual lock, navigation to dedicated `/login` route with token purge, and non-destructive session/draft restoration.
+14. **DEC-14 (Angular 19 Standalone Architecture Migration)**: Standardized on **Angular 19** with Standalone Components (`standalone: true`), Angular Router with functional guards (`canActivate: [authGuard]`), Angular Signals (`signal`, `computed`) for reactive state, RxJS for event and HTTP pipelines, `HttpClient` with functional interceptors, Reactive Forms (`FormGroup`, `FormControl`), and native control flow (`@if`, `@for`, `@switch`). Supersedes legacy React/Zustand planning.
 
 ---
 
@@ -148,7 +150,7 @@ The planned frontend system comprises **12 core functional modules** and **26 de
 - [17-API-INTEGRATION/API-DEPENDENCIES-AND-GAPS.md](file:///d:/Projects/Unes/Implementation-Plans/Frontend/17-API-INTEGRATION/API-DEPENDENCIES-AND-GAPS.md): Formal audit of missing backend APIs (Returns) and technical mitigations.
 - [18-STATE-MANAGEMENT-AND-DATA-FLOW.md](file:///d:/Projects/Unes/Implementation-Plans/Frontend/18-STATE-MANAGEMENT-AND-DATA-FLOW.md): Reactive terminal cache, query invalidation, and data flow diagrams.
 - [19-VALIDATION-AND-ERROR-HANDLING.md](file:///d:/Projects/Unes/Implementation-Plans/Frontend/19-VALIDATION-AND-ERROR-HANDLING.md): RFC 7807 problem details parsing, PIN regex rules, and toast feedback.
-- [20-TESTING-AND-ACCEPTANCE-STRATEGY.md](file:///d:/Projects/Unes/Implementation-Plans/Frontend/20-TESTING-AND-ACCEPTANCE-STRATEGY.md): Unit, integration (Vitest), component testing (Testing Library), and E2E (Playwright).
+- [20-TESTING-AND-ACCEPTANCE-STRATEGY.md](file:///d:/Projects/Unes/Implementation-Plans/Frontend/20-TESTING-AND-ACCEPTANCE-STRATEGY.md): Unit, service & component testing (Angular TestBed, ComponentFixture, Jasmine/Vitest-Angular), and E2E (Playwright).
 - [21-IMPLEMENTATION-SEQUENCE-AND-DEPENDENCIES.md](file:///d:/Projects/Unes/Implementation-Plans/Frontend/21-IMPLEMENTATION-SEQUENCE-AND-DEPENDENCIES.md): 13-stage ordered execution sequence with prerequisites.
 - [22-OPEN-QUESTIONS-AND-DECISIONS.md](file:///d:/Projects/Unes/Implementation-Plans/Frontend/22-OPEN-QUESTIONS-AND-DECISIONS.md): Unresolved questions, pending design deliverables, and backend change requests.
 
@@ -158,7 +160,7 @@ The planned frontend system comprises **12 core functional modules** and **26 de
 
 ```mermaid
 flowchart TD
-    P00["Phase 00: Architecture & Discovery<br>(Completed in Documentation)"] --> P01["Phase 01: Foundations & Tooling<br>(Vite, React 19, TS, API Client, Auth Store)"]
+    P00["Phase 00: Architecture & Discovery<br>(Completed in Documentation)"] --> P01["Phase 01: Foundations & Tooling<br>(Angular 19 Standalone, TS, HttpClient, Signal Auth)"]
     P01 --> P02["Phase 02: Design Tokens & Layout Shell<br>(Plum/Purple/Gold, Sidebar, Topbar, Perfume Visual)"]
     P02 --> P03["Phase 03: Authentication & System PIN<br>(Unified PIN Keypad, Rate Limiting, Token Invalidation)"]
     P03 --> P04["Phase 04: Dashboard & Cairo Overview<br>(Daily Summary, Todays Invoices Feed)"]

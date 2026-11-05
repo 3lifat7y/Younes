@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Outstanding Invoices List Screen (`OutstandingInvoicesScreen.tsx`)
+- **Screen Name**: Outstanding Invoices List Screen (`OutstandingInvoicesListComponent` — `outstanding-invoices-list.component.ts`)
 - **Module**: Sales Credit / Outstanding Payments
 - **Purpose**: Provides a dedicated, high-visibility management console for reviewing completed sales invoices that carry an unpaid or partially paid balance (`RemainingAmount > 0`). Cashiers and store managers can search by customer name, phone, or invoice number, audit remaining amounts, and trigger subsequent payment collection.
 - **Route**: `/sales/credit`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-CRD-01`, `DEC-04`, `DEC-08`, `DEC-12`.
 
 ---
@@ -95,16 +95,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Badge />`, `<Input />`.
-- **Drawer**: `<SubsequentPaymentModal />`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-badge>`, `<app-input>`.
+- **Modals / Sheets**: `<app-outstanding-payment-collection>`.
+- **Services**: `SalesCreditService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 09-01-01**: Build `OutstandingInvoicesScreen.tsx` with aggregate credit summary bar.
-2. **Task 09-01-02**: Implement search and payment status filter controls.
-3. **Task 09-01-03**: Integrate data table with "تحصيل" trigger opening payment collection.
+1. **Task 09-01-01**: Build `OutstandingInvoicesListComponent` (`outstanding-invoices-list.component.ts`) with aggregate credit summary bar using Signals.
+2. **Task 09-01-02**: Implement search and payment status filter controls using Signals.
+3. **Task 09-01-03**: Integrate data table with "تحصيل" trigger opening payment collection component.
 
 ---
 

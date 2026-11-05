@@ -59,7 +59,7 @@ Several potential retail POS capabilities were audited and confirmed as intentio
 
 | Dependency | Purpose | Technical Protocol / Integration Path |
 | :--- | :--- | :--- |
-| **Code 128 Laser Scanner** | Instant flacon scanning in POS and Purchases | Standard USB HID Keyboard Wedge emulation emitting characters + `Enter` key. Handled via `useBarcodeScanner` window hook. |
+| **Code 128 Laser Scanner** | Instant flacon scanning in POS and Purchases | Standard USB HID Keyboard Wedge emulation emitting characters + `Enter` key. Handled via `BarcodeScannerService` window listener outside NgZone. |
 | **80mm Thermal Receipt Printer** | Instant 9-field thermal receipt printing (DEC-07) | Standard continuous thermal roll media handled via CSS `@media print` rules or direct ESC/POS network printing. |
 | **38x25mm Label Printer** | Sticky barcode flacon labels (DEC-01) | Thermal barcode printer formatted via `@page { size: 38mm 25mm; margin: 0; }`. |
 | **Local Time Clock** | Cairo calendar evaluation | Client-side `Intl.DateTimeFormat` pinned to `Africa/Cairo`. |

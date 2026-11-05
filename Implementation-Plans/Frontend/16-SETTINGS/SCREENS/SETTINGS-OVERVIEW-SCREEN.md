@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Settings Overview Screen (`SettingsOverviewScreen.tsx`)
+- **Screen Name**: Settings Overview Screen (`SettingsOverviewComponent` — `settings-overview.component.ts`)
 - **Module:** Settings & Security
 - **Purpose**: Acts as the central navigation hub for system security and operational parameters. Displays active system operator status (`Admin`) and presents modular cards to navigate to System PIN Management and System Health.
 - **Route**: `/settings`
@@ -99,16 +99,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<Card />`, `<Button />`, `<Badge />`.
-- **API**: `authApi.getCurrentUser`.
+- **Components**: `<app-card>`, `<app-button>`, `<app-badge>`.
+- **Services**: `AuthService`, `SettingsService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 16-01-01**: Build `SettingsOverviewScreen.tsx` with operator status panel.
-2. **Task 16-01-02**: Connect `useCurrentUser` query.
-3. **Task 16-01-03**: Integrate responsive navigation cards linking to `/settings/pin` and `/settings/info`.
+1. **Task 16-01-01**: Build `SettingsOverviewComponent` (`settings-overview.component.ts`) with operator status panel using Signals.
+2. **Task 16-01-02**: Connect `AuthService` role and expiration signals.
+3. **Task 16-01-03**: Integrate responsive navigation cards with `routerLink` to `/settings/pin` and `/settings/info`.
 
 ---
 

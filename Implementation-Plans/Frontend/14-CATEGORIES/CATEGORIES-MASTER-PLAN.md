@@ -43,10 +43,10 @@ graph TD
 
 ## 3. Implementation Tasks
 
-1. **Task 14-00-01**: Implement `categoriesApi.ts` calling all category CRUD and lookup endpoints.
-2. **Task 14-00-02**: Build `CategoriesTable.tsx` with search filtering and row actions.
-3. **Task 14-00-03**: Build `CategoryCreateEditModal.tsx` with Zod validation.
-4. **Task 14-00-04**: Write query invalidation tests ensuring category edits propagate immediately to product dropdowns.
+1. **Task 14-00-01**: Implement `CategoriesService` (`categories.service.ts`) calling all category CRUD and lookup endpoints via `HttpClient`.
+2. **Task 14-00-02**: Build `CategoriesListComponent` with search filtering and row actions using Signals.
+3. **Task 14-00-03**: Build `CategoryCreateEditModalComponent` with Reactive Form validation.
+4. **Task 14-00-04**: Write tests ensuring category edits propagate immediately to product dropdown lookups.
 
 ---
 

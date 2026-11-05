@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Products List Screen (`ProductsListScreen.tsx`)
+- **Screen Name**: Products List Screen (`ProductsListComponent` — `products-list.component.ts`)
 - **Module**: Products Catalog
 - **Purpose**: Displays the central master catalog of perfumes and cosmetics. Provides real-time name search, dynamic category and supplier dropdown filtering, commercial pricing review (Selling Price vs Default Purchase Price), barcode assignment indicators, and row-level actions (Edit, View Details, Print Label, Soft-Delete).
 - **Route**: `/products`
@@ -114,15 +114,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Input />`, `<Select />`, `<Badge />`.
-- **Modals**: `<BarcodeLabelPrintModal />`, `<ProductCreateModal />`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-input>`, `<app-select>`, `<app-badge>`.
+- **Modals**: `<app-barcode-label-print-modal>`, `<app-product-create>`.
+- **Services**: `ProductsService`, `CategoriesService`, `SuppliersService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 10-01-01**: Build `ProductsListScreen.tsx` with filter dropdowns.
-2. **Task 10-01-02**: Integrate dynamic lookup hooks (`useCategoriesLookup`, `useSuppliersLookup`).
+1. **Task 10-01-01**: Build `ProductsListComponent` (`products-list.component.ts`) with filter dropdowns and Signals.
+2. **Task 10-01-02**: Integrate dynamic lookup services (`CategoriesService`, `SuppliersService`).
 3. **Task 10-01-03**: Implement row actions (Details, Edit, Print Label, Soft Delete).
 
 ---

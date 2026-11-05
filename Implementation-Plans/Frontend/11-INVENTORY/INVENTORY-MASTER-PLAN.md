@@ -44,9 +44,9 @@ graph TD
 
 ## 3. Implementation Tasks
 
-1. **Task 11-00-01**: Implement `inventoryApi.ts` calling `GET /api/v1/inventory` and `GET /api/v1/inventory/by-product/{productId}`.
-2. **Task 11-00-02**: Build `InventoryTable.tsx` with multi-criteria search and low-stock badge indicators.
-3. **Task 11-00-03**: Implement hardware scanner listener on inventory page to filter stock immediately upon scanning flacon.
+1. **Task 11-00-01**: Implement `InventoryService` (`inventory.service.ts`) calling `GET /api/v1/inventory` and `GET /api/v1/inventory/by-product/{productId}` via `HttpClient`.
+2. **Task 11-00-02**: Build `InventoryListComponent` with multi-criteria search and low-stock badge indicators using Signals.
+3. **Task 11-00-03**: Integrate `BarcodeScannerService` listener on inventory page to filter stock immediately upon scanning.
 4. **Task 11-00-04**: Build stock status audit view verifying Decision 11 compliance.
 
 ---

@@ -59,28 +59,28 @@ flowchart TD
 ### Phase 01 — Core Foundations & API Client
 - **Prerequisites**: Phase 00.
 - **Deliverables**:
-  - Vite 6 + React 19 + TypeScript 5.7 SPA project scaffolding.
+  - Angular 19 Standalone SPA project scaffolding (`@angular/build`, TypeScript 5.7+).
   - Tailwind CSS v4 setup with CSS custom properties.
-  - Axios HTTP client configured with Bearer token interceptor, RFC 7807 Problem Details parser, and base URL environment variables.
-  - React Router v7 setup with top-level `Providers.tsx`.
+  - Angular `provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))` with Bearer JWT injection, RFC 7807 Problem Details parser, and environment configuration.
+  - Angular Router setup with `app.routes.ts` and functional `authGuard`.
 
 ### Phase 02 — Design System, Application Shell & Perfume Showcase
 - **Prerequisites**: Phase 01.
 - **Deliverables**:
   - Approved luxury color tokens: Deep Plum (`#100B18`), Dark Purple (`#1C1426`), Muted Purple (`#30213D`), Golden Yellow (`#F2BE45`), Warm Gold (`#D99B32`).
-  - Shared UI Primitives (`Button`, `Input`, `DataTable`, `Modal`, `Drawer`, `Badge`).
-  - `AppLayout.tsx`, `Sidebar.tsx`, `Header.tsx`.
-  - `PerfumeShowcase.tsx` integrating `media_1793882774252_cf4ecf8f.jpg` in lower sidebar with atmospheric gradient dissolve and botanical swaying animation.
+  - Shared Standalone UI Primitives (`ButtonComponent`, `InputComponent`, `DataTableComponent`, `ModalComponent`, `DrawerComponent`, `BadgeComponent`).
+  - `AppShellComponent`, `SidebarComponent`, `HeaderComponent`.
+  - `PerfumeShowcaseComponent` integrating `media_1793882774252_cf4ecf8f.jpg` in lower sidebar with atmospheric gradient dissolve and botanical swaying animation.
 
 ### Phase 03 — Shared System PIN Authentication & Inactivity Lifecycle
 - **Prerequisites**: Phase 02.
 - **Deliverables**:
-  - `SystemPinLoginScreen.tsx` supporting initial authentication, lock notice banners, on-screen touch keypad, physical keyboard listener, show/hide toggle, and 6–8 numeric PIN validation.
+  - `SystemPinLoginComponent` supporting initial authentication, lock notice banners, on-screen touch keypad, physical keyboard listener, show/hide toggle, and Reactive Form 6–8 numeric PIN validation.
   - Rate limit cooldown UI (429 handling) and invalid PIN error messaging (401 ProblemDetails).
-  - `useInactivityLock.ts` centralized inactivity hook monitoring mouse, keyboard, touch, and scroll with exact 10-minute (600,000 ms) threshold and interaction resets.
-  - Manual Lock button in `Header.tsx` and global `Ctrl + L` hotkey handler.
-  - `authStore.ts` and `useLockStore.ts` executing complete token wipe, DOM view removal, and `/login` routing upon lock.
-  - `sessionRestorationStore.ts` seamlessly restoring `previousRoute`, navigation context, and active Sales Drafts by ID via `GET /api/v1/pos/drafts/{id}` without creating duplicates.
+  - `InactivityLockService` centralized inactivity service monitoring mouse, keyboard, touch, and scroll with exact 10-minute (600,000 ms) threshold, `NgZone.runOutsideAngular`, and interaction resets.
+  - Manual Lock button in `HeaderComponent` and global `Ctrl + L` hotkey handler.
+  - `AuthService` and `LockService` executing complete token wipe, DOM view removal, and `/login` routing upon lock.
+  - `SessionRestorationService` seamlessly restoring `previousRoute`, navigation context, and active Sales Drafts by ID via `GET /api/v1/pos/drafts/{id}` without creating duplicates.
 
 ### Phase 04 — Master Data (Categories & Suppliers)
 - **Prerequisites**: Phase 03.
@@ -95,8 +95,8 @@ flowchart TD
   - Product Creation Modal enforcing Decision 11 (zero stock, zero barcode input).
   - Product List & Edit screens (`/products`).
   - Code 128 sequential barcode generator (`POST /api/v1/products/{id}/barcode`).
-  - `BarcodeLabelPrintModal.tsx` enforcing Decision 01 (Selling Price strictly displayed).
-  - `BarcodeReplaceModal.tsx` enforcing Decision 10 (Permanent reservation / archive).
+  - `BarcodeLabelPrintModalComponent` enforcing Decision 01 (Selling Price strictly displayed).
+  - `BarcodeReplacementConfirmationModalComponent` enforcing Decision 10 (Permanent reservation / archive).
 
 ### Phase 06 — Purchases Intake & Goods Receiving
 - **Prerequisites**: Phase 05.
@@ -150,8 +150,8 @@ flowchart TD
 ### Phase 12 — Settings & System PIN Management
 - **Prerequisites**: Phase 03.
 - **Deliverables**:
-  - `ChangeSystemPinScreen.tsx` (`/settings/pin`): Change shared System PIN via `PUT /api/v1/settings/pin`, requiring numeric-only 6–8 digits and confirmation matching.
-  - `SettingsOverviewScreen.tsx` (`/settings`): System operator status card, security settings link, and system information card.
+  - `ChangeSystemPinComponent` (`/settings/pin`): Change shared System PIN via `PUT /api/v1/settings/pin`, requiring numeric-only 6–8 digits and Reactive Form confirmation matching.
+  - `SettingsOverviewComponent` (`/settings`): System operator status card, security settings link, and system information card.
   - Complete removal of individual user credential management and cashier admin reset screens.
 
 ### Phase 13 — Operational Dashboard & Cairo Overview

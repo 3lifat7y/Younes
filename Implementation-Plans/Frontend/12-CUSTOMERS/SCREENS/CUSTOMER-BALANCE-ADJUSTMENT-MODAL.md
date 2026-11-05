@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Customer Balance Adjustment Modal (`CustomerBalanceAdjustmentModal.tsx`)
+- **Screen Name**: Customer Balance Adjustment Modal (`CustomerBalanceAdjustmentModalComponent` — `customer-balance-adjustment-modal.component.ts`)
 - **Module:** Customers
 - **Purpose**: Strictly implements **Decision 08** for independent customer balance management. Allows authorized users to perform an explicit manual adjustment to a customer's `OutstandingBalance` (increasing debt or recording a repayment), requiring a mandatory operational reason for the immutable audit log.
 - **Route**: Modal dialog launched from Customers List or Customer Details screen.
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-CST-02`, `DEC-08`, `DEC-12`.
 
 ---
@@ -125,16 +125,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<Modal />`, `<Button />`, `<Input />`.
-- **API**: `customersApi.adjustCustomerBalance`.
+- **Components**: `<app-modal>`, `<app-button>`, `<app-input>`.
+- **Services**: `CustomersService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 12-04-01**: Build `CustomerBalanceAdjustmentModal.tsx` with live projected balance calculator.
-2. **Task 12-04-02**: Enforce mandatory reason validation rule in Zod schema.
-3. **Task 12-04-03**: Integrate `POST /api/v1/customers/{id}/balance-adjustment` mutation.
+1. **Task 12-04-01**: Build `CustomerBalanceAdjustmentModalComponent` (`customer-balance-adjustment-modal.component.ts`) with live projected balance calculator and Reactive Form.
+2. **Task 12-04-02**: Enforce mandatory reason validation rule in Reactive Form (`Validators.required`).
+3. **Task 12-04-03**: Integrate `POST /api/v1/customers/{id}/balance-adjustment` via `CustomersService`.
 
 ---
 

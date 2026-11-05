@@ -11,7 +11,7 @@
 
 ## 1. Application Route Tree
 
-The POS application utilizes client-side routing (`react-router-dom` v7) with layout routes, authentication guards, and identical full permissions for all authenticated sessions:
+The POS application utilizes **Angular Router** (`@angular/router`) with lazy-loaded standalone component routes, functional authentication guards (`canActivateFn`), and identical full permissions for all authenticated sessions:
 
 ```text
 Router Tree
@@ -67,16 +67,18 @@ graph TD
     AUTH_CHK -->|Yes| RENDER[Render Target Route View<br>All Authenticated Sessions Have Full Access]
 ```
 
-### 2.1 Route Guard Components
-1. **`ProtectedRoute.tsx`**:
-   - Inspects `useAuthStore.getState().token`.
+### 2.1 Functional Route Guards (`auth.guard.ts`)
+1. **`authGuard: CanActivateFn`**:
+   - Injects `AuthService`, `LockService`, `SessionRestorationService`, and `Router`.
+   - Inspects `authService.token()` and `authService.isAuthenticated()`.
    - Checks token expiration against current UTC timestamp.
-   - Checks lock status via `useLockStore.getState().isLocked`.
+   - Checks lock status via `lockService.isLocked()`.
    - If invalid, expired, missing, or locked:
-     - Captures `location.pathname`, `location.search`, and active screen context into `sessionRestorationStore`.
-     - Completely unmounts protected view children from the DOM.
-     - Redirects immediately to `/login`.
-   - On successful re-authentication, `react-router` consumes the saved state, restores the previous route, and revalidates server data.
+     - Captures `state.url` and active draft context into `SessionRestorationService`.
+     - Ensures protected route views are completely removed from the DOM.
+     - Navigates immediately to `/login`.
+     - Returns `false`.
+   - On successful re-authentication, `SystemPinLoginComponent` consumes the saved state, restores the previous route, and feature services reload server data.
 
 ---
 
@@ -101,10 +103,10 @@ To maximize POS efficiency and minimize mouse dependency, the navigation engine 
 
 ## 4. Implementation Tasks
 
-1. **Task 05-04-01**: Implement `Router.tsx` registering the full route tree with nested layouts.
-2. **Task 05-04-02**: Implement `ProtectedRoute` wrapper component validating token presence, expiration, and lock status with state preservation.
-3. **Task 05-04-03**: Create `useKeyboardNavigation` global hook binding `Ctrl + L` and `F1`–`F9` hotkeys.
-4. **Task 05-04-04**: Implement `NotFoundPage` (404) with luxury styling.
+1. **Task 05-04-01**: Implement `app.routes.ts` registering the full route tree with lazy loading (`loadComponent: () => import(...)`) and `<router-outlet>`.
+2. **Task 05-04-02**: Implement functional `authGuard` (`canActivateFn`) validating token presence, expiration, and lock status with state preservation.
+3. **Task 05-04-03**: Create `HotkeyService` and `hotkey.directive.ts` binding `Ctrl + L` and `F1`–`F9` hotkeys outside NgZone.
+4. **Task 05-04-04**: Implement `NotFoundComponent` (404) with luxury styling.
 
 ---
 

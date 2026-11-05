@@ -52,9 +52,9 @@ In strict compliance with project specifications, the frontend planning team wil
 
 ## 4. Implementation Tasks
 
-1. **Task 16-00-01**: Implement `settingsApi.ts` calling `PUT /api/v1/settings/pin` and `GET /api/health`.
-2. **Task 16-00-02**: Build `ChangeSystemPinForm.tsx` enforcing numeric 6–8 digit regex (`^[0-9]{6,8}$`) and confirmation match.
-3. **Task 16-00-03**: Build `SettingsOverviewScreen.tsx` with clean navigation to security and system info.
+1. **Task 16-00-01**: Implement `SettingsService` (`settings.service.ts`) calling `PUT /api/v1/settings/pin` and `GET /api/health` via `HttpClient`.
+2. **Task 16-00-02**: Build `ChangeSystemPinComponent` enforcing Reactive Form numeric 6–8 digit regex (`^[0-9]{6,8}$`) and cross-field confirmation match.
+3. **Task 16-00-03**: Build `SettingsOverviewComponent` with clean navigation to security and system info.
 
 ---
 

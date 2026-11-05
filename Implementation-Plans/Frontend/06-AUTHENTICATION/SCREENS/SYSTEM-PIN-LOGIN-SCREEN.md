@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: System PIN Login Screen (`SystemPinLoginScreen.tsx`)
+- **Screen Name**: System PIN Login Screen (`SystemPinLoginComponent` — `system-pin-login.component.ts`)
 - **Module**: Authentication
 - **Purpose**: Provides the single, centralized, lightning-fast numeric PIN authentication interface for the entire POS application. Serves both initial system login and re-authentication after an **Inactivity Auto Lock (10 minutes)** or **Manual Lock (`Ctrl + L` / Topbar Lock Button)**. When locked, previous application views are completely removed from the DOM and the active JWT is destroyed. Upon successful re-authentication, the screen seamlessly restores the user's previous route, navigation state, and active Sales Draft.
 - **Route**: `/login` (Default application entry point and full-page lock destination).
@@ -86,13 +86,13 @@
 3. **Show/Hide PIN Option**: Clicking the eye toggle icon switches the display between masked luxury gold dots and clear tabular digits.
 4. **Submitting PIN**: Triggers `POST /api/v1/auth/login` (or alias `POST /api/v1/auth/cashier-pin`).
 5. **Post-Authentication Session Restoration**:
-   - Stores newly issued JWT in `useAuthStore`.
-   - Inspects `useLockStore` and `sessionRestorationStore`:
+   - Stores newly issued JWT in `AuthService`.
+   - Inspects `LockService` and `SessionRestorationService`:
      - If `previousRoute` exists (e.g., `/pos`, `/purchases`, `/inventory`), the router navigates back to `previousRoute`.
-     - Non-sensitive filters, search queries, and pagination parameters are rehydrated from the restoration store.
-     - **Sales Draft Restoration**: If returning to `/pos` with a preserved `activeSalesDraftId`, triggers TanStack Query to fetch `GET /api/v1/pos/drafts/{id}`, restoring all line items, quantities, and prices without creating a duplicate draft.
+     - Non-sensitive filters, search queries, and pagination parameters are rehydrated from the restoration service.
+     - **Sales Draft Restoration**: If returning to `/pos` with a preserved `activeSalesDraftId`, triggers `PosService` to fetch `GET /api/v1/pos/drafts/{id}`, restoring all line items, quantities, and prices without creating a duplicate draft.
      - If no `previousRoute` exists, navigates to the default `/dashboard`.
-   - Clears lock state (`isLocked = false`).
+   - Clears lock state (`LockService.unlockTerminal()`).
 
 ---
 
@@ -147,20 +147,20 @@
 
 ## H. Dependencies
 
-- **Components**: `<NumericKeypad />`, `<Button />`, `<LoadingSpinner />`, `<LockStatusBadge />`.
-- **Stores**: `useAuthStore` (stores JWT, `role: 'Admin'`), `useLockStore` (lock status and trigger reason), `sessionRestorationStore` (restorable navigation state and active draft ID).
+- **Components**: `<app-touch-keypad>`, `<app-button>`, `<app-loading-spinner>`, `<app-badge>`.
+- **Services**: `AuthService` (stores JWT, `role: 'Admin'`), `LockService` (lock status and trigger reason), `SessionRestorationService` (restorable navigation state and active draft ID), `InactivityLockService`.
 - **Backend API**: `POST /api/v1/auth/login`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 06-01-01**: Build `SystemPinLoginScreen.tsx` with centered luxury card layout, lock banner, and Arabic RTL typography.
-2. **Task 06-01-02**: Integrate `NumericKeypad` and global keyboard event listener (`0-9`, Backspace, Enter, Esc).
+1. **Task 06-01-01**: Build `SystemPinLoginComponent` (`system-pin-login.component.ts`) with centered luxury card layout, lock banner, and Arabic RTL typography.
+2. **Task 06-01-02**: Integrate Reactive Form (`loginForm`) with `pinValidator()` (6–8 digits) and touch keypad / physical keyboard listeners.
 3. **Task 06-01-03**: Implement PIN shake animation, masking indicator dots, and show/hide toggle.
 4. **Task 06-01-04**: Implement client-side rate limit and cooldown handling for HTTP 429.
-5. **Task 06-01-05**: Connect mutation hook calling `POST /api/v1/auth/login`.
-6. **Task 06-01-06**: Integrate session restoration redirect to `previousRoute` and active Sales Draft rehydration.
+5. **Task 06-01-05**: Connect `AuthService.loginWithPin()` calling `POST /api/v1/auth/login`.
+6. **Task 06-01-06**: Integrate session restoration redirect to `previousRoute` and active Sales Draft rehydration via `SessionRestorationService`.
 
 ---
 

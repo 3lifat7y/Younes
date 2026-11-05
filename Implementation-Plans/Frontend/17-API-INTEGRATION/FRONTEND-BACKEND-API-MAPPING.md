@@ -11,7 +11,21 @@
 
 ## 1. Overview & Integration Baseline
 
-This document provides the authoritative mapping between all Frontend screens and the verified **.NET 10 LTS (`net10.0`)** backend endpoints. Every endpoint, route, HTTP method, DTO contract, authorization policy, and RFC 7807 error behavior is derived strictly from the implemented backend controllers in `Backend/src/PosSystem.Api/Controllers/`.
+This document provides the authoritative mapping between all Frontend Angular services and the verified **.NET 10 LTS (`net10.0`)** backend endpoints. Every endpoint, route, HTTP method, DTO contract, authorization policy, and RFC 7807 error behavior is derived strictly from the implemented backend controllers in `Backend/src/PosSystem.Api/Controllers/`.
+
+The Angular frontend interacts with these endpoints via **Angular HttpClient** (`provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))`) organized through root-provided singleton services:
+- `AuthService` (`/api/v1/auth`, `/api/v1/settings/pin`)
+- `DashboardService` (`/api/v1/dashboard`)
+- `PosService` (`/api/v1/pos`)
+- `SalesService` (`/api/v1/sales`)
+- `SalesCreditService` (`/api/v1/sales`, `/api/v1/pos/invoices/{id}/payments`)
+- `ProductsService` (`/api/v1/products`, `/api/v1/barcodes`)
+- `InventoryService` (`/api/v1/inventory`)
+- `CustomersService` (`/api/v1/customers`)
+- `SuppliersService` (`/api/v1/Suppliers`)
+- `CategoriesService` (`/api/v1/categories`)
+- `PurchasesService` (`/api/v1/purchases`)
+- `SettingsService` (`/api/v1/settings`)
 
 ---
 
@@ -355,9 +369,28 @@ This document provides the authoritative mapping between all Frontend screens an
 - Update: `PUT /api/v1/categories/{id}`
 - Delete: `DELETE /api/v1/categories/{id}`
 
-### 9.2 Suppliers CRUD & Dynamic Lookup
-- List: `GET /api/v1/suppliers?searchTerm=...`
-- Lookup: `GET /api/v1/suppliers/lookup`
-- Create: `POST /api/v1/suppliers`
-- Update: `PUT /api/v1/suppliers/{id}`
-- Delete: `DELETE /api/v1/suppliers/{id}`
+### 9.2 Suppliers CRUD & Dynamic Lookup (`SuppliersService`)
+- **List Suppliers**: `GET /api/v1/Suppliers?searchTerm=...`
+- **Lookup Suppliers (Dropdowns)**: `GET /api/v1/Suppliers/lookup`
+- **Get Supplier by ID**: `GET /api/v1/Suppliers/{id}`
+- **Create Supplier**: `POST /api/v1/Suppliers`
+  - **Request Body (`CreateSupplierRequest`)**:
+    ```json
+    {
+      "name": "string",
+      "contactPerson": "string",
+      "phoneNumber": "string",
+      "address": "string"
+    }
+    ```
+- **Update Supplier**: `PUT /api/v1/Suppliers/{id}`
+  - **Request Body (`UpdateSupplierRequest`)**:
+    ```json
+    {
+      "name": "string",
+      "contactPerson": "string",
+      "phoneNumber": "string",
+      "address": "string"
+    }
+    ```
+- **Delete Supplier**: `DELETE /api/v1/Suppliers/{id}`

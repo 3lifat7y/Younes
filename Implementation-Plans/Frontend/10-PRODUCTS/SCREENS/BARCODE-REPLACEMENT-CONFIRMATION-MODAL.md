@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Barcode Replacement Confirmation Modal (`BarcodeReplaceModal.tsx`)
+- **Screen Name**: Barcode Replacement Confirmation Modal (`BarcodeReplacementConfirmationModalComponent` — `barcode-replacement-confirmation-modal.component.ts`)
 - **Module**: Products Catalog / Barcode Engine
 - **Purpose**: Protects historical barcode integrity by enforcing explicit confirmation before replacing an active barcode. Permanently archives the previous barcode to `BarcodeHistories` and permanently prevents the retired number from ever being reused across any product or table, fulfilling **Decisions 03 and 10**.
 - **Route**: Modal dialog launched when user triggers barcode generation on a product with an existing barcode.
-- **User Roles**: Administrator, Authorized Store Manager.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-PRD-06`, `REQ-PRD-09`, `DEC-02`, `DEC-03`, `DEC-10`, `DEC-12`.
 
 ---
@@ -124,15 +124,15 @@
 
 ## H. Dependencies
 
-- **Components**: `<Modal />`, `<Button />`, `<Input />`.
-- **API**: `productsApi.generateBarcode`.
+- **Components**: `<app-modal>`, `<app-button>`, `<app-input>`.
+- **Services**: `ProductsService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 10-06-01**: Build `BarcodeReplaceModal.tsx` with warning panel and acknowledgment checkbox.
-2. **Task 10-06-02**: Connect mutation hook with `confirmReplacement: true`.
+1. **Task 10-06-01**: Build `BarcodeReplacementConfirmationModalComponent` (`barcode-replacement-confirmation-modal.component.ts`) with warning panel and acknowledgment checkbox.
+2. **Task 10-06-02**: Connect service method calling `POST /api/v1/products/{id}/barcode` with `confirmReplacement: true`.
 3. **Task 10-06-03**: Trigger automatic prompt to open Label Print Modal with new barcode.
 
 ---

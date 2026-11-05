@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Customer Details Screen (`CustomerDetailsScreen.tsx`)
+- **Screen Name**: Customer Details Screen (`CustomerDetailsComponent` — `customer-details.component.ts`)
 - **Module:** Customers
 - **Purpose**: Displays the comprehensive account profile of an individual customer. Provides contact information, real-time independent account balance (`OutstandingBalance`), and a full immutable audit table of historical manual balance adjustments showing adjustment amounts, balance before, balance after, mandatory reasons, and authorizing cashier/admin user IDs per **Decision 08**.
 - **Route**: `/customers/:id`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-CST-01`, `REQ-CST-02`, `DEC-08`, `DEC-12`.
 
 ---
@@ -112,15 +112,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Card />`, `<Badge />`.
-- **Modals**: `<CustomerBalanceAdjustmentModal />`, `<CustomerCreateEditModal />`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-card>`, `<app-badge>`.
+- **Modals**: `<app-customer-balance-adjustment-modal>`, `<app-customer-create-edit>`.
+- **Services**: `CustomersService`, `CairoDateService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 12-03-01**: Build `CustomerDetailsScreen.tsx` with profile card and audit table.
-2. **Task 12-03-02**: Integrate `useCustomerDetails` and `useCustomerBalanceHistory` queries.
+1. **Task 12-03-01**: Build `CustomerDetailsComponent` (`customer-details.component.ts`) with profile card and audit table using Signals.
+2. **Task 12-03-02**: Integrate customer details and balance history queries via `CustomersService`.
 3. **Task 12-03-03**: Implement balance adjustment modal callback refreshing both queries.
 
 ---

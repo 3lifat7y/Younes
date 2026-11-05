@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Product Creation Screen (`ProductCreateScreen.tsx` / `ProductCreateModal.tsx`)
+- **Screen Name**: Product Creation Screen (`ProductCreateComponent` — `product-create.component.ts`)
 - **Module**: Products Catalog
 - **Purpose**: Facilitates the isolated creation of a new commercial product in the master catalog. Strictly captures commercial attributes (Name, Category, Supplier, Default Purchase Price, Selling Price) without accepting initial stock quantities or manual barcode text, adhering strictly to **Decisions 03, 10, and 11**.
 - **Route**: `/products/create` (or accessible via modal dialog over `/products`).
-- **User Roles**: Administrator, Authorized Cashier.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-PRD-01`, `REQ-PRD-02`, `REQ-PRD-03`, `REQ-PRD-04`, `REQ-PRD-05`, `DEC-01`, `DEC-03`, `DEC-11`, `DEC-12`.
 
 ---
@@ -117,16 +117,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<Button />`, `<Input />`, `<Select />`, `<Modal />`.
-- **API**: `productsApi.createProduct`, `categoriesApi.getLookup`, `suppliersApi.getLookup`.
+- **Components**: `<app-button>`, `<app-input>`, `<app-select>`, `<app-modal>`.
+- **Services**: `ProductsService`, `CategoriesService`, `SuppliersService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 10-02-01**: Build `ProductCreateModal.tsx` using React Hook Form + Zod.
-2. **Task 10-02-02**: Enforce strict isolation schema (no quantity, no manual barcode).
-3. **Task 10-02-03**: Integrate `POST /api/v1/products` mutation and cache invalidation.
+1. **Task 10-02-01**: Build `ProductCreateComponent` (`product-create.component.ts`) using Angular Reactive Forms (`FormGroup`).
+2. **Task 10-02-02**: Enforce strict isolation controls (no quantity, no manual barcode per DEC-03 and DEC-11).
+3. **Task 10-02-03**: Integrate `POST /api/v1/products` via `ProductsService`.
 
 ---
 

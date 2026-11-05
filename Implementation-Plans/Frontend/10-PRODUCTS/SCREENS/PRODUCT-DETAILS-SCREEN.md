@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Product Details Screen (`ProductDetailsScreen.tsx`)
+- **Screen Name**: Product Details Screen (`ProductDetailsComponent` — `product-details.component.ts`)
 - **Module**: Products Catalog
 - **Purpose**: Displays the full commercial and technical profile of a perfume product. Shows dynamic category and supplier relationships, pricing, physical stock availability (`/api/v1/inventory/by-product/{id}`), rendered Code 128 barcode flacon showcase, and actions to print barcode labels, generate/replace barcodes, or edit the product.
 - **Route**: `/products/:id`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-PRD-06`, `REQ-PRD-10`, `DEC-01`, `DEC-02`, `DEC-03`, `DEC-10`, `DEC-11`.
 
 ---
@@ -100,16 +100,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<Button />`, `<Card />`, `<Badge />`, `<BarcodeLabelPreview />`.
-- **Modals**: `<BarcodeLabelPrintModal />`, `<BarcodeReplacementConfirmationModal />`.
+- **Components**: `<app-button>`, `<app-card>`, `<app-badge>`, `<app-barcode-label-preview>`.
+- **Modals**: `<app-barcode-label-print-modal>`, `<app-barcode-replacement-confirmation-modal>`.
+- **Services**: `ProductsService`, `InventoryService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 10-04-01**: Build `ProductDetailsScreen.tsx` split layout.
-2. **Task 10-04-02**: Integrate `useProductDetails` and `useProductStock` queries.
-3. **Task 10-04-03**: Handle 404 unreceived stock state per Decision 11.
+1. **Task 10-04-01**: Build `ProductDetailsComponent` (`product-details.component.ts`) split layout using Signals.
+2. **Task 10-04-02**: Integrate product details and stock queries via `ProductsService` and `InventoryService`.
+3. **Task 10-04-03**: Handle 404 unreceived stock state gracefully per Decision 11.
 4. **Task 10-04-04**: Connect barcode generate and label print actions.
 
 ---

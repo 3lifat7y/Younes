@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Inventory List Screen (`InventoryListScreen.tsx`)
+- **Screen Name**: Inventory List Screen (`InventoryListComponent` — `inventory-list.component.ts`)
 - **Module**: Physical Inventory
 - **Purpose**: Displays the central physical stock ledger of Younes Perfumes & Cosmetics. Provides multi-criteria querying across Barcode, Product Name, Category, and Supplier, real-time stock levels, low-stock threshold indicators, and last-updated timestamps. Unreceived products are excluded per **Decision 11**.
 - **Route**: `/inventory`
@@ -121,15 +121,15 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Input />`, `<Select />`, `<Badge />`.
-- **API**: `inventoryApi.getInventoryList`.
+- **Components**: `<app-data-table>`, `<app-input>`, `<app-select>`, `<app-badge>`.
+- **Services**: `InventoryService`, `BarcodeScannerService`, `CategoriesService`, `SuppliersService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 11-01-01**: Build `InventoryListScreen.tsx` with multi-criteria filter controls.
-2. **Task 11-01-02**: Integrate barcode scanner listener directly into the search input.
+1. **Task 11-01-01**: Build `InventoryListComponent` (`inventory-list.component.ts`) with multi-criteria filter controls using Signals.
+2. **Task 11-01-02**: Integrate `BarcodeScannerService` directly into the search input.
 3. **Task 11-01-03**: Implement stock status badge thresholds (Normal, Low $\le 5$, Out $=0$).
 
 ---

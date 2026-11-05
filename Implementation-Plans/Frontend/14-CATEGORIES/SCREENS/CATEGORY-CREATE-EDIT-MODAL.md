@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Category Create / Edit Modal (`CategoryCreateEditModal.tsx`)
+- **Screen Name**: Category Create / Edit Modal (`CategoryCreateEditModalComponent` — `category-create-edit-modal.component.ts`)
 - **Module:** Categories
 - **Purpose**: Provides a focused modal dialog for creating a new product category or modifying an existing category's name and descriptive notes. Enforces category name uniqueness and updates dynamic lookup caches upon submission.
 - **Route**: Modal dialog launched from Categories List or Product Creation quick add.
-- **User Roles**: Administrator, Authorized Store Manager.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-CAT-01`, `DEC-12`.
 
 ---
@@ -105,16 +105,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<Modal />`, `<Button />`, `<Input />`.
-- **API**: `categoriesApi.createCategory`, `categoriesApi.updateCategory`.
+- **Components**: `<app-modal>`, `<app-button>`, `<app-input>`.
+- **Services**: `CategoriesService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 14-02-01**: Build `CategoryCreateEditModal.tsx` using React Hook Form + Zod.
-2. **Task 14-02-02**: Add 409 Conflict error mapping to the name input field.
-3. **Task 14-02-03**: Invalidate `categoriesLookup` query cache upon successful mutation.
+1. **Task 14-02-01**: Build `CategoryCreateEditModalComponent` (`category-create-edit-modal.component.ts`) using Angular Reactive Forms (`FormGroup`).
+2. **Task 14-02-02**: Add 409 Conflict error mapping to the name form control.
+3. **Task 14-02-03**: Refresh `CategoriesService.lookup$` upon successful submission.
 
 ---
 

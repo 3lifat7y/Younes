@@ -163,7 +163,7 @@ The user specification mandates a subtle, organic swaying motion applied to the 
 ## 6. Implementation Tasks
 
 1. **Task 05-05-01**: Place `media_1793882774252_cf4ecf8f.jpg` into `public/assets/images/perfume-sidebar-noble.jpg`.
-2. **Task 05-05-02**: Build `PerfumeShowcase.tsx` component with layered DOM structure (Base image, atmospheric gradient overlays, botanical sway layer, caption).
+2. **Task 05-05-02**: Build `PerfumeShowcaseComponent` (`perfume-showcase.component.ts`) Standalone component with layered DOM structure (Base image, atmospheric gradient overlays, botanical sway layer, caption).
 3. **Task 05-05-03**: Implement coordinate mask fallback (Option B) for immediate visual preview.
 4. **Task 05-05-04**: Add unit tests verifying `prefers-reduced-motion` toggles animation off.
 

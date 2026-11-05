@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Cashier POS Register Screen (`PosRegisterScreen.tsx`)
+- **Screen Name**: Cashier POS Register Screen (`PosCashierRegisterComponent` — `pos-cashier-register.component.ts`)
 - **Module**: Sales
 - **Purpose**: Provides a lightning-fast, high-density cashier terminal workspace for selling perfumes and cosmetics. Facilitates instant Code 128 barcode scanning, product autocomplete search, line item aggregation (Decision 05), zero-tax calculation, customer association, server-side draft persistence (Decision 04), active draft restoration, multi-tender split payment collection, and instant 9-field thermal receipt printing (Decision 07).
 - **Route**: `/pos`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `DEC-01 Prior`, `DEC-04`, `DEC-05`, `DEC-07`, `DEC-08`, `REQ-POS-01` to `REQ-POS-07`.
 
 ---
@@ -90,7 +90,7 @@
    - Persists or updates draft, then calls `POST /api/v1/pos/drafts/{id}/complete`.
    - On success: clears cart, updates daily summary, triggers silent thermal print (`GET /api/v1/pos/invoices/{id}/receipt`), and shows receipt modal.
 10. **Auto-Lock & Manual Lock Session Restoration (Decision 04)**:
-   - When an Auto Lock (10m inactivity) or Manual Lock (`Ctrl + L`) occurs, `currentDraftId` is preserved in `sessionRestorationStore.activeSalesDraftId`.
+   - When an Auto Lock (10m inactivity) or Manual Lock (`Ctrl + L`) occurs, `currentDraftId` is preserved in `SessionRestorationService.activeSalesDraftId`.
    - Any unsaved local cart line items are either auto-persisted via `POST /api/v1/pos/drafts` before locking or held in a local temporary cart recovery snapshot (`sessionStorage.getItem('pos_cart_temp_recovery')`).
    - Upon re-authenticating with the shared PIN, the user is redirected back to `/pos`.
    - The screen re-fetches the draft via `GET /api/v1/pos/drafts/{id}`, restoring products, quantities, prices, and customer links without creating a duplicate draft.
@@ -149,21 +149,20 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Input />`, `<SimpleReceiptPreview />`, `<Drawer />`.
-- **Hooks**: `useBarcodeScanner`, `usePosCart`, `useActiveDrafts`.
-- **Stores**: `posTerminalStore.ts`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-input>`, `<app-simple-receipt-preview>`, `<app-drawer>`, `<app-touch-keypad>`.
+- **Services**: `PosTerminalStoreService`, `PosService`, `BarcodeScannerService`, `ThermalPrinterService`, `SessionRestorationService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 08-01-01**: Build `PosRegisterScreen.tsx` split layout with responsive collapse.
-2. **Task 08-01-02**: Implement `PosCartTable.tsx` with duplicate line aggregation and inline quantity controls.
-3. **Task 08-01-03**: Implement `useBarcodeScanner` hook intercepting Code 128 laser input.
-4. **Task 08-01-04**: Implement multi-tender payment inputs with cash and wallet split validation.
-5. **Task 08-01-05**: Implement `ActiveDraftsDrawer.tsx` listing open terminal drafts.
+1. **Task 08-01-01**: Build `PosCashierRegisterComponent` (`pos-cashier-register.component.ts`) split layout with responsive collapse.
+2. **Task 08-01-02**: Implement `PosCartTableComponent` with duplicate line aggregation and inline quantity controls using Signals.
+3. **Task 08-01-03**: Integrate `BarcodeScannerService` intercepting Code 128 laser input outside NgZone.
+4. **Task 08-01-04**: Implement multi-tender payment Reactive Form with cash and wallet split validation.
+5. **Task 08-01-05**: Implement `ActiveDraftsDrawerComponent` listing open terminal drafts.
 6. **Task 08-01-06**: Connect complete sale mutation and auto-print thermal receipt integration.
-7. **Task 08-01-07**: Implement Sales Draft session restoration handler to recover active drafts post-re-authentication without duplication.
+7. **Task 08-01-07**: Implement Sales Draft session restoration handler via `SessionRestorationService` to recover active drafts post-re-authentication without duplication.
 
 ---
 

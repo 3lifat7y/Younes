@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Dashboard Overview Screen (`DashboardOverviewScreen.tsx`)
+- **Screen Name**: Dashboard Overview Screen (`DashboardOverviewComponent` — `dashboard-overview.component.ts`)
 - **Module**: Main Dashboard
 - **Purpose**: Displays the daily operational pulse of Younes Perfumes & Cosmetics. Provides Cairo-time daily gross revenue, tender splits (Cash vs Electronic Wallet), total invoice counts, remaining credit balances, today's completed sales feed, active terminal draft alerts, and one-click operational quick actions.
 - **Route**: `/dashboard`
-- **User Roles**: Cashier, Administrator (all authenticated users).
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-HOM-01`, `REQ-HOM-02`, `REQ-HOM-03`, `DEC-04`, `DEC-07`, `DEC-12`.
 
 ---
@@ -126,17 +126,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<Button />`, `<DataTable />`, `<Badge />`, `<SimpleReceiptPreview />`, `<Skeleton />`.
-- **API Services**: `dashboardApi.getDailySummary`, `posApi.getTodayInvoices`, `posApi.getActiveDrafts`.
+- **Components**: `<app-button>`, `<app-data-table>`, `<app-badge>`, `<app-simple-receipt-preview>`, `<app-loading-spinner>`.
+- **Services**: `DashboardService` (`getDailySummary()`), `PosService` (`getTodayInvoices()`, `getActiveDrafts()`).
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 07-01-01**: Build `DashboardOverviewScreen.tsx` with responsive grid layout.
-2. **Task 07-01-02**: Build `DailySummaryCards.tsx` rendering the 6 metric cards.
-3. **Task 07-01-03**: Build `TodaysInvoicesTable.tsx` with quick thermal print integration.
-4. **Task 07-01-04**: Build `ActiveDraftsCard.tsx` with one-click restore action.
+1. **Task 07-01-01**: Build `DashboardOverviewComponent` (`dashboard-overview.component.ts`) with responsive grid layout and Signals.
+2. **Task 07-01-02**: Build `DailySummaryCardsComponent` rendering the 6 metric cards with Cairo time boundaries.
+3. **Task 07-01-03**: Build `TodaysInvoicesTableComponent` with quick thermal print integration via `ThermalPrinterService`.
+4. **Task 07-01-04**: Build `ActiveDraftsCardComponent` with one-click restore action reopening drafts via `PosTerminalStoreService`.
 
 ---
 

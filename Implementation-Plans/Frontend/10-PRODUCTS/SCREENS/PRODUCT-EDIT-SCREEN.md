@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Product Edit Screen (`ProductEditScreen.tsx` / `ProductEditModal.tsx`)
+- **Screen Name**: Product Edit Screen (`ProductEditComponent` — `product-edit.component.ts`)
 - **Module**: Products Catalog
 - **Purpose**: Enables updating the commercial attributes of an existing product (Name, Category, Supplier, Default Purchase Price, and Selling Price). Barcodes and stock quantities cannot be arbitrarily modified here, preserving system invariants.
 - **Route**: `/products/:id/edit` (or Modal Dialog).
-- **User Roles**: Administrator, Authorized Store Manager.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-PRD-01`, `DEC-01`, `DEC-10`, `DEC-12`.
 
 ---
@@ -109,15 +109,15 @@
 
 ## H. Dependencies
 
-- **Components**: `<Button />`, `<Input />`, `<Select />`, `<Modal />`.
-- **API**: `productsApi.updateProduct`, `productsApi.getProductById`.
+- **Components**: `<app-button>`, `<app-input>`, `<app-select>`, `<app-modal>`.
+- **Services**: `ProductsService`, `CategoriesService`, `SuppliersService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 10-03-01**: Build `ProductEditModal.tsx` prefilling values from cache or query.
-2. **Task 10-03-02**: Integrate `PUT /api/v1/products/{id}` mutation hook.
+1. **Task 10-03-01**: Build `ProductEditComponent` (`product-edit.component.ts`) prefilling Reactive Form values via `ProductsService`.
+2. **Task 10-03-02**: Integrate `PUT /api/v1/products/{id}` update method.
 3. **Task 10-03-03**: Verify historical sales invoice prices remain unchanged after catalog price update.
 
 ---

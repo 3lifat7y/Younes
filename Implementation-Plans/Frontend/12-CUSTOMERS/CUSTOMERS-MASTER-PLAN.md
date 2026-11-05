@@ -47,10 +47,10 @@ graph TD
 
 ## 3. Implementation Tasks
 
-1. **Task 12-00-01**: Implement `customersApi.ts` covering CRUD, fast lookup, balance history, and balance adjustment.
-2. **Task 12-00-02**: Build `CustomersTable.tsx` with name and phone search.
-3. **Task 12-00-03**: Build `CustomerBalanceAdjustmentModal.tsx` calculating projected balances before submission.
-4. **Task 12-00-04**: Build `BalanceHistoryTable.tsx` displaying audit trail.
+1. **Task 12-00-01**: Implement `CustomersService` (`customers.service.ts`) covering CRUD, fast lookup, balance history, and balance adjustment via `HttpClient`.
+2. **Task 12-00-02**: Build `CustomersListComponent` with name and phone search using Signals.
+3. **Task 12-00-03**: Build `CustomerBalanceAdjustmentModalComponent` calculating projected balances before submission.
+4. **Task 12-00-04**: Build `BalanceHistoryTableComponent` displaying audit trail.
 
 ---
 

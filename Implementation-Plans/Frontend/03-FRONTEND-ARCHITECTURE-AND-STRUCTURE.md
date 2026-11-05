@@ -24,22 +24,21 @@ The frontend for Younes Perfumes & Cosmetics POS is architected as a high-perfor
 
 | Tier | Technology Choice | Version Baseline | Technical Justification |
 | :--- | :--- | :--- | :--- |
-| **Framework & Runtime** | **React** with **TypeScript** | `React 19.x` / `TypeScript 5.7+` | React 19 provides enhanced action transitions, lightweight DOM updates, and an unmatched ecosystem for retail POS peripherals (hardware barcode listeners, raw thermal printing, touch keypads). |
-| **Build & Dev Tooling** | **Vite** | `Vite 6.x` | Near-instant hot module replacement (HMR), optimized Rollup production bundling, and fast asset handling. |
-| **Client Routing** | **React Router** | `v7.x` | Strongly-typed route definitions, nested layouts (Application Shell, Cashier fullscreen, Auth screens), and declarative authentication route guards (all authenticated users have single `Admin` role with identical permissions). |
-| **Server State Sync** | **TanStack Query (React Query)** | `v5.x` | Automatic background refetching, cache invalidation on mutations (e.g. invalidating inventory upon purchase receiving or checkout completion), and declarative loading/error states. |
-| **Client Store (POS Terminal)** | **Zustand** | `v5.x` | Extremely lightweight (<2KB), unopinionated, fast reactive store for terminal register state, barcode buffer, active draft caching, and scanner event bus. |
-| **Styling & Tokens** | **Tailwind CSS** with **CSS Variables** | `v4.x` | Utility-first CSS compiling down to minimal CSS payload, direct binding to approved luxury design tokens (Deep Plum, Dark Purple, Gold), and full CSS variable theming. |
-| **Headless UI Primitives** | **Radix UI** / **shadcn/ui** | Latest | Unstyled, fully accessible (WCAG AA compliant) components for dialogs, popovers, dropdowns, tooltips, and slide-out drawers. |
-| **Form Management** | **React Hook Form** + **Zod** | `v7.x` / `v3.x` | Zero unnecessary re-renders, strongly-typed schema validation mirroring backend FluentValidation rules. |
-| **HTTP Client** | **Axios** | `v1.7+` | Interceptors for Bearer token injection, automatic 401 handling, request cancellation, and standardized RFC 7807 error transformations. |
-| **Icons & Visuals** | **Lucide React** | Latest | Crisp, lightweight SVG icons styled consistently with gold accent tokens. |
+| **Framework & Runtime** | **Angular** with **TypeScript** | `Angular 19.x` / `TypeScript 5.7+` | Angular 19 Standalone Components (`standalone: true`) eliminate NgModule boilerplate. Angular Signals provide fine-grained, zone-less-ready reactivity ideal for sub-millisecond cashier feedback, while Angular Dependency Injection offers robust, testable singleton state architecture. |
+| **Build & Dev Tooling** | **Angular CLI** with **Vite / esbuild** | `@angular/build 19.x` | Blazing-fast compilation, instantaneous HMR, optimized tree-shaking, and standardized workspace management. |
+| **Client Routing** | **Angular Router** | `v19.x` | Strongly-typed route definitions, lazy-loaded feature components (`loadComponent`), nested layout routes (`<router-outlet>`), and functional authentication route guards (`canActivate: [authGuard]`). All authenticated sessions hold the single `Admin` role. |
+| **Server State Sync & HTTP** | **Angular HttpClient** & **RxJS** | `Angular 19` / `RxJS 7.8+` | `HttpClient` configured via `provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))` provides automated Bearer JWT injection, 401 automatic redirection to `/login`, and RFC 7807 ProblemDetails parsing. RxJS handles async streams, debouncing, and event cancellation. |
+| **Client Store (POS Terminal)** | **Angular Signals & Injectable Services** | Built-in | Fast, lightweight reactive store using `signal()`, `computed()`, and `effect()` within root-provided singleton services (`PosTerminalStoreService`, `AuthService`, `LockService`, `SessionRestorationService`, `InactivityLockService`). Zero external store boilerplate. |
+| **Styling & Tokens** | **Tailwind CSS** with **CSS Variables & SCSS** | `v4.x` | Utility-first CSS compiling down to minimal CSS payload, direct binding to approved luxury design tokens (Deep Plum, Dark Purple, Gold), component encapsulation (`ViewEncapsulation.Emulated`), and full CSS variable theming. |
+| **UI Primitives** | **Custom Standalone UI Primitives** | Native Angular | Custom, unstyled, fully accessible (WCAG AA compliant) standalone components for dialogs, tables, drawers, buttons, and on-screen numeric keypads. |
+| **Form Management** | **Angular Reactive Forms** | `v19.x` | `FormGroup`, `FormControl`, and built-in/custom `Validators` mirroring backend FluentValidation rules. Clean decoupling of validation logic from UI rendering. |
+| **Icons & Visuals** | **Lucide Angular** | Latest | Crisp, lightweight SVG icons styled consistently with gold accent tokens (`#F2BE45` / `#D99B32`). |
 
 ---
 
 ## 3. Recommended Frontend Codebase Directory Structure
 
-The target implementation directory structure inside the frontend application root (`Frontend/` or `src/PosSystem.Web/`) is designed as follows:
+The target implementation directory structure inside the frontend application root (`Frontend/` or `src/PosSystem.Web/`) is designed as a feature-oriented, modular Angular 19 standalone architecture:
 
 ```text
 Frontend/
@@ -55,126 +54,135 @@ Frontend/
 │
 ├── src/
 │   ├── app/
-│   │   ├── App.tsx                            # Root application entry
-│   │   ├── Router.tsx                         # Client-side route configuration & guards
-│   │   └── Providers.tsx                      # QueryClientProvider, AuthProvider, ToastProvider
+│   │   ├── core/                              # Global singleton services, guards, interceptors
+│   │   │   ├── auth/
+│   │   │   │   ├── auth.service.ts            # Signal-based token & Admin role management
+│   │   │   │   ├── auth.models.ts             # LoginRequest, LoginResponse, DecodedToken
+│   │   │   │   └── auth.interceptor.ts        # Functional HTTP interceptor (Bearer JWT injection)
+│   │   │   ├── guards/
+│   │   │   │   └── auth.guard.ts              # Functional canActivateFn checking auth status
+│   │   │   ├── interceptors/
+│   │   │   │   └── error.interceptor.ts       # Functional HTTP interceptor (RFC 7807 transformer & 401 router)
+│   │   │   ├── services/
+│   │   │   │   ├── cairo-date.service.ts      # Africa/Cairo timezone calendar utilities
+│   │   │   │   ├── currency.service.ts        # EGP currency formatting helper
+│   │   │   │   ├── barcode-scanner.service.ts # Global hardware scanner HID listener (outside NgZone)
+│   │   │   │   ├── thermal-printer.service.ts # 80mm ESC/POS or window.print 9-field formatter
+│   │   │   │   └── toast.service.ts           # Toast notification signal bus
+│   │   │   ├── inactivity/
+│   │   │   │   └── inactivity-lock.service.ts # 600,000 ms idle watchdog (NgZone.runOutsideAngular + RxJS timer)
+│   │   │   └── session/
+│   │   │       ├── lock.service.ts            # Lock state, lock reason, and terminal lock trigger
+│   │   │       └── session-restoration.service.ts # Snapshot capture & restoration after login
+│   │   │
+│   │   ├── shared/                            # Reusable UI primitives, directives, pipes, models
+│   │   │   ├── components/
+│   │   │   │   ├── button/                    # button.component.ts (.html, .scss) - Gold primary, purple secondary
+│   │   │   │   ├── input/                     # input.component.ts - Text, numeric, and search inputs
+│   │   │   │   ├── data-table/                # data-table.component.ts - High-density sort & paginate table
+│   │   │   │   ├── modal/                     # modal.component.ts - Accessible modal dialog primitive
+│   │   │   │   ├── drawer/                    # drawer.component.ts - Slide-over drawer for active drafts
+│   │   │   │   ├── badge/                     # badge.component.ts - Status badges (Draft, Paid, Received, Cancelled)
+│   │   │   │   ├── card/                      # card.component.ts - Luxury card with subtle purple glow
+│   │   │   │   ├── touch-keypad/              # touch-keypad.component.ts - Touch numeric keypad for PIN & POS
+│   │   │   │   ├── select/                    # select.component.ts - Type-safe dropdown selector
+│   │   │   │   ├── toast/                     # toast-container.component.ts - Alert toasts
+│   │   │   │   ├── loading-spinner/           # loading-spinner.component.ts - Gold radial spinner
+│   │   │   │   └── empty-state/               # empty-state.component.ts - Empty list placeholder
+│   │   │   ├── directives/
+│   │   │   │   └── hotkey.directive.ts        # Keyboard shortcuts listener (Ctrl+L, F2, F4, Esc)
+│   │   │   ├── pipes/
+│   │   │   │   ├── cairo-date.pipe.ts         # Cairo localized date/time formatter
+│   │   │   │   └── egp-currency.pipe.ts       # Format numeric values to EGP currency
+│   │   │   └── models/
+│   │   │       ├── api.models.ts              # PagedResult, LookupDto
+│   │   │       └── problem-details.model.ts   # RFC 7807 ProblemDetails contract
+│   │   │
+│   │   ├── layout/                            # Application framing shells
+│   │   │   ├── shell/
+│   │   │   │   └── app-shell.component.ts     # Main authenticated layout (Sidebar + Topbar + RouterOutlet)
+│   │   │   ├── sidebar/
+│   │   │   │   ├── sidebar.component.ts       # Navigation sidebar with gold active indicators
+│   │   │   │   └── perfume-showcase.component.ts # Lower sidebar image display with botanical swaying motion
+│   │   │   └── topbar/
+│   │   │       ├── header.component.ts        # Topbar with store name, Cairo time, operator status
+│   │   │       └── lock-terminal-button.component.ts # Topbar lock button triggering LockService
+│   │   │
+│   │   ├── features/                          # Lazy-loaded domain feature modules
+│   │   │   ├── auth/                          # Shared System PIN Login
+│   │   │   │   ├── system-pin-login.component.ts # Full-page login, keypad, lockout banner, restoration
+│   │   │   │   └── auth.routes.ts
+│   │   │   ├── dashboard/                     # Operational Overview
+│   │   │   │   ├── dashboard-overview.component.ts
+│   │   │   │   └── dashboard.service.ts
+│   │   │   ├── pos/                           # Cashier POS Register
+│   │   │   │   ├── pos-cashier-register.component.ts
+│   │   │   │   ├── pos-terminal-store.service.ts # Signal cart state, tender splitting, draft ID
+│   │   │   │   ├── pos.service.ts             # Checkout, Draft save/reopen, Receipt HTTP calls
+│   │   │   │   └── components/                # PosCartTable, TenderModal, ReceiptPreviewModal
+│   │   │   ├── sales/                         # Historical Sales Records
+│   │   │   │   ├── sales-history-list.component.ts
+│   │   │   │   ├── sales-invoice-details.component.ts
+│   │   │   │   └── sales.service.ts
+│   │   │   ├── sales-credit/                  # Outstanding Invoices & Subsequent Payments
+│   │   │   │   ├── outstanding-invoices-list.component.ts
+│   │   │   │   ├── outstanding-payment-collection.component.ts
+│   │   │   │   └── sales-credit.service.ts
+│   │   │   ├── products/                      # Product Catalog & Code 128 Barcodes
+│   │   │   │   ├── products-list.component.ts
+│   │   │   │   ├── product-create.component.ts
+│   │   │   │   ├── product-edit.component.ts
+│   │   │   │   ├── product-details.component.ts
+│   │   │   │   ├── barcode-label-print-modal.component.ts # Selling price strictly displayed
+│   │   │   │   ├── barcode-replacement-confirmation-modal.component.ts # Permanent reservation
+│   │   │   │   └── products.service.ts
+│   │   │   ├── inventory/                     # Physical Stock Monitoring
+│   │   │   │   ├── inventory-list.component.ts
+│   │   │   │   ├── product-stock-details.component.ts
+│   │   │   │   └── inventory.service.ts
+│   │   │   ├── customers/                     # Customer Registry & Independent Balance
+│   │   │   │   ├── customers-list.component.ts
+│   │   │   │   ├── customer-create-edit.component.ts
+│   │   │   │   ├── customer-details.component.ts
+│   │   │   │   ├── customer-balance-adjustment-modal.component.ts
+│   │   │   │   └── customers.service.ts
+│   │   │   ├── suppliers/                     # Supplier Vendor Registry
+│   │   │   │   ├── suppliers-list.component.ts
+│   │   │   │   ├── supplier-create-edit-modal.component.ts
+│   │   │   │   └── suppliers.service.ts
+│   │   │   ├── categories/                    # Category Master Data
+│   │   │   │   ├── categories-list.component.ts
+│   │   │   │   ├── category-create-edit-modal.component.ts
+│   │   │   │   └── categories.service.ts
+│   │   │   ├── purchases/                     # Supplier Intake & Receiving
+│   │   │   │   ├── purchases-list.component.ts
+│   │   │   │   ├── purchase-create-edit-draft.component.ts
+│   │   │   │   ├── purchase-details.component.ts
+│   │   │   │   ├── purchase-cancel-modal.component.ts # Admin-only inventory reversal
+│   │   │   │   └── purchases.service.ts
+│   │   │   ├── returns/                       # Sales Returns (Blocked on Backend GAP-01)
+│   │   │   │   ├── returns-workflow.component.ts
+│   │   │   │   └── returns.service.ts
+│   │   │   └── settings/                      # System Security & PIN Maintenance
+│   │   │       ├── settings-overview.component.ts
+│   │   │       ├── change-system-pin.component.ts # Reactive Form with PIN match validation
+│   │   │       └── settings.service.ts
+│   │   │
+│   │   ├── app.config.ts                      # Application providers (HttpClient, Router, NgZone)
+│   │   └── app.routes.ts                      # Route definitions with lazy loading & authGuard
 │   │
 │   ├── assets/
 │   │   └── styles/
-│   │       ├── index.css                      # Tailwind v4 import & CSS custom properties
-│   │       ├── tokens.css                     # Approved color, typography, spacing tokens
-│   │       └── animations.css                 # Botanical swaying keyframes & reduced-motion rules
+│   │       ├── styles.scss                    # Main styling & Tailwind imports
+│   │       ├── tokens.scss                    # Plum, purple, gold CSS variables
+│   │       └── animations.scss                # Botanical swaying animation keyframes
 │   │
-│   ├── components/                            # Shared, domain-agnostic UI primitives
-│   │   ├── ui/
-│   │   │   ├── Button.tsx                     # Gold primary, purple secondary, outline, ghost
-│   │   │   ├── Input.tsx                      # Text, numeric, and search inputs
-│   │   │   ├── Table.tsx                      # High-density data table with sort & paginate
-│   │   │   ├── Modal.tsx                      # Accessible modal dialog (Radix primitive)
-│   │   │   ├── Drawer.tsx                     # Slide-over panel (for active drafts & quick cart)
-│   │   │   ├── Badge.tsx                      # Status badges (Draft, Completed, Received, Cancelled, Unpaid)
-│   │   │   ├── Card.tsx                       # Luxury card with subtle purple border & glow
-│   │   │   ├── Keypad.tsx                     # On-screen touch numeric keypad (for PIN & POS entry)
-│   │   │   ├── Select.tsx                     # Type-safe dynamic dropdown
-│   │   │   └── Toast.tsx                      # Non-intrusive alert notification
-│   │   └── feedback/
-│   │       ├── ErrorBoundary.tsx              # Component crash catcher
-│   │       ├── LoadingSpinner.tsx             # Gold radial spinner
-│   │       └── EmptyState.tsx                 # Empty list placeholder with action button
-│   │
-│   ├── layouts/                               # Application framing & navigational shells
-│   │   ├── AppLayout.tsx                      # Main authenticated layout (Sidebar + Header + Viewport)
-│   │   ├── AuthLayout.tsx                     # Clean, focused layout for System PIN Login
-│   │   ├── PosFullscreenLayout.tsx            # Maximum screen real-estate layout for cashiers
-│   │   └── components/
-│   │       ├── Sidebar.tsx                    # Collapsible sidebar with navigation items
-│   │       ├── Header.tsx                     # Topbar with store name, Cairo time, operator status
-│   │       └── PerfumeShowcase.tsx            # Lower sidebar image display with subtle botanical motion
-│   │
-│   ├── features/                              # Domain feature modules
-│   │   ├── auth/                              # Authentication & Shared System PIN
-│   │   │   ├── api/                           # pinLogin, getCurrentUser
-│   │   │   ├── components/                    # PinPad, PinDisplay, SystemPinCard
-│   │   │   ├── hooks/                         # useAuth, useSessionTimeout
-│   │   │   └── types/                         # Auth DTO contracts
-│   │   │
-│   │   ├── dashboard/                         # Cairo-bounded operational dashboard
-│   │   │   ├── api/                           # getDailySummary, getTodaysInvoices
-│   │   │   ├── components/                    # DailySummaryCards, TodaysFeedTable
-│   │   │   └── types/                         # Dashboard DTO contracts
-│   │   │
-│   │   ├── pos/                               # Core Sales & Cashier Register
-│   │   │   ├── api/                           # saveDraft, completeSale, addPayment, getReceipt
-│   │   │   ├── components/                    # ProductScannerInput, PosCartTable, TenderModal, ReceiptPreview
-│   │   │   ├── hooks/                         # usePosCart, useBarcodeScanner, useDraftPersistence
-│   │   │   ├── store/                         # posTerminalStore.ts (Zustand)
-│   │   │   └── types/                         # POS & Receipt DTO contracts
-│   │   │
-│   │   ├── sales/                             # Historical completed sales review
-│   │   │   ├── api/                           # getSalesInvoices, getSalesInvoiceDetails, reprintReceipt
-│   │   │   ├── components/                    # SalesFilterBar, SalesTable, InvoiceDetailsModal
-│   │   │   └── types/                         # Sales DTO contracts
-│   │   │
-│   │   ├── sales-credit/                      # Outstanding invoices & subsequent payments
-│   │   │   ├── api/                           # getOutstandingInvoices, addInvoicePayment
-│   │   │   ├── components/                    # CreditInvoicesTable, SubsequentPaymentModal
-│   │   │   └── types/                         # Sales Credit DTO contracts
-│   │   │
-│   │   ├── products/                          # Product catalog & Code 128 barcodes
-│   │   │   ├── api/                           # getProducts, createProduct, generateBarcode, getBarcodeLabel
-│   │   │   ├── components/                    # ProductsTable, ProductFormModal, BarcodeLabelModal, BarcodeReplaceModal
-│   │   │   └── types/                         # Product DTO contracts
-│   │   │
-│   │   ├── inventory/                         # Physical stock monitoring
-│   │   │   ├── api/                           # getInventoryList, getStockByProductId
-│   │   │   ├── components/                    # InventoryTable, StockStatusBadge
-│   │   │   └── types/                         # Inventory DTO contracts
-│   │   │
-│   │   ├── customers/                         # Customer registry & independent balances
-│   │   │   ├── api/                           # getCustomers, adjustCustomerBalance, getBalanceHistory
-│   │   │   ├── components/                    # CustomersTable, BalanceAdjustmentModal, BalanceHistoryTable
-│   │   │   └── types/                         # Customer DTO contracts
-│   │   │
-│   │   ├── returns/                           # Customer sales returns (Backend Gap / Blocked)
-│   │   │   ├── api/                           # returnsApi.ts (Marked as Pending Backend Implementation)
-│   │   │   ├── components/                    # ReturnInvoiceLookup, ReturnItemSelector, ReturnRefundModal
-│   │   │   └── types/                         # Target Return DTO contracts
-│   │   │
-│   │   ├── categories/                        # Product categories
-│   │   │   ├── api/                           # getCategories, createCategory, updateCategory, deleteCategory
-│   │   │   ├── components/                    # CategoriesTable, CategoryModal
-│   │   │   └── types/                         # Category DTO contracts
-│   │   │
-│   │   ├── purchases/                         # Supplier purchase intake & receiving
-│   │   │   ├── api/                           # getPurchases, createPurchase, confirmReceiving, cancelPurchase
-│   │   │   ├── components/                    # PurchasesTable, PurchaseDraftForm, CancelPurchaseModal
-│   │   │   └── types/                         # Purchase DTO contracts
-│   │   │
-│   │   ├── suppliers/                         # Supplier vendor registry
-│   │   │   ├── api/                           # getSuppliers, createSupplier, updateSupplier, deleteSupplier
-│   │   │   ├── components/                    # SuppliersTable, SupplierModal
-│   │   │   └── types/                         # Supplier DTO contracts
-│   │   │
-│   │   └── settings/                          # System Security & PIN maintenance
-│   │       ├── api/                           # changeSystemPin, getHealth
-│   │       ├── components/                    # ChangeSystemPinForm
-│   │       └── types/                         # Settings DTO contracts
-│   │
-│   ├── lib/                                   # Cross-cutting utilities & infrastructure
-│   │   ├── apiClient.ts                       # Axios instance with auth interceptors & RFC 7807 transformer
-│   │   ├── cairoDate.ts                       # Date utilities converting to/from Africa/Cairo time
-│   │   ├── currency.ts                        # EGP formatting helper (e.g., "1,250.00 EGP" or "1,250.00 ج.م")
-│   │   ├── barcodeScanner.ts                  # Raw keyboard buffer interceptor for 1D laser scanners
-│   │   └── thermalPrinter.ts                  # ESC/POS or standard 80mm window.print formatter
-│   │
-│   └── types/                                 # Global shared types
-│       ├── api.ts                             # ProblemDetails, PagedResult, LookupDto
-│       └── auth.ts                            # UserRole, AuthSession, DecodedToken
+│   ├── index.html                             # Single page HTML entry
+│   └── main.ts                                # bootstrapApplication(AppComponent, appConfig)
 │
-├── .env.example                               # VITE_API_BASE_URL=https://localhost:7081
+├── angular.json                               # Angular CLI configuration
 ├── package.json                               # Dependencies & scripts
-├── tsconfig.json                              # TypeScript strict configuration
-└── vite.config.ts                             # Vite configuration with proxy and path aliases
+└── tsconfig.json                              # TypeScript strict configuration
 ```
 
 ---
@@ -183,30 +191,32 @@ Frontend/
 
 ```mermaid
 graph TD
-    subgraph ServerState ["Server State Cache (TanStack Query)"]
-        QRY_PRD["Product Catalog & Dynamic Lookups"]
-        QRY_INV["Real-time Inventory Levels"]
-        QRY_DSH["Cairo Daily Dashboard Feed"]
-        QRY_PUR["Purchases & Receiving Status"]
-        QRY_CST["Customer Balances & Adjustments"]
+    subgraph ServerState ["Server Data Services (Angular HttpClient & Signals)"]
+        QRY_PRD["ProductsService: Catalog & Barcode Lookups"]
+        QRY_INV["InventoryService: Real-time Stock Levels"]
+        QRY_DSH["DashboardService: Cairo Daily Operational Feed"]
+        QRY_PUR["PurchasesService: Intake & Receiving Status"]
+        QRY_CST["CustomersService: Profiles & Balance Adjustments"]
+        QRY_SUP["SuppliersService: Vendor Registry & Lookups"]
     end
 
-    subgraph TerminalState ["Local POS Terminal State (Zustand Store)"]
-        CART["Active Cart Line Items (Aggregated)"]
-        SCAN["Hardware Barcode Buffer Listener"]
-        DRAFT_LOCAL["Current Working Draft ID"]
-        TENDER["Multi-Tender Inputs (Cash / Wallet)"]
+    subgraph TerminalState ["POS Terminal State (PosTerminalStoreService - Signals)"]
+        CART["Active Cart Line Items (Aggregated Signal)"]
+        SCAN["BarcodeScannerService (Hardware Keystroke Buffer)"]
+        DRAFT_LOCAL["Current Working Draft ID Signal"]
+        TENDER["Multi-Tender Inputs (Cash / Wallet Signals)"]
     end
 
-    subgraph AuthState ["Authentication State (Context + Secure Storage)"]
-        TOKEN["Bearer JWT (stateless)"]
-        ROLE["System Role: Admin (Identical Permissions)"]
-        STATUS["Session Status & Expiration Watchdog"]
+    subgraph AuthSessionState ["Auth & Session Services (Singleton Signals)"]
+        AUTH["AuthService: JWT Token & Single Admin Role"]
+        LOCK["LockService: Lock Status & Locked Route/State Context"]
+        INACT["InactivityLockService: 600,000 ms Idle Watchdog"]
+        RESTORE["SessionRestorationService: Restores Route & Draft Without Duplication"]
     end
 
     TerminalState -->|Trigger Checkout / Complete| BackendAPI["PosSystem.Api (.NET 10)"]
-    ServerState -->|Fetch / Invalidate| BackendAPI
-    AuthState -->|Authorization Header| BackendAPI
+    ServerState -->|HttpClient GET / POST| BackendAPI
+    AuthSessionState -->|Bearer JWT Interceptor| BackendAPI
 ```
 
 ---
@@ -215,17 +225,17 @@ graph TD
 
 ### 5.1 Code 128 Hardware Barcode Scanners
 Retail barcode scanners emulate a rapid sequence of keyboard keystrokes followed by an `Enter` character (ASCII 13).
-- **Scanner Listener Hook (`useBarcodeScanner`)**: Listens at the `window` level. Calculates the delta between keystrokes.
+- **Scanner Listener Service (`BarcodeScannerService`)**: Injected as a root singleton. Listens to window keydown events outside Angular's zone (`NgZone.runOutsideAngular`) to prevent change detection overhead on every keystroke.
 - If keystrokes arrive with $<30\text{ ms}$ interval and terminate with `Enter`, the event is classified as a scanner read rather than human keyboard typing.
-- The captured barcode string is immediately forwarded to the active context:
-  - In POS Register: Calls `GET /api/v1/barcodes/lookup/{barcode}` and increments line item quantity.
+- The captured barcode string is emitted via an RxJS `Subject<string>` and bridged to Angular Signals inside active feature components:
+  - In POS Register: Calls `ProductsService.lookupBarcode(barcode)` and increments line item quantity.
   - In Purchase Intake: Calls lookup and appends product line.
   - In Inventory: Populates the barcode search filter.
 
 ### 5.2 80mm Thermal Receipt Printing (Decision 07)
 - **Direct CSS Print Media Query**: Dedicated `@media print` styling configured for standard 80mm thermal receipt paper roll width ($72\text{ mm}$ printable width).
 - **Format Invariant**: Strictly renders the 9 approved fields without header banners, cashier names, customer balances, or marketing footers.
-- **Silent Print Support**: Supports native `window.print()` or optional direct WebSocket thermal printing bridge for instant printing without opening browser print preview.
+- **Silent Print Support**: `ThermalPrinterService` supports native `window.print()` or optional direct WebSocket thermal printing bridge for instant printing without opening browser print preview.
 
 ---
 

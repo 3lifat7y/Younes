@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Purchase Invoice Details Screen (`PurchaseDetailsScreen.tsx`)
+- **Screen Name**: Purchase Invoice Details Screen (`PurchaseDetailsComponent` — `purchase-details.component.ts`)
 - **Module:** Purchases
 - **Purpose**: Displays the complete frozen snapshot of a supplier purchase invoice. Exposes line items, received timestamps, supplier details, and cancellation audit information. Serves as the launch point for confirming receiving on drafts, or initiating Admin-only reversible cancellation on received invoices per **Decisions 06 and 09**.
 - **Route**: `/purchases/:id`
@@ -131,17 +131,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Badge />`, `<Modal />`.
-- **Modals**: `<PurchaseCancelModal />`.
-- **API**: `purchasesApi.getPurchaseById`, `purchasesApi.confirmReceiving`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-badge>`, `<app-card>`.
+- **Modals**: `<app-purchase-cancel-modal>`.
+- **Services**: `PurchasesService`, `CairoDateService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 15-03-01**: Build `PurchaseDetailsScreen.tsx` with dynamic metadata panel.
+1. **Task 15-03-01**: Build `PurchaseDetailsComponent` (`purchase-details.component.ts`) with dynamic metadata panel using Signals.
 2. **Task 15-03-02**: Implement status-aware action button rendering.
-3. **Task 15-03-03**: Integrate `PurchaseCancelModal` opening on cancel trigger.
+3. **Task 15-03-03**: Integrate `PurchaseCancelModalComponent` opening on cancel trigger.
 
 ---
 

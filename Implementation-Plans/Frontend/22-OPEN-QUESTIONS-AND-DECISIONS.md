@@ -25,6 +25,8 @@ The system baseline is firmly grounded in 12 authoritative business decisions th
 10. **DEC-10 (Barcode Historical Reuse)**: Assigned barcode numbers are permanently reserved; previously used codes are never reassigned. Old codes archived in `BarcodeHistories`.
 11. **DEC-11 (Inventory Initialization)**: Product creation does not create inventory records. First confirmed receiving initializes inventory with received quantity. Negative stock prevented.
 12. **DEC-12 (Target Framework & Shared System PIN)**: Standardized on .NET 10 LTS (`net10.0`) and EF Core 10.0 across all projects. Authentication is unified under a single shared System PIN (6–8 digits) with PBKDF2 hashing, issuing an `Admin`-scoped JWT without individual user accounts. Shared PIN replacement is managed in Settings.
+13. **DEC-13 (Session Lifecycle, Auto Lock & Draft Restoration)**: Approved session lifecycle with exact 10-minute (600,000 ms) idle lock, user activity resets, `Ctrl + L` / Topbar manual lock, routing to dedicated full-page `/login` with JWT wipe, and non-destructive draft/route restoration upon re-authentication.
+14. **DEC-14 (Angular 19 Standalone Architecture Migration)**: Standardized the entire Frontend implementation planning on **Angular 19** with Standalone Components (`standalone: true`), Angular Router with functional guards (`canActivate: [authGuard]`), Angular Signals for reactive state, RxJS for event/HTTP pipelines, `HttpClient` with functional interceptors (`authInterceptor`, `errorInterceptor`), Reactive Forms (`FormGroup`, `FormControl`, `Validators`), and built-in control flow (`@if`, `@for`, `@switch`). Supersedes legacy React/Zustand planning baseline.
 
 ---
 

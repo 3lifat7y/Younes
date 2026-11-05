@@ -54,14 +54,14 @@ graph TD
 
 ---
 
-## 2. Inactivity Detection & Lock Architecture (`useInactivityLock`)
+## 2. Inactivity Detection & Lock Architecture (`InactivityLockService`)
 
-The application implements a single centralized inactivity monitoring hook:
+The application implements a single centralized inactivity monitoring service:
 
 ```typescript
 export interface InactivityLockConfig {
   inactivityTimeoutMs: number; // Strictly 600000 ms (10 minutes)
-  throttleIntervalMs: number;  // 1000 ms (prevents unnecessary re-renders)
+  throttleIntervalMs: number;  // 1000 ms (prevents unnecessary overhead)
 }
 ```
 
@@ -72,12 +72,13 @@ export interface InactivityLockConfig {
 - Viewport: `scroll`
 
 ### Design Principles:
-1. **Single Centralized Timer**: Mounted once at `AppLayout.tsx`. No duplicate timers per module.
-2. **Throttled Timestamp Updates**: Interaction events do not trigger React re-renders or state updates on every pixel of mouse movement; they update an internal ref timestamp (`lastActivityTimestamp`) throttled to at most once per second.
-3. **Tab Sleep & Visibility Handling**: When the user switches tabs or the operating system sleeps, `visibilitychange` and `focus` events calculate elapsed time:
+1. **Single Centralized Service**: Provided in root and initialized once during application bootstrap. No duplicate timers per module.
+2. **Zone-Free Event Listening**: Interaction events run strictly inside `NgZone.runOutsideAngular` to prevent triggering Angular Change Detection on mouse movements or scrolling.
+3. **Throttled Timestamp Updates**: Interaction events update an internal timestamp (`lastActivityTimestamp`) throttled to at most once per second.
+4. **Tab Sleep & Visibility Handling**: When the user switches tabs or the operating system sleeps, `visibilitychange` and `focus` events calculate elapsed time:
    $$\Delta t = \text{Date.now()} - \text{lastActivityTimestamp}$$
    If $\Delta t \ge 600{,}000\text{ ms}$, it locks immediately. If $\Delta t < 600{,}000\text{ ms}$, it reschedules the remaining timeout without prematurely locking.
-4. **Exclusion of Background Traffic**: Background TanStack Query data refetches or silent ping polls do NOT reset the inactivity timer. Only genuine physical user interactions reset the timer.
+5. **Exclusion of Background Traffic**: Background HTTP calls, polling, or silent heartbeats do NOT reset the inactivity timer. Only genuine physical user interactions reset the timer.
 
 ---
 
@@ -105,11 +106,11 @@ export interface InactivityLockConfig {
 ## 4. Sales Draft Preservation & Restoration Workflow
 
 1. **Persisted Server Drafts**:
-   - If an active draft was saved (`currentDraftId` exists), its ID is stored in `sessionRestorationStore.activeSalesDraftId`.
+   - If an active draft was saved (`currentDraftId` exists), its ID is stored in `SessionRestorationService.activeSalesDraftId`.
    - On re-authentication, the POS workspace calls `GET /api/v1/pos/drafts/{id}`, restoring products, quantities, prices, and customer associations without creating a duplicate.
 2. **Unsaved Client Cart Items**:
    - If items were entered into the POS cart but not yet saved, the cart lines are preserved in a temporary client recovery key (`sessionStorage.getItem('pos_cart_temp_recovery')`).
-   - On re-authentication, the POS checks for this recovery payload and re-populates the Zustand terminal store.
+   - On re-authentication, the POS checks for this recovery payload and re-populates the `PosTerminalStoreService`.
 
 ---
 
@@ -121,12 +122,12 @@ export interface InactivityLockConfig {
 
 ## 6. Implementation Tasks
 
-1. **Task 06-00-01**: Implement `authApi.ts` calling `POST /api/v1/auth/login` and `GET /api/v1/auth/me`.
-2. **Task 06-00-02**: Implement `authStore.ts` managing token, `role: 'Admin'`, and session status.
-3. **Task 06-00-03**: Implement `useInactivityLock.ts` hook with 10-minute (600,000 ms) idle detection, throttle control, and tab visibility checks.
-4. **Task 06-00-04**: Implement `sessionRestorationStore.ts` managing `previousRoute`, navigation context, and active Sales Draft recovery.
-5. **Task 06-00-05**: Implement manual lock trigger in `Header.tsx` and global `Ctrl + L` hotkey listener.
-6. **Task 06-00-06**: Write unit tests for inactivity timer reset, lock transition, token wipe, and draft rehydration.
+1. **Task 06-00-01**: Implement `AuthService` (`auth.service.ts`) calling `POST /api/v1/auth/login` and managing JWT session signals.
+2. **Task 06-00-02**: Implement functional `authInterceptor` injecting Bearer JWT into authorized requests.
+3. **Task 06-00-03**: Implement `InactivityLockService` with 10-minute (600,000 ms) idle detection, `NgZone.runOutsideAngular`, and tab visibility checks.
+4. **Task 06-00-04**: Implement `SessionRestorationService` managing `previousRoute`, navigation context, and active Sales Draft recovery.
+5. **Task 06-00-05**: Implement manual lock trigger in `HeaderComponent` and global `Ctrl + L` hotkey listener.
+6. **Task 06-00-06**: Write tests for inactivity timer reset, lock transition, token wipe, and draft rehydration using Angular `TestBed` and `fakeAsync`.
 
 ---
 

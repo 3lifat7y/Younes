@@ -56,14 +56,14 @@ d:\Projects\Unes/
 | Inspection Criterion | Current Repository State | Target Implementation Recommendation |
 | :--- | :--- | :--- |
 | **Frontend Location** | Does not exist yet in root or subdirectories. | Standalone SPA project directory (e.g., `Frontend/` or `src/PosSystem.Web/`). |
-| **Framework & Version** | None detected. | Modern, reactive SPA framework: **React 19 / Vite** or **Angular 19 / Vue 3**. React 19 + TypeScript + Vite recommended for rich POS ecosystem, barcode scanner listeners, and high-density cashier performance. |
+| **Framework & Version** | None detected. | Modern, reactive enterprise SPA framework: **Angular 19** with Standalone Components (`standalone: true`), TypeScript strict mode, and Angular CLI / modern build pipeline. |
 | **Language Baseline** | N/A | **TypeScript 5.x** with strict null checking enabled. |
-| **Routing Strategy** | N/A | Client-side routing (`react-router-dom` v7 or framework native) with authentication route guards (all authenticated users have single `Admin` role with identical permissions). |
-| **State Management** | N/A | Hybrid architecture: **TanStack Query (React Query)** for server cache synchronization and invalidation; **Zustand** or **Redux Toolkit** for local terminal cashier cart state and active draft memory. |
-| **Styling & Design System**| N/A | **Tailwind CSS v4** or modern CSS Variables design tokens mapped directly to the approved Deep Plum / Dark Purple / Gold palette. |
-| **UI Component Library** | N/A | Headless primitives (**Radix UI** or **shadcn/ui**) styled with custom luxury perfume design tokens to ensure strict accessibility (WCAG AA) and keyboard navigation. |
-| **API Client** | N/A | Axios or Fetch wrapper with interceptors for JWT injection, 401 automatic redirection to PIN entry, and RFC 7807 problem details parsing. |
-| **Form Validation** | N/A | **Zod** or **React Hook Form** with schemas mirroring backend FluentValidation rules. |
+| **Routing Strategy** | N/A | **Angular Router** with lazy-loaded feature routes and functional authentication guards (`canActivate: [authGuard]`). All authenticated users hold the single `Admin` role. |
+| **State Management** | N/A | Signal-first architecture: **Angular Signals** (`signal`, `computed`, `effect`) and root-provided injectable services (`PosTerminalStoreService`, `AuthService`, `LockService`, `SessionRestorationService`, `InactivityLockService`) with RxJS for asynchronous streams. |
+| **Styling & Design System**| N/A | **Tailwind CSS v4** / SCSS with CSS Variables design tokens mapped directly to the approved Deep Plum / Dark Purple / Gold palette. Component encapsulation (`ViewEncapsulation.Emulated`). |
+| **UI Component Library** | N/A | Custom Angular standalone primitives (accessible dialogs, tables, drawers, buttons, and touch keypads) styled with custom luxury perfume design tokens (WCAG AA). |
+| **API Client** | N/A | **Angular HttpClient** (`provideHttpClient`) with functional interceptors (`authInterceptor`, `errorInterceptor`) for Bearer JWT injection, 401 redirection to `/login`, and RFC 7807 problem details parsing. |
+| **Form Validation** | N/A | **Angular Reactive Forms** (`FormGroup`, `FormControl`, `Validators`) with custom validators mirroring backend FluentValidation rules. |
 | **Assets Directory** | N/A | `src/assets/images/` and `public/` for static assets, including the supplied perfume sidebar asset. |
 
 ---

@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Categories List Screen (`CategoriesListScreen.tsx`)
+- **Screen Name**: Categories List Screen (`CategoriesListComponent` — `categories-list.component.ts`)
 - **Module:** Categories
 - **Purpose**: Displays the complete list of product categories in Younes Perfumes & Cosmetics. Enables search by category name, creation of new categories, editing of descriptions, and safe soft-deletion.
 - **Route**: `/categories`
@@ -102,15 +102,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Input />`.
-- **Modal**: `<CategoryCreateEditModal />`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-input>`.
+- **Modal**: `<app-category-create-edit-modal>`.
+- **Services**: `CategoriesService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 14-01-01**: Build `CategoriesListScreen.tsx` with search input.
-2. **Task 14-01-02**: Integrate `useCategories` query and soft-delete mutation.
+1. **Task 14-01-01**: Build `CategoriesListComponent` (`categories-list.component.ts`) with search input using Signals.
+2. **Task 14-01-02**: Integrate `CategoriesService` query and soft-delete method.
 3. **Task 14-01-03**: Invalidate both categories list and dynamic lookups upon mutation.
 
 ---

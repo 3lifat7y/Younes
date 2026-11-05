@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Purchases List Screen (`PurchasesListScreen.tsx`)
+- **Screen Name**: Purchases List Screen (`PurchasesListComponent` — `purchases-list.component.ts`)
 - **Module:** Purchases
 - **Purpose**: Displays the complete ledger of supplier purchase invoices. Enables filtering across suppliers, globally unique invoice numbers, date ranges, and invoice statuses (`Draft`, `Received`, `Cancelled`). Houses contextual row actions governed by user roles and invoice statuses per **Decisions 05, 06, and 09**.
 - **Route**: `/purchases`
@@ -124,16 +124,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<DataTable />`, `<Button />`, `<Badge />`, `<Input />`, `<Select />`.
-- **Modals**: `<PurchaseCancelModal />`.
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-badge>`, `<app-input>`, `<app-select>`.
+- **Modals**: `<app-purchase-cancel-modal>`.
+- **Services**: `PurchasesService`, `SuppliersService`, `InventoryService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 15-01-01**: Build `PurchasesListScreen.tsx` with multi-criteria filter bar.
+1. **Task 15-01-01**: Build `PurchasesListComponent` (`purchases-list.component.ts`) with multi-criteria filter bar using Signals.
 2. **Task 15-01-02**: Implement contextual row actions based on status.
-3. **Task 15-01-03**: Integrate confirm receiving mutation hook and stock cache invalidation.
+3. **Task 15-01-03**: Integrate confirm receiving method and stock refresh via `PurchasesService`.
 
 ---
 

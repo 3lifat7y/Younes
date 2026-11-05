@@ -63,10 +63,10 @@ stateDiagram-v2
 
 ## 4. Implementation Tasks
 
-1. **Task 08-00-01**: Build `posTerminalStore.ts` using Zustand to manage in-memory cart, active draft ID, and scanner buffer.
-2. **Task 08-00-02**: Implement `posApi.ts` calling all drafts, checkout completion, and simple receipt endpoints.
-3. **Task 08-00-03**: Implement `salesApi.ts` calling historical interval filtering and frozen invoice details.
-4. **Task 08-00-04**: Build hardware barcode scanner listener (`useBarcodeScanner`) with automatic product addition.
+1. **Task 08-00-01**: Build `PosTerminalStoreService` (`pos-terminal-store.service.ts`) using Angular Signals to manage in-memory cart, active draft ID, and tender splits.
+2. **Task 08-00-02**: Implement `PosService` (`pos.service.ts`) calling all drafts, checkout completion, and simple receipt endpoints via `HttpClient`.
+3. **Task 08-00-03**: Implement `SalesService` (`sales.service.ts`) calling historical interval filtering and frozen invoice details.
+4. **Task 08-00-04**: Build hardware barcode scanner service (`BarcodeScannerService`) with event capture outside NgZone and automatic product addition.
 
 ---
 

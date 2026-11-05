@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Product Stock Details Screen (`ProductStockDetailsScreen.tsx`)
+- **Screen Name**: Product Stock Details Screen (`ProductStockDetailsComponent` — `product-stock-details.component.ts`)
 - **Module**: Physical Inventory
 - **Purpose**: Displays the real-time physical inventory status for an individual perfume product. Exposes available stock quantity, last-updated timestamp, stock level indicator, and an architectural audit summary explaining the atomic stock lifecycle (initialized via Purchase Receiving, decreased via POS Sales Checkout, and reversed via Admin Purchase Cancellation).
 - **Route**: `/inventory/:productId`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-INV-01`, `DEC-06`, `DEC-11`, `DEC-12`.
 
 ---
@@ -111,16 +111,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<Card />`, `<Button />`, `<Badge />`.
-- **API**: `inventoryApi.getStockByProductId`.
+- **Components**: `<app-card>`, `<app-button>`, `<app-badge>`.
+- **Services**: `InventoryService`, `CairoDateService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 11-02-01**: Build `ProductStockDetailsScreen.tsx` with high-impact stock counter.
+1. **Task 11-02-01**: Build `ProductStockDetailsComponent` (`product-stock-details.component.ts`) with high-impact stock counter and Signals.
 2. **Task 11-02-02**: Implement specific 404 handler explaining Decision 11.
-3. **Task 11-02-03**: Display Cairo local time conversion for `lastUpdatedUtc`.
+3. **Task 11-02-03**: Display Cairo local time conversion for `lastUpdatedUtc` via `CairoDatePipe`.
 
 ---
 

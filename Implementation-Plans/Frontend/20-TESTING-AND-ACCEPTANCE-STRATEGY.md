@@ -18,19 +18,19 @@ To ensure that the Younes Perfumes & Cosmetics POS operates with 100% reliabilit
        /   \       E2E Testing (Playwright)
       /     \      - Complete checkout lifecycles, scanner emulation, thermal print verification
      /-------\
-    /         \    Component & Integration Tests (Vitest + React Testing Library)
+    /         \    Component & Integration Tests (Angular TestBed & ComponentFixture)
    /           \   - Cart line aggregation, keypad entry, receipt DTO rendering, dialogs
   /-------------\
- /               \ Unit Tests (Vitest)
-/                 \- Zod schemas, Cairo date parsing, barcode buffer, currency math
+ /               \ Unit & Service Tests (Jasmine / Vitest-Angular & HttpTestingController)
+/                 \- Reactive Forms, Cairo date pipe, barcode buffer, currency math, Signal stores
 -------------------
 ```
 
 | Testing Tier | Tooling Framework | Scope & Coverage Targets |
 | :--- | :--- | :--- |
-| **Unit Tests** | **Vitest** | Zod schemas, barcode scanner keystroke interval calculation, Cairo timezone conversions, EGP currency formatting, math totals ($>90\%$ coverage). |
-| **Component Tests** | **React Testing Library** | Component renders, accessibility (axe-core), focus management, receipt strictly 9 fields (DEC-07), label strictly 4 fields (DEC-01). |
-| **Hook / Store Tests** | **Vitest + RTL Hooks** | `usePosCart` line aggregation (DEC-05), `useAuthStore` PIN authentication and token expiration, `useBarcodeScanner` HID events. |
+| **Unit & Service Tests** | **Angular TestBed / HttpTestingController** | Reactive Forms validators, barcode scanner keystroke interval calculation, Cairo timezone conversions, EGP currency pipe, math totals ($>90\%$ coverage). |
+| **Component Tests** | **TestBed & ComponentFixture** | Standalone component renders, accessibility (axe-core), focus management, receipt strictly 9 fields (DEC-07), label strictly 4 fields (DEC-01). |
+| **Store & Signal Tests** | **Angular Signal Testing & fakeAsync** | `PosTerminalStoreService` line aggregation (DEC-05), `AuthService` PIN authentication and token expiration, `BarcodeScannerService` HID events. |
 | **E2E Integration** | **Playwright** | Full browser automation against running API: System PIN login, sale completion, thermal receipt print, purchase receiving, purchase cancellation, change system PIN. |
 
 ---
@@ -54,12 +54,12 @@ To ensure that the Younes Perfumes & Cosmetics POS operates with 100% reliabilit
 - **Verification Steps**:
   1. Log in with shared System PIN. Navigate to `/pos`.
   2. Add products to cart and save as Draft (`draftId = 104`).
-  3. Emulate user inactivity using Vitest fake timers: advance time by $9\text{ minutes}$ ($540{,}000\text{ ms}$). Verify application remains unlocked.
+  3. Emulate user inactivity using Angular `fakeAsync`: advance time by $9\text{ minutes}$ (`tick(540_000)`). Verify application remains unlocked.
   4. Dispatch a simulated `mousemove` event. Verify inactivity timer resets back to 0.
-  5. Advance time by $10\text{ minutes}$ ($600{,}000\text{ ms}$) without interaction.
+  5. Advance time by $10\text{ minutes}$ (`tick(600_000)`) without interaction.
   6. Verify application triggers Auto Lock:
      - URL changes to `/login`.
-     - Active JWT token is completely purged from `useAuthStore` and `sessionStorage`.
+     - Active JWT token is completely purged from `AuthService` and `sessionStorage`.
      - Underlying application views and sidebars are 100% removed from the DOM.
      - Screen displays locked notice with Cairo timestamp.
   7. Enter shared PIN and submit.
@@ -73,11 +73,15 @@ To ensure that the Younes Perfumes & Cosmetics POS operates with 100% reliabilit
 - **Test Objective**: Verify that generated barcode labels strictly display Selling Price, and NEVER contain Purchase Price or Supplier Name.
 - **Verification Assertions**:
   ```typescript
-  test('BarcodeLabel_MustDisplay_SellingPrice_And_Exclude_PurchasePrice_And_Supplier', async () => {
-    render(<BarcodeLabelPreview label={mockLabelDto} />);
-    expect(screen.getByText('850.00 ج.م')).toBeInTheDocument(); // Selling Price
-    expect(screen.queryByText('550.00 ج.م')).not.toBeInTheDocument(); // Purchase Price MUST NOT exist
-    expect(screen.queryByText('شركة الأمل')).not.toBeInTheDocument(); // Supplier MUST NOT exist
+  it('should display selling price and strictly exclude purchase price and supplier', () => {
+    const fixture = TestBed.createComponent(BarcodeLabelPrintModalComponent);
+    fixture.componentRef.setInput('label', mockLabelDto);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(compiled.textContent).toContain('850.00 ج.م'); // Selling Price
+    expect(compiled.textContent).not.toContain('550.00 ج.م'); // Purchase Price MUST NOT exist
+    expect(compiled.textContent).not.toContain('شركة الأمل'); // Supplier MUST NOT exist
   });
   ```
 

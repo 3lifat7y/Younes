@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Subsequent Payment Collection Screen / Modal (`SubsequentPaymentModal.tsx`)
+- **Screen Name**: Subsequent Payment Collection Screen / Modal (`OutstandingPaymentCollectionComponent` — `outstanding-payment-collection.component.ts`)
 - **Module:** Sales Credit / Outstanding Payments
 - **Purpose**: Enables a cashier to collect a subsequent partial or full payment against an existing, completed unpaid or partially paid sales invoice. Displays original invoice total, current paid amount, exact remaining amount, previous payment history, payment entry form (`Cash` or `ElectronicWallet`), and triggers updated thermal receipt reprinting upon completion.
 - **Route**: `/sales/credit/:id/pay` (accessible via modal or dedicated route).
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-CRD-02`, `REQ-CRD-03`, `DEC-04`, `DEC-07`, `DEC-08`, `DEC-12`.
 
 ---
@@ -128,17 +128,17 @@
 
 ## H. Dependencies
 
-- **Components**: `<Button />`, `<Input />`, `<Modal />`, `<SimpleReceiptPreview />`.
-- **API**: `posApi.addPaymentToInvoice`, `posApi.getSimpleReceipt`.
+- **Components**: `<app-button>`, `<app-input>`, `<app-modal>`, `<app-simple-receipt-preview>`.
+- **Services**: `SalesCreditService`, `ThermalPrinterService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 09-02-01**: Build `SubsequentPaymentModal.tsx` with financial summary panel.
+1. **Task 09-02-01**: Build `OutstandingPaymentCollectionComponent` (`outstanding-payment-collection.component.ts`) with financial summary panel and Reactive Form.
 2. **Task 09-02-02**: Implement quick "سداد كامل المبلغ" auto-fill shortcut.
-3. **Task 09-02-03**: Integrate `POST /api/v1/pos/invoices/{id}/payments` mutation.
-4. **Task 09-02-04**: Trigger automatic updated receipt generation and thermal print.
+3. **Task 09-02-03**: Integrate `POST /api/v1/pos/invoices/{id}/payments` via `SalesCreditService`.
+4. **Task 09-02-04**: Trigger automatic updated receipt generation and thermal print via `ThermalPrinterService`.
 
 ---
 

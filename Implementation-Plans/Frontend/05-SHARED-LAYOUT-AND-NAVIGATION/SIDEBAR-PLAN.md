@@ -102,11 +102,11 @@ The global navigation Sidebar serves as the primary route selector for Younes Pe
 
 ## 5. Implementation Tasks
 
-1. **Task 05-02-01**: Implement `Sidebar.tsx` container with fixed width (`w-64 xl:w-72`), Dark Purple background (`#1C1426`), and right border (`#453157`).
-2. **Task 05-02-02**: Implement `SidebarItem.tsx` with active route detection (`useLocation`), gold highlight pill, and badge renderer.
-3. **Task 05-02-03**: Integrate `PerfumeShowcase.tsx` in the lower slot with gradient transition masks.
-4. **Task 05-02-04**: Add collapsed rail state with tooltip labels on icon hover (`Radix Tooltip`).
-5. **Task 05-02-05**: Connect live active drafts query from TanStack Query to display real-time badge on POS menu item.
+1. **Task 05-02-01**: Implement `SidebarComponent` (`sidebar.component.ts`) Standalone container with fixed width (`w-64 xl:w-72`), Dark Purple background (`#1C1426`), and border (`#453157`).
+2. **Task 05-02-02**: Implement navigation items using `routerLink` and `routerLinkActive` with gold highlight pill (`#F2BE45`) and badge renderer.
+3. **Task 05-02-03**: Integrate `<app-perfume-showcase>` in the lower slot with atmospheric gradient transition masks.
+4. **Task 05-02-04**: Add collapsed rail state with accessible tooltip labels on icon hover.
+5. **Task 05-02-05**: Connect live active drafts count signal from `PosService` to display real-time badge on POS menu item.
 
 ---
 

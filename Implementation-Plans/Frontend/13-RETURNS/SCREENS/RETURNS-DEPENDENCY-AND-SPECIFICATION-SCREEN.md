@@ -13,7 +13,7 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Returns Workflow & Dependency Specification Screen (`ReturnsScreen.tsx`)
+- **Screen Name**: Returns Workflow & Dependency Specification Screen (`ReturnsWorkflowComponent` — `returns-workflow.component.ts`)
 - **Module:** Returns & Refunds
 - **Current Status**: **BLOCKED ON BACKEND IMPLEMENTATION**. The existing backend has no `ReturnsController` or return database entities.
 - **Purpose**: Defines the comprehensive target user interface for processing customer returns once backend support is deployed. In the interim, displays an informative architectural dependency banner.
@@ -122,16 +122,17 @@ export interface SaleReturnResultDto {
 
 ## H. Dependencies
 
-- **Backend Dependency**: Requires backend team to implement `ReturnsController` and schema.
-- **Components**: `<DataTable />`, `<Button />`, `<Input />`, `<Badge />`.
+- **Backend Dependency**: Requires backend team to implement `ReturnsController` and schema (GAP-01).
+- **Components**: `<app-data-table>`, `<app-button>`, `<app-input>`, `<app-badge>`.
+- **Services**: `ReturnsService` (stubbed pending backend GAP-01), `SalesService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 13-01-01**: Build `ReturnsScreen.tsx` displaying the current Backend Dependency notification.
+1. **Task 13-01-01**: Build `ReturnsWorkflowComponent` (`returns-workflow.component.ts`) displaying the current Backend Dependency notification.
 2. **Task 13-01-02**: Scaffold target three-step return UI components ready for endpoint binding.
-3. **Task 13-01-03**: Integrate with `salesApi.getSalesInvoiceDetails` to test original invoice lookup.
+3. **Task 13-01-03**: Integrate with `SalesService.getSalesInvoiceDetails` to test original invoice lookup.
 
 ---
 

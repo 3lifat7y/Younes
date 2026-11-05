@@ -49,11 +49,11 @@ graph TD
 
 ## 3. Implementation Tasks
 
-1. **Task 10-00-01**: Implement `productsApi.ts` calling all product CRUD, barcode generation, and barcode label endpoints.
-2. **Task 10-00-02**: Build `ProductsTable.tsx` with dynamic category and supplier lookup filters.
-3. **Task 10-00-03**: Build `ProductForm.tsx` with validation schemas enforcing zero stock and zero manual barcode inputs.
-4. **Task 10-00-04**: Build `BarcodeLabelPreview.tsx` for 80mm/thermal label rolls.
-5. **Task 10-00-05**: Implement `BarcodeReplaceModal.tsx` handling historical archiving.
+1. **Task 10-00-01**: Implement `ProductsService` (`products.service.ts`) calling all product CRUD, barcode generation, and barcode label endpoints via `HttpClient`.
+2. **Task 10-00-02**: Build `ProductsListComponent` with dynamic category and supplier lookup filters using Signals.
+3. **Task 10-00-03**: Build `ProductCreateComponent` with Reactive Form enforcing zero stock and zero manual barcode inputs (DEC-03, DEC-11).
+4. **Task 10-00-04**: Build `BarcodeLabelPrintModalComponent` for thermal label rolls (DEC-01).
+5. **Task 10-00-05**: Implement `BarcodeReplacementConfirmationModalComponent` handling historical archiving (DEC-10).
 
 ---
 

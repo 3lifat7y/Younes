@@ -46,9 +46,9 @@ graph TD
 
 ## 3. Implementation Tasks
 
-1. **Task 09-00-01**: Build `creditApi.ts` wrapping `GET /api/v1/sales` (filtered for credit/unpaid) and `POST /api/v1/pos/invoices/{id}/payments`.
-2. **Task 09-00-02**: Implement `OutstandingInvoicesTable.tsx` with remaining balance alerts.
-3. **Task 09-00-03**: Build `SubsequentPaymentModal.tsx` enforcing amount limits and decoupled balance warning.
+1. **Task 09-00-01**: Build `SalesCreditService` (`sales-credit.service.ts`) wrapping `GET /api/v1/sales` (filtered for credit/unpaid) and `POST /api/v1/pos/invoices/{id}/payments`.
+2. **Task 09-00-02**: Implement `OutstandingInvoicesListComponent` with remaining balance alerts.
+3. **Task 09-00-03**: Build `OutstandingPaymentCollectionComponent` enforcing Reactive Form amount limits and decoupled balance warning.
 4. **Task 09-00-04**: Write integration tests verifying customer balance remains untouched after subsequent payment.
 
 ---

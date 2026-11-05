@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Customer Create / Edit Screen (`CustomerCreateEditModal.tsx`)
+- **Screen Name**: Customer Create / Edit Screen (`CustomerCreateEditComponent` — `customer-create-edit.component.ts`)
 - **Module:** Customers
 - **Purpose**: Facilitates registration of new customers or updating contact information for existing clients. Captures customer name and unique phone number. When creating a customer, an optional initial balance can be established.
 - **Route**: Modal dialog launched from Customers List or POS Register quick customer modal.
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-CST-01`, `DEC-08`, `DEC-12`.
 
 ---
@@ -112,16 +112,16 @@
 
 ## H. Dependencies
 
-- **Components**: `<Modal />`, `<Button />`, `<Input />`.
-- **API**: `customersApi.createCustomer`, `customersApi.updateCustomer`.
+- **Components**: `<app-modal>`, `<app-button>`, `<app-input>`.
+- **Services**: `CustomersService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 12-02-01**: Build `CustomerCreateEditModal.tsx` using React Hook Form + Zod.
-2. **Task 12-02-02**: Add Egyptian phone number validation helper.
-3. **Task 12-02-03**: Handle 409 Conflict gracefully with inline field error.
+1. **Task 12-02-01**: Build `CustomerCreateEditComponent` (`customer-create-edit.component.ts`) using Angular Reactive Forms (`FormGroup`).
+2. **Task 12-02-02**: Add Egyptian phone number validation rule in Reactive Form.
+3. **Task 12-02-03**: Handle 409 Conflict gracefully with inline field error on phone number control.
 
 ---
 

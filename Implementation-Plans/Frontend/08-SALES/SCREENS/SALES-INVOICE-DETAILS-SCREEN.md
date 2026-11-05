@@ -13,11 +13,11 @@
 
 ## A. Screen Overview
 
-- **Screen Name**: Sales Invoice Details Screen (`SalesInvoiceDetailsScreen.tsx`)
+- **Screen Name**: Sales Invoice Details Screen (`SalesInvoiceDetailsComponent` — `sales-invoice-details.component.ts`)
 - **Module**: Sales
 - **Purpose**: Displays the complete frozen snapshot of a finalized sales invoice. Exposes product names and historical selling prices frozen at the time of checkout (immune to subsequent catalog price edits), transaction totals, payment status, customer association, and action buttons for thermal receipt reprinting and subsequent payment collection (if remaining balance exists).
 - **Route**: `/sales/:id`
-- **User Roles**: Cashier, Administrator.
+- **User Roles**: Single system role `Admin` assigned to all authenticated sessions.
 - **Requirement References**: `REQ-SAL-07`, `REQ-SAL-08`, `REQ-SAL-09`, `DEC-07`, `DEC-08`, `DEC-12`.
 
 ---
@@ -132,15 +132,15 @@
 
 ## H. Dependencies
 
-- **Components**: `<Button />`, `<DataTable />`, `<Badge />`, `<SimpleReceiptPreview />`.
-- **API**: `salesApi.getSalesInvoiceDetails`, `salesApi.reprintReceipt`.
+- **Components**: `<app-button>`, `<app-data-table>`, `<app-badge>`, `<app-simple-receipt-preview>`.
+- **Services**: `SalesService`, `ThermalPrinterService`.
 
 ---
 
 ## I. Implementation Tasks
 
-1. **Task 08-03-01**: Build `SalesInvoiceDetailsScreen.tsx` with snapshot header and item table.
-2. **Task 08-03-02**: Integrate receipt reprinting action with silent 80mm thermal printer output.
+1. **Task 08-03-01**: Build `SalesInvoiceDetailsComponent` (`sales-invoice-details.component.ts`) with snapshot header and item table using Angular Signals.
+2. **Task 08-03-02**: Integrate receipt reprinting action via `ThermalPrinterService`.
 3. **Task 08-03-03**: Connect conditional "تحصيل المبلغ المتبقي" button to Sales Credit workflow.
 
 ---
