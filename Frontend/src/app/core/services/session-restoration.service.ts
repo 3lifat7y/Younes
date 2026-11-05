@@ -1,0 +1,94 @@
+import { Injectable, signal } from '@angular/core';
+
+export interface SessionSnapshot {
+  previousRoute: string;
+  queryParams?: Record<string, string>;
+  activeSalesDraftId?: number | null;
+  savedAtUtc: string;
+}
+
+/**
+ * Session Restoration Service
+ * Captures non-sensitive navigation state, query filters, and working Sales Draft ID
+ * prior to a lock event, and restores them seamlessly upon re-authentication without duplication.
+ * Reference: Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md
+ */
+@Injectable({
+  providedIn: 'root'
+})
+export class SessionRestorationService {
+  private readonly snapshotStorageKey = 'younes_pos_session_snapshot';
+  private readonly cartRecoveryStorageKey = 'pos_cart_temp_recovery';
+
+  readonly activeDraftId = signal<number | null>(this.getInitialDraftId());
+
+  saveSnapshot(route: string, queryParams?: Record<string, string>, activeDraftId?: number | null): void {
+    if (!route || route === '/login') {
+      return;
+    }
+
+    const snapshot: SessionSnapshot = {
+      previousRoute: route,
+      queryParams: queryParams || {},
+      activeSalesDraftId: activeDraftId ?? this.activeDraftId(),
+      savedAtUtc: new Date().toISOString()
+    };
+
+    if (activeDraftId !== undefined) {
+      this.activeDraftId.set(activeDraftId);
+    }
+
+    try {
+      sessionStorage.setItem(this.snapshotStorageKey, JSON.stringify(snapshot));
+    } catch {
+      // Memory fallback
+    }
+  }
+
+  getSnapshot(): SessionSnapshot | null {
+    try {
+      const data = sessionStorage.getItem(this.snapshotStorageKey);
+      return data ? JSON.parse(data) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  clearSnapshot(): void {
+    try {
+      sessionStorage.removeItem(this.snapshotStorageKey);
+    } catch {
+      // Fallback
+    }
+  }
+
+  saveTemporaryCart(cartPayload: unknown): void {
+    try {
+      sessionStorage.setItem(this.cartRecoveryStorageKey, JSON.stringify(cartPayload));
+    } catch {
+      // Fallback
+    }
+  }
+
+  getTemporaryCart(): unknown | null {
+    try {
+      const data = sessionStorage.getItem(this.cartRecoveryStorageKey);
+      return data ? JSON.parse(data) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  clearTemporaryCart(): void {
+    try {
+      sessionStorage.removeItem(this.cartRecoveryStorageKey);
+    } catch {
+      // Fallback
+    }
+  }
+
+  private getInitialDraftId(): number | null {
+    const snap = this.getSnapshot();
+    return snap?.activeSalesDraftId ?? null;
+  }
+}

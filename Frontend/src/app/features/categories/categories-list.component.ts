@@ -1,0 +1,299 @@
+import { Component, inject, signal, OnInit } from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { CategoriesService } from '../../core/services/categories.service';
+import { ToastService } from '../../core/services/toast.service';
+import { CategoryDto } from '../../core/models/category.models';
+import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { ButtonComponent } from '../../shared/components/button/button.component';
+import { ModalComponent } from '../../shared/components/modal/modal.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
+import { CategoryCreateEditModalComponent } from './category-create-edit-modal.component';
+
+/**
+ * Categories List Component
+ * Management of product categories in Younes Perfumes & Cosmetics POS.
+ * Reference: Implementation-Plans/Frontend/14-CATEGORIES/SCREENS/CATEGORIES-LIST-SCREEN.md
+ */
+@Component({
+  selector: 'app-categories-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DatePipe,
+    FormsModule,
+    DataTableComponent,
+    ButtonComponent,
+    ModalComponent,
+    EmptyStateComponent,
+    LoadingSpinnerComponent,
+    CategoryCreateEditModalComponent
+  ],
+  template: `
+    <div class="space-y-6 select-none" dir="rtl">
+      <!-- Page Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-lg">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🏷️</span>
+            <h1 class="text-lg md:text-xl font-bold text-[#F4EFF8] tracking-wide">
+              تصنيفات المنتجات والعطور
+            </h1>
+          </div>
+          <p class="text-xs text-[#B9AFC2] mt-1">
+            إدارة التصنيفات لتنظيم دليل العطور والمخزون وحركات التوريد
+          </p>
+        </div>
+
+        <app-button
+          variant="primary"
+          size="md"
+          (btnClick)="openCreateModal()"
+        >
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="font-bold">إضافة تصنيف جديد</span>
+          </div>
+        </app-button>
+      </div>
+
+      <!-- Search & Filters Bar -->
+      <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] flex items-center gap-4">
+        <div class="relative flex-1">
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            placeholder="🔍 بحث سريع باسم التصنيف أو الكلمات المفتاحية..."
+            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#F2BE45] transition-colors"
+          />
+        </div>
+
+        @if (searchQuery()) {
+          <app-button
+            variant="ghost"
+            size="sm"
+            (btnClick)="clearSearch()"
+          >
+            مسح التصفية
+          </app-button>
+        }
+      </div>
+
+      <!-- Categories Data View -->
+      @if (isLoading()) {
+        <div class="flex flex-col items-center justify-center p-16">
+          <app-loading-spinner size="lg" message="جاري تحميل تصنيفات المنتجات..." />
+        </div>
+      } @else if (categories().length === 0) {
+        <app-empty-state
+          title="لا توجد تصنيفات حالياً"
+          [description]="searchQuery() ? 'لم يتم العثور على أي نتائج مطابقة لكلمة البحث الحالية.' : 'لم يتم تسجيل أي تصنيفات للمنتجات حتى الآن.'"
+        >
+          <app-button
+            variant="primary"
+            size="sm"
+            (btnClick)="openCreateModal()"
+          >
+            + إضافة أول تصنيف
+          </app-button>
+        </app-empty-state>
+      } @else {
+        <app-data-table>
+          <tr table-header>
+            <th class="px-5 py-3.5 text-right w-16">#</th>
+            <th class="px-5 py-3.5 text-right">اسم التصنيف</th>
+            <th class="px-5 py-3.5 text-right">الوصف والملاحظات</th>
+            <th class="px-5 py-3.5 text-right w-36">تاريخ الإضافة</th>
+            <th class="px-5 py-3.5 text-center w-28">إجراءات</th>
+          </tr>
+
+          <ng-container table-body>
+            @for (cat of categories(); track cat.id; let idx = $index) {
+              <tr class="hover:bg-[#30213D]/40 transition-colors duration-150">
+                <td class="px-5 py-3.5 text-xs text-[#B9AFC2] font-mono">
+                  {{ idx + 1 }}
+                </td>
+                <td class="px-5 py-3.5 font-semibold text-[#F4EFF8]">
+                  {{ cat.name }}
+                </td>
+                <td class="px-5 py-3.5 text-xs text-[#B9AFC2] max-w-md truncate">
+                  {{ cat.description || '—' }}
+                </td>
+                <td class="px-5 py-3.5 text-xs text-[#B9AFC2]">
+                  {{ cat.createdAtUtc | date: 'yyyy/MM/dd' }}
+                </td>
+                <td class="px-5 py-3.5 text-center">
+                  <div class="flex items-center justify-center gap-2">
+                    <!-- Edit Action Button -->
+                    <button
+                      type="button"
+                      (click)="openEditModal(cat)"
+                      class="p-1.5 rounded-lg text-[#F4EFF8] hover:bg-[#30213D] hover:text-[#F2BE45] transition-colors"
+                      title="تعديل التصنيف"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                    </button>
+
+                    <!-- Delete Action Button -->
+                    <button
+                      type="button"
+                      (click)="confirmDelete(cat)"
+                      class="p-1.5 rounded-lg text-[#EF4444] hover:bg-[#7F1D1D]/30 transition-colors"
+                      title="حذف التصنيف"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </ng-container>
+        </app-data-table>
+      }
+    </div>
+
+    <!-- Create / Edit Modal -->
+    <app-category-create-edit-modal
+      [isOpen]="isModalOpen()"
+      [categoryToEdit]="selectedCategory()"
+      (closed)="closeModal()"
+      (saved)="onCategorySaved()"
+    />
+
+    <!-- Delete Confirmation Modal -->
+    <app-modal
+      [isOpen]="isDeleteModalOpen()"
+      title="تأكيد حذف التصنيف"
+      size="sm"
+      [hasFooter]="true"
+      (closed)="closeDeleteModal()"
+    >
+      <div class="space-y-3" dir="rtl">
+        <p class="text-sm text-[#F4EFF8]">
+          هل أنت متأكد من رغبتك في حذف التصنيف
+          <strong class="text-[#F2BE45] font-bold">"{{ categoryToDelete()?.name }}"</strong>؟
+        </p>
+        <div class="p-3 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#B9AFC2]">
+          ⚠️ <strong>تنبيه الأمان (Soft Delete):</strong> سيتم إخفاء هذا التصنيف من القوائم مع الحفاظ الكامل على سلامة المنتجات وسجلات المبيعات المرتبطة به تاريخياً في قاعدة البيانات.
+        </div>
+      </div>
+
+      <div modal-footer class="flex items-center justify-end gap-3 w-full">
+        <app-button
+          variant="secondary"
+          size="md"
+          [disabled]="isDeleting()"
+          (btnClick)="closeDeleteModal()"
+        >
+          إلغاء
+        </app-button>
+
+        <app-button
+          variant="danger"
+          size="md"
+          [loading]="isDeleting()"
+          (btnClick)="executeDelete()"
+        >
+          نعم، احذف التصنيف
+        </app-button>
+      </div>
+    </app-modal>
+  `
+})
+export class CategoriesListComponent implements OnInit {
+  private readonly categoriesService = inject(CategoriesService);
+  private readonly toast = inject(ToastService);
+
+  readonly categories = this.categoriesService.categories;
+  readonly isLoading = this.categoriesService.isLoading;
+
+  readonly searchQuery = signal<string>('');
+  readonly isModalOpen = signal<boolean>(false);
+  readonly selectedCategory = signal<CategoryDto | null>(null);
+
+  readonly isDeleteModalOpen = signal<boolean>(false);
+  readonly categoryToDelete = signal<CategoryDto | null>(null);
+  readonly isDeleting = signal<boolean>(false);
+
+  private searchDebounceTimer: number | null = null;
+
+  ngOnInit(): void {
+    this.loadCategories();
+  }
+
+  loadCategories(query?: string): void {
+    this.categoriesService.getCategories(query).subscribe();
+  }
+
+  onSearchChange(value: string): void {
+    this.searchQuery.set(value);
+    if (this.searchDebounceTimer !== null) {
+      window.clearTimeout(this.searchDebounceTimer);
+    }
+    this.searchDebounceTimer = window.setTimeout(() => {
+      this.loadCategories(value);
+    }, 300);
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+    this.loadCategories();
+  }
+
+  openCreateModal(): void {
+    this.selectedCategory.set(null);
+    this.isModalOpen.set(true);
+  }
+
+  openEditModal(category: CategoryDto): void {
+    this.selectedCategory.set(category);
+    this.isModalOpen.set(true);
+  }
+
+  closeModal(): void {
+    this.isModalOpen.set(false);
+    this.selectedCategory.set(null);
+  }
+
+  onCategorySaved(): void {
+    this.closeModal();
+    this.loadCategories(this.searchQuery());
+  }
+
+  confirmDelete(category: CategoryDto): void {
+    this.categoryToDelete.set(category);
+    this.isDeleteModalOpen.set(true);
+  }
+
+  closeDeleteModal(): void {
+    this.isDeleteModalOpen.set(false);
+    this.categoryToDelete.set(null);
+  }
+
+  executeDelete(): void {
+    const toDelete = this.categoryToDelete();
+    if (!toDelete) return;
+
+    this.isDeleting.set(true);
+    this.categoriesService.deleteCategory(toDelete.id).subscribe({
+      next: () => {
+        this.isDeleting.set(false);
+        this.toast.showSuccess(`تم حذف التصنيف "${toDelete.name}" بنجاح`);
+        this.closeDeleteModal();
+      },
+      error: (err) => {
+        this.isDeleting.set(false);
+        const errorMsg = err.parsedError?.detail || 'تعذر حذف التصنيف، يرجى المحاولة لاحقاً';
+        this.toast.showError(errorMsg);
+      }
+    });
+  }
+}
