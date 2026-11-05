@@ -1,0 +1,84 @@
+# Header & Topbar Implementation Plan
+## Younes Perfumes & Cosmetics POS System (يونس للعطور ومستحضرات التجميل)
+
+**Document Reference:** `Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/HEADER-AND-TOPBAR-PLAN.md`  
+**Module:** Shared Layout & Navigation  
+**Author:** Senior Frontend Architect  
+**Date:** November 5, 2026  
+**Status:** Approved Implementation Plan  
+
+---
+
+## 1. Overview & Operational Responsibilities
+
+The Topbar sits persistently at the top of the application viewport. In a busy retail perfume boutique, the cashier and store manager require immediate situational awareness without leaving their current screen. 
+
+The Header fulfills 5 critical responsibilities:
+1. **Store Identity**: Prominently displays the Arabic commercial name: **يونس للعطور ومستحضرات التجميل** (*Younes Perfumes & Cosmetics*).
+2. **Local Cairo Operational Clock**: Displays live local date and time in **Africa/Cairo** (Egypt Standard Time), ensuring cashiers are constantly aware of daily closing cutoffs.
+3. **Active Drafts Counter & Drawer Trigger**: Real-time counter badge showing open server-persisted sales drafts (`SalesInvoices.Status = 'Draft'`) per Decision 04. Clicking immediately opens the Active Drafts Drawer.
+4. **Backend Health & Connectivity Status**: Real-time beacon polling `GET /api/health` to confirm active connectivity to the .NET 10 API.
+5. **Session & Security Quick Controls**: Shows current cashier username, role badge (`Admin` or `Cashier`), and a one-click "Lock Terminal" button returning directly to Cashier PIN entry.
+
+---
+
+## 2. Topbar Layout & Component Anatomy
+
+```text
++-----------------------------------------------------------------------------------------+
+| [=]  YOUNES PERFUMES & COSMETICS       [LIVE CAIRO CLOCK]   [DRAFTS: 3] [OK]  [USER] [X]|
+| Menu يونس للعطور ومستحضرات التجميل     05 Nov 2026 14:45    Gold Badge  Net   Ahmed  Lock|
++-----------------------------------------------------------------------------------------+
+```
+
+### Component Breakdown (Left to Right / RTL Right to Left)
+1. **Mobile Menu Toggle (`<SidebarTrigger />`)**: Visible only on tablet and mobile viewports ($<1024\text{ px}$).
+2. **Store Brand Identity**:
+   - Primary Arabic Heading: `text-lg font-bold text-[#F4EFF8] tracking-wide`
+   - Secondary English Subtitle: `text-xs text-[#D99B32] font-medium tracking-widest uppercase` ("YOUNES PERFUMES")
+3. **Live Cairo Clock (`<CairoClock />`)**:
+   - Evaluated using `Intl.DateTimeFormat` with `timeZone: "Africa/Cairo"`.
+   - Displays format: `الخميس، 5 نوفمبر 2026 | 02:45 م`.
+   - Updates every second via local interval without causing re-renders in sibling components.
+4. **Active Drafts Quick Trigger (`<ActiveDraftsBadge />`)**:
+   - Queries `GET /api/v1/pos/drafts` via TanStack Query (`refetchInterval: 15000`).
+   - If count $>0$: Displays a Golden Yellow pill with shopping bag icon and count (e.g., `3 مسودات نشطة`).
+   - Clicking opens the slide-out Active Drafts Drawer.
+5. **System Connectivity Indicator (`<ApiStatusIndicator />`)**:
+   - Green pulsing dot: Connected to .NET 10 API.
+   - Amber / Red dot with tooltip: Offline or connection degraded.
+6. **User Profile & Quick Lock (`<UserSessionPill />`)**:
+   - Avatar icon or user initials in Muted Purple container (`#30213D`).
+   - Display: Username (`cashier1` or `admin`).
+   - Role Badge:
+     - `Cashier`: Warm Gold outline pill (`border-[#D99B32] text-[#F2BE45]`).
+     - `Admin`: Purple/Gold luxury badge (`bg-[#30213D] border-[#F2BE45] text-[#F4EFF8]`).
+   - **Lock Terminal Button (`<LockTerminalButton />`)**: Instant click clears local in-memory session and redirects to `/login/pin`.
+
+---
+
+## 3. Design Tokens & Styling
+
+- **Surface Background**: Dark Purple with slight opacity & blur: `bg-[#1C1426]/95 backdrop-blur-md`
+- **Bottom Border**: `border-b border-[#453157]`
+- **Height**: Fixed $64\text{ px}$ (`h-16`) on desktop, $56\text{ px}$ (`h-14`) on mobile.
+- **Elevation**: `z-20` (below modals and drawers `z-50`, above main canvas `z-0`).
+
+---
+
+## 4. Implementation Tasks
+
+1. **Task 05-03-01**: Create `Header.tsx` container component with sticky positioning and responsive layout.
+2. **Task 05-03-02**: Implement `CairoClock.tsx` using `Intl.DateTimeFormat` configured with Egypt local time.
+3. **Task 05-03-03**: Implement `ActiveDraftsBadge.tsx` querying `useActiveDrafts` hook.
+4. **Task 05-03-04**: Implement `UserSessionPill.tsx` reading auth state from `useAuthStore`.
+5. **Task 05-03-05**: Implement fast terminal lock handler triggering immediate PIN challenge.
+
+---
+
+## 5. Acceptance Criteria
+
+- Topbar renders with correct store name in Arabic and English.
+- Clock accurately computes and displays local time in `Africa/Cairo` across all client timezones.
+- Active drafts badge dynamically updates when a draft is saved, completed, or deleted in POS.
+- Lock Terminal button instantly invalidates session and navigates to Cashier PIN screen without full browser reload.
