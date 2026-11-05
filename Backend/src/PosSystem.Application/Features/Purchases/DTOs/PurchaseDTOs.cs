@@ -1,0 +1,40 @@
+namespace PosSystem.Application.Features.Purchases.DTOs;
+
+public record PurchaseItemInputDto(
+    int ProductId,
+    int Quantity,
+    decimal ActualPurchasePricePerUnit);
+
+public record PurchaseInvoiceItemDto(
+    int Id,
+    int ProductId,
+    string ProductName,
+    int Quantity,
+    decimal ActualPurchasePricePerUnit,
+    decimal LineTotal);
+
+public record PurchaseInvoiceDto(
+    int Id,
+    string InvoiceNumber,
+    int SupplierId,
+    string SupplierName,
+    DateTime InvoiceDate,
+    decimal TotalAmount,
+    string Status,
+    DateTime? ReceivedAtUtc,
+    DateTime? CancelledAtUtc,
+    int? CancelledByUserId,
+    string? CancellationReason,
+    DateTime CreatedAtUtc,
+    IReadOnlyList<PurchaseInvoiceItemDto> Items);
+
+public record PurchaseInvoiceSummaryDto(
+    int Id,
+    string InvoiceNumber,
+    int SupplierId,
+    string SupplierName,
+    DateTime InvoiceDate,
+    decimal TotalAmount,
+    string Status,
+    int TotalItemsCount,
+    DateTime CreatedAtUtc);

@@ -1,0 +1,207 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using FluentAssertions;
+using PosSystem.Api.Controllers;
+using PosSystem.Application.Features.Auth.Commands.Login;
+using PosSystem.Application.Features.Auth.DTOs;
+using PosSystem.Application.Features.Categories.Commands.CreateCategory;
+using PosSystem.Application.Features.Categories.DTOs;
+using PosSystem.Application.Features.Pos.DTOs;
+using PosSystem.Application.Features.Products.Commands.CreateProduct;
+using PosSystem.Application.Features.Products.Commands.UpdateProduct;
+using PosSystem.Application.Features.Products.DTOs;
+using PosSystem.Application.Features.Purchases.Commands.ConfirmPurchaseReceiving;
+using PosSystem.Application.Features.Purchases.Commands.CreatePurchaseInvoice;
+using PosSystem.Application.Features.Purchases.DTOs;
+using PosSystem.Application.Features.Sales.DTOs;
+using PosSystem.Application.Features.Suppliers.Commands.CreateSupplier;
+using PosSystem.Application.Features.Suppliers.DTOs;
+using PosSystem.Domain.Constants;
+using Xunit;
+
+namespace PosSystem.IntegrationTests;
+
+public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
+{
+    private readonly HttpClient _client;
+
+    public SalesEndpointTests(CustomWebApplicationFactory factory)
+    {
+        _client = factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task GetSales_WithoutToken_ShouldReturn_401Unauthorized()
+    {
+        var response = await _client.GetAsync("/api/v1/sales");
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task GetSales_ShouldReturnCompletedInvoices_AndExcludeDraftInvoices()
+    {
+        // Strict Invariant: Draft invoices are excluded from sales reports (Decision 04)
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (productId, price) = await CreateProductWithStockAsync(token, 20, 250m);
+
+        // 1. Create a draft invoice
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(productId, 2) });
+        var draftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        var draft = await draftRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        // 2. Create and complete another invoice
+        var completeDraftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(productId, 3) });
+        var completeDraftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, completeDraftReq));
+        var completeDraft = await completeDraftRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{completeDraft!.Id}/complete", token,
+            new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(750m, PaymentMethod.Cash) })));
+
+        // 3. Query historical sales
+        var salesRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/sales?period=daily", token));
+        salesRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var sales = await salesRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
+        sales.Should().NotBeNull();
+        sales!.Invoices.Should().Contain(i => i.Id == completeDraft.Id);
+        sales.Invoices.Should().NotContain(i => i.Id == draft!.Id); // Draft is strictly excluded!
+    }
+
+    [Theory]
+    [InlineData("daily")]
+    [InlineData("weekly")]
+    [InlineData("monthly")]
+    public async Task GetSales_ChronologicalPeriods_ShouldReturn_200OK(string period)
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period={period}", token));
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task GetSales_CustomPeriod_WithValidDates_ShouldReturn_200OK()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var startDate = DateTime.UtcNow.AddDays(-3).ToString("yyyy-MM-dd");
+        var endDate = DateTime.UtcNow.ToString("yyyy-MM-dd");
+
+        var res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period=custom&startDate={startDate}&endDate={endDate}", token));
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task GetDetails_ShouldReturnItemBreakdown_AndPreserveHistoricalPrices()
+    {
+        // Historical Price Immutability Verification:
+        // Updating product price in catalog must NEVER alter line item price snapshots of completed sales
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (productId, originalPrice) = await CreateProductWithStockAsync(token, 10, 350m);
+
+        // 1. Complete sale with original price (350)
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(productId, 2) });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", token, null));
+
+        // 2. Now update the product catalog selling price to 500
+        var prodGetRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/products/{productId}", token));
+        var prod = await prodGetRes.Content.ReadFromJsonAsync<ProductDto>();
+
+        var updateProdReq = new UpdateProductRequest(
+            prod!.Name,
+            prod.CategoryId,
+            prod.SupplierId,
+            prod.DefaultPurchasePrice,
+            500m); // New Selling Price
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/products/{productId}", token, updateProdReq));
+
+        // 3. Query historical sales invoice details
+        var detailsRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{draft.Id}/details", token));
+        detailsRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var details = await detailsRes.Content.ReadFromJsonAsync<SalesInvoiceDetailsDto>();
+        details.Should().NotBeNull();
+        details!.TotalAmount.Should().Be(700m); // 2 * 350, untouched!
+        details.Items.Should().HaveCount(1);
+        details.Items[0].SellingPricePerUnit.Should().Be(350m); // Frozen price preserved!
+        details.Items[0].LineTotal.Should().Be(700m);
+    }
+
+    [Fact]
+    public async Task PrintReceipt_ShouldReturnStrictly9ApprovedFields()
+    {
+        // Decision 07: Reprint simple receipt strictly 9 fields
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (productId, _) = await CreateProductWithStockAsync(token, 10, 400m);
+
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(productId, 1) });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", token,
+            new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(400m, PaymentMethod.Cash) })));
+
+        var printRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{draft.Id}/print", token));
+        printRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var receipt = await printRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
+        receipt.Should().NotBeNull();
+        receipt!.StoreName.Should().Be("Younes Perfumes & Cosmetics");
+        receipt.InvoiceNumber.Should().StartWith("INV-");
+        receipt.DateTimeLocal.Should().NotBeNullOrWhiteSpace();
+        receipt.Items.Should().HaveCount(1);
+        receipt.Items[0].Quantity.Should().Be(1);
+        receipt.Items[0].UnitSellingPrice.Should().Be(400m);
+        receipt.TotalAmount.Should().Be(400m);
+        receipt.PaidAmount.Should().Be(400m);
+        receipt.RemainingAmount.Should().Be(0m);
+    }
+
+    private async Task<(int ProductId, decimal SellingPrice)> CreateProductWithStockAsync(string token, int initialStock, decimal sellingPrice)
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var supRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/suppliers", token,
+            new CreateSupplierCommand($"SalesSup_{suffix}", "Contact", "0100000000", "Cairo")));
+        var sup = await supRes.Content.ReadFromJsonAsync<SupplierDto>();
+
+        var catRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/categories", token,
+            new CreateCategoryCommand($"SalesCat_{suffix}")));
+        var cat = await catRes.Content.ReadFromJsonAsync<CategoryDto>();
+
+        var prodRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/products", token,
+            new CreateProductCommand($"SalesProd_{suffix}", cat!.Id, sup!.Id, sellingPrice * 0.5m, sellingPrice)));
+        var prod = await prodRes.Content.ReadFromJsonAsync<ProductDto>();
+
+        var purRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/purchases", token,
+            new CreatePurchaseInvoiceCommand($"PUR-SALES-{suffix}", sup.Id, DateTime.UtcNow, new List<PurchaseItemInputDto>
+            {
+                new PurchaseItemInputDto(prod!.Id, initialStock, sellingPrice * 0.5m)
+            })));
+        var pur = await purRes.Content.ReadFromJsonAsync<PurchaseInvoiceDto>();
+
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/purchases/{pur!.Id}/confirm-receiving", token));
+
+        return (prod.Id, sellingPrice);
+    }
+
+    private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string uri, string token, object? content = null)
+    {
+        var request = new HttpRequestMessage(method, uri);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (content != null)
+        {
+            request.Content = JsonContent.Create(content);
+        }
+        return request;
+    }
+
+    private async Task<string> AuthenticateAsync(string username, string password)
+    {
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginCommand(username, password));
+        response.EnsureSuccessStatusCode();
+        var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+        return payload!.Token;
+    }
+}
