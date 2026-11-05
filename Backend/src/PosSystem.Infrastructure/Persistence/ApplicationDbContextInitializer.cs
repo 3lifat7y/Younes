@@ -84,6 +84,17 @@ public class ApplicationDbContextInitializer
     {
         if (await _context.AppUsers.IgnoreQueryFilters().AnyAsync())
         {
+            // If development cashier exists without a PinLookupHash (from an earlier schema version), backfill it
+            if (!_environment.IsProduction())
+            {
+                var devCashier = await _context.AppUsers
+                    .FirstOrDefaultAsync(u => u.Username == "cashier1" && u.PinLookupHash == null && u.PinHash != null);
+                if (devCashier != null)
+                {
+                    devCashier.SetPin(devCashier.PinHash!, _pinSecurityService.ComputePinLookupHash("123456"));
+                    await _context.SaveChangesAsync();
+                }
+            }
             return;
         }
 
