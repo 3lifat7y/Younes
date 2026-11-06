@@ -284,4 +284,27 @@ describe('SystemPinLoginComponent', () => {
 
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/dashboard');
   });
+
+  it('should render split-screen layout with Younes branding and perfume showcase', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    // Brand heading "يونس"
+    const brandHeading = compiled.querySelector('h1');
+    expect(brandHeading?.textContent?.trim()).toBe('يونس');
+
+    // Subtitle "مستحضرات التجميل"
+    expect(compiled.textContent).toContain('مستحضرات التجميل');
+
+    // Perfume showcase image
+    const perfumeImg = compiled.querySelector('img[alt="عطر يونس الفاخر"]');
+    expect(perfumeImg).toBeTruthy();
+
+    // Golden lock badge on right login card
+    const lockBadge = compiled.querySelector('div.w-14.h-14 svg');
+    expect(lockBadge).toBeTruthy();
+
+    // Login heading on card
+    const loginHeading = compiled.querySelector('h2');
+    expect(loginHeading?.textContent?.trim()).toContain('تسجيل الدخول إلى النظام');
+  });
 });
