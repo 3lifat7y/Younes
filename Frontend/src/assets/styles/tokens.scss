@@ -85,61 +85,61 @@
 }
 
 [data-theme="light"] {
-  /* Surfaces & Backgrounds (Lighter, Cleaner Soft-White Palette) */
-  --app-background: #FAF9F6;       /* Main Background */
-  --surface-primary: #F8F7F3;      /* Surface Background (Sidebar, Navbar, Base Panels) */
-  --surface-header: #F5F3EE;       /* Secondary Background / Header Variant */
-  --surface-secondary: #F5F3EE;    /* Secondary Background (Table headers, Badges, Sub-panels) */
-  --surface-muted: #F0ECE4;        /* Soft Tinted Surface */
-  --surface-hover: #EFECE5;        /* Interactive Surface Hover */
-  --surface-card: #FFFFFF;         /* Card Background */
+  /* Surfaces & Backgrounds (Luxury Rich Soft-Lavender & Warm Gold Brand Identity) */
+  --app-background: #F7F5FA;       /* Pearlescent Soft Lavender-Ivory Canvas */
+  --surface-primary: #FFFFFF;      /* Crisp Pure White Base Surface */
+  --surface-header: #F4EEFA;       /* Soft Plum-Tinted Header Surface */
+  --surface-secondary: #F1EBF7;    /* Rich Lavender-Plum Tint for Table Headers, Filters, Sub-Panels */
+  --surface-muted: #FAF6FD;        /* Soft Tinted Surface & Row Hover */
+  --surface-hover: #ECE2F5;        /* Interactive Surface Hover */
+  --surface-card: #FFFFFF;         /* Pure Clean Card Surface */
   --surface-overlay: #FFFFFF;      /* Modal / Dialog / Drawer Surface */
 
   /* Sidebar Specifics */
-  --sidebar-bg: #F8F7F3;
-  --sidebar-header: #F5F3EE;
+  --sidebar-bg: #FCFAFD;
+  --sidebar-header: #F4EEFA;
 
-  /* Typography (High Contrast, Accessible Soft-White Hierarchy) */
-  --text-primary: #29221B;         /* Primary Text */
-  --text-secondary: #625B52;       /* Secondary Text */
-  --text-muted: #82796E;           /* Muted Text */
-  --text-disabled: #A39B90;        /* Disabled / Placeholder Text */
+  /* Typography (High Contrast, Deep Royal Plum & Lavender-Slate Hierarchy) */
+  --text-primary: #1C1028;         /* Deep Luxury Plum Text (> 13:1 contrast) */
+  --text-secondary: #554168;       /* Deep Plum-Slate Secondary Text (> 7:1 contrast) */
+  --text-muted: #76638C;           /* Elegant Lavender-Slate Muted Text (> 4.8:1 contrast) */
+  --text-disabled: #A392B5;        /* Disabled / Placeholder Text */
 
   /* Borders & Dividers */
-  --border-default: #E7E3DA;       /* Borders */
-  --border-strong: #D8D2C6;        /* Strong Borders */
-  --border-subtle: #EFECE5;        /* Subtle Separators */
+  --border-default: #E3D7F0;       /* Soft Royal Purple Borders */
+  --border-strong: #CBB6E2;        /* Strong Royal Purple Borders */
+  --border-subtle: #F0E8F8;        /* Subtle Separators */
 
-  /* Brand Accents */
-  --accent-gold: #D99B32;          /* Primary Gold */
-  --accent-gold-hover: #A66A16;    /* Dark Gold */
-  --accent-gold-soft: rgba(217, 155, 50, 0.12);
-  --accent-plum: #3A2542;
-  --btn-text: #251B10;             /* Button Text */
+  /* Brand Accents (Younes Gold & Plum) */
+  --accent-gold: #D99B32;          /* Rich Luxury Warm Gold */
+  --accent-gold-hover: #B45309;    /* Deep Golden Amber */
+  --accent-gold-soft: rgba(217, 155, 50, 0.15);
+  --accent-plum: #4A1D6D;          /* Rich Royal Plum */
+  --btn-text: #1C1028;             /* High Contrast Button Text */
 
   /* Form Controls */
   --input-bg: #FFFFFF;             /* Clean White Input Background */
-  --input-border: #E7E3DA;         /* Clean Soft Borders */
-  --input-text: #29221B;           /* Primary Text */
-  --input-placeholder: #82796E;     /* Muted Placeholder Text */
+  --input-border: #E3D7F0;         /* Soft Royal Purple Input Border */
+  --input-text: #1C1028;           /* Primary Text */
+  --input-placeholder: #8C7B9E;     /* Muted Placeholder Text */
 
-  /* Shadows (Soft, refined clean shadows) */
-  --card-shadow: 0 2px 8px rgba(41, 34, 27, 0.05), 0 1px 2px rgba(41, 34, 27, 0.03);
-  --overlay-shadow: 0 10px 30px rgba(41, 34, 27, 0.10);
+  /* Shadows (Refined Soft Luxury Shadows) */
+  --card-shadow: 0 3px 12px rgba(28, 16, 40, 0.06), 0 1px 3px rgba(28, 16, 40, 0.04);
+  --overlay-shadow: 0 12px 36px rgba(28, 16, 40, 0.12);
 
-  /* Semantic Status Colors (Tested WCAG AA/AAA readable contrast on soft-white) */
+  /* Semantic Status Colors (Rich, Colorful, High-Contrast WCAG AA/AAA) */
   --status-success: #16A34A;
-  --status-success-bg: #EAF7EE;
+  --status-success-bg: #DCFCE7;
   --status-success-text: #14532D;   /* Dark readable green (> 7.5:1 contrast) */
   --status-success-border: #86EFAC;
 
   --status-warning: #D97706;
-  --status-warning-bg: #FFFBEB;
+  --status-warning-bg: #FEF3C7;
   --status-warning-text: #78350F;   /* Dark readable amber (> 7.5:1 contrast) */
   --status-warning-border: #FCD34D;
 
   --status-danger: #DC2626;
-  --status-danger-bg: #FDF2F2;
+  --status-danger-bg: #FEE2E2;
   --status-danger-text: #7F1D1D;    /* Dark readable red (> 8:1 contrast) */
   --status-danger-border: #FCA5A5;
 
@@ -149,14 +149,14 @@
   --status-info-border: #93C5FD;
 
   /* Legacy Backward-Compatibility Variables in Light Mode */
-  --color-deep-plum: #FAF9F6;
-  --color-dark-purple: #F8F7F3;
-  --color-muted-purple: #F5F3EE;
-  --color-purple-border: #E7E3DA;
-  --color-golden-yellow: #D99B32;
-  --color-warm-gold: #A66A16;
-  --color-off-white: #29221B;
-  --color-muted-text: #625B52;
+  --color-deep-plum: #F7F5FA;
+  --color-dark-purple: #FFFFFF;
+  --color-muted-purple: #F1EBF7;
+  --color-purple-border: #E3D7F0;
+  --color-golden-yellow: #B45309;
+  --color-warm-gold: #B45309;
+  --color-off-white: #1C1028;
+  --color-muted-text: #554168;
   --color-status-success: #14532D;
   --color-status-warning: #78350F;
   --color-status-danger: #7F1D1D;

@@ -150,8 +150,8 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             </button>
           </div>
         } @else {
-          <!-- Table -->
-          <div class="overflow-x-auto touch-scroll hide-scrollbar">
+          <!-- Desktop Table -->
+          <div class="hidden md:block overflow-x-auto touch-scroll hide-scrollbar">
             <table class="w-full text-right text-xs min-w-[550px]">
               <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
                 <tr>
@@ -235,6 +235,90 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                 }
               </tbody>
             </table>
+          </div>
+
+          <!-- Mobile Cards View (< 768px) -->
+          <div class="block md:hidden p-3 space-y-3">
+            @for (c of customers(); track c.id; let idx = $index) {
+              <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                <!-- Top Row: Customer Name & Phone -->
+                <div class="flex items-start justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
+                  <div class="flex-1 min-w-0">
+                    <span class="text-xs text-[#B9AFC2] font-mono block mb-0.5">#{{ idx + 1 }}</span>
+                    <a [routerLink]="['/customers', c.id]" class="font-bold text-sm text-[#F4EFF8] hover:text-[#F2BE45] transition-colors truncate block">
+                      {{ c.name }}
+                    </a>
+                  </div>
+                  <div>
+                    <a
+                      [href]="'tel:' + c.phoneNumber"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-mono text-xs bg-[#30213D] border border-[#453157] text-[#F2BE45] hover:border-[#F2BE45] transition-colors"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                      <span>{{ c.phoneNumber }}</span>
+                    </a>
+                  </div>
+                </div>
+
+                <!-- Balance Status Box -->
+                <div class="p-3 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 flex items-center justify-between">
+                  <span class="text-[#B9AFC2] text-xs">رصيد الحساب المستقل:</span>
+                  <div class="font-mono font-bold text-sm">
+                    @if (c.outstandingBalance > 0) {
+                      <span class="text-[#FCD34D]">
+                        +{{ c.outstandingBalance | number:'1.2-2' }} ج.م
+                        <span class="text-[10px] text-[#B9AFC2] font-normal block text-left">(مدين للمتجر)</span>
+                      </span>
+                    } @else if (c.outstandingBalance < 0) {
+                      <span class="text-[#4ADE80]">
+                        {{ c.outstandingBalance | number:'1.2-2' }} ج.م
+                        <span class="text-[10px] text-[#B9AFC2] font-normal block text-left">(دائن للعميل)</span>
+                      </span>
+                    } @else {
+                      <span class="text-[#B9AFC2]">0.00 ج.م</span>
+                    }
+                  </div>
+                </div>
+
+                <!-- Action Buttons: Touch-friendly -->
+                <div class="flex items-center gap-1.5 pt-1">
+                  <a
+                    [routerLink]="['/customers', c.id]"
+                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>الملف المالي</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    (click)="openAdjustModal(c)"
+                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#F2BE45]/15 hover:bg-[#F2BE45]/25 text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#F2BE45]/40"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>تسوية الرصيد</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="openEditModal(c)"
+                    class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                    title="تعديل بيانات العميل"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="deleteCustomer(c)"
+                    class="min-h-[38px] p-2 rounded-lg bg-[#7F1D1D]/20 hover:bg-[#7F1D1D]/50 text-[#EF4444] transition-colors border border-[#EF4444]/30"
+                    title="حذف العميل"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+              </div>
+            }
           </div>
         }
       </div>

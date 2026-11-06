@@ -306,7 +306,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 />
               </div>
             } @else {
-              <div class="overflow-x-auto rounded-xl border border-[#453157] touch-scroll hide-scrollbar">
+              <!-- Desktop Table View -->
+              <div class="hidden md:block overflow-x-auto rounded-xl border border-[#453157] touch-scroll hide-scrollbar">
                 <table class="w-full text-xs text-right select-text min-w-[640px]">
                   <thead class="bg-[#30213D] text-[#D99B32] font-bold border-b border-[#453157]">
                     <tr>
@@ -417,6 +418,103 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     }
                   </tbody>
                 </table>
+              </div>
+
+              <!-- Mobile Cards View (< 768px) -->
+              <div class="block md:hidden space-y-3">
+                @for (inv of filteredTodayInvoices(); track inv.id) {
+                  <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                    <!-- Top Row: Invoice Number + Badge -->
+                    <div class="flex items-center justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
+                      <div class="inline-flex items-center gap-1.5 font-mono font-bold text-sm text-[#F4EFF8]">
+                        <a
+                          [routerLink]="['/sales', inv.id]"
+                          class="hover:text-[#F2BE45] underline transition-colors"
+                        >
+                          {{ inv.invoiceNumber }}
+                        </a>
+                        <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
+                      </div>
+                      <div>
+                        @if (inv.paymentStatus === 'Paid') {
+                          <span class="px-2.5 py-0.5 rounded-full bg-[#14532D]/60 text-[#86EFAC] text-[11px] font-bold border border-[#22C55E]/40">
+                            مسددة بالكامل
+                          </span>
+                        } @else if (inv.paymentStatus === 'PartiallyPaid') {
+                          <span class="px-2.5 py-0.5 rounded-full bg-[#78350F]/60 text-[#FCD34D] text-[11px] font-bold border border-[#F59E0B]/40">
+                            مسددة جزئياً
+                          </span>
+                        } @else {
+                          <span class="px-2.5 py-0.5 rounded-full bg-[#7F1D1D]/60 text-[#FCA5A5] text-[11px] font-bold border border-[#EF4444]/40">
+                            غير مسددة
+                          </span>
+                        }
+                      </div>
+                    </div>
+
+                    <!-- Customer & Time -->
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <span class="text-[#B9AFC2] block text-[11px] mb-0.5">العميل</span>
+                        <span class="text-[#F4EFF8] font-medium">{{ inv.customerName || 'عميل نقدي' }}</span>
+                      </div>
+                      <div>
+                        <span class="text-[#B9AFC2] block text-[11px] mb-0.5">الوقت المحلي</span>
+                        <span class="text-[#F4EFF8] font-mono text-[11px]">{{ inv.dateTimeLocal }}</span>
+                      </div>
+                    </div>
+
+                    <!-- Financials 3-column Grid -->
+                    <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-center text-xs">
+                      <div>
+                        <span class="text-[#B9AFC2] block text-[10px] mb-0.5">الإجمالي</span>
+                        <span class="font-mono font-bold text-[#F2BE45]">{{ inv.totalAmount | number:'1.2-2' }}</span>
+                      </div>
+                      <div>
+                        <span class="text-[#B9AFC2] block text-[10px] mb-0.5">المدفوع</span>
+                        <span class="font-mono font-bold text-[#4ADE80]">{{ inv.paidAmount | number:'1.2-2' }}</span>
+                      </div>
+                      <div>
+                        <span class="text-[#B9AFC2] block text-[10px] mb-0.5">المتبقي</span>
+                        <span class="font-mono font-bold" [class.text-[#F87171]]="inv.remainingAmount > 0" [class.text-[#A69AA8]]="inv.remainingAmount === 0">
+                          {{ inv.remainingAmount | number:'1.2-2' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- Action Buttons: Touch-friendly -->
+                    <div class="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        (click)="navigateTo('/sales/' + inv.id)"
+                        class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <span>تفاصيل</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="printInvoiceReceipt(inv.id)"
+                        class="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#F2BE45]/15 hover:bg-[#F2BE45]/25 text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#F2BE45]/40"
+                        title="طباعة الإيصال"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        <span>طباعة</span>
+                      </button>
+
+                      @if (inv.remainingAmount > 0) {
+                        <button
+                          type="button"
+                          (click)="navigateTo('/sales/credit/' + inv.id + '/pay')"
+                          class="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all flex items-center justify-center gap-1 shadow-sm"
+                        >
+                          <span>سداد</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
             }
           </div>

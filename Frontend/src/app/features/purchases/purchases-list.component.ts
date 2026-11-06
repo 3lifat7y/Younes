@@ -175,7 +175,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
           </div>
         </app-empty-state>
       } @else {
-        <app-data-table>
+        <app-data-table [hasMobileCards]="true">
           <tr table-header>
             <th class="px-4 py-3">رقم الفاتورة</th>
             <th class="px-4 py-3">المورد</th>
@@ -331,6 +331,124 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               </tr>
             }
           </ng-container>
+          <!-- Mobile Cards View (< 768px) -->
+          <div table-mobile-cards class="space-y-3">
+            @for (invoice of purchases(); track invoice.id) {
+              <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                <!-- Top row: Invoice Number & Status Badge -->
+                <div class="flex items-center justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
+                  <a
+                    [routerLink]="['/purchases', invoice.id]"
+                    class="font-mono font-bold text-sm text-[#F2BE45] hover:underline"
+                  >
+                    {{ invoice.invoiceNumber }}
+                  </a>
+                  <div>
+                    @switch (invoice.status) {
+                      @case ('Draft') {
+                        <app-badge variant="warning">مسودة</app-badge>
+                      }
+                      @case ('Received') {
+                        <app-badge variant="success">مستلمة</app-badge>
+                      }
+                      @case ('Cancelled') {
+                        <app-badge variant="danger">ملغاة</app-badge>
+                      }
+                    }
+                  </div>
+                </div>
+
+                <!-- Supplier and Date -->
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span class="text-[#B9AFC2] block text-[11px] mb-0.5">المورد</span>
+                    <span class="text-[#F4EFF8] font-medium">{{ invoice.supplierName }}</span>
+                  </div>
+                  <div>
+                    <span class="text-[#B9AFC2] block text-[11px] mb-0.5">تاريخ الفاتورة</span>
+                    <span class="text-[#F4EFF8] font-mono text-[11px]">{{ invoice.invoiceDate | date:'yyyy/MM/dd' }}</span>
+                  </div>
+                </div>
+
+                <!-- Financials & Items Count -->
+                <div class="flex items-center justify-between p-2.5 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-xs">
+                  <div>
+                    <span class="text-[#B9AFC2] block text-[10px] mb-0.5">عدد الأصناف</span>
+                    <span class="font-mono text-[#F4EFF8] font-semibold">{{ invoice.totalItemsCount }} صنفاً</span>
+                  </div>
+                  <div class="text-left">
+                    <span class="text-[#B9AFC2] block text-[10px] mb-0.5">إجمالي الفاتورة</span>
+                    <span class="font-mono font-black text-sm text-[#F2BE45]">{{ invoice.totalAmount | number:'1.2-2' }} ج.م</span>
+                  </div>
+                </div>
+
+                <!-- Action Buttons: Touch-friendly -->
+                <div class="flex items-center gap-1.5 pt-1">
+                  <!-- Details Button -->
+                  <a
+                    [routerLink]="['/purchases', invoice.id]"
+                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>تفاصيل</span>
+                  </a>
+
+                  <!-- Draft specific actions -->
+                  @if (invoice.status === 'Draft') {
+                    <button
+                      type="button"
+                      (click)="confirmReceiving(invoice)"
+                      [disabled]="confirmingInvoiceId() === invoice.id"
+                      class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors flex items-center justify-center gap-1 shadow-sm"
+                    >
+                      @if (confirmingInvoiceId() === invoice.id) {
+                        <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                      } @else {
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <span>استلام</span>
+                      }
+                    </button>
+                    <a
+                      [routerLink]="['/purchases', invoice.id, 'edit']"
+                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                      title="تعديل"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </a>
+                    <button
+                      type="button"
+                      (click)="deleteDraft(invoice)"
+                      [disabled]="deletingInvoiceId() === invoice.id"
+                      class="min-h-[38px] p-2 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D]/60 text-[#EF4444] transition-colors border border-[#EF4444]/30"
+                      title="حذف"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  }
+
+                  <!-- Received specific actions -->
+                  @if (invoice.status === 'Received') {
+                    <a
+                      [routerLink]="['/purchases', invoice.id, 'edit']"
+                      class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                      <span>تعديل</span>
+                    </a>
+                    <button
+                      type="button"
+                      (click)="openCancelModal(invoice)"
+                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#7F1D1D]/20 hover:bg-[#7F1D1D]/40 text-[#EF4444] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#EF4444]/30"
+                      title="إلغاء الفاتورة"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                      <span>إلغاء</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         </app-data-table>
       }
 

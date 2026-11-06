@@ -159,8 +159,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </p>
           </div>
         } @else {
-          <!-- Invoices Table View -->
-          <div class="overflow-x-auto touch-scroll hide-scrollbar">
+          <!-- Desktop Invoices Table View -->
+          <div class="hidden md:block overflow-x-auto touch-scroll hide-scrollbar">
             <table class="w-full text-right text-xs min-w-[680px]">
               <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
                 <tr>
@@ -220,7 +220,6 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                           class="px-2.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer shadow-sm"
                           title="تحصيل دفعة لاحقة على هذه الفاتورة (DEC-04)"
                         >
-                          
                           <span>تحصيل</span>
                         </a>
 
@@ -238,6 +237,81 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 }
               </tbody>
             </table>
+          </div>
+
+          <!-- Mobile Cards View (< 768px) -->
+          <div class="block md:hidden p-3 space-y-3">
+            @for (inv of outstandingInvoices(); track inv.id; let idx = $index) {
+              <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                <!-- Card Header: Number + Status Badge -->
+                <div class="flex items-center justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs text-[#B9AFC2] font-mono">#{{ idx + 1 }}</span>
+                    <div class="inline-flex items-center gap-1.5 font-mono font-bold text-sm text-[#F2BE45]">
+                      <span>{{ inv.invoiceNumber }}</span>
+                      <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
+                    </div>
+                  </div>
+                  <div>
+                    @if (inv.paymentStatus === 'PartiallyPaid') {
+                      <span class="px-2.5 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[11px] font-bold border border-[#F59E0B]/40">
+                        مسددة جزئياً
+                      </span>
+                    } @else {
+                      <span class="px-2.5 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[11px] font-bold border border-[#EF4444]/40">
+                        غير مسددة
+                      </span>
+                    }
+                  </div>
+                </div>
+
+                <!-- Card Body: Customer & Date -->
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span class="text-[#B9AFC2] block text-[11px] mb-0.5">العميل المرتبط</span>
+                    <span class="text-[#F4EFF8] font-medium">{{ inv.customerName || 'عميل نقدي (معلق)' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-[#B9AFC2] block text-[11px] mb-0.5">التاريخ والوقت</span>
+                    <span class="text-[#F4EFF8] font-mono text-[11px]">{{ inv.invoiceDateTimeLocal }}</span>
+                  </div>
+                </div>
+
+                <!-- Financials Grid -->
+                <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-center text-xs">
+                  <div>
+                    <span class="text-[#B9AFC2] block text-[10px] mb-0.5">الإجمالي</span>
+                    <span class="font-mono font-bold text-[#F4EFF8]">{{ inv.totalAmount | number:'1.2-2' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-[#B9AFC2] block text-[10px] mb-0.5">المدفوع</span>
+                    <span class="font-mono font-bold text-[#4ADE80]">{{ inv.paidAmount | number:'1.2-2' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-[#FCD34D] block text-[10px] font-bold mb-0.5">المستحق الآجل</span>
+                    <span class="font-mono font-black text-[#FCD34D]">{{ inv.remainingAmount | number:'1.2-2' }}</span>
+                  </div>
+                </div>
+
+                <!-- Action Buttons: Touch-friendly -->
+                <div class="flex items-center gap-2 pt-1">
+                  <a
+                    [routerLink]="['/sales/credit', inv.id, 'pay']"
+                    class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                    <span>تحصيل دفعة</span>
+                  </a>
+                  <a
+                    [routerLink]="['/sales', inv.id]"
+                    class="min-h-[38px] px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>تفاصيل</span>
+                  </a>
+                </div>
+              </div>
+            }
           </div>
         }
       </div>

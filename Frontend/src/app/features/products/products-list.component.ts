@@ -138,7 +138,7 @@ import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.com
           </div>
         </app-empty-state>
       } @else {
-        <app-data-table>
+        <app-data-table [hasMobileCards]="true">
           <tr table-header>
             <th class="px-4 py-3.5 text-right w-12">#</th>
             <th class="px-4 py-3.5 text-right">اسم المنتج / العطر</th>
@@ -257,6 +257,88 @@ import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.com
               </tr>
             }
           </ng-container>
+          <!-- Mobile Cards View (< 768px) -->
+          <div table-mobile-cards class="space-y-3">
+            @for (prod of products(); track prod.id; let idx = $index) {
+              <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                <!-- Top row: Product Name & Barcode -->
+                <div class="flex items-start justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
+                  <div class="flex-1 min-w-0">
+                    <a [routerLink]="['/products', prod.id]" class="font-bold text-sm text-[#F4EFF8] hover:text-[#F2BE45] transition-colors truncate block">
+                      {{ prod.name }}
+                    </a>
+                    <span class="text-[11px] text-[#B9AFC2] block truncate">
+                      {{ prod.categoryName }} • {{ prod.supplierName }}
+                    </span>
+                  </div>
+                  <div>
+                    @if (prod.barcodeNumber) {
+                      <span class="inline-block px-2 py-0.5 rounded-md font-mono font-bold text-[10px] bg-[#30213D] border border-[#D99B32] text-[#F2BE45]">
+                        {{ prod.barcodeNumber }}
+                      </span>
+                    } @else {
+                      <button
+                        type="button"
+                        (click)="generateBarcode(prod)"
+                        class="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#78350F]/40 border border-[#F59E0B] text-[#FCD34D] hover:bg-[#F59E0B] hover:text-[#1C1426] transition-colors"
+                      >
+                        + توليد باركود
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <!-- Financials Grid: Purchase & Selling Price -->
+                <div class="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-xs">
+                  <div>
+                    <span class="text-[#B9AFC2] block text-[10px] mb-0.5">سعر الشراء</span>
+                    <span class="font-mono text-[#F4EFF8]">{{ prod.defaultPurchasePrice | number: '1.2-2' }} ج.م</span>
+                  </div>
+                  <div class="text-left">
+                    <span class="text-[#B9AFC2] block text-[10px] mb-0.5">سعر البيع</span>
+                    <span class="font-mono font-bold text-[#F2BE45] text-sm">{{ prod.sellingPrice | number: '1.2-2' }} ج.م</span>
+                  </div>
+                </div>
+
+                <!-- Action Buttons: Touch-friendly -->
+                <div class="flex items-center gap-1.5 pt-1">
+                  <a
+                    [routerLink]="['/products', prod.id]"
+                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <span>تفاصيل</span>
+                  </a>
+                  <a
+                    [routerLink]="['/products', prod.id, 'edit']"
+                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    <span>تعديل</span>
+                  </a>
+                  @if (prod.barcodeNumber) {
+                    <button
+                      type="button"
+                      (click)="openPrintModal(prod.id)"
+                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#F2BE45]/10 hover:bg-[#F2BE45]/20 text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#F2BE45]/40"
+                      title="طباعة ملصق الباركود"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                      <span>طباعة</span>
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    (click)="confirmDelete(prod)"
+                    class="min-h-[38px] p-2 rounded-lg text-[#EF4444] hover:bg-[#7F1D1D]/30 transition-colors border border-[#EF4444]/30"
+                    title="حذف المنتج"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
         </app-data-table>
       }
     </div>

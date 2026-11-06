@@ -173,7 +173,8 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
               <p class="text-[11px]">يتم تسجيل كافة التسويات اليدوية هنا فور إجرائها بشكل دائم.</p>
             </div>
           } @else {
-            <div class="overflow-x-auto">
+            <!-- Desktop Table View -->
+            <div class="hidden md:block overflow-x-auto">
               <table class="w-full text-right text-xs">
                 <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold">
                   <tr>
@@ -217,6 +218,49 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                   }
                 </tbody>
               </table>
+            </div>
+
+            <!-- Mobile Cards View (< 768px) -->
+            <div class="block md:hidden p-3 space-y-3">
+              @for (adj of balanceHistory(); track adj.id; let idx = $index) {
+                <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                  <div class="flex items-center justify-between border-b border-[#453157]/50 pb-2 text-xs">
+                    <span class="text-xs text-[#B9AFC2] font-mono">حركة تسوية #{{ idx + 1 }}</span>
+                    <span class="font-mono text-[11px] text-[#F4EFF8]">
+                      {{ adj.adjustedAtUtc | date:'yyyy/MM/dd, hh:mm a' }}
+                    </span>
+                  </div>
+
+                  <!-- Financial Transition Grid -->
+                  <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-center text-xs">
+                    <div>
+                      <span class="text-[#B9AFC2] block text-[10px] mb-0.5">الرصيد السابق</span>
+                      <span class="font-mono font-semibold text-[#B9AFC2]">{{ adj.balanceBefore | number:'1.2-2' }}</span>
+                    </div>
+                    <div>
+                      <span class="text-[#B9AFC2] block text-[10px] mb-0.5">قيمة التسوية</span>
+                      <span class="font-mono font-bold" [ngClass]="adj.adjustmentAmount > 0 ? 'text-[#FCD34D]' : 'text-[#4ADE80]'">
+                        {{ adj.adjustmentAmount > 0 ? '+' : '' }}{{ adj.adjustmentAmount | number:'1.2-2' }}
+                      </span>
+                    </div>
+                    <div>
+                      <span class="text-[#F2BE45] block text-[10px] font-bold mb-0.5">الرصيد الجديد</span>
+                      <span class="font-mono font-black text-[#F2BE45]">{{ adj.balanceAfter | number:'1.2-2' }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Reason & User note -->
+                  <div class="text-xs space-y-1">
+                    <div class="text-[#F4EFF8]">
+                      <span class="text-[#B9AFC2] text-[11px]">السبب والمبرر: </span>
+                      <span>{{ adj.reason }}</span>
+                    </div>
+                    <div class="text-[11px] text-[#B9AFC2] font-mono">
+                      بواسطة: مستخدم #{{ adj.adjustedByUserId }}
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
           }
         </div>

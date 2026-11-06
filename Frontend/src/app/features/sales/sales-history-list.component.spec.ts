@@ -400,8 +400,8 @@ describe('SalesHistoryListComponent', () => {
 
     it('should render copy button in table for each invoice', () => {
       fixture.detectChanges();
-      const copyButtons = fixture.nativeElement.querySelectorAll('app-copy-invoice-button');
-      expect(copyButtons.length).toBe(2);
+      const tableCopyButtons = fixture.nativeElement.querySelectorAll('table app-copy-invoice-button');
+      expect(tableCopyButtons.length).toBe(2);
     });
 
     it('should render search clear button when searchInvoiceQuery has value', () => {

@@ -102,7 +102,7 @@ import { CategoryCreateEditModalComponent } from './category-create-edit-modal.c
           </app-button>
         </app-empty-state>
       } @else {
-        <app-data-table>
+        <app-data-table [hasMobileCards]="true">
           <tr table-header>
             <th class="px-5 py-3.5 text-right w-16">#</th>
             <th class="px-5 py-3.5 text-right">اسم التصنيف</th>
@@ -156,6 +156,56 @@ import { CategoryCreateEditModalComponent } from './category-create-edit-modal.c
               </tr>
             }
           </ng-container>
+          <!-- Mobile Cards View (< 768px) -->
+          <div table-mobile-cards class="space-y-3">
+            @for (cat of categories(); track cat.id; let idx = $index) {
+              <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-4 shadow-sm space-y-3 transition-colors">
+                <!-- Top Row: Name & Date -->
+                <div class="flex items-start justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
+                  <div>
+                    <span class="text-xs text-[#B9AFC2] font-mono block mb-0.5">#{{ idx + 1 }}</span>
+                    <h3 class="font-bold text-sm text-[#F4EFF8]">{{ cat.name }}</h3>
+                  </div>
+                  <span class="text-[11px] text-[#B9AFC2] font-mono">
+                    {{ cat.createdAtUtc | date: 'yyyy/MM/dd' }}
+                  </span>
+                </div>
+
+                <!-- Description -->
+                @if (cat.description) {
+                  <p class="text-xs text-[#B9AFC2] leading-relaxed">
+                    {{ cat.description }}
+                  </p>
+                } @else {
+                  <p class="text-xs text-[#6B5A7D] italic">
+                    لا يوجد وصف مسجل لهذا التصنيف.
+                  </p>
+                }
+
+                <!-- Actions: Touch-friendly -->
+                <div class="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    (click)="openEditModal(cat)"
+                    class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    <span>تعديل التصنيف</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    (click)="confirmDelete(cat)"
+                    class="min-h-[38px] px-3 py-2 rounded-lg bg-[#7F1D1D]/20 hover:bg-[#7F1D1D]/40 text-[#EF4444] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#EF4444]/30"
+                    title="حذف التصنيف"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <span>حذف</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
         </app-data-table>
       }
     </div>
