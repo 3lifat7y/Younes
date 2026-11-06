@@ -6,7 +6,8 @@ import {
   HistoricalSalesInvoiceDto,
   SalesInvoicesListResponse,
   SalesInvoiceDetailsDto,
-  SalesFilterParams
+  SalesFilterParams,
+  SalesReportDto
 } from '../models/sales.models';
 import { SimpleSalesReceiptDto } from '../models/pos.models';
 
@@ -90,5 +91,33 @@ export class SalesService {
    */
   printSalesReceipt(id: number): Observable<SimpleSalesReceiptDto> {
     return this.http.get<SimpleSalesReceiptDto>(`${this.endpoint}/${id}/print`);
+  }
+
+  /**
+   * Retrieve comprehensive printable sales and profit report bounded by Cairo calendar periods.
+   */
+  getSalesReport(params: SalesFilterParams = {}): Observable<SalesReportDto> {
+    let httpParams = new HttpParams();
+
+    if (params.period) {
+      httpParams = httpParams.set('period', params.period);
+    }
+    if (params.date) {
+      httpParams = httpParams.set('date', params.date);
+    }
+    if (params.startDate) {
+      httpParams = httpParams.set('startDate', params.startDate);
+    }
+    if (params.endDate) {
+      httpParams = httpParams.set('endDate', params.endDate);
+    }
+    if (params.year != null) {
+      httpParams = httpParams.set('year', params.year.toString());
+    }
+    if (params.month != null) {
+      httpParams = httpParams.set('month', params.month.toString());
+    }
+
+    return this.http.get<SalesReportDto>(`${this.endpoint}/report`, { params: httpParams });
   }
 }

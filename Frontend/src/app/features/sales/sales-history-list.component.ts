@@ -13,10 +13,12 @@ import { ToastService } from '../../core/services/toast.service';
 import {
   HistoricalSalesInvoiceDto,
   SalesFilterParams,
-  SalesPeriodFilter
+  SalesPeriodFilter,
+  SalesReportDto
 } from '../../core/models/sales.models';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
+import { SalesReportPrintModalComponent } from './sales-report-print-modal.component';
 
 /**
  * Helper to get current date in YYYY-MM-DD according to Africa/Cairo timezone
@@ -43,7 +45,8 @@ export function getCairoTodayIso(): string {
     DecimalPipe,
     FormsModule,
     RouterLink,
-    SimpleReceiptModalComponent
+    SimpleReceiptModalComponent,
+    SalesReportPrintModalComponent
   ],
   template: `
     <div class="space-y-4" dir="rtl">
@@ -51,7 +54,6 @@ export function getCairoTodayIso(): string {
       <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
         <div>
           <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
-            
             <span>سجل المبيعات والتدقيق الزمني</span>
           </h1>
           <p class="text-xs text-[#B9AFC2] mt-1">
@@ -59,13 +61,28 @@ export function getCairoTodayIso(): string {
           </p>
         </div>
 
-        <a
-          routerLink="/pos"
-          class="px-4 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-md flex items-center gap-1.5 cursor-pointer"
-        >
-          
-          <span>الانتقال لنقطة البيع (POS)</span>
-        </a>
+        <div class="flex items-center gap-3">
+          <!-- Printable Sales & Profit Report Button -->
+          <button
+            type="button"
+            id="print-sales-history-report-btn"
+            (click)="openSalesReportModal()"
+            class="px-4 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] hover:text-[#FFD166] border border-[#F2BE45]/40 text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+            title="طباعة تقرير سجل المبيعات والأرباح للفترة المحددة (A4)"
+          >
+            <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+            </svg>
+            <span>طباعة سجل المبيعات</span>
+          </button>
+
+          <a
+            routerLink="/pos"
+            class="px-4 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-md flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>الانتقال لنقطة البيع (POS)</span>
+          </a>
+        </div>
       </div>
 
       <!-- Chronological Period Filter Tabs (Cairo Time) -->
@@ -411,6 +428,15 @@ export function getCairoTodayIso(): string {
         [receipt]="activeReceipt()"
         (closed)="closeReceiptModal()"
       />
+
+      <!-- Sales Report Print & Financial Summary Modal (DEC-08) -->
+      <app-sales-report-print-modal
+        [isOpen]="reportModalOpen()"
+        [report]="salesReport()"
+        [isLoading]="isReportLoading()"
+        (closed)="closeSalesReportModal()"
+        (refresh)="loadSalesReport()"
+      />
     </div>
   `
 })
@@ -441,6 +467,11 @@ export class SalesHistoryListComponent implements OnInit {
   // Receipt Modal State
   readonly receiptModalOpen = signal<boolean>(false);
   readonly activeReceipt = signal<SimpleSalesReceiptDto | null>(null);
+
+  // Sales Report Modal State (DEC-08)
+  readonly reportModalOpen = signal<boolean>(false);
+  readonly salesReport = signal<SalesReportDto | null>(null);
+  readonly isReportLoading = signal<boolean>(false);
 
   readonly availableYears: number[] = [2024, 2025, 2026, 2027, 2028, 2029, 2030];
 
@@ -480,30 +511,45 @@ export class SalesHistoryListComponent implements OnInit {
     this.currentPage.set(1);
     this.dateRangeError.set(null);
     this.loadInvoices();
+    if (this.reportModalOpen()) {
+      this.loadSalesReport();
+    }
   }
 
   onDailyDateChange(val: string): void {
     this.dailyDate.set(val);
     this.currentPage.set(1);
     this.loadInvoices();
+    if (this.reportModalOpen()) {
+      this.loadSalesReport();
+    }
   }
 
   onWeeklyDateChange(val: string): void {
     this.weeklyStartDate.set(val);
     this.currentPage.set(1);
     this.loadInvoices();
+    if (this.reportModalOpen()) {
+      this.loadSalesReport();
+    }
   }
 
   onMonthlyMonthChange(val: number | string): void {
     this.monthlyMonth.set(Number(val));
     this.currentPage.set(1);
     this.loadInvoices();
+    if (this.reportModalOpen()) {
+      this.loadSalesReport();
+    }
   }
 
   onMonthlyYearChange(val: number | string): void {
     this.monthlyYear.set(Number(val));
     this.currentPage.set(1);
     this.loadInvoices();
+    if (this.reportModalOpen()) {
+      this.loadSalesReport();
+    }
   }
 
   onCustomStartChange(val: string): void {
@@ -529,6 +575,9 @@ export class SalesHistoryListComponent implements OnInit {
     this.dateRangeError.set(null);
     this.currentPage.set(1);
     this.loadInvoices();
+    if (this.reportModalOpen()) {
+      this.loadSalesReport();
+    }
   }
 
   onPageSizeChange(val: number | string): void {
@@ -544,11 +593,9 @@ export class SalesHistoryListComponent implements OnInit {
     }
   }
 
-  loadInvoices(): void {
+  private getCurrentFilterParams(): SalesFilterParams {
     const params: SalesFilterParams = {
-      period: this.activePeriod(),
-      page: this.currentPage(),
-      pageSize: this.pageSize()
+      period: this.activePeriod()
     };
 
     switch (this.activePeriod()) {
@@ -568,7 +615,42 @@ export class SalesHistoryListComponent implements OnInit {
         break;
     }
 
+    return params;
+  }
+
+  loadInvoices(): void {
+    const baseParams = this.getCurrentFilterParams();
+    const params: SalesFilterParams = {
+      ...baseParams,
+      page: this.currentPage(),
+      pageSize: this.pageSize()
+    };
+
     this.salesService.getSalesInvoices(params).subscribe();
+  }
+
+  openSalesReportModal(): void {
+    this.reportModalOpen.set(true);
+    this.loadSalesReport();
+  }
+
+  closeSalesReportModal(): void {
+    this.reportModalOpen.set(false);
+  }
+
+  loadSalesReport(): void {
+    this.isReportLoading.set(true);
+    const params = this.getCurrentFilterParams();
+    this.salesService.getSalesReport(params).subscribe({
+      next: (report) => {
+        this.salesReport.set(report);
+        this.isReportLoading.set(false);
+      },
+      error: () => {
+        this.isReportLoading.set(false);
+        this.toastService.showError('فشل في جلب تقرير سجل المبيعات والأرباح');
+      }
+    });
   }
 
   reprintReceipt(invoiceId: number): void {

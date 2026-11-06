@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription, combineLatest } from 'rxjs';
 import { PosService } from '../../core/services/pos.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -680,7 +682,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly toastService = inject(ToastService);
   private readonly sessionRestoration = inject(SessionRestorationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   readonly pwaService = inject(PwaService);
+
+  private routeSubscription?: Subscription;
+  readonly isLoadingDraft = signal<boolean>(false);
 
   readonly barcodeInputRef = viewChild<ElementRef<HTMLInputElement>>('barcodeInput');
   readonly lookupSearchRef = viewChild<ProductSearchComponent>('lookupSearch');
@@ -775,10 +782,17 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.posService.getActiveDrafts().subscribe();
-    this.restoreSessionDraftIfAny();
+    this.setupRouteDraftListener();
+    const rawDraftId = this.route.snapshot.paramMap.get('draftId') || this.route.snapshot.queryParamMap.get('draftId');
+    if (!rawDraftId) {
+      this.restoreSessionDraftIfAny();
+    }
   }
 
   ngOnDestroy(): void {
+    if (this.routeSubscription) {
+      this.routeSubscription.unsubscribe();
+    }
     // Save temporary recovery cart if non-empty and unsaved
     if (this.cart().length > 0) {
       this.sessionRestoration.saveTemporaryCart({
@@ -962,6 +976,16 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   startNewInvoice(initialProduct?: LookupProductDisplay): void {
     this.posMode.set('Invoice');
+    this.currentDraftId.set(null);
+    this.currentDraftInvoiceNumber.set(null);
+    this.selectedCustomer.set(null);
+    this.cart.set([]);
+    this.setFullCash();
+    this.sessionRestoration.clearActiveDraft();
+    this.selectedCustomer.set(null);
+    this.sessionRestoration.clearActiveDraft();
+    this.sessionRestoration.clearTemporaryCart();
+    this.router.navigate(['/pos'], { replaceUrl: true });
     this.scannedLookupItem.set(null);
     this.scannerQuery.set('');
     this.productSearchResults.set([]);
@@ -1079,9 +1103,13 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.cart.set([]);
     this.currentDraftId.set(null);
     this.currentDraftInvoiceNumber.set(null);
+    this.router.navigate(['/pos'], { replaceUrl: true });
+    this.currentDraftInvoiceNumber.set(null);
     this.paymentMode.set('Cash');
     this.splitCashInput.set('');
     this.splitWalletInput.set('');
+    this.selectedCustomer.set(null);
+    this.sessionRestoration.clearActiveDraft();
     this.sessionRestoration.clearTemporaryCart();
     this.toastService.showInfo('تم تفريغ سلة المبيعات');
   }
@@ -1188,8 +1216,10 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   resumeDraft(draftId: number): void {
+    this.isLoadingDraft.set(true);
     this.posService.getDraftById(draftId).subscribe({
       next: (draft) => {
+        this.isLoadingDraft.set(false);
         this.currentDraftId.set(draft.id);
         this.currentDraftInvoiceNumber.set(draft.invoiceNumber);
 
@@ -1197,7 +1227,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
           this.selectedCustomer.set({
             id: draft.customerId,
             name: draft.customerName,
-            phoneNumber: '',
+            phoneNumber: draft.customerPhoneNumber || '',
             outstandingBalance: 0
           });
         } else {
@@ -1207,6 +1237,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         const lines: CartLineItem[] = draft.items.map((i) => ({
           productId: i.productId,
           productName: i.productName,
+          barcodeNumber: i.barcodeNumber || null,
           sellingPrice: i.sellingPricePerUnit,
           quantity: i.quantitySold,
           lineTotal: i.lineTotal
@@ -1215,10 +1246,23 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         this.cart.set(lines);
         this.setFullCash();
         this.posMode.set('Invoice');
-        this.toastService.showSuccess(`تم استئناف المسودة ${draft.invoiceNumber}`);
+        this.closeDraftsDrawer();
+        this.sessionRestoration.saveSnapshot('/pos', undefined, draft.id);
+
+        const currentUrl = this.router.url;
+        if (!currentUrl.includes('/pos/' + draft.id) && !currentUrl.includes('draftId=' + draft.id)) {
+          this.router.navigate(['/pos', draft.id], { replaceUrl: true });
+        }
+
+        this.toastService.showSuccess('تم استئناف المسودة ' + draft.invoiceNumber);
         this.focusScannerInput();
       },
-      error: () => this.toastService.showError('فشل في تحميل المسودة المحددة')
+      error: (err) => {
+        this.isLoadingDraft.set(false);
+        const detail = err?.parsedError?.detail || 'فشل في تحميل المسودة المحددة';
+        this.toastService.showError(detail);
+        this.router.navigate(['/pos'], { replaceUrl: true });
+      }
     });
   }
 
@@ -1315,19 +1359,36 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.splitCashInput.set('');
     this.splitWalletInput.set('');
     this.selectedCustomer.set(null);
+    this.sessionRestoration.clearActiveDraft();
     this.sessionRestoration.clearTemporaryCart();
     this.scannedLookupItem.set(null);
     this.scannerQuery.set('');
     this.productSearchResults.set([]);
     // Return automatically to Price Lookup Mode (Section 6)
     this.posMode.set('PriceLookup');
-    this.focusScannerInput();
   }
 
   closeReceiptModal(): void {
     this.receiptModalOpen.set(false);
     this.completedReceipt.set(null);
+    this.router.navigate(['/pos'], { replaceUrl: true });
     this.focusScannerInput();
+  }
+
+  private setupRouteDraftListener(): void {
+    this.routeSubscription = combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(
+      ([params, queryParams]) => {
+        const rawDraftId = params.get('draftId') || queryParams.get('draftId');
+        if (rawDraftId) {
+          const draftId = Number(rawDraftId);
+          if (!isNaN(draftId) && draftId > 0) {
+            if (this.currentDraftId() !== draftId) {
+              this.resumeDraft(draftId);
+            }
+          }
+        }
+      }
+    );
   }
 
   private restoreSessionDraftIfAny(): void {

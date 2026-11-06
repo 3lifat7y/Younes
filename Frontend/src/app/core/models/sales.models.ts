@@ -56,3 +56,55 @@ export interface SalesFilterParams {
   page?: number;
   pageSize?: number;
 }
+
+export interface SalesReportInvoiceItemDto {
+  productId: number;
+  productName: string;
+  quantitySold: number;
+  quantityReturned: number;
+  netQuantity: number;
+  sellingPricePerUnit: number;
+  unitPurchaseCost?: number | null;
+  lineTotal: number;
+  lineProfit?: number | null;
+  hasUndeterminedCost: boolean;
+}
+
+export interface SalesReportInvoiceDto {
+  id: number;
+  invoiceNumber: string;
+  invoiceDateTimeLocal: string;
+  customerName?: string | null;
+  itemsCount: number;
+  totalQuantitySold: number;
+  totalQuantityReturned: number;
+  netQuantitySold: number;
+  invoiceTotal: number;
+  paidAmount: number;
+  remainingAmount: number;
+  paymentStatus: string;
+  profit?: number | null;
+  hasUndeterminedCost: boolean;
+  hasReturns: boolean;
+  totalRefundAmount: number;
+  items: SalesReportInvoiceItemDto[];
+}
+
+export interface SalesReportDto {
+  period: string;
+  periodLabel: string;
+  startDateCairo: string;
+  endDateCairo: string;
+  generatedAtCairo: string;
+  totalSalesAmount: number;
+  totalCollectedAmount: number;
+  totalOutstandingAmount: number;
+  totalProfit: number;
+  totalInvoicesCount: number;
+  totalItemsCount: number;
+  totalUnitsSold: number;
+  invoicesWithMissingCostCount: number;
+  hasAnyUndeterminedCost: boolean;
+  profitStatusMessage: string;
+  invoices: SalesReportInvoiceDto[];
+}

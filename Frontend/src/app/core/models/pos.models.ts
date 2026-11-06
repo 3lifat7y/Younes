@@ -23,6 +23,7 @@ export interface SalesInvoiceDraftItemDto {
   quantitySold: number;
   sellingPricePerUnit: number;
   lineTotal: number;
+  barcodeNumber?: string | null;
 }
 
 export interface SalesInvoiceDraftDto {
@@ -30,6 +31,7 @@ export interface SalesInvoiceDraftDto {
   invoiceNumber: string;
   customerId?: number | null;
   customerName?: string | null;
+  customerPhoneNumber?: string | null;
   totalAmount: number;
   items: SalesInvoiceDraftItemDto[];
   createdAtUtc: string;

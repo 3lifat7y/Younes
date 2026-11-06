@@ -10,6 +10,7 @@ import { TodaySalesInvoiceSummaryDto, LowStockAlertItemDto } from '../../core/mo
 import { SalesInvoiceDraftSummaryDto, SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
 import { ActiveDraftsDrawerComponent } from '../pos/active-drafts-drawer.component';
+import { DailySalesReportModalComponent } from './daily-sales-report-modal.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 /**
@@ -34,6 +35,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
     RouterLink,
     SimpleReceiptModalComponent,
     ActiveDraftsDrawerComponent,
+    DailySalesReportModalComponent,
     EmptyStateComponent
   ],
   template: `
@@ -255,27 +257,39 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
             <!-- Table Header Bar -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#453157]">
               <div class="flex items-center gap-2.5">
-                
                 <h2 class="text-base font-bold text-[#F4EFF8]">فواتير اليوم المكتملة</h2>
                 <span class="px-2 py-0.5 rounded-full bg-[#30213D] border border-[#453157] text-xs font-mono font-bold text-[#F2BE45]">
                   {{ filteredTodayInvoices().length }}
                 </span>
                 @if (dashboardService.isRefreshing()) {
                   <span class="text-[11px] text-[#F2BE45] animate-pulse flex items-center gap-1 mr-2">
-                    
                     <span>تحديث حي...</span>
                   </span>
                 }
               </div>
 
-              <!-- Search Filter Input -->
-              <div class="w-full sm:w-64">
-                <input
-                  type="text"
-                  [(ngModel)]="searchQuery"
-                  placeholder="بحث برقم الفاتورة أو العميل..."
-                  class="w-full px-3 py-1.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors"
-                />
+              <!-- Print Daily Report & Search Filter -->
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  id="print-daily-sales-report-btn"
+                  (click)="openDailyReportModal()"
+                  class="px-3 py-1.5 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs text-[#F2BE45] hover:bg-[#453157] flex items-center gap-1.5 font-bold transition-all shadow-sm"
+                  title="طباعة تقرير مبيعات اليوم على طابعة إيصالات 80mm"
+                >
+                  <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                  <span>طباعة تقرير اليوم (80mm)</span>
+                </button>
+
+                <!-- Search Filter Input -->
+                <div class="w-full sm:w-56">
+                  <input
+                    type="text"
+                    [(ngModel)]="searchQuery"
+                    placeholder="بحث برقم الفاتورة أو العميل..."
+                    class="w-full px-3 py-1.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors"
+                  />
+                </div>
               </div>
             </div>
 
@@ -440,7 +454,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                     </div>
                     <button
                       type="button"
-                      (click)="navigateTo('/pos')"
+                      (click)="onResumeDraft(draft.id)"
                       class="px-2.5 py-1 rounded-lg bg-[#F2BE45] text-[#100B18] text-[11px] font-bold hover:bg-[#D99B32] transition-colors"
                     >
                       استكمال
@@ -547,6 +561,14 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
       [receipt]="activeReceipt()"
       (closed)="closeReceiptModal()"
     />
+
+    <!-- Dedicated 80mm Daily Sales Operations Report Modal (Workflow A) -->
+    <app-daily-sales-report-modal
+      [isOpen]="isDailyReportModalOpen()"
+      [summary]="dashboardService.summary()"
+      [invoices]="filteredTodayInvoices()"
+      (closed)="closeDailyReportModal()"
+    />
   `
 })
 export class DashboardOverviewComponent implements OnInit, OnDestroy {
@@ -559,6 +581,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   readonly searchQuery = signal<string>('');
   readonly isDraftsDrawerOpen = signal<boolean>(false);
   readonly isReceiptModalOpen = signal<boolean>(false);
+  readonly isDailyReportModalOpen = signal<boolean>(false);
   readonly activeReceipt = signal<SimpleSalesReceiptDto | null>(null);
 
   private refreshSubscription?: Subscription;
@@ -645,7 +668,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
 
   onResumeDraft(draftId: number): void {
     this.closeDraftsDrawer();
-    this.router.navigate(['/pos']);
+    this.router.navigate(['/pos', draftId]);
   }
 
   printInvoiceReceipt(invoiceId: number): void {
@@ -664,5 +687,13 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   closeReceiptModal(): void {
     this.isReceiptModalOpen.set(false);
     this.activeReceipt.set(null);
+  }
+
+  openDailyReportModal(): void {
+    this.isDailyReportModalOpen.set(true);
+  }
+
+  closeDailyReportModal(): void {
+    this.isDailyReportModalOpen.set(false);
   }
 }

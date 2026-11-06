@@ -477,3 +477,120 @@ table, th, td {
     box-shadow: var(--card-shadow) !important;
   }
 }
+
+/* ========================================================================== */
+/* Universal Thermal Printing Standards (80mm Continuous Roll & Labels)       */
+/* ========================================================================== */
+@media print {
+  /* Default fallback page dimensions */
+  @page {
+    size: 80mm 297mm;
+    margin: 0;
+  }
+
+  /* Universal reset during print jobs */
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* 1. Barcode Labels Print Isolation */
+  body.printing-barcode-labels * {
+    visibility: hidden !important;
+  }
+  body.printing-barcode-labels #barcode-isolated-print-container,
+  body.printing-barcode-labels #barcode-isolated-print-container * {
+    visibility: visible !important;
+  }
+  body.printing-barcode-labels #barcode-isolated-print-container {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* 2. 80mm Sales Thermal Receipt Print Isolation (DEC-07) */
+  body.printing-thermal-receipt * {
+    visibility: hidden !important;
+  }
+  body.printing-thermal-receipt #thermal-receipt-isolated-container,
+  body.printing-thermal-receipt #thermal-receipt-isolated-container * {
+    visibility: visible !important;
+  }
+  body.printing-thermal-receipt #thermal-receipt-isolated-container {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 4mm 3mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-family-base) !important;
+    direction: rtl !important;
+  }
+
+  /* 3. 80mm Daily Sales Report Print Isolation (Workflow A) */
+  body.printing-daily-report * {
+    visibility: hidden !important;
+  }
+  body.printing-daily-report #daily-report-isolated-container,
+  body.printing-daily-report #daily-report-isolated-container * {
+    visibility: visible !important;
+  }
+  body.printing-daily-report #daily-report-isolated-container {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 4mm 3mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-family-base) !important;
+    direction: rtl !important;
+  }
+
+  /* 4. A4 Multi-Page Sales History & Profit Financial Report */
+  body.printing-sales-history-report {
+    @page {
+      size: A4 portrait;
+      margin: 12mm 15mm 15mm 15mm;
+    }
+  }
+  body.printing-sales-history-report * {
+    visibility: hidden !important;
+  }
+  body.printing-sales-history-report #sales-history-report-isolated-container,
+  body.printing-sales-history-report #sales-history-report-isolated-container * {
+    visibility: visible !important;
+  }
+  body.printing-sales-history-report #sales-history-report-isolated-container {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-family-base) !important;
+    direction: rtl !important;
+  }
+}
+

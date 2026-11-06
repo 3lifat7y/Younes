@@ -7,7 +7,8 @@ import { SalesService } from '../../core/services/sales.service';
 import { ToastService } from '../../core/services/toast.service';
 import {
   HistoricalSalesInvoiceDto,
-  SalesInvoicesListResponse
+  SalesInvoicesListResponse,
+  SalesReportDto
 } from '../../core/models/sales.models';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 
@@ -23,6 +24,7 @@ describe('SalesHistoryListComponent', () => {
     error: ReturnType<typeof signal<string | null>>;
     getSalesInvoices: jasmine.Spy;
     printSalesReceipt: jasmine.Spy;
+    getSalesReport: jasmine.Spy;
   };
 
   let mockToastService: {
@@ -77,6 +79,58 @@ describe('SalesHistoryListComponent', () => {
     remainingAmount: 0.00
   };
 
+  const sampleReport: SalesReportDto = {
+    period: 'daily',
+    periodLabel: 'اليومي: 2026-11-05',
+    startDateCairo: '05/11/2026',
+    endDateCairo: '05/11/2026',
+    generatedAtCairo: '05/11/2026 12:00:00 م',
+    totalInvoicesCount: 2,
+    totalItemsCount: 2,
+    totalUnitsSold: 2,
+    totalSalesAmount: 2400.00,
+    totalCollectedAmount: 2000.00,
+    totalOutstandingAmount: 400.00,
+    totalProfit: 800.00,
+    invoicesWithMissingCostCount: 0,
+    hasAnyUndeterminedCost: false,
+    profitStatusMessage: 'جميع الفواتير تحتوي على تكلفة شراء تاريخية موثقة.',
+    invoices: [
+      {
+        id: 10,
+        invoiceNumber: 'INV-20261105-0010',
+        invoiceDateTimeLocal: '05/11/2026 10:30 ص',
+        customerName: 'طارق محمود',
+        itemsCount: 1,
+        totalQuantitySold: 2,
+        totalQuantityReturned: 0,
+        netQuantitySold: 2,
+        invoiceTotal: 1500.00,
+        paidAmount: 1500.00,
+        remainingAmount: 0.00,
+        paymentStatus: 'Paid',
+        profit: 500.00,
+        hasUndeterminedCost: false,
+        hasReturns: false,
+        totalRefundAmount: 0,
+        items: [
+          {
+            productId: 1,
+            productName: 'Royal Oud Parfum 100ml',
+            quantitySold: 2,
+            quantityReturned: 0,
+            netQuantity: 2,
+            sellingPricePerUnit: 750.00,
+            unitPurchaseCost: 500.00,
+            lineTotal: 1500.00,
+            lineProfit: 500.00,
+            hasUndeterminedCost: false
+          }
+        ]
+      }
+    ]
+  };
+
   beforeEach(async () => {
     mockSalesService = {
       invoices: signal<HistoricalSalesInvoiceDto[]>(sampleInvoices),
@@ -85,7 +139,8 @@ describe('SalesHistoryListComponent', () => {
       isLoading: signal<boolean>(false),
       error: signal<string | null>(null),
       getSalesInvoices: jasmine.createSpy('getSalesInvoices').and.returnValue(of(sampleListResponse)),
-      printSalesReceipt: jasmine.createSpy('printSalesReceipt').and.returnValue(of(sampleReceipt))
+      printSalesReceipt: jasmine.createSpy('printSalesReceipt').and.returnValue(of(sampleReceipt)),
+      getSalesReport: jasmine.createSpy('getSalesReport').and.returnValue(of(sampleReport))
     };
 
     mockToastService = {
@@ -238,6 +293,59 @@ describe('SalesHistoryListComponent', () => {
 
       expect(component.receiptModalOpen()).toBeFalse();
       expect(component.activeReceipt()).toBeNull();
+    });
+  });
+
+  describe('Printable Sales & Profit Report (DEC-08)', () => {
+    it('should open sales report modal and request report for current daily filter', () => {
+      component.openSalesReportModal();
+
+      expect(component.reportModalOpen()).toBeTrue();
+      expect(mockSalesService.getSalesReport).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          period: 'daily',
+          date: component.dailyDate()
+        })
+      );
+      expect(component.salesReport()).toEqual(sampleReport);
+      expect(component.isReportLoading()).toBeFalse();
+    });
+
+    it('should handle error when loading sales report fails', () => {
+      mockSalesService.getSalesReport.and.returnValue(throwError(() => new Error('Server Error')));
+
+      component.openSalesReportModal();
+
+      expect(component.reportModalOpen()).toBeTrue();
+      expect(component.isReportLoading()).toBeFalse();
+      expect(mockToastService.showError).toHaveBeenCalledWith('فشل في جلب تقرير سجل المبيعات والأرباح');
+    });
+
+    it('should close sales report modal', () => {
+      component.reportModalOpen.set(true);
+      component.closeSalesReportModal();
+      expect(component.reportModalOpen()).toBeFalse();
+    });
+
+    it('should reload report when period changes and report modal is open', () => {
+      component.reportModalOpen.set(true);
+      mockSalesService.getSalesReport.calls.reset();
+
+      component.selectPeriod('monthly');
+
+      expect(mockSalesService.getSalesReport).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          period: 'monthly',
+          year: component.monthlyYear(),
+          month: component.monthlyMonth()
+        })
+      );
+    });
+
+    it('should render the "طباعة سجل المبيعات" button in the DOM', () => {
+      const printBtn = fixture.nativeElement.querySelector('#print-sales-history-report-btn');
+      expect(printBtn).toBeTruthy();
+      expect(printBtn.textContent).toContain('طباعة سجل المبيعات');
     });
   });
 });

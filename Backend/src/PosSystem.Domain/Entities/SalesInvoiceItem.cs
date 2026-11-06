@@ -15,6 +15,7 @@ public class SalesInvoiceItem : BaseEntity<int>
     public int QuantitySold { get; private set; }
     public decimal SellingPricePerUnit { get; private set; }
     public decimal LineTotal { get; private set; }
+    public decimal? UnitPurchaseCost { get; private set; }
 
     // Navigation properties
     public virtual SalesInvoice? SalesInvoice { get; private set; }
@@ -27,7 +28,8 @@ public class SalesInvoiceItem : BaseEntity<int>
         int productId,
         string productNameSnapshot,
         int quantitySold,
-        decimal sellingPricePerUnit)
+        decimal sellingPricePerUnit,
+        decimal? unitPurchaseCost = null)
     {
         if (productId <= 0)
         {
@@ -49,10 +51,16 @@ public class SalesInvoiceItem : BaseEntity<int>
             throw new BusinessRuleValidationException("INVALID_SELLING_PRICE", "Selling price cannot be negative.");
         }
 
+        if (unitPurchaseCost.HasValue && unitPurchaseCost.Value < 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_PURCHASE_COST", "Unit purchase cost cannot be negative.");
+        }
+
         ProductId = productId;
         ProductNameSnapshot = productNameSnapshot.Trim();
         QuantitySold = quantitySold;
         SellingPricePerUnit = sellingPricePerUnit;
         LineTotal = quantitySold * sellingPricePerUnit;
+        UnitPurchaseCost = unitPurchaseCost;
     }
 }

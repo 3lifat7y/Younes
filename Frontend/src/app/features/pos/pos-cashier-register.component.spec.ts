@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PosCashierRegisterComponent } from './pos-cashier-register.component';
 import { PosService } from '../../core/services/pos.service';
@@ -51,6 +52,7 @@ describe('PosCashierRegisterComponent', () => {
     saveSnapshot: jasmine.Spy;
     saveTemporaryCart: jasmine.Spy;
     clearTemporaryCart: jasmine.Spy;
+    clearActiveDraft: jasmine.Spy;
   };
 
   const sampleBarcode: BarcodeLookupDto = {
@@ -178,12 +180,14 @@ describe('PosCashierRegisterComponent', () => {
       activeDraftId: signal<number | null>(null),
       saveSnapshot: jasmine.createSpy('saveSnapshot'),
       saveTemporaryCart: jasmine.createSpy('saveTemporaryCart'),
-      clearTemporaryCart: jasmine.createSpy('clearTemporaryCart')
+      clearTemporaryCart: jasmine.createSpy('clearTemporaryCart'),
+      clearActiveDraft: jasmine.createSpy('clearActiveDraft')
     };
 
     await TestBed.configureTestingModule({
       imports: [PosCashierRegisterComponent],
       providers: [
+        provideRouter([]),
         { provide: PosService, useValue: mockPosService },
         { provide: ProductsService, useValue: mockProductsService },
         { provide: ToastService, useValue: mockToastService },

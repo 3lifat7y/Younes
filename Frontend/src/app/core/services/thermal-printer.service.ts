@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { SimpleSalesReceiptDto } from '../models/pos.models';
+import { DailySalesSummaryDto, TodaySalesInvoiceSummaryDto } from '../models/dashboard.models';
 
 export interface BarcodeLabelPrintPayload {
   productName: string;
@@ -46,6 +47,15 @@ export class ThermalPrinterService {
 
     const labelHtml = this.generateLabelHtml(label);
     return this.executePrintJob(labelHtml, `Label-${label.barcodeNumber}`);
+  }
+
+  /**
+   * Print 80mm Daily Sales Operations Report (Workflow A)
+   * Daily sales report bounded strictly by Cairo local calendar day (DEC-12).
+   */
+  printDailySalesReport(summary: DailySalesSummaryDto | null, invoices: TodaySalesInvoiceSummaryDto[] = []): boolean {
+    const reportHtml = this.generateDailyReportHtml(summary, invoices);
+    return this.executePrintJob(reportHtml, `DailyReport-${summary?.dateLocal || 'today'}`);
   }
 
   /**
@@ -148,6 +158,82 @@ export class ThermalPrinterService {
   }
 
   /**
+   * Generate 80mm Daily Sales Report HTML.
+   */
+  generateDailyReportHtml(summary: DailySalesSummaryDto | null, invoices: TodaySalesInvoiceSummaryDto[] = []): string {
+    const invRows = invoices
+      .map(
+        (inv) => `
+        <tr>
+          <td style="text-align: right; padding: 2px 0; font-weight: bold;">${inv.invoiceNumber}</td>
+          <td style="text-align: center; padding: 2px 0;">${inv.dateTimeLocal ? inv.dateTimeLocal.slice(-8) : ''}</td>
+          <td style="text-align: left; padding: 2px 0; font-weight: bold;">${inv.totalAmount.toFixed(2)}</td>
+          <td style="text-align: left; padding: 2px 0;">${inv.paidAmount.toFixed(2)}</td>
+        </tr>`
+      )
+      .join('');
+
+    return `
+      <div class="daily-report" style="width: 76mm; margin: 0 auto; padding: 2mm; font-family: monospace, sans-serif; font-size: 11px; line-height: 1.3; color: black; direction: rtl;">
+        <div style="text-align: center; font-weight: bold; font-size: 14px; border-bottom: 1.5px solid black; padding-bottom: 4px; margin-bottom: 6px;">
+          يونس للعطور ومستحضرات التجميل
+          <div style="font-size: 12px; margin-top: 2px;">تقرير العمليات والمبيعات اليومية</div>
+          <div style="font-size: 10px; font-weight: normal; margin-top: 2px;">تاريخ التقرير: ${summary?.dateLocal || 'اليوم'} • توقيت القاهرة</div>
+        </div>
+
+        <div style="border-bottom: 1px dashed black; padding-bottom: 4px; margin-bottom: 6px;">
+          <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-bottom: 2px;">
+            <span>إجمالي المبيعات:</span>
+            <span>${(summary?.totalSalesAmount || 0).toFixed(2)} ج.م</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
+            <span>عدد الفواتير المكتملة:</span>
+            <span>${summary?.totalInvoicesCount || 0} فاتورة</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
+            <span>السداد النقدي (كاش):</span>
+            <span>${(summary?.cashPaymentsTotal || 0).toFixed(2)} ج.م</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
+            <span>السداد الإلكتروني:</span>
+            <span>${(summary?.electronicWalletPaymentsTotal || 0).toFixed(2)} ج.م</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold; margin-bottom: 2px;">
+            <span>إجمالي المحصل:</span>
+            <span>${(summary?.totalPaidAmount || 0).toFixed(2)} ج.م</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold;">
+            <span>المتبقي الآجل:</span>
+            <span>${(summary?.totalRemainingAmount || 0).toFixed(2)} ج.م</span>
+          </div>
+        </div>
+
+        <div style="font-size: 11px; font-weight: bold; margin-bottom: 4px;">
+          بيان الفواتير المكتملة (${invoices.length})
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 8px;">
+          <thead>
+            <tr style="border-bottom: 1px solid black;">
+              <th style="text-align: right; padding-bottom: 2px;">الفاتورة</th>
+              <th style="text-align: center; padding-bottom: 2px;">الوقت</th>
+              <th style="text-align: left; padding-bottom: 2px;">الإجمالي</th>
+              <th style="text-align: left; padding-bottom: 2px;">المدفوع</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${invRows || '<tr><td colspan="4" style="text-align: center; padding: 4px;">لا توجد فواتير</td></tr>'}
+          </tbody>
+        </table>
+
+        <div style="text-align: center; font-size: 9px; padding-top: 6px; border-top: 1px dashed black;">
+          نظام يونس لإدارة نقاط البيع • تقرير إداري معتمد
+        </div>
+      </div>
+    `;
+  }
+
+  /**
    * Execute print job via isolated hidden iframe or window print.
    */
   executePrintJob(contentHtml: string, jobTitle: string): boolean {
@@ -180,10 +266,6 @@ export class ThermalPrinterService {
             <meta charset="utf-8" />
             <title>${jobTitle}</title>
             <style>
-              @page {
-                margin: 0;
-                size: auto;
-              }
               body {
                 margin: 0;
                 padding: 0;
@@ -196,6 +278,16 @@ export class ThermalPrinterService {
             ${contentHtml}
             <script>
               window.onload = function() {
+                var content = document.querySelector('.thermal-receipt, .adhesive-label, .daily-report');
+                if (content) {
+                  var isLabel = content.classList.contains('adhesive-label');
+                  var h = Math.ceil(content.offsetHeight * 25.4 / 96) + 4;
+                  var style = document.createElement('style');
+                  style.innerHTML = isLabel 
+                    ? '@page { size: 38mm 25mm !important; margin: 0 !important; }'
+                    : '@page { size: 80mm ' + h + 'mm !important; margin: 0 !important; }';
+                  document.head.appendChild(style);
+                }
                 window.focus();
                 window.print();
               };

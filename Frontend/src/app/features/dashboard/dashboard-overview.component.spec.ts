@@ -164,6 +164,14 @@ describe('DashboardOverviewComponent', () => {
     expect(component.isDraftsDrawerOpen()).toBeFalse();
   });
 
+  it('should navigate to /pos/:draftId when resuming a draft', () => {
+    component.openDraftsDrawer();
+    expect(component.isDraftsDrawerOpen()).toBeTrue();
+    component.onResumeDraft(42);
+    expect(component.isDraftsDrawerOpen()).toBeFalse();
+    expect(router.navigate).toHaveBeenCalledWith(['/pos', 42]);
+  });
+
   it('should fetch thermal receipt and open 9-field thermal receipt modal (DEC-07)', () => {
     expect(component.isReceiptModalOpen()).toBeFalse();
 
@@ -176,6 +184,14 @@ describe('DashboardOverviewComponent', () => {
     component.closeReceiptModal();
     expect(component.isReceiptModalOpen()).toBeFalse();
     expect(component.activeReceipt()).toBeNull();
+  });
+
+  it('should open and close daily sales report modal', () => {
+    expect(component.isDailyReportModalOpen()).toBeFalse();
+    component.openDailyReportModal();
+    expect(component.isDailyReportModalOpen()).toBeTrue();
+    component.closeDailyReportModal();
+    expect(component.isDailyReportModalOpen()).toBeFalse();
   });
 
   it('should trigger manual refresh with success toast', () => {

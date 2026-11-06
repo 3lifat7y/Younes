@@ -62,11 +62,17 @@ export class SessionRestorationService {
   }
 
   clearSnapshot(): void {
+    this.activeDraftId.set(null);
     try {
       sessionStorage.removeItem(this.snapshotStorageKey);
     } catch {
       // Fallback
     }
+  }
+
+  clearActiveDraft(): void {
+    this.activeDraftId.set(null);
+    this.clearSnapshot();
   }
 
   saveTemporaryCart(cartPayload: unknown): void {

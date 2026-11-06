@@ -37,8 +37,18 @@ export const routes: Routes = [
       // Cashier POS Register & Sales Workspace (Phase 08)
       {
         path: 'pos',
-        loadComponent: () =>
-          import('./features/pos/pos-cashier-register.component').then((m) => m.PosCashierRegisterComponent),
+        children: [
+          {
+            path: '',
+            loadComponent: () =>
+              import('./features/pos/pos-cashier-register.component').then((m) => m.PosCashierRegisterComponent),
+          },
+          {
+            path: ':draftId',
+            loadComponent: () =>
+              import('./features/pos/pos-cashier-register.component').then((m) => m.PosCashierRegisterComponent),
+          }
+        ]
       },
 
       // Historical Sales Review & Auditing (Phase 09)

@@ -33,3 +33,52 @@ public record SalesInvoiceDetailsDto(
     string PaymentStatus,
     string? CustomerName,
     IReadOnlyList<SalesInvoiceItemDetailDto> Items);
+
+public record SalesReportInvoiceItemDto(
+    int ProductId,
+    string ProductName,
+    int QuantitySold,
+    int QuantityReturned,
+    int NetQuantity,
+    decimal SellingPricePerUnit,
+    decimal? UnitPurchaseCost,
+    decimal LineTotal,
+    decimal? LineProfit,
+    bool HasUndeterminedCost);
+
+public record SalesReportInvoiceDto(
+    int Id,
+    string InvoiceNumber,
+    string InvoiceDateTimeLocal,
+    string? CustomerName,
+    int ItemsCount,
+    int TotalQuantitySold,
+    int TotalQuantityReturned,
+    int NetQuantitySold,
+    decimal InvoiceTotal,
+    decimal PaidAmount,
+    decimal RemainingAmount,
+    string PaymentStatus,
+    decimal? Profit,
+    bool HasUndeterminedCost,
+    bool HasReturns,
+    decimal TotalRefundAmount,
+    IReadOnlyList<SalesReportInvoiceItemDto> Items);
+
+public record SalesReportDto(
+    string Period,
+    string PeriodLabel,
+    string StartDateCairo,
+    string EndDateCairo,
+    string GeneratedAtCairo,
+    decimal TotalSalesAmount,
+    decimal TotalCollectedAmount,
+    decimal TotalOutstandingAmount,
+    decimal TotalProfit,
+    int TotalInvoicesCount,
+    int TotalItemsCount,
+    int TotalUnitsSold,
+    int InvoicesWithMissingCostCount,
+    bool HasAnyUndeterminedCost,
+    string ProfitStatusMessage,
+    IReadOnlyList<SalesReportInvoiceDto> Invoices);

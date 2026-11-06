@@ -110,7 +110,7 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
         foreach (var itemInput in request.Items)
         {
             var product = products[itemInput.ProductId];
-            invoice.AddItem(product.Id, product.Name, itemInput.QuantitySold, product.SellingPrice);
+            invoice.AddItem(product.Id, product.Name, itemInput.QuantitySold, product.SellingPrice, product.DefaultPurchasePrice);
         }
 
         await _context.SaveChangesAsync(cancellationToken);

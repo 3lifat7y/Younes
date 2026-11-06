@@ -6,7 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../topbar/header.component';
 import { ToastContainerComponent } from '../../shared/components/toast/toast-container.component';
-import { DrawerComponent } from '../../shared/components/drawer/drawer.component';
+import { ActiveDraftsDrawerComponent } from '../../features/pos/active-drafts-drawer.component';
 import { IosInstallModalComponent } from '../../shared/components/pwa/ios-install-modal.component';
 import { PwaService } from '../../core/services/pwa.service';
 
@@ -28,7 +28,7 @@ import { PwaService } from '../../core/services/pwa.service';
     SidebarComponent,
     HeaderComponent,
     ToastContainerComponent,
-    DrawerComponent,
+    ActiveDraftsDrawerComponent,
     IosInstallModalComponent
   ],
   template: `
@@ -111,21 +111,12 @@ import { PwaService } from '../../core/services/pwa.service';
       </div>
 
       <!-- Active Drafts Drawer Shell (F7) -->
-      <app-drawer
+      <app-active-drafts-drawer
         [isOpen]="draftsDrawerOpen()"
-        title="المسودات النشطة المعلقة (F7)"
-        width="md"
         (closed)="closeDraftsDrawer()"
-      >
-        <div class="space-y-4">
-          <p class="text-xs text-[#B9AFC2]">
-            المسودات المحفوظة سيرفرياً دون التأثير على المخزون (DEC-04). يمكنك استئناف أي مسودة أو إلغاؤها.
-          </p>
-          <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] text-center text-xs text-[#B9AFC2]">
-            جاهزة للربط مع متجر نقطة البيع في Phase 08.
-          </div>
-        </div>
-      </app-drawer>
+        (selectDraft)="onResumeDraft($event)"
+      />
+      
 
       <!-- iOS Add to Home Screen Instructions Modal -->
       <app-ios-install-modal
@@ -175,6 +166,11 @@ export class AppShellComponent {
 
   closeDraftsDrawer(): void {
     this.draftsDrawerOpen.set(false);
+  }
+
+  onResumeDraft(draftId: number): void {
+    this.closeDraftsDrawer();
+    this.router.navigate(['/pos', draftId]);
   }
 
   @HostListener('document:keydown', ['$event'])

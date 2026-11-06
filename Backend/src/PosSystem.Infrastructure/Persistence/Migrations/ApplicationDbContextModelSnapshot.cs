@@ -911,6 +911,10 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<decimal?>("UnitPurchaseCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId")
@@ -926,6 +930,8 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_SalesInvoiceItems_QuantitySold", "[QuantitySold] > 0");
 
                             t.HasCheckConstraint("CK_SalesInvoiceItems_SellingPricePerUnit", "[SellingPricePerUnit] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesInvoiceItems_UnitPurchaseCost", "[UnitPurchaseCost] IS NULL OR [UnitPurchaseCost] >= 0");
                         });
                 });
 

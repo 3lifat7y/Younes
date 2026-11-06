@@ -5,6 +5,7 @@ using PosSystem.Application.Features.Pos.Queries.GetSimpleReceipt;
 using PosSystem.Application.Features.Sales.DTOs;
 using PosSystem.Application.Features.Sales.Queries.GetSalesInvoiceDetails;
 using PosSystem.Application.Features.Sales.Queries.GetSalesInvoices;
+using PosSystem.Application.Features.Sales.Queries.GetSalesReport;
 
 namespace PosSystem.Api.Controllers;
 
@@ -32,6 +33,26 @@ public class SalesController : ApiControllerBase
         [FromQuery] int pageSize = 20)
     {
         var query = new GetSalesInvoicesQuery(period, date, startDate, endDate, year, month, page, pageSize);
+        var result = await Mediator.Send(query);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Retrieve comprehensive printable sales and profit report bounded by Cairo calendar periods.
+    /// Excludes drafts and cancelled sales, calculates frozen historical profits, collected tenders, and outstanding balances.
+    /// </summary>
+    [HttpGet("report")]
+    [ProducesResponseType(typeof(SalesReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<SalesReportDto>> GetSalesReport(
+        [FromQuery] string? period = "daily",
+        [FromQuery] string? date = null,
+        [FromQuery] string? startDate = null,
+        [FromQuery] string? endDate = null,
+        [FromQuery] int? year = null,
+        [FromQuery] int? month = null)
+    {
+        var query = new GetSalesReportQuery(period, date, startDate, endDate, year, month);
         var result = await Mediator.Send(query);
         return Ok(result);
     }

@@ -63,14 +63,14 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
         CustomerId = customerId;
     }
 
-    public void AddItem(int productId, string productNameSnapshot, int quantitySold, decimal sellingPricePerUnit)
+    public void AddItem(int productId, string productNameSnapshot, int quantitySold, decimal sellingPricePerUnit, decimal? unitPurchaseCost = null)
     {
         if (Status == SalesInvoiceStatus.Completed)
         {
             throw new BusinessRuleValidationException("INVOICE_ALREADY_COMPLETED", "Cannot add items to a completed invoice.");
         }
 
-        var item = new SalesInvoiceItem(productId, productNameSnapshot, quantitySold, sellingPricePerUnit);
+        var item = new SalesInvoiceItem(productId, productNameSnapshot, quantitySold, sellingPricePerUnit, unitPurchaseCost);
         Items.Add(item);
         RecalculateTotals();
     }

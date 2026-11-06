@@ -9,7 +9,8 @@ public record SalesInvoiceDraftItemDto(
     string ProductName,
     int QuantitySold,
     decimal SellingPricePerUnit,
-    decimal LineTotal);
+    decimal LineTotal,
+    string? BarcodeNumber = null);
 
 public record SalesInvoiceDraftDto(
     int Id,
@@ -18,7 +19,8 @@ public record SalesInvoiceDraftDto(
     string? CustomerName,
     decimal TotalAmount,
     IReadOnlyList<SalesInvoiceDraftItemDto> Items,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    string? CustomerPhoneNumber = null);
 
 public record SalesInvoiceDraftSummaryDto(
     int Id,

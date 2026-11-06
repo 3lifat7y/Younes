@@ -24,6 +24,8 @@ public class GetDraftByIdQueryHandler : IRequestHandler<GetDraftByIdQuery, Sales
         var invoice = await _context.SalesInvoices
             .AsNoTracking()
             .Include(i => i.Items)
+                .ThenInclude(item => item.Product)
+                    .ThenInclude(p => p!.Barcode)
             .Include(i => i.Customer)
             .FirstOrDefaultAsync(i => i.Id == request.Id, cancellationToken);
 
@@ -48,7 +50,9 @@ public class GetDraftByIdQueryHandler : IRequestHandler<GetDraftByIdQuery, Sales
                 i.ProductNameSnapshot,
                 i.QuantitySold,
                 i.SellingPricePerUnit,
-                i.LineTotal)).ToList(),
-            invoice.CreatedAtUtc);
+                i.LineTotal,
+                i.Product?.Barcode?.BarcodeNumber)).ToList(),
+            invoice.CreatedAtUtc,
+            invoice.Customer?.PhoneNumber);
     }
 }

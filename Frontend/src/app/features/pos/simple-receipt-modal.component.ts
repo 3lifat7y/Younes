@@ -1,11 +1,11 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ViewEncapsulation } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 
 /**
- * Professional Sales Receipt Modal Component
+ * Standardized 80mm Thermal Sales Receipt Component
  * Strictly enforces Decision 07 & Section 4 requirements:
  * 1. Store Name: يونس للعطور ومستحضرات التجميل
  * 2. Invoice Number
@@ -17,13 +17,14 @@ import { ButtonComponent } from '../../shared/components/button/button.component
  * 8. Paid Amount
  * 9. Remaining Amount
  *
- * Designed with Arabic RTL layout, golden brand accents on screen,
- * clear typography, and optimized 80mm thermal receipt printing.
+ * Implements an isolated 80mm thermal print container with dynamic page-height sizing,
+ * eliminating the "tiny receipt centered on A4" issue and isolating strictly the receipt.
  */
 @Component({
   selector: 'app-simple-receipt-modal',
   standalone: true,
   imports: [CommonModule, DecimalPipe, ModalComponent, ButtonComponent],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <app-modal
       [isOpen]="isOpen()"
@@ -32,7 +33,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       (closed)="onClose()"
     >
       <div class="space-y-4 select-none" dir="rtl">
-        <!-- Success Banner with Golden / Emerald Accents -->
+        <!-- Success Confirmation Banner -->
         <div class="p-3.5 rounded-xl bg-[#14532D]/40 border border-[#22C55E]/60 text-xs text-[#BBF7D0] flex items-center justify-between">
           <div class="flex items-center gap-2.5">
             <span class="text-lg text-[#4ADE80]">✅</span>
@@ -43,25 +44,25 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           </span>
         </div>
 
-        <!-- 80mm Thermal Receipt Simulation Container with Golden Accent Ribbon -->
+        <!-- On-Screen Visual Receipt Preview (Screen Only) -->
         <div
           id="printable-thermal-receipt"
-          class="receipt-container p-5 rounded-xl bg-white text-gray-900 font-sans text-xs shadow-lg space-y-3.5 border-t-4 border-t-[#F2BE45] border-x border-b border-[#E5E7EB]"
+          class="receipt-screen-preview p-5 rounded-xl bg-white text-gray-900 font-sans text-xs shadow-lg space-y-3.5 border-t-4 border-t-[#F2BE45] border-x border-b border-[#E5E7EB]"
           dir="rtl"
         >
-          <!-- 1. Store Name with Golden Brand Identity -->
-          <div class="text-center pb-2.5 border-b-2 border-gray-900 receipt-header">
-            <div class="inline-block px-2 py-0.5 mb-1 rounded bg-[#F2BE45]/15 text-[#B45309] text-[10px] font-bold brand-badge">
+          <!-- 1. Store Name with Brand Accent -->
+          <div class="text-center pb-2.5 border-b-2 border-gray-900">
+            <div class="inline-block px-2 py-0.5 mb-1 rounded bg-[#F2BE45]/15 text-[#B45309] text-[10px] font-bold">
               عطور وفخامة
             </div>
             <h2 class="text-base font-black text-gray-900 tracking-tight leading-snug">
               {{ receipt()?.storeName || 'يونس للعطور ومستحضرات التجميل' }}
             </h2>
-            <div class="w-16 h-0.5 bg-[#F2BE45] mx-auto mt-1 brand-rule"></div>
+            <div class="w-16 h-0.5 bg-[#F2BE45] mx-auto mt-1"></div>
           </div>
 
           <!-- 2. Invoice Number & 3. Cairo Date/Time -->
-          <div class="flex justify-between items-center text-[11px] pb-2 border-b border-dashed border-gray-400 receipt-meta">
+          <div class="flex justify-between items-center text-[11px] pb-2 border-b border-dashed border-gray-400">
             <div class="flex items-center gap-1">
               <span class="text-gray-600 font-medium">رقم الفاتورة:</span>
               <strong class="font-mono text-gray-900">{{ receipt()?.invoiceNumber }}</strong>
@@ -73,7 +74,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           </div>
 
           <!-- 4. Products, 5. Quantities, 6. Unit Selling Prices -->
-          <table class="w-full text-right text-[11px] border-collapse receipt-table">
+          <table class="w-full text-right text-[11px] border-collapse">
             <thead>
               <tr class="border-b-2 border-gray-900 text-gray-800 font-bold">
                 <th class="py-1.5 text-right font-bold">الصنف</th>
@@ -83,7 +84,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
             </thead>
             <tbody class="divide-y divide-gray-200">
               @for (item of receipt()?.items; track item.productName) {
-                <tr class="receipt-row">
+                <tr>
                   <td class="py-1.5 font-semibold text-gray-900 leading-tight">{{ item.productName }}</td>
                   <td class="py-1.5 text-center font-bold font-mono text-gray-800">{{ item.quantity }}</td>
                   <td class="py-1.5 text-left font-bold font-mono text-gray-900">{{ item.unitSellingPrice | number:'1.2-2' }}</td>
@@ -93,7 +94,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           </table>
 
           <!-- 7. Total Amount, 8. Paid Amount, 9. Remaining Amount -->
-          <div class="pt-2.5 border-t-2 border-gray-900 space-y-1.5 text-xs receipt-totals">
+          <div class="pt-2.5 border-t-2 border-gray-900 space-y-1.5 text-xs">
             <div class="flex justify-between items-center font-black text-sm text-gray-900">
               <span>إجمالي الفاتورة:</span>
               <span class="font-mono text-base">{{ receipt()?.totalAmount | number:'1.2-2' }} ج.م</span>
@@ -112,7 +113,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           </div>
 
           <!-- Professional Brand Footer -->
-          <div class="text-center pt-2.5 border-t border-gray-300 text-[10px] text-gray-600 space-y-0.5 receipt-footer">
+          <div class="text-center pt-2.5 border-t border-gray-300 text-[10px] text-gray-600 space-y-0.5">
             <p class="font-bold text-gray-800">شكراً لزيارتكم • يونس للعطور ومستحضرات التجميل</p>
           </div>
         </div>
@@ -129,6 +130,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 
         <button
           type="button"
+          id="confirm-print-thermal-receipt-btn"
           (click)="printReceipt()"
           class="px-4 py-2.5 rounded-xl text-xs font-bold text-[#1C1426] bg-gradient-to-r from-[#F2BE45] to-[#D99B32] hover:from-[#D99B32] hover:to-[#B45309] transition-all shadow-lg flex items-center gap-2 cursor-pointer active:scale-95"
         >
@@ -137,52 +139,235 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         </button>
       </div>
     </app-modal>
+
+    <!-- DEDICATED ISOLATED 80mm THERMAL RECEIPT CONTAINER (PRINT ONLY) -->
+    <!-- Renders strictly the 9 approved fields per DEC-07 without any application chrome -->
+    <div id="thermal-receipt-isolated-container" class="thermal-receipt-isolated-print" dir="rtl">
+      <!-- 1. Store Name -->
+      <div class="isolated-header">
+        <h1 class="store-brand-name">{{ receipt()?.storeName || 'يونس للعطور ومستحضرات التجميل' }}</h1>
+        <div class="receipt-badge-title">إيصال مبيعات معتمد</div>
+      </div>
+
+      <div class="isolated-divider-dashed"></div>
+
+      <!-- 2. Invoice Number & 3. Cairo Date/Time -->
+      <div class="isolated-meta-block">
+        <div class="meta-row">
+          <span class="meta-label">رقم الفاتورة:</span>
+          <span class="meta-value font-mono">{{ receipt()?.invoiceNumber }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">التاريخ والوقت:</span>
+          <span class="meta-value font-mono">{{ receipt()?.dateTimeLocal }}</span>
+        </div>
+      </div>
+
+      <div class="isolated-divider-dashed"></div>
+
+      <!-- 4. Products, 5. Quantities, 6. Unit Selling Prices -->
+      <table class="isolated-items-table">
+        <thead>
+          <tr>
+            <th class="th-name">الصنف</th>
+            <th class="th-qty">الكمية</th>
+            <th class="th-price">السعر</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of receipt()?.items; track item.productName) {
+            <tr class="item-row">
+              <td class="td-name">{{ item.productName }}</td>
+              <td class="td-qty font-mono">{{ item.quantity }}</td>
+              <td class="td-price font-mono">{{ item.unitSellingPrice | number:'1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <div class="isolated-divider-solid"></div>
+
+      <!-- 7. Total Amount, 8. Paid Amount, 9. Remaining Amount -->
+      <div class="isolated-totals-block">
+        <div class="total-line grand-total">
+          <span>إجمالي الفاتورة:</span>
+          <span class="font-mono font-black">{{ receipt()?.totalAmount | number:'1.2-2' }} ج.م</span>
+        </div>
+        <div class="total-line paid-total">
+          <span>المدفوع:</span>
+          <span class="font-mono">{{ receipt()?.paidAmount | number:'1.2-2' }} ج.م</span>
+        </div>
+        <div class="total-line remaining-total">
+          <span>المتبقي:</span>
+          <span class="font-mono">{{ receipt()?.remainingAmount | number:'1.2-2' }} ج.م</span>
+        </div>
+      </div>
+
+      <div class="isolated-divider-dashed"></div>
+
+      <!-- Professional Arabic Brand Footer -->
+      <div class="isolated-footer">
+        <p>شكراً لزيارتكم • يونس للعطور ومستحضرات التجميل</p>
+      </div>
+    </div>
   `,
   styles: [`
+    /* Hidden on standard screen view; activated strictly during print isolation */
+    #thermal-receipt-isolated-container {
+      display: none;
+    }
+
     @media print {
-      @page {
-        size: 80mm auto;
-        margin: 0;
-      }
-      body {
+      #thermal-receipt-isolated-container {
+        display: block !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
+        box-sizing: border-box !important;
+        padding: 4mm 3mm !important;
         margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-      }
-      body * {
-        visibility: hidden !important;
-      }
-      #printable-thermal-receipt,
-      #printable-thermal-receipt * {
-        visibility: visible !important;
-      }
-      #printable-thermal-receipt {
-        position: absolute !important;
-        left: 0 !important;
-        right: 0 !important;
-        top: 0 !important;
-        width: 76mm !important;
-        max-width: 76mm !important;
-        margin: 0 auto !important;
-        padding: 4mm 2mm !important;
-        border: none !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        background: #ffffff !important;
+        font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
         color: #000000 !important;
+        background: #ffffff !important;
+        line-height: 1.35 !important;
       }
-      .brand-badge {
-        display: none !important;
+
+      .isolated-header {
+        text-align: center;
+        padding-bottom: 3px;
       }
-      .brand-rule {
-        background: #000000 !important;
-        height: 1px !important;
+
+      .store-brand-name {
+        margin: 0 0 2px 0;
+        font-size: 14px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: #000000;
       }
-      .receipt-header, .receipt-meta, .receipt-totals, .receipt-footer {
-        border-color: #000000 !important;
+
+      .receipt-badge-title {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: #000000;
       }
-      .receipt-row {
+
+      .isolated-divider-dashed {
+        border-top: 1px dashed #000000;
+        margin: 4px 0;
+        height: 0;
+      }
+
+      .isolated-divider-solid {
+        border-top: 1.5px solid #000000;
+        margin: 4px 0;
+        height: 0;
+      }
+
+      .isolated-meta-block {
+        font-size: 9.5px;
+        line-height: 1.4;
+      }
+
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .meta-label {
+        font-weight: 600;
+      }
+
+      .meta-value {
+        font-weight: 700;
+      }
+
+      .isolated-items-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9.5px;
+        margin: 2px 0;
+      }
+
+      .isolated-items-table thead tr {
+        border-bottom: 1px solid #000000;
+      }
+
+      .th-name {
+        text-align: right;
+        padding: 2px 0;
+        font-weight: 800;
+      }
+
+      .th-qty {
+        text-align: center;
+        padding: 2px 0;
+        width: 38px;
+        font-weight: 800;
+      }
+
+      .th-price {
+        text-align: left;
+        padding: 2px 0;
+        width: 58px;
+        font-weight: 800;
+      }
+
+      .item-row {
+        break-inside: avoid;
         page-break-inside: avoid;
+      }
+
+      .td-name {
+        padding: 2.5px 0;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      .td-qty {
+        text-align: center;
+        padding: 2.5px 0;
+        font-weight: 700;
+      }
+
+      .td-price {
+        text-align: left;
+        padding: 2.5px 0;
+        font-weight: 700;
+      }
+
+      .isolated-totals-block {
+        font-size: 10px;
+        line-height: 1.5;
+        padding-top: 2px;
+      }
+
+      .total-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .grand-total {
+        font-size: 12.5px;
+        font-weight: 900;
+        margin-bottom: 2px;
+      }
+
+      .paid-total {
+        font-weight: 600;
+      }
+
+      .remaining-total {
+        font-weight: 700;
+      }
+
+      .isolated-footer {
+        text-align: center;
+        font-size: 8.5px;
+        font-weight: 700;
+        padding-top: 3px;
+        margin-top: 4px;
       }
     }
   `]
@@ -198,6 +383,54 @@ export class SimpleReceiptModalComponent {
   }
 
   printReceipt(): void {
+    const el = document.getElementById('thermal-receipt-isolated-container');
+    if (!el) {
+      window.print();
+      return;
+    }
+
+    // 1. Temporarily measure natural rendered height at 80mm width
+    el.style.display = 'block';
+    el.style.position = 'absolute';
+    el.style.visibility = 'hidden';
+    el.style.width = '80mm';
+    const heightPx = el.scrollHeight || el.offsetHeight || 300;
+    const heightMm = Math.ceil(heightPx * 25.4 / 96) + 4;
+    el.style.display = '';
+    el.style.position = '';
+    el.style.visibility = '';
+    el.style.width = '';
+
+    // 2. Inject dynamic @page rule with exact height (preventing A4 fallback)
+    let styleEl = document.getElementById('thermal-receipt-dynamic-page-style') as HTMLStyleElement;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'thermal-receipt-dynamic-page-style';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `
+      @media print {
+        @page {
+          size: 80mm ${heightMm}mm !important;
+          margin: 0 !important;
+        }
+      }
+    `;
+
+    // 3. Mark body for print isolation
+    document.body.classList.add('printing-thermal-receipt');
+
+    const cleanup = () => {
+      document.body.classList.remove('printing-thermal-receipt');
+      if (styleEl && document.head.contains(styleEl)) {
+        document.head.removeChild(styleEl);
+      }
+      window.removeEventListener('afterprint', cleanup);
+    };
+
+    window.addEventListener('afterprint', cleanup);
+
     window.print();
+    setTimeout(cleanup, 1000);
   }
 }
