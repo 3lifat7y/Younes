@@ -7,6 +7,8 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../topbar/header.component';
 import { ToastContainerComponent } from '../../shared/components/toast/toast-container.component';
 import { DrawerComponent } from '../../shared/components/drawer/drawer.component';
+import { IosInstallModalComponent } from '../../shared/components/pwa/ios-install-modal.component';
+import { PwaService } from '../../core/services/pwa.service';
 
 /**
  * Application Shell Component
@@ -26,7 +28,8 @@ import { DrawerComponent } from '../../shared/components/drawer/drawer.component
     SidebarComponent,
     HeaderComponent,
     ToastContainerComponent,
-    DrawerComponent
+    DrawerComponent,
+    IosInstallModalComponent
   ],
   template: `
     <div class="h-screen w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
@@ -69,6 +72,38 @@ import { DrawerComponent } from '../../shared/components/drawer/drawer.component
           (draftsClick)="openDraftsDrawer()"
         />
 
+        <!-- Global Offline Warning Banner -->
+        @if (!pwa.isOnline()) {
+          <div class="bg-[#EF4444] text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md z-40 transition-all" role="alert">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 4.243a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.121-5.658m12.728 0a9 9 0 00-2.121-5.658M3 3l18 18" />
+              </svg>
+              <span>وضع عدم الاتصال بالإنترنت (Offline): يتم عرض واجهة النظام، بينما تتطلب العمليات المالية والمبيعات اتصالاً نشطاً.</span>
+            </div>
+            <span class="text-[10px] sm:text-xs bg-white/20 px-2 py-0.5 rounded font-mono">غير متصل</span>
+          </div>
+        }
+
+        <!-- PWA Service Worker Update Banner -->
+        @if (pwa.updateAvailable()) {
+          <div class="bg-gradient-to-r from-[#D99B32] to-[#F2BE45] text-[#1C1426] px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md z-40 animate-fade-in">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>تحديث جديد متوفر لنظام يونس POS! يرجى إعادة التحميل لتطبيق أحدث الميزات.</span>
+            </div>
+            <button
+              type="button"
+              (click)="pwa.activateUpdate()"
+              class="px-3 py-1 bg-[#1C1426] text-[#F2BE45] hover:bg-[#30213D] rounded-lg text-xs font-bold transition-all shadow-sm"
+            >
+              تحديث الآن
+            </button>
+          </div>
+        }
+
         <!-- Main Viewport Canvas (Deep Plum #100B18 with fluid touch scrolling and hidden scrollbars on mobile) -->
         <main class="flex-1 overflow-y-auto p-2.5 sm:p-4 md:p-6 lg:p-8 bg-[#100B18] focus:outline-none touch-scroll hide-scrollbar">
           <router-outlet />
@@ -91,11 +126,18 @@ import { DrawerComponent } from '../../shared/components/drawer/drawer.component
           </div>
         </div>
       </app-drawer>
+
+      <!-- iOS Add to Home Screen Instructions Modal -->
+      <app-ios-install-modal
+        [isOpen]="pwa.iosModalOpen()"
+        (closed)="pwa.closeIosInstallInstructions()"
+      />
     </div>
   `
 })
 export class AppShellComponent {
   private readonly router = inject(Router);
+  readonly pwa = inject(PwaService);
 
   readonly sidebarCollapsed = signal<boolean>(false);
   readonly mobileMenuOpen = signal<boolean>(false);

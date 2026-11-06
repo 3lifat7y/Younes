@@ -2,13 +2,13 @@ import { Component, inject, output, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
+import { PwaService } from '../../core/services/pwa.service';
 
 /**
  * Topbar / Header Component
  * Persistent operational header displaying Store Identity, centered live Cairo clock
- * with separate English date & time, active drafts quick trigger, and manual terminal lock button.
- * Fully optimized for mobile with $\ge 44\times 44$ px touch targets, compact responsive controls,
- * and seamless hamburger drawer triggering.
+ * with separate English date & time, PWA install trigger (Desktop & Mobile),
+ * active drafts quick trigger, and manual terminal lock button.
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/HEADER-AND-TOPBAR-PLAN.md
  */
 @Component({
@@ -69,8 +69,25 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
         </div>
       </div>
 
-      <!-- Left (in RTL): Active Drafts Badge, Operator Status & Lock Button -->
+      <!-- Left (in RTL): PWA Install, Active Drafts Badge, Operator Status & Lock Button -->
       <div class="flex items-center gap-2 sm:gap-2.5 md:gap-4 z-10 flex-shrink-0">
+        <!-- PWA Install Button (Windows, macOS, Android, iOS Safari) -->
+        @if (pwa.canInstall() || (pwa.isIos() && !pwa.isStandalone())) {
+          <button
+            type="button"
+            (click)="pwa.promptInstall()"
+            class="min-h-[44px] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#D99B32] to-[#F2BE45] text-[#1C1426] text-xs font-bold shadow-md hover:shadow-[0_0_12px_rgba(242,190,69,0.4)] transition-all cursor-pointer flex-shrink-0 animate-pulse"
+            title="تثبيت التطبيق على جهازك (Desktop / Mobile)"
+            aria-label="تثبيت التطبيق"
+          >
+            <svg class="w-4 h-4 text-[#1C1426] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span class="hidden sm:inline">تثبيت التطبيق</span>
+            <span class="sm:hidden font-bold">تثبيت</span>
+          </button>
+        }
+
         <!-- Active Drafts Counter Trigger (F7) -->
         <button
           type="button"
@@ -111,6 +128,7 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
 export class HeaderComponent {
   readonly cairoDate = inject(CairoDateService);
   private readonly inactivityLock = inject(InactivityLockService);
+  readonly pwa = inject(PwaService);
 
   readonly menuToggle = output<void>();
   readonly draftsClick = output<void>();

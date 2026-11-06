@@ -15,6 +15,7 @@ import { PosService } from '../../core/services/pos.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
+import { PwaService } from '../../core/services/pwa.service';
 import {
   CartLineItem,
   PaymentInput,
@@ -705,7 +706,9 @@ export interface LookupProductDisplay {
                   [disabled]="isCheckoutDisabled()"
                   class="w-full py-4 rounded-xl text-sm font-black text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  @if (isCompletingSale()) {
+                  @if (!pwaService.isOnline()) {
+                    <span>⚠️ غير متصل بالإنترنت - إتمام البيع معطل</span>
+                  } @else if (isCompletingSale()) {
                     <span class="inline-block w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
                     <span>جاري إتمام البيع وخصم المخزون...</span>
                   } @else {
@@ -744,6 +747,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly toastService = inject(ToastService);
   private readonly sessionRestoration = inject(SessionRestorationService);
+  readonly pwaService = inject(PwaService);
 
   readonly barcodeInputRef = viewChild<ElementRef<HTMLInputElement>>('barcodeInput');
 
@@ -1276,6 +1280,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   // Complete Sale Checkout
   isCheckoutDisabled(): boolean {
+    if (!this.pwaService.isOnline()) {
+      return true;
+    }
     if (this.cart().length === 0 || this.isCompletingSale()) {
       return true;
     }
@@ -1286,6 +1293,10 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   completeCheckout(): void {
+    if (!this.pwaService.isOnline()) {
+      this.toastService.showError('تعذر إتمام عملية البيع: لا يوجد اتصال بالإنترنت. لحماية سلامة المخزون والعمليات المالية، يتطلب إتمام الدفع اتصالاً نشطاً.');
+      return;
+    }
     if (this.isCheckoutDisabled()) return;
 
     // Build multi-tender payments list strictly according to contract

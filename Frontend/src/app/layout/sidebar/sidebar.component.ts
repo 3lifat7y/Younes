@@ -1,7 +1,8 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { PerfumeShowcaseComponent } from './perfume-showcase.component';
+import { PwaService } from '../../core/services/pwa.service';
 
 export interface NavItem {
   label: string;
@@ -140,6 +141,31 @@ export interface NavItem {
             }
           </a>
         }
+
+        <!-- PWA Install Button (Sidebar) -->
+        @if (pwa.canInstall() || (pwa.isIos() && !pwa.isStandalone())) {
+          <div class="pt-2">
+            <button
+              type="button"
+              (click)="pwa.promptInstall()"
+              [title]="!isMobileDrawer() && collapsed() ? 'تثبيت التطبيق على جهازك' : ''"
+              [ngClass]="[
+                'w-full group flex items-center rounded-xl font-medium bg-[#F2BE45]/15 hover:bg-[#F2BE45]/25 border border-[#F2BE45]/30 text-[#F2BE45] transition-all duration-150 min-h-[44px]',
+                !isMobileDrawer() && collapsed() ? 'justify-center p-2.5 text-xs' : 'gap-3 px-3.5 py-2.5 text-xs sm:text-sm'
+              ]"
+            >
+              <svg class="w-5 h-5 flex-shrink-0 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              @if (isMobileDrawer() || !collapsed()) {
+                <div class="flex-1 flex items-center justify-between overflow-hidden text-right">
+                  <span class="truncate font-semibold">تثبيت التطبيق</span>
+                  <span class="text-[9px] px-1.5 py-0.5 rounded bg-[#F2BE45] text-[#1C1426] font-bold">PWA</span>
+                </div>
+              }
+            </button>
+          </div>
+        }
       </nav>
 
       <!-- Lower Section: Perfume Showcase (Only when expanded - Admin section completely removed) -->
@@ -166,6 +192,7 @@ export interface NavItem {
   `]
 })
 export class SidebarComponent {
+  readonly pwa = inject(PwaService);
   readonly collapsed = input<boolean>(false);
   readonly isMobileDrawer = input<boolean>(false);
   readonly toggleCollapse = output<void>();
