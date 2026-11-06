@@ -33,6 +33,16 @@ import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
  * Reference: Implementation-Plans/Frontend/08-SALES/SCREENS/POS-CASHIER-REGISTER-SCREEN.md
  */
 export type PaymentMode = 'Cash' | 'ElectronicWallet' | 'Split';
+export type PosMode = 'PriceLookup' | 'Invoice';
+
+export interface LookupProductDisplay {
+  productId: number;
+  productName: string;
+  barcodeNumber?: string | null;
+  sellingPrice: number;
+  categoryName?: string;
+  supplierName?: string;
+}
 
 @Component({
   selector: 'app-pos-cashier-register',
@@ -51,19 +61,57 @@ export type PaymentMode = 'Cash' | 'ElectronicWallet' | 'Split';
         <div class="flex items-center gap-3">
           <div class="flex items-center gap-2">
             <span class="text-xl">⚡</span>
-            <span class="font-bold text-sm text-[#F4EFF8] tracking-wide">نقطة البيع السريعة</span>
+            <span class="font-bold text-sm text-[#F4EFF8] tracking-wide">نقطة البيع</span>
           </div>
 
-          <!-- Active Draft Indicator (DEC-04) -->
-          @if (currentDraftId()) {
-            <span class="px-2.5 py-1 rounded-md bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold border border-[#F59E0B]/50 animate-fade-in flex items-center gap-1.5">
-              <span>💾</span>
-              <span>مسودة رقم: {{ currentDraftInvoiceNumber() || currentDraftId() }}</span>
+          <!-- Mode Status Badge & Start New Invoice Button -->
+          @if (posMode() === 'PriceLookup') {
+            <span class="px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-xs font-bold text-[#F2BE45] flex items-center gap-1.5 shadow-sm">
+              <span>🔍</span>
+              <span>وضع فحص الأسعار (الافتراضي)</span>
             </span>
-          } @else if (cart().length > 0) {
-            <span class="px-2.5 py-1 rounded-md bg-[#30213D] text-[#B9AFC2] text-xs font-mono">
-              مسودة محلية غير محفوظة
+
+            <button
+              type="button"
+              (click)="startNewInvoice()"
+              class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#F2BE45] to-[#D99B32] text-[#1C1426] text-xs font-black shadow-md hover:shadow-[0_0_15px_rgba(242,190,69,0.4)] transition-all flex items-center gap-1.5 cursor-pointer"
+              title="بدء فاتورة بيع جديدة (F2)"
+            >
+              <span>➕ بدء فاتورة جديدة [F2]</span>
+            </button>
+
+            @if (cart().length > 0) {
+              <button
+                type="button"
+                (click)="posMode.set('Invoice')"
+                class="px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#FCD34D] hover:bg-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer"
+                title="متابعة الفاتورة الحالية"
+              >
+                <span>🛒 متابعة الفاتورة ({{ cart().length }} أصناف)</span>
+              </button>
+            }
+          } @else {
+            <span class="px-3 py-1.5 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/50 text-xs font-bold text-[#4ADE80] flex items-center gap-1.5 shadow-sm">
+              <span>🛒</span>
+              <span>وضع الفاتورة النشطة</span>
             </span>
+
+            <!-- Active Draft Indicator (DEC-04) -->
+            @if (currentDraftId()) {
+              <span class="px-2.5 py-1 rounded-md bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold border border-[#F59E0B]/50 animate-fade-in flex items-center gap-1.5">
+                <span>💾</span>
+                <span>مسودة رقم: {{ currentDraftInvoiceNumber() || currentDraftId() }}</span>
+              </span>
+            }
+
+            <button
+              type="button"
+              (click)="switchToPriceLookup()"
+              class="px-3 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold border border-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="التبديل إلى فحص الأسعار (F2)"
+            >
+              <span>🔍 وضع فحص الأسعار [F2]</span>
+            </button>
           }
         </div>
 
@@ -132,15 +180,17 @@ export type PaymentMode = 'Cash' | 'ElectronicWallet' | 'Split';
         </div>
       </div>
 
-      <!-- Main POS Workspace: Split 65% / 35% -->
-      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0 overflow-hidden">
-        <!-- LEFT PANEL (Col 1-8): Barcode Input & Cart Line Items Table -->
-        <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
-          <!-- Rapid Barcode Scanner & Search Bar -->
-          <div class="p-3 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-2 flex-shrink-0">
+      <!-- Main POS Workspace: Conditional on posMode() -->
+      @if (posMode() === 'PriceLookup') {
+        <!-- ============================================== -->
+        <!-- 1. PRICE LOOKUP MODE VIEW (Default Mode)       -->
+        <!-- ============================================== -->
+        <div class="flex-1 flex flex-col gap-3 min-h-0 overflow-y-auto">
+          <!-- Rapid Barcode Scanner Bar for Price Check -->
+          <div class="p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-3 flex-shrink-0">
             <div class="relative flex-1">
-              <span class="absolute inset-y-0 right-3.5 flex items-center text-[#F2BE45] pointer-events-none text-base">
-                |||||
+              <span class="absolute inset-y-0 right-3.5 flex items-center text-[#F2BE45] pointer-events-none text-base font-bold">
+                🔍
               </span>
               <input
                 #barcodeInput
@@ -148,29 +198,28 @@ export type PaymentMode = 'Cash' | 'ElectronicWallet' | 'Split';
                 [ngModel]="scannerQuery()"
                 (ngModelChange)="onScannerQueryChange($event)"
                 (keydown.enter)="handleScannerSubmit($event)"
-                placeholder="امسح باركود العطر بالماسح الضوئي أو اكتب اسم المنتج... (F5)"
-                class="w-full rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-[#F4EFF8] placeholder-[#8E829B] pr-12 pl-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-mono"
+                placeholder="امسح باركود العطر بالماسح الضوئي لمعاينة السعر والمواصفات... (F5)"
+                class="w-full rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-[#F4EFF8] placeholder-[#8E829B] pr-12 pl-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-mono"
               />
             </div>
-
             <button
               type="button"
               (click)="handleScannerSubmit($event)"
-              class="px-4 py-2.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+              class="px-5 py-3 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer flex-shrink-0"
             >
-              <span>🔍 إضافة للصندوق</span>
+              <span>فحص السعر</span>
             </button>
           </div>
 
-          <!-- Autocomplete Results Dropdown if multiple products found -->
+          <!-- Autocomplete Results Dropdown if multiple products found during lookup -->
           @if (productSearchResults().length > 0) {
-            <div class="p-2 rounded-xl bg-[#1C1426] border border-[#F2BE45]/50 shadow-2xl max-h-48 overflow-y-auto space-y-1 z-30">
-              <p class="text-[11px] text-[#B9AFC2] px-2 py-1">اختر الصنف المطلوب إضافته لعربة الكاشير:</p>
+            <div class="p-2 rounded-xl bg-[#1C1426] border border-[#F2BE45]/50 shadow-2xl max-h-48 overflow-y-auto space-y-1 z-30 flex-shrink-0">
+              <p class="text-[11px] text-[#B9AFC2] px-2 py-1">اختر الصنف المطلوب استعلام سعره:</p>
               @for (p of productSearchResults(); track p.id) {
                 <button
                   type="button"
-                  (click)="addProductToCart(p)"
-                  class="w-full text-right p-2 rounded-lg hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between transition-colors cursor-pointer"
+                  (click)="selectLookupProduct(p)"
+                  class="w-full text-right p-2.5 rounded-lg hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between transition-colors cursor-pointer"
                 >
                   <div class="flex items-center gap-2">
                     <span class="font-bold text-[#F4EFF8]">{{ p.name }}</span>
@@ -184,339 +233,492 @@ export type PaymentMode = 'Cash' | 'ElectronicWallet' | 'Split';
             </div>
           }
 
-          <!-- Cart Line Items Table Card -->
-          <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex flex-col min-h-0 overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-[#453157] bg-[#30213D]/40 flex items-center justify-between flex-shrink-0">
-              <span class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
-                <span>🛒</span>
-                <span>أصناف سلة المبيعات (تجميع آلي للأصناف المكررة - DEC-05)</span>
-              </span>
-              <span class="text-xs text-[#B9AFC2]">
-                البنود: <strong class="text-[#F2BE45] font-mono">{{ cart().length }}</strong> |
-                العبوات: <strong class="text-[#F2BE45] font-mono">{{ totalUnitsCount() }}</strong>
-              </span>
-            </div>
-
-            <!-- Table Body Viewport -->
-            <div class="flex-1 overflow-y-auto p-2">
-              @if (cart().length === 0) {
-                <div class="h-full flex flex-col items-center justify-center text-center p-8 space-y-2 text-[#B9AFC2]">
-                  <span class="text-4xl">🛍️</span>
-                  <p class="text-sm font-bold text-[#F4EFF8]">سلة المبيعات فارغة حالياً</p>
-                  <p class="text-xs max-w-sm">
-                    استخدم الماسح الضوئي لمسح باركود العطر أو اكتب اسم الصنف في شريط البحث لبدء عملية البيع.
+          <!-- Center Stage Display -->
+          <div class="flex-1 flex flex-col items-center justify-center p-4">
+            @if (!scannedLookupItem()) {
+              <!-- Idle State: Waiting for Scan -->
+              <div class="w-full max-w-xl p-8 rounded-2xl bg-[#1C1426] border border-[#453157] text-center space-y-5 shadow-2xl animate-fade-in">
+                <div class="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-[#30213D] to-[#1C1426] border border-[#F2BE45]/40 flex items-center justify-center text-4xl shadow-[0_0_20px_rgba(242,190,69,0.15)]">
+                  🏷️
+                </div>
+                <div class="space-y-2">
+                  <h2 class="text-xl font-black text-[#F4EFF8]">ماسح الأسعار جاهز للاستعلام</h2>
+                  <p class="text-xs text-[#B9AFC2] max-w-md mx-auto leading-relaxed">
+                    وجه قارئ الباركود نحو أي عبوة عطر أو مستحضر تجميل لمعاينة سعر البيع الرسمي واسم الصنف فوراً دون تسجيل فاتورة أو تغيير المخزون.
                   </p>
                 </div>
-              } @else {
-                <table class="w-full text-right text-xs">
-                  <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold sticky top-0 z-10">
-                    <tr>
-                      <th class="px-3 py-2 w-10">#</th>
-                      <th class="px-3 py-2">الصنف والباركود</th>
-                      <th class="px-3 py-2 w-28 text-center">السعر</th>
-                      <th class="px-3 py-2 w-36 text-center">الكمية</th>
-                      <th class="px-3 py-2 w-28 text-center">الإجمالي</th>
-                      <th class="px-3 py-2 w-12 text-center">حذف</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
-                    @for (item of cart(); track item.productId; let idx = $index) {
-                      <tr class="hover:bg-[#30213D]/30 transition-colors">
-                        <td class="px-3 py-2.5 text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
-                        <td class="px-3 py-2.5">
-                          <p class="font-bold text-[#F4EFF8]">{{ item.productName }}</p>
-                          @if (item.barcodeNumber) {
-                            <p class="text-[10px] text-[#D99B32] font-mono">{{ item.barcodeNumber }}</p>
-                          }
-                        </td>
-                        <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F4EFF8]">
-                          {{ item.sellingPrice | number:'1.2-2' }}
-                        </td>
-                        <!-- Quantity Increment / Decrement Controls -->
-                        <td class="px-3 py-2.5 text-center">
-                          <div class="inline-flex items-center gap-1 bg-[#30213D] border border-[#453157] rounded-lg p-0.5">
-                            <button
-                              type="button"
-                              (click)="decrementItemQuantity(idx)"
-                              class="w-6 h-6 rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
-                              title="تقليل الكمية"
-                            >
-                              -
-                            </button>
-                            <input
-                              type="number"
-                              min="1"
-                              [value]="item.quantity"
-                              (change)="onQuantityInputChange(idx, $event)"
-                              class="w-12 text-center bg-transparent text-[#F2BE45] font-bold font-mono text-xs focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              (click)="incrementItemQuantity(idx)"
-                              class="w-6 h-6 rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
-                              title="زيادة الكمية"
-                            >
-                              +
-                            </button>
-                          </div>
-                        </td>
-                        <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F2BE45]">
-                          {{ item.lineTotal | number:'1.2-2' }}
-                        </td>
-                        <td class="px-3 py-2.5 text-center">
-                          <button
-                            type="button"
-                            (click)="removeCartItem(idx)"
-                            class="p-1 rounded text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer"
-                            title="حذف الصنف من السلة"
-                          >
-                            ✕
-                          </button>
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              }
-            </div>
+                <div class="pt-3 border-t border-[#453157]/50 flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    (click)="startNewInvoice()"
+                    class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#F2BE45] to-[#D99B32] text-[#1C1426] text-xs font-black shadow-lg hover:shadow-[0_0_15px_rgba(242,190,69,0.4)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>➕ بدء فاتورة جديدة [F2]</span>
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <!-- Scanned Product Luxury Price Card -->
+              <div class="w-full max-w-xl p-6 sm:p-8 rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45]/60 shadow-[0_0_30px_rgba(242,190,69,0.2)] space-y-5 animate-fade-in">
+                <div class="flex items-center justify-between pb-3 border-b border-[#453157]">
+                  <span class="px-2.5 py-1 rounded-md bg-[#22C55E]/15 border border-[#22C55E]/40 text-[#4ADE80] text-xs font-bold flex items-center gap-1.5">
+                    <span>✓</span>
+                    <span>تم استعلام السعر بنجاح</span>
+                  </span>
+                  <span class="text-xs text-[#B9AFC2] font-mono">وضع الاستعلام (لا يُخصم المخزون)</span>
+                </div>
 
-            <!-- Bottom Cart Actions Bar -->
-            <div class="p-2.5 border-t border-[#453157] bg-[#30213D]/40 flex items-center justify-between flex-shrink-0">
+                <!-- Product Name -->
+                <div class="space-y-1">
+                  <p class="text-xs text-[#D99B32] font-bold">اسم الصنف:</p>
+                  <h3 class="text-2xl font-black text-[#F4EFF8] leading-tight">
+                    {{ scannedLookupItem()?.productName }}
+                  </h3>
+                </div>
+
+                <!-- Price Showcase Box -->
+                <div class="p-5 rounded-xl bg-[#171020] border border-[#F2BE45]/40 text-center space-y-1 shadow-inner">
+                  <p class="text-xs text-[#B9AFC2] font-medium">سعر البيع المعتمد للمستهلك (Zero Tax)</p>
+                  <div class="flex items-baseline justify-center gap-2">
+                    <span class="text-4xl sm:text-5xl font-black text-[#F2BE45] font-mono tracking-tight drop-shadow-md">
+                      {{ scannedLookupItem()?.sellingPrice | number:'1.2-2' }}
+                    </span>
+                    <span class="text-lg font-bold text-[#D99B32]">ج.م</span>
+                  </div>
+                </div>
+
+                <!-- Metadata Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div class="p-3 rounded-lg bg-[#30213D]/60 border border-[#453157]">
+                    <p class="text-[10px] text-[#B9AFC2] mb-0.5">رقم الباركود</p>
+                    <p class="font-mono font-bold text-[#F4EFF8] truncate">
+                      {{ scannedLookupItem()?.barcodeNumber || 'بدون باركود' }}
+                    </p>
+                  </div>
+                  <div class="p-3 rounded-lg bg-[#30213D]/60 border border-[#453157]">
+                    <p class="text-[10px] text-[#B9AFC2] mb-0.5">التصنيف</p>
+                    <p class="font-bold text-[#F4EFF8] truncate">
+                      {{ scannedLookupItem()?.categoryName || 'عام' }}
+                    </p>
+                  </div>
+                  <div class="p-3 rounded-lg bg-[#30213D]/60 border border-[#453157]">
+                    <p class="text-[10px] text-[#B9AFC2] mb-0.5">المورّد</p>
+                    <p class="font-bold text-[#F4EFF8] truncate">
+                      {{ scannedLookupItem()?.supplierName || '-' }}
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="pt-4 border-t border-[#453157] flex flex-col sm:flex-row items-center gap-3">
+                  <button
+                    type="button"
+                    (click)="startNewInvoice(scannedLookupItem()!)"
+                    class="w-full sm:flex-1 py-3 px-4 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>➕ بدء فاتورة بهذا الصنف [F2]</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="scannedLookupItem.set(null); focusScannerInput()"
+                    class="w-full sm:w-auto py-3 px-4 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <span>🔄 فحص صنف آخر</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <!-- ============================================== -->
+        <!-- 2. INVOICE MODE VIEW (Split 65% / 35%)         -->
+        <!-- ============================================== -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0 overflow-hidden">
+          <!-- LEFT PANEL (Col 1-8): Barcode Input & Cart Line Items Table -->
+          <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
+            <!-- Rapid Barcode Scanner & Search Bar (Automatic Product Addition) -->
+            <div class="p-3 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-2 flex-shrink-0">
+              <div class="relative flex-1">
+                <span class="absolute inset-y-0 right-3.5 flex items-center text-[#F2BE45] pointer-events-none text-base">
+                  |||||
+                </span>
+                <input
+                  #barcodeInput
+                  type="text"
+                  [ngModel]="scannerQuery()"
+                  (ngModelChange)="onScannerQueryChange($event)"
+                  (keydown.enter)="handleScannerSubmit($event)"
+                  placeholder="امسح باركود العطر بالماسح الضوئي (إضافة تلقائية فورية)... (F5)"
+                  class="w-full rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-[#F4EFF8] placeholder-[#8E829B] pr-12 pl-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-mono"
+                />
+              </div>
+
               <button
                 type="button"
-                (click)="clearCart()"
-                [disabled]="cart().length === 0"
-                class="px-3 py-1.5 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white text-xs font-semibold transition-colors disabled:opacity-40 cursor-pointer"
+                (click)="handleScannerSubmit($event)"
+                class="px-4 py-2.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer flex-shrink-0"
               >
-                إفراغ السلة
+                <span>⚡ مسح الصنف</span>
               </button>
+            </div>
 
-              <div class="flex items-center gap-2">
+            <!-- Autocomplete Results Dropdown if multiple products found -->
+            @if (productSearchResults().length > 0) {
+              <div class="p-2 rounded-xl bg-[#1C1426] border border-[#F2BE45]/50 shadow-2xl max-h-48 overflow-y-auto space-y-1 z-30">
+                <p class="text-[11px] text-[#B9AFC2] px-2 py-1">اختر الصنف المطلوب إضافته لعربة الكاشير:</p>
+                @for (p of productSearchResults(); track p.id) {
+                  <button
+                    type="button"
+                    (click)="addProductToCart(p)"
+                    class="w-full text-right p-2 rounded-lg hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between transition-colors cursor-pointer"
+                  >
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-[#F4EFF8]">{{ p.name }}</span>
+                      @if (p.barcodeNumber) {
+                        <span class="text-[10px] text-[#F2BE45] font-mono">[{{ p.barcodeNumber }}]</span>
+                      }
+                    </div>
+                    <span class="text-[#F2BE45] font-bold font-mono">{{ p.sellingPrice | number:'1.2-2' }} ج.م</span>
+                  </button>
+                }
+              </div>
+            }
+
+            <!-- Cart Line Items Table Card -->
+            <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex flex-col min-h-0 overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-[#453157] bg-[#30213D]/40 flex items-center justify-between flex-shrink-0">
+                <span class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
+                  <span>🛒</span>
+                  <span>أصناف الفاتورة النشطة (تجميع آلي للأصناف المكررة - DEC-05)</span>
+                </span>
+                <span class="text-xs text-[#B9AFC2]">
+                  البنود: <strong class="text-[#F2BE45] font-mono">{{ cart().length }}</strong> |
+                  العبوات: <strong class="text-[#F2BE45] font-mono">{{ totalUnitsCount() }}</strong>
+                </span>
+              </div>
+
+              <!-- Table Body Viewport -->
+              <div class="flex-1 overflow-y-auto p-2">
+                @if (cart().length === 0) {
+                  <div class="h-full flex flex-col items-center justify-center text-center p-8 space-y-2 text-[#B9AFC2]">
+                    <span class="text-4xl">🛍️</span>
+                    <p class="text-sm font-bold text-[#F4EFF8]">سلة الفاتورة فارغة حالياً</p>
+                    <p class="text-xs max-w-sm">
+                      مرر باركود العطور بالماسح الضوئي لتضاف تلقائياً إلى الفاتورة بدون أي نقرات إضافية.
+                    </p>
+                  </div>
+                } @else {
+                  <table class="w-full text-right text-xs">
+                    <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold sticky top-0 z-10">
+                      <tr>
+                        <th class="px-3 py-2 w-10">#</th>
+                        <th class="px-3 py-2">الصنف والباركود</th>
+                        <th class="px-3 py-2 w-28 text-center">السعر</th>
+                        <th class="px-3 py-2 w-36 text-center">الكمية</th>
+                        <th class="px-3 py-2 w-28 text-center">الإجمالي</th>
+                        <th class="px-3 py-2 w-12 text-center">حذف</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
+                      @for (item of cart(); track item.productId; let idx = $index) {
+                        <tr class="hover:bg-[#30213D]/30 transition-colors">
+                          <td class="px-3 py-2.5 text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
+                          <td class="px-3 py-2.5">
+                            <p class="font-bold text-[#F4EFF8]">{{ item.productName }}</p>
+                            @if (item.barcodeNumber) {
+                              <p class="text-[10px] text-[#D99B32] font-mono">{{ item.barcodeNumber }}</p>
+                            }
+                          </td>
+                          <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F4EFF8]">
+                            {{ item.sellingPrice | number:'1.2-2' }}
+                          </td>
+                          <!-- Quantity Increment / Decrement Controls -->
+                          <td class="px-3 py-2.5 text-center">
+                            <div class="inline-flex items-center gap-1 bg-[#30213D] border border-[#453157] rounded-lg p-0.5">
+                              <button
+                                type="button"
+                                (click)="decrementItemQuantity(idx)"
+                                class="w-6 h-6 rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                                title="تقليل الكمية"
+                              >
+                                -
+                              </button>
+                              <input
+                                type="number"
+                                min="1"
+                                [value]="item.quantity"
+                                (change)="onQuantityInputChange(idx, $event)"
+                                class="w-12 text-center bg-transparent text-[#F2BE45] font-bold font-mono text-xs focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                (click)="incrementItemQuantity(idx)"
+                                class="w-6 h-6 rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                                title="زيادة الكمية"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </td>
+                          <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F2BE45]">
+                            {{ item.lineTotal | number:'1.2-2' }}
+                          </td>
+                          <td class="px-3 py-2.5 text-center">
+                            <button
+                              type="button"
+                              (click)="removeCartItem(idx)"
+                              class="p-1 rounded text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer"
+                              title="حذف الصنف من السلة"
+                            >
+                              ✕
+                            </button>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              </div>
+
+              <!-- Bottom Cart Actions Bar -->
+              <div class="p-2.5 border-t border-[#453157] bg-[#30213D]/40 flex items-center justify-between flex-shrink-0">
                 <button
                   type="button"
-                  (click)="saveDraft()"
-                  [disabled]="cart().length === 0 || isSavingDraft()"
-                  class="px-4 py-1.5 rounded-lg bg-[#78350F] hover:bg-[#92400E] text-[#FCD34D] text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
-                  title="حفظ المسودة في السيرفر دون خصم المخزون (F6)"
+                  (click)="clearCart()"
+                  [disabled]="cart().length === 0"
+                  class="px-3 py-1.5 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white text-xs font-semibold transition-colors disabled:opacity-40 cursor-pointer"
                 >
-                  @if (isSavingDraft()) {
-                    <span class="inline-block w-3 h-3 border-2 border-[#FCD34D] border-t-transparent rounded-full animate-spin"></span>
-                  } @else {
-                    <span>💾</span>
-                  }
-                  <span>حفظ كمسودة [F6]</span>
+                  إفراغ السلة
                 </button>
+
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    (click)="saveDraft()"
+                    [disabled]="cart().length === 0 || isSavingDraft()"
+                    class="px-4 py-1.5 rounded-lg bg-[#78350F] hover:bg-[#92400E] text-[#FCD34D] text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+                    title="حفظ المسودة في السيرفر دون خصم المخزون (F6)"
+                  >
+                    @if (isSavingDraft()) {
+                      <span class="inline-block w-3 h-3 border-2 border-[#FCD34D] border-t-transparent rounded-full animate-spin"></span>
+                    } @else {
+                      <span>💾</span>
+                    }
+                    <span>حفظ كمسودة [F6]</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT PANEL (Col 9-12): Totals, Payment Tender Splitting & Complete Sale -->
+          <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
+            <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-xl p-5 flex flex-col justify-between overflow-y-auto">
+              <!-- Financial Summary Header -->
+              <div class="space-y-4">
+                <div class="border-b border-[#453157] pb-3">
+                  <p class="text-xs text-[#B9AFC2] font-medium">المبلغ الإجمالي النهائي (Zero Tax - REQ-POS-04)</p>
+                  <div class="flex items-baseline justify-between mt-1">
+                    <span class="text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
+                      {{ grandTotal() | number:'1.2-2' }}
+                    </span>
+                    <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+                  </div>
+                  <p class="text-[10px] text-[#4ADE80] mt-0.5">ضريبة المبيعات: 0.00 ج.م (0% معتمد)</p>
+                </div>
+
+                <!-- Payment Method Selector & Tender Splitting Form (UX Redesign) -->
+                <div class="space-y-3 my-3">
+                  <!-- Segmented Payment Method Selector -->
+                  <div>
+                    <label class="text-xs font-bold text-[#F4EFF8] mb-1.5 flex items-center justify-between">
+                      <span class="flex items-center gap-1.5">
+                        <span>💳</span>
+                        <span>طريقة السداد:</span>
+                      </span>
+                      <span class="text-[10px] font-semibold text-[#D99B32]">
+                        {{ paymentMode() === 'Cash' ? 'سداد فوري نقداً' : paymentMode() === 'ElectronicWallet' ? 'سداد فوري محفظة' : 'دفع مجزأ' }}
+                      </span>
+                    </label>
+
+                    <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#171020] border border-[#453157]">
+                      <!-- Cash (نقداً) -->
+                      <button
+                        type="button"
+                        (click)="selectPaymentMode('Cash')"
+                        [ngClass]="paymentMode() === 'Cash' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
+                        class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                      >
+                        <span class="text-sm">💵</span>
+                        <span class="truncate">نقداً</span>
+                      </button>
+
+                      <!-- Electronic Wallet (فودافون كاش) -->
+                      <button
+                        type="button"
+                        (click)="selectPaymentMode('ElectronicWallet')"
+                        [ngClass]="paymentMode() === 'ElectronicWallet' ? 'bg-[#3B82F6] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
+                        class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                      >
+                        <span class="text-sm">📱</span>
+                        <span class="truncate">فودافون كاش</span>
+                      </button>
+
+                      <!-- Split Payment (دفع مختلط) -->
+                      <button
+                        type="button"
+                        (click)="selectPaymentMode('Split')"
+                        [ngClass]="paymentMode() === 'Split' ? 'bg-[#A855F7] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
+                        class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                      >
+                        <span class="text-sm">⚖️</span>
+                        <span class="truncate">دفع مختلط</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Single Payment Mode: Cash (Automatic - No Manual Entry) -->
+                  @if (paymentMode() === 'Cash') {
+                    <div class="p-3 rounded-xl bg-[#22C55E]/10 border border-[#22C55E]/30 flex items-center justify-between text-xs animate-fade-in">
+                      <div class="flex items-center gap-2 text-[#4ADE80]">
+                        <span class="text-lg">💵</span>
+                        <div>
+                          <p class="font-bold text-[#F4EFF8]">سداد نقدي كامل (تلقائي)</p>
+                          <p class="text-[10px] text-[#B9AFC2]">يُسجل كامل المبلغ نقداً عند الحفظ دون إدخال يدوي</p>
+                        </div>
+                      </div>
+                      <div class="text-left font-mono font-bold text-[#4ADE80] text-sm">
+                        {{ grandTotal() | number:'1.2-2' }} ج.م
+                      </div>
+                    </div>
+                  }
+
+                  <!-- Single Payment Mode: Electronic Wallet (Automatic - No Manual Entry) -->
+                  @if (paymentMode() === 'ElectronicWallet') {
+                    <div class="p-3 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/30 flex items-center justify-between text-xs animate-fade-in">
+                      <div class="flex items-center gap-2 text-[#60A5FA]">
+                        <span class="text-lg">📱</span>
+                        <div>
+                          <p class="font-bold text-[#F4EFF8]">سداد فودافون كاش / محفظة (تلقائي)</p>
+                          <p class="text-[10px] text-[#B9AFC2]">يُسجل كامل المبلغ بالمحفظة دون إدخال يدوي</p>
+                        </div>
+                      </div>
+                      <div class="text-left font-mono font-bold text-[#60A5FA] text-sm">
+                        {{ grandTotal() | number:'1.2-2' }} ج.م
+                      </div>
+                    </div>
+                  }
+
+                  <!-- Split Payment Mode: Manual Amount Entry -->
+                  @if (paymentMode() === 'Split') {
+                    <div class="space-y-2.5 p-3 rounded-xl bg-[#171020]/70 border border-[#453157] animate-fade-in">
+                      <!-- Cash Split Input -->
+                      <div>
+                        <label for="splitCashInput" class="block text-xs text-[#B9AFC2] mb-1 font-medium">
+                          المبلغ المدفوع نقداً (Cash):
+                        </label>
+                        <div class="relative flex items-center">
+                          <input
+                            id="splitCashInput"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            [ngModel]="splitCashInput()"
+                            (ngModelChange)="onSplitCashChange($event)"
+                            placeholder="0.00"
+                            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                          />
+                          <span class="absolute right-2.5 text-xs text-[#D99B32] font-semibold pointer-events-none">ج.م</span>
+                        </div>
+                      </div>
+
+                      <!-- Electronic Wallet Split Input -->
+                      <div>
+                        <label for="splitWalletInput" class="block text-xs text-[#B9AFC2] mb-1 font-medium">
+                          المبلغ المدفوع فودافون كاش (Wallet):
+                        </label>
+                        <div class="relative flex items-center">
+                          <input
+                            id="splitWalletInput"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            [ngModel]="splitWalletInput()"
+                            (ngModelChange)="onSplitWalletChange($event)"
+                            placeholder="0.00"
+                            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#60A5FA]"
+                          />
+                          <span class="absolute right-2.5 text-xs text-[#60A5FA] font-semibold pointer-events-none">ج.م</span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+
+                  <!-- Real-time Dynamic Payment Summary -->
+                  <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157] space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[#B9AFC2]">إجمالي الفاتورة:</span>
+                      <span class="font-bold font-mono text-[#F4EFF8]">{{ grandTotal() | number:'1.2-2' }} ج.م</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span class="text-[#B9AFC2]">إجمالي المدفوع:</span>
+                      <span class="font-bold font-mono text-[#F4EFF8]">{{ paidAmount() | number:'1.2-2' }} ج.م</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 border-t border-[#453157]/50">
+                      <span class="text-[#B9AFC2]">المتبقي (آجل):</span>
+                      <span
+                        [ngClass]="remainingAmount() > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#4ADE80] font-bold'"
+                        class="font-mono text-sm"
+                      >
+                        {{ remainingAmount() | number:'1.2-2' }} ج.م
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Overpayment Error Alert -->
+                  @if (isOverpaid()) {
+                    <div class="p-2.5 rounded-lg bg-[#7F1D1D]/50 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center gap-2 animate-fade-in">
+                      <span>⚠️</span>
+                      <span>المبلغ المدفوع يتجاوز إجمالي الفاتورة! يرجى تصحيح المبالغ.</span>
+                    </div>
+                  }
+
+                  <!-- Split Validation Hint -->
+                  @if (paymentMode() === 'Split' && paidAmount() === 0 && grandTotal() > 0) {
+                    <div class="p-2 rounded-lg bg-[#78350F]/40 border border-[#D99B32] text-xs text-[#FCD34D] flex items-center gap-2">
+                      <span>⚠️</span>
+                      <span>يرجى إدخال مبلغ مدفوع موجب لوسيلة واحدة على الأقل.</span>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <!-- Complete Sale Checkout Button [F10] -->
+              <div class="pt-4 border-t border-[#453157] space-y-2">
+                <button
+                  type="button"
+                  (click)="completeCheckout()"
+                  [disabled]="isCheckoutDisabled()"
+                  class="w-full py-4 rounded-xl text-sm font-black text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  @if (isCompletingSale()) {
+                    <span class="inline-block w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                    <span>جاري إتمام البيع وخصم المخزون...</span>
+                  } @else {
+                    <span>✅ إتمام البيع وطباعة الإيصال [F10]</span>
+                  }
+                </button>
+
+                <div class="flex items-center justify-between text-[11px] text-[#B9AFC2] px-1">
+                  <span>يخصم المخزون ذرياً</span>
+                  <span class="text-[#4ADE80]">إيصال حراري 80مم معتمد</span>
+                </div>
               </div>
             </div>
           </div>
         </div>
-
-        <!-- RIGHT PANEL (Col 9-12): Totals, Payment Tender Splitting & Complete Sale -->
-        <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
-          <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-xl p-5 flex flex-col justify-between overflow-y-auto">
-            <!-- Financial Summary Header -->
-            <div class="space-y-4">
-              <div class="border-b border-[#453157] pb-3">
-                <p class="text-xs text-[#B9AFC2] font-medium">المبلغ الإجمالي النهائي (Zero Tax - REQ-POS-04)</p>
-                <div class="flex items-baseline justify-between mt-1">
-                  <span class="text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
-                    {{ grandTotal() | number:'1.2-2' }}
-                  </span>
-                  <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
-                </div>
-                <p class="text-[10px] text-[#4ADE80] mt-0.5">ضريبة المبيعات: 0.00 ج.م (0% معتمد)</p>
-              </div>
-
-              <!-- Payment Method Selector & Tender Splitting Form (UX Redesign) -->
-              <div class="space-y-3 my-3">
-                <!-- Segmented Payment Method Selector -->
-                <div>
-                  <label class="text-xs font-bold text-[#F4EFF8] mb-1.5 flex items-center justify-between">
-                    <span class="flex items-center gap-1.5">
-                      <span>💳</span>
-                      <span>طريقة السداد:</span>
-                    </span>
-                    <span class="text-[10px] font-semibold text-[#D99B32]">
-                      {{ paymentMode() === 'Cash' ? 'سداد فوري نقداً' : paymentMode() === 'ElectronicWallet' ? 'سداد فوري محفظة' : 'دفع مجزأ' }}
-                    </span>
-                  </label>
-
-                  <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#171020] border border-[#453157]">
-                    <!-- Cash (نقداً) -->
-                    <button
-                      type="button"
-                      (click)="selectPaymentMode('Cash')"
-                      [ngClass]="paymentMode() === 'Cash' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                      class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
-                    >
-                      <span class="text-sm">💵</span>
-                      <span class="truncate">نقداً</span>
-                    </button>
-
-                    <!-- Electronic Wallet (فودافون كاش) -->
-                    <button
-                      type="button"
-                      (click)="selectPaymentMode('ElectronicWallet')"
-                      [ngClass]="paymentMode() === 'ElectronicWallet' ? 'bg-[#3B82F6] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                      class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
-                    >
-                      <span class="text-sm">📱</span>
-                      <span class="truncate">فودافون كاش</span>
-                    </button>
-
-                    <!-- Split Payment (دفع مختلط) -->
-                    <button
-                      type="button"
-                      (click)="selectPaymentMode('Split')"
-                      [ngClass]="paymentMode() === 'Split' ? 'bg-[#A855F7] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                      class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
-                    >
-                      <span class="text-sm">⚖️</span>
-                      <span class="truncate">دفع مختلط</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Single Payment Mode: Cash (Automatic - No Manual Entry) -->
-                @if (paymentMode() === 'Cash') {
-                  <div class="p-3 rounded-xl bg-[#22C55E]/10 border border-[#22C55E]/30 flex items-center justify-between text-xs animate-fade-in">
-                    <div class="flex items-center gap-2 text-[#4ADE80]">
-                      <span class="text-lg">💵</span>
-                      <div>
-                        <p class="font-bold text-[#F4EFF8]">سداد نقدي كامل (تلقائي)</p>
-                        <p class="text-[10px] text-[#B9AFC2]">يُسجل كامل المبلغ نقداً عند الحفظ دون إدخال يدوي</p>
-                      </div>
-                    </div>
-                    <div class="text-left font-mono font-bold text-[#4ADE80] text-sm">
-                      {{ grandTotal() | number:'1.2-2' }} ج.م
-                    </div>
-                  </div>
-                }
-
-                <!-- Single Payment Mode: Electronic Wallet (Automatic - No Manual Entry) -->
-                @if (paymentMode() === 'ElectronicWallet') {
-                  <div class="p-3 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/30 flex items-center justify-between text-xs animate-fade-in">
-                    <div class="flex items-center gap-2 text-[#60A5FA]">
-                      <span class="text-lg">📱</span>
-                      <div>
-                        <p class="font-bold text-[#F4EFF8]">سداد فودافون كاش / محفظة (تلقائي)</p>
-                        <p class="text-[10px] text-[#B9AFC2]">يُسجل كامل المبلغ بالمحفظة دون إدخال يدوي</p>
-                      </div>
-                    </div>
-                    <div class="text-left font-mono font-bold text-[#60A5FA] text-sm">
-                      {{ grandTotal() | number:'1.2-2' }} ج.م
-                    </div>
-                  </div>
-                }
-
-                <!-- Split Payment Mode: Manual Amount Entry -->
-                @if (paymentMode() === 'Split') {
-                  <div class="space-y-2.5 p-3 rounded-xl bg-[#171020]/70 border border-[#453157] animate-fade-in">
-                    <!-- Cash Split Input -->
-                    <div>
-                      <label for="splitCashInput" class="block text-xs text-[#B9AFC2] mb-1 font-medium">
-                        المبلغ المدفوع نقداً (Cash):
-                      </label>
-                      <div class="relative flex items-center">
-                        <input
-                          id="splitCashInput"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          [ngModel]="splitCashInput()"
-                          (ngModelChange)="onSplitCashChange($event)"
-                          placeholder="0.00"
-                          class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
-                        />
-                        <span class="absolute right-2.5 text-xs text-[#D99B32] font-semibold pointer-events-none">ج.م</span>
-                      </div>
-                    </div>
-
-                    <!-- Electronic Wallet Split Input -->
-                    <div>
-                      <label for="splitWalletInput" class="block text-xs text-[#B9AFC2] mb-1 font-medium">
-                        المبلغ المدفوع فودافون كاش (Wallet):
-                      </label>
-                      <div class="relative flex items-center">
-                        <input
-                          id="splitWalletInput"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          [ngModel]="splitWalletInput()"
-                          (ngModelChange)="onSplitWalletChange($event)"
-                          placeholder="0.00"
-                          class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#60A5FA]"
-                        />
-                        <span class="absolute right-2.5 text-xs text-[#60A5FA] font-semibold pointer-events-none">ج.م</span>
-                      </div>
-                    </div>
-                  </div>
-                }
-
-                <!-- Real-time Dynamic Payment Summary -->
-                <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157] space-y-1.5 text-xs">
-                  <div class="flex items-center justify-between">
-                    <span class="text-[#B9AFC2]">إجمالي الفاتورة:</span>
-                    <span class="font-bold font-mono text-[#F4EFF8]">{{ grandTotal() | number:'1.2-2' }} ج.م</span>
-                  </div>
-                  <div class="flex items-center justify-between">
-                    <span class="text-[#B9AFC2]">إجمالي المدفوع:</span>
-                    <span class="font-bold font-mono text-[#F4EFF8]">{{ paidAmount() | number:'1.2-2' }} ج.م</span>
-                  </div>
-                  <div class="flex items-center justify-between pt-1 border-t border-[#453157]/50">
-                    <span class="text-[#B9AFC2]">المتبقي (آجل):</span>
-                    <span
-                      [ngClass]="remainingAmount() > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#4ADE80] font-bold'"
-                      class="font-mono text-sm"
-                    >
-                      {{ remainingAmount() | number:'1.2-2' }} ج.م
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Overpayment Error Alert -->
-                @if (isOverpaid()) {
-                  <div class="p-2.5 rounded-lg bg-[#7F1D1D]/50 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center gap-2 animate-fade-in">
-                    <span>⚠️</span>
-                    <span>المبلغ المدفوع يتجاوز إجمالي الفاتورة! يرجى تصحيح المبالغ.</span>
-                  </div>
-                }
-
-                <!-- Split Validation Hint -->
-                @if (paymentMode() === 'Split' && paidAmount() === 0 && grandTotal() > 0) {
-                  <div class="p-2 rounded-lg bg-[#78350F]/40 border border-[#D99B32] text-xs text-[#FCD34D] flex items-center gap-2">
-                    <span>⚠️</span>
-                    <span>يرجى إدخال مبلغ مدفوع موجب لوسيلة واحدة على الأقل.</span>
-                  </div>
-                }
-              </div>
-            </div>
-
-            <!-- Complete Sale Checkout Button [F10] -->
-            <div class="pt-4 border-t border-[#453157] space-y-2">
-              <button
-                type="button"
-                (click)="completeCheckout()"
-                [disabled]="isCheckoutDisabled()"
-                class="w-full py-4 rounded-xl text-sm font-black text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer"
-              >
-                @if (isCompletingSale()) {
-                  <span class="inline-block w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
-                  <span>جاري إتمام البيع وخصم المخزون...</span>
-                } @else {
-                  <span>✅ إتمام البيع وطباعة الإيصال [F10]</span>
-                }
-              </button>
-
-              <div class="flex items-center justify-between text-[11px] text-[#B9AFC2] px-1">
-                <span>يخصم المخزون ذرياً</span>
-                <span class="text-[#4ADE80]">إيصال حراري 80مم معتمد</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      }
 
       <!-- Active Drafts Drawer Component -->
       <app-active-drafts-drawer
@@ -543,6 +745,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly barcodeInputRef = viewChild<ElementRef<HTMLInputElement>>('barcodeInput');
 
   // Terminal State Signals
+  readonly posMode = signal<PosMode>('PriceLookup');
+  readonly scannedLookupItem = signal<LookupProductDisplay | null>(null);
+  readonly isProcessingScan = signal<boolean>(false);
   readonly cart = signal<CartLineItem[]>([]);
   readonly currentDraftId = signal<number | null>(null);
   readonly currentDraftInvoiceNumber = signal<string | null>(null);
@@ -638,10 +843,21 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Global Keyboard Shortcuts (F5: Focus Scanner, F6: Save Draft, F7: Toggle Drafts, F10: Checkout)
+  // Global Keyboard Shortcuts (F2: New Invoice/Toggle Mode, F5: Focus Scanner, F6: Save Draft, F7: Toggle Drafts, F10: Checkout)
   @HostListener('window:keydown', ['$event'])
   handleGlobalShortcuts(event: KeyboardEvent): void {
-    if (event.key === 'F5') {
+    if (event.key === 'F2') {
+      event.preventDefault();
+      if (this.posMode() === 'PriceLookup') {
+        if (this.scannedLookupItem()) {
+          this.startNewInvoice(this.scannedLookupItem()!);
+        } else {
+          this.startNewInvoice();
+        }
+      } else {
+        this.switchToPriceLookup();
+      }
+    } else if (event.key === 'F5') {
       event.preventDefault();
       this.focusScannerInput();
     } else if (event.key === 'F6') {
@@ -657,8 +873,10 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   focusScannerInput(): void {
-    const el = this.barcodeInputRef()?.nativeElement;
-    if (el) el.focus();
+    setTimeout(() => {
+      const el = this.barcodeInputRef()?.nativeElement;
+      if (el) el.focus();
+    }, 0);
   }
 
   onScannerQueryChange(value: string): void {
@@ -666,16 +884,87 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   handleScannerSubmit(event?: Event): void {
-    if (event) event.preventDefault();
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    if (this.isProcessingScan()) return;
+
     const query = this.scannerQuery().trim();
     if (!query) return;
 
-    // Fast check if exact numeric barcode
+    this.isProcessingScan.set(true);
+
+    if (this.posMode() === 'PriceLookup') {
+      this.executePriceLookup(query);
+    } else {
+      this.executeInvoiceScan(query);
+    }
+  }
+
+  private executePriceLookup(query: string): void {
+    this.posService.lookupBarcode(query).subscribe({
+      next: (barcodeMatch) => {
+        this.scannedLookupItem.set({
+          productId: barcodeMatch.productId,
+          productName: barcodeMatch.productName,
+          barcodeNumber: barcodeMatch.barcodeNumber,
+          sellingPrice: barcodeMatch.sellingPrice,
+          categoryName: barcodeMatch.categoryName,
+          supplierName: barcodeMatch.supplierName
+        });
+        this.playChirpSound();
+        this.scannerQuery.set('');
+        this.productSearchResults.set([]);
+        this.isProcessingScan.set(false);
+        this.focusScannerInput();
+      },
+      error: () => {
+        // Fallback to name search in catalog
+        this.productsService.getProducts(query).subscribe({
+          next: (products) => {
+            if (products.length === 0) {
+              this.toastService.showError(`لم يتم العثور على أي عطر يطابق "${query}"`);
+              this.scannedLookupItem.set(null);
+              this.scannerQuery.set('');
+              this.productSearchResults.set([]);
+            } else if (products.length === 1) {
+              const p = products[0];
+              this.scannedLookupItem.set({
+                productId: p.id,
+                productName: p.name,
+                barcodeNumber: p.barcodeNumber,
+                sellingPrice: p.sellingPrice,
+                categoryName: p.categoryName,
+                supplierName: p.supplierName
+              });
+              this.playChirpSound();
+              this.scannerQuery.set('');
+              this.productSearchResults.set([]);
+            } else {
+              this.productSearchResults.set(products);
+            }
+            this.isProcessingScan.set(false);
+            this.focusScannerInput();
+          },
+          error: () => {
+            this.toastService.showError('فشل في استعلام سعر المنتج');
+            this.isProcessingScan.set(false);
+            this.focusScannerInput();
+          }
+        });
+      }
+    });
+  }
+
+  private executeInvoiceScan(query: string): void {
     this.posService.lookupBarcode(query).subscribe({
       next: (barcodeMatch) => {
         this.addProductByBarcode(barcodeMatch);
         this.scannerQuery.set('');
         this.productSearchResults.set([]);
+        this.isProcessingScan.set(false);
+        this.focusScannerInput();
       },
       error: () => {
         // Fallback to product name search in catalog
@@ -683,6 +972,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
           next: (products) => {
             if (products.length === 0) {
               this.toastService.showError(`لم يتم العثور على أي عطر يطابق "${query}"`);
+              this.scannerQuery.set('');
               this.productSearchResults.set([]);
             } else if (products.length === 1) {
               this.addProductToCart(products[0]);
@@ -691,11 +981,59 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
             } else {
               this.productSearchResults.set(products);
             }
+            this.isProcessingScan.set(false);
+            this.focusScannerInput();
           },
-          error: () => this.toastService.showError('فشل في استعلام المنتج')
+          error: () => {
+            this.toastService.showError('فشل في استعلام المنتج');
+            this.isProcessingScan.set(false);
+            this.focusScannerInput();
+          }
         });
       }
     });
+  }
+
+  selectLookupProduct(p: ProductDto): void {
+    this.scannedLookupItem.set({
+      productId: p.id,
+      productName: p.name,
+      barcodeNumber: p.barcodeNumber,
+      sellingPrice: p.sellingPrice,
+      categoryName: p.categoryName,
+      supplierName: p.supplierName
+    });
+    this.playChirpSound();
+    this.scannerQuery.set('');
+    this.productSearchResults.set([]);
+    this.focusScannerInput();
+  }
+
+  startNewInvoice(initialProduct?: LookupProductDisplay): void {
+    this.posMode.set('Invoice');
+    this.scannedLookupItem.set(null);
+    this.scannerQuery.set('');
+    this.productSearchResults.set([]);
+
+    if (initialProduct) {
+      this.addProductDetails(
+        initialProduct.productId,
+        initialProduct.productName,
+        initialProduct.barcodeNumber || null,
+        initialProduct.sellingPrice
+      );
+    }
+
+    this.toastService.showSuccess('تم بدء فاتورة جديدة بنجاح. الماسح الضوئي جاهز للإضافة التلقائية');
+    this.focusScannerInput();
+  }
+
+  switchToPriceLookup(): void {
+    this.posMode.set('PriceLookup');
+    this.scannedLookupItem.set(null);
+    this.scannerQuery.set('');
+    this.productSearchResults.set([]);
+    this.focusScannerInput();
   }
 
   addProductByBarcode(b: { productId: number; productName: string; barcodeNumber: string; sellingPrice: number }): void {
@@ -925,7 +1263,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
         this.cart.set(lines);
         this.setFullCash();
+        this.posMode.set('Invoice');
         this.toastService.showSuccess(`تم استئناف المسودة ${draft.invoiceNumber}`);
+        this.focusScannerInput();
       },
       error: () => this.toastService.showError('فشل في تحميل المسودة المحددة')
     });
@@ -1018,6 +1358,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.splitWalletInput.set('');
     this.selectedCustomer.set(null);
     this.sessionRestoration.clearTemporaryCart();
+    this.scannedLookupItem.set(null);
+    this.scannerQuery.set('');
+    this.productSearchResults.set([]);
+    // Return automatically to Price Lookup Mode (Section 6)
+    this.posMode.set('PriceLookup');
+    this.focusScannerInput();
   }
 
   closeReceiptModal(): void {

@@ -206,6 +206,10 @@ describe('PosCashierRegisterComponent', () => {
   });
 
   describe('Barcode Scanning & Line Aggregation (DEC-05)', () => {
+    beforeEach(() => {
+      component.startNewInvoice();
+    });
+
     it('should add scanned barcode item as a new line item in cart', () => {
       component.scannerQuery.set('6221000111222');
       component.handleScannerSubmit();
@@ -632,6 +636,207 @@ describe('PosCashierRegisterComponent', () => {
 
       expect(mockPosService.completeSale).not.toHaveBeenCalled();
       mockPosService.isCompletingSale.set(false);
+    });
+  });
+
+  describe('Smart Barcode Scanning & Two-Mode Workflow (Section 10 Scenarios)', () => {
+    beforeEach(() => {
+      component.clearCart();
+      component.switchToPriceLookup();
+      mockPosService.lookupBarcode.calls.reset();
+      mockPosService.lookupBarcode.and.returnValue(of(sampleBarcode));
+      mockProductsService.getProducts.calls.reset();
+      mockProductsService.getProducts.and.returnValue(of([sampleProduct]));
+      mockToastService.showError.calls.reset();
+      mockToastService.showSuccess.calls.reset();
+      mockToastService.showInfo.calls.reset();
+    });
+
+    it('1. POS opens in Price Lookup Mode by default', () => {
+      expect(component.posMode()).toBe('PriceLookup');
+      expect(component.scannedLookupItem()).toBeNull();
+      expect(component.cart().length).toBe(0);
+    });
+
+    it('2. Scanning a product in lookup mode displays its price without adding it to an invoice', () => {
+      component.scannerQuery.set('6221000111222');
+      component.handleScannerSubmit();
+
+      expect(mockPosService.lookupBarcode).toHaveBeenCalledWith('6221000111222');
+      expect(component.scannedLookupItem()).toBeTruthy();
+      expect(component.scannedLookupItem()?.productId).toBe(101);
+      expect(component.scannedLookupItem()?.productName).toBe('Royal Oud Parfum 100ml');
+      expect(component.scannedLookupItem()?.sellingPrice).toBe(450.00);
+
+      // Invariant: Do NOT add to cart, do NOT create invoice
+      expect(component.cart().length).toBe(0);
+      expect(component.grandTotal()).toBe(0);
+      expect(component.currentDraftId()).toBeNull();
+    });
+
+    it('3. Multiple consecutive price lookups work and update displayed product info', () => {
+      // First lookup
+      component.scannerQuery.set('6221000111222');
+      component.handleScannerSubmit();
+      expect(component.scannedLookupItem()?.productId).toBe(101);
+      expect(component.cart().length).toBe(0);
+
+      // Second lookup with fallback to catalog
+      mockPosService.lookupBarcode.and.returnValue(throwError(() => ({ status: 404 })));
+      mockProductsService.getProducts.and.returnValue(of([sampleProduct]));
+
+      component.scannerQuery.set('Amber Musk');
+      component.handleScannerSubmit();
+
+      expect(component.scannedLookupItem()?.productId).toBe(102);
+      expect(component.scannedLookupItem()?.productName).toBe('Amber Musk EDP 50ml');
+      expect(component.scannedLookupItem()?.sellingPrice).toBe(300.00);
+      expect(component.cart().length).toBe(0);
+    });
+
+    it('4. Clicking Start New Invoice switches to Invoice Mode', () => {
+      expect(component.posMode()).toBe('PriceLookup');
+
+      component.startNewInvoice();
+
+      expect(component.posMode()).toBe('Invoice');
+      expect(component.scannedLookupItem()).toBeNull();
+      expect(mockToastService.showSuccess).toHaveBeenCalled();
+    });
+
+    it('5. First barcode scan in Invoice mode automatically adds the product', () => {
+      component.startNewInvoice();
+      expect(component.posMode()).toBe('Invoice');
+
+      component.scannerQuery.set('6221000111222');
+      component.handleScannerSubmit();
+
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].productId).toBe(101);
+      expect(component.cart()[0].quantity).toBe(1);
+      expect(component.cart()[0].sellingPrice).toBe(450.00);
+      expect(component.grandTotal()).toBe(450.00);
+    });
+
+    it('6. Subsequent scans automatically add products to invoice', () => {
+      component.startNewInvoice();
+
+      // Scan Product A (101)
+      component.scannerQuery.set('6221000111222');
+      component.handleScannerSubmit();
+
+      // Scan Product B (102)
+      mockPosService.lookupBarcode.and.returnValue(of({
+        productId: 102,
+        productName: 'Amber Musk EDP 50ml',
+        categoryId: 1,
+        categoryName: 'Eau De Parfum',
+        supplierId: 1,
+        supplierName: 'Al-Rehab Scents',
+        sellingPrice: 300.00,
+        defaultPurchasePrice: 150.00,
+        barcodeNumber: '6221000333444'
+      }));
+      component.scannerQuery.set('6221000333444');
+      component.handleScannerSubmit();
+
+      expect(component.cart().length).toBe(2);
+      expect(component.cart().some(i => i.productId === 101)).toBeTrue();
+      expect(component.cart().some(i => i.productId === 102)).toBeTrue();
+      expect(component.grandTotal()).toBe(750.00); // 450 + 300
+    });
+
+    it('7. Scanning the same product in Invoice mode increases its quantity', () => {
+      component.startNewInvoice();
+
+      // Scan 1
+      component.scannerQuery.set('6221000111222');
+      component.handleScannerSubmit();
+      expect(component.cart()[0].quantity).toBe(1);
+
+      // Scan 2
+      component.scannerQuery.set('6221000111222');
+      component.handleScannerSubmit();
+      expect(component.cart()[0].quantity).toBe(2);
+      expect(component.cart()[0].lineTotal).toBe(900.00);
+      expect(component.grandTotal()).toBe(900.00);
+    });
+
+    it('8. Unknown barcodes do not create products or invoice entries', () => {
+      component.startNewInvoice();
+      mockPosService.lookupBarcode.and.returnValue(throwError(() => ({ status: 404 })));
+      mockProductsService.getProducts.and.returnValue(of([]));
+
+      component.scannerQuery.set('9999999999999');
+      component.handleScannerSubmit();
+
+      expect(mockToastService.showError).toHaveBeenCalled();
+      expect(component.cart().length).toBe(0);
+      expect(component.grandTotal()).toBe(0);
+    });
+
+    it('9. Invoice totals update correctly', () => {
+      component.startNewInvoice();
+
+      component.scannerQuery.set('6221000111222');
+      component.handleScannerSubmit();
+      expect(component.grandTotal()).toBe(450.00);
+      expect(component.paidAmount()).toBe(450.00);
+
+      // Increment
+      component.incrementItemQuantity(0);
+      expect(component.grandTotal()).toBe(900.00);
+      expect(component.paidAmount()).toBe(900.00);
+    });
+
+    it('10. Successful sale completion returns automatically to Price Lookup Mode', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct);
+      component.setFullCash();
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalled();
+      expect(component.posMode()).toBe('PriceLookup');
+    });
+
+    it('11. No new invoice is created automatically after sale completion', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct);
+      component.setFullCash();
+
+      component.completeCheckout();
+
+      expect(component.posMode()).toBe('PriceLookup');
+      expect(component.cart().length).toBe(0);
+      expect(component.currentDraftId()).toBeNull();
+      expect(component.currentDraftInvoiceNumber()).toBeNull();
+    });
+
+    it('12. The next invoice starts only after explicitly clicking Start New Invoice', () => {
+      // Initially in PriceLookup
+      expect(component.posMode()).toBe('PriceLookup');
+
+      // Cashier starts invoice
+      component.startNewInvoice();
+      expect(component.posMode()).toBe('Invoice');
+
+      // Switch back or finish
+      component.switchToPriceLookup();
+      expect(component.posMode()).toBe('PriceLookup');
+
+      // Starts next invoice
+      component.startNewInvoice();
+      expect(component.posMode()).toBe('Invoice');
+    });
+
+    it('13. Existing draft persistence and reopening still work', () => {
+      component.resumeDraft(7);
+
+      expect(mockPosService.getDraftById).toHaveBeenCalledWith(7);
+      expect(component.posMode()).toBe('Invoice');
+      expect(component.currentDraftId()).toBe(7);
+      expect(component.cart().length).toBe(1);
     });
   });
 });
