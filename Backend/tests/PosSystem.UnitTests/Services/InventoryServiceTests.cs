@@ -80,7 +80,7 @@ public class InventoryServiceTests
     }
 
     [Fact]
-    public async Task DeductStockAtomicAsync_WhenAggregatedQuantityExceedsAvailable_ShouldThrowInsufficientStockException()
+    public async Task DeductStockAtomicAsync_WhenAggregatedQuantityExceedsAvailable_ShouldAllowNegativeInventory()
     {
         using var context = CreateDbContext();
         var service = new InventoryService(context);
@@ -94,9 +94,10 @@ public class InventoryServiceTests
             new(ProductId: 5, Quantity: 5)
         };
 
-        var act = () => service.DeductStockAtomicAsync(items);
+        await service.DeductStockAtomicAsync(items);
 
-        await act.Should().ThrowAsync<BusinessRuleValidationException>();
+        var item = await context.InventoryItems.FirstOrDefaultAsync(i => i.ProductId == 5);
+        item!.AvailableQuantity.Should().Be(-2); // 10 - 12 = -2
     }
 
     [Fact]

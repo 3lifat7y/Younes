@@ -122,7 +122,7 @@ import { ProductDto } from '../../core/models/product.models';
 
         <!-- Out of Stock Count -->
         <div class="p-4 rounded-xl bg-[#1C1426] border border-[#7F1D1D]/60 shadow-sm">
-          <p class="text-[11px] text-[#FCA5A5]">أصناف نافدة (0 عبوة)</p>
+          <p class="text-[11px] text-[#FCA5A5]">أصناف نافدة أو بالعجز (≤ 0)</p>
           <p class="text-lg md:text-xl font-bold text-[#EF4444] font-mono mt-0.5">
             {{ outOfStockCount() }} <span class="text-xs text-[#B9AFC2] font-normal">أصناف</span>
           </p>
@@ -281,8 +281,10 @@ import { ProductDto } from '../../core/models/product.models';
                     <app-badge variant="success">متوفر (كافي)</app-badge>
                   } @else if (item.availableQuantity > 0) {
                     <app-badge variant="warning">منخفض (≤ 5)</app-badge>
-                  } @else {
+                  } @else if (item.availableQuantity === 0) {
                     <app-badge variant="danger">نافد بالمخزن (0)</app-badge>
+                  } @else {
+                    <app-badge variant="danger">عجز بالمخزون ({{ item.availableQuantity }})</app-badge>
                   }
                 </td>
 
@@ -352,7 +354,7 @@ export class InventoryListComponent implements OnInit {
   );
 
   readonly outOfStockCount = computed(() =>
-    this.inventory().filter((i) => i.availableQuantity === 0).length
+    this.inventory().filter((i) => i.availableQuantity <= 0).length
   );
 
   ngOnInit(): void {

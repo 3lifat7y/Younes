@@ -60,22 +60,30 @@ public class InventoryService : IInventoryService
             {
                 foreach (var agg in aggregated)
                 {
-                    // Atomic conditional SQL update preventing overselling: AvailableQuantity >= @AggregatedQty
+                    // Negative inventory support: Deduct full sold quantity.
                     var rowsAffected = await _context.Database.ExecuteSqlInterpolatedAsync(
-                        $"UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId} AND AvailableQuantity >= {agg.Quantity}",
+                        $"UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId}",
                         cancellationToken);
 
                     if (rowsAffected == 0)
                     {
                         var prod = await _context.Products.FindAsync(new object[] { agg.ProductId }, cancellationToken);
-                        var currentStock = await _context.InventoryItems
-                            .Where(i => i.ProductId == agg.ProductId)
-                            .Select(i => (int?)i.AvailableQuantity)
-                            .FirstOrDefaultAsync(cancellationToken) ?? 0;
+                        if (prod == null || prod.IsDeleted)
+                        {
+                            throw new EntityNotFoundException(nameof(Product), agg.ProductId);
+                        }
 
-                        throw new BusinessRuleValidationException(
-                            "INSUFFICIENT_STOCK",
-                            $"Insufficient stock for product '{prod?.Name ?? agg.ProductId.ToString()}'. Requested: {agg.Quantity}, Available: {currentStock}.");
+                        // Concurrency-safe upsert for newly sold product that was not yet received via purchase
+                        await _context.Database.ExecuteSqlInterpolatedAsync(
+                            $@"IF EXISTS (SELECT 1 FROM InventoryItems WITH (UPDLOCK, HOLDLOCK) WHERE ProductId = {agg.ProductId})
+                               BEGIN
+                                   UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId};
+                               END
+                               ELSE
+                               BEGIN
+                                   INSERT INTO InventoryItems (ProductId, AvailableQuantity, LastUpdatedUtc) VALUES ({agg.ProductId}, {-agg.Quantity}, {now});
+                               END",
+                            cancellationToken);
                     }
                 }
 
@@ -105,25 +113,24 @@ public class InventoryService : IInventoryService
             // InMemory provider fallback for tests (thread-safe locking)
             lock (typeof(InventoryService))
             {
-                // Pre-validation pass across all aggregated items
                 foreach (var agg in aggregated)
                 {
                     var inv = _context.InventoryItems.FirstOrDefault(i => i.ProductId == agg.ProductId);
-                    if (inv == null || inv.AvailableQuantity < agg.Quantity)
+                    if (inv == null)
                     {
                         var prod = _context.Products.Find(agg.ProductId);
-                        var currentStock = inv?.AvailableQuantity ?? 0;
-                        throw new BusinessRuleValidationException(
-                            "INSUFFICIENT_STOCK",
-                            $"Insufficient stock for product '{prod?.Name ?? agg.ProductId.ToString()}'. Requested: {agg.Quantity}, Available: {currentStock}.");
-                    }
-                }
+                        if (prod == null || prod.IsDeleted)
+                        {
+                            throw new EntityNotFoundException(nameof(Product), agg.ProductId);
+                        }
 
-                // Deduction execution pass
-                foreach (var agg in aggregated)
-                {
-                    var inv = _context.InventoryItems.First(i => i.ProductId == agg.ProductId);
-                    inv.Decrement(agg.Quantity, now);
+                        inv = new InventoryItem(agg.ProductId, -agg.Quantity, now);
+                        _context.InventoryItems.Add(inv);
+                    }
+                    else
+                    {
+                        inv.DeductStockForSale(agg.Quantity, now);
+                    }
                 }
 
                 _context.SaveChanges();

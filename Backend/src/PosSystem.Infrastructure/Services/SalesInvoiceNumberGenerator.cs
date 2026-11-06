@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using PosSystem.Application.Common.Interfaces;
 using PosSystem.Application.Features.Pos.Queries.GetSimpleReceipt;
 using PosSystem.Infrastructure.Persistence;
@@ -36,6 +37,11 @@ public class SalesInvoiceNumberGenerator : ISalesInvoiceNumberGenerator
             }
 
             using var cmd = connection.CreateCommand();
+            var currentTx = _context.Database.CurrentTransaction?.GetDbTransaction();
+            if (currentTx != null)
+            {
+                cmd.Transaction = currentTx;
+            }
             cmd.CommandText = "SELECT NEXT VALUE FOR SalesInvoiceSequence";
             var result = await cmd.ExecuteScalarAsync(cancellationToken);
             seqValue = Convert.ToInt64(result);

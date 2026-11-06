@@ -13,7 +13,7 @@ public record GetSimpleReceiptQuery(int InvoiceId) : IRequest<SimpleSalesReceipt
 
 public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuery, SimpleSalesReceiptDto>
 {
-    private const string StoreName = "Younes Perfumes & Cosmetics";
+    private const string StoreName = "يونس للعطور ومستحضرات التجميل";
     private readonly IApplicationDbContext _context;
 
     public GetSimpleReceiptQueryHandler(IApplicationDbContext context)

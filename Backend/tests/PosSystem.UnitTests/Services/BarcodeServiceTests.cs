@@ -30,4 +30,29 @@ public class BarcodeServiceTests
         bytes[6].Should().Be(26);
         bytes[7].Should().Be(10);
     }
+
+    [Fact]
+    public void GenerateCode128_PixelData_ShouldBeScannableByBarcodeReader()
+    {
+        var barcodeNumber = "100045";
+        var writer = new ZXing.BarcodeWriterPixelData
+        {
+            Format = ZXing.BarcodeFormat.CODE_128,
+            Options = new ZXing.Common.EncodingOptions
+            {
+                Width = 300,
+                Height = 100,
+                Margin = 10
+            }
+        };
+
+        var pixelData = writer.Write(barcodeNumber);
+        var reader = new ZXing.BarcodeReaderGeneric();
+        var luminance = new ZXing.RGBLuminanceSource(pixelData.Pixels, pixelData.Width, pixelData.Height, ZXing.RGBLuminanceSource.BitmapFormat.RGBA32);
+        var result = reader.Decode(luminance);
+
+        result.Should().NotBeNull();
+        result!.Text.Should().Be(barcodeNumber);
+        result.BarcodeFormat.Should().Be(ZXing.BarcodeFormat.CODE_128);
+    }
 }

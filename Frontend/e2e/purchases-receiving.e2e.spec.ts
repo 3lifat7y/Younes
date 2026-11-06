@@ -11,9 +11,10 @@ import { test, expect } from '@playwright/test';
  */
 test.describe('Purchases Intake & Cancellation Governance (DEC-06, DEC-09, DEC-11)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      sessionStorage.setItem('pos_token', 'mock-valid-jwt-token-for-operator-session');
-    });
+    await page.goto('/login');
+    await page.locator('#pinInput, input[type="password"]').first().fill('123456');
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/.*dashboard/);
 
     // Mock purchases list with one Received invoice and one Draft invoice
     await page.route('**/api/v1/purchases', async (route) => {
@@ -68,7 +69,7 @@ test.describe('Purchases Intake & Cancellation Governance (DEC-06, DEC-09, DEC-1
     await expect(page.locator('text=PINV-202611-002')).toBeVisible();
 
     // Verify Received badge is green
-    await expect(page.locator('text=مستلمة')).toBeVisible();
+    await expect(page.locator('span:has-text("مستلمة")').first()).toBeVisible();
 
     // Find table row for Received invoice
     const receivedRow = page.locator('tr:has-text("PINV-202611-001")');

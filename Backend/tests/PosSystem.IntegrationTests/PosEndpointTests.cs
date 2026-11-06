@@ -153,7 +153,7 @@ public class PosEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task CompleteSale_WithInsufficientStock_ShouldReturn_400BadRequest_AndNotDeductStock()
+    public async Task CompleteSale_WhenRequestedQuantityExceedsAvailableStock_ShouldSucceed_AndDeductToNegativeStock()
     {
         var token = await AuthenticateAsync("admin", "Admin@123456");
         var (productId, _) = await CreateProductWithStockAsync(token, initialStock: 2, sellingPrice: 300m);
@@ -163,14 +163,14 @@ public class PosEndpointTests : IClassFixture<CustomWebApplicationFactory>
         var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
         var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
 
-        // Attempt completion -> Should fail
+        // Attempt completion -> Should succeed with negative inventory support
         var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", token, null));
-        completeRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // Stock remains 2
+        // Stock becomes 2 - 5 = -3
         var stockRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/inventory/by-product/{productId}", token));
         var stock = await stockRes.Content.ReadFromJsonAsync<InventoryItemDto>();
-        stock!.AvailableQuantity.Should().Be(2);
+        stock!.AvailableQuantity.Should().Be(-3);
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public class PosEndpointTests : IClassFixture<CustomWebApplicationFactory>
 
         var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
         receipt.Should().NotBeNull();
-        receipt!.StoreName.Should().Be("Younes Perfumes & Cosmetics");
+        receipt!.StoreName.Should().Be("يونس للعطور ومستحضرات التجميل");
         receipt.InvoiceNumber.Should().StartWith("INV-");
         receipt.DateTimeLocal.Should().NotBeNullOrWhiteSpace();
         receipt.Items.Should().HaveCount(1);

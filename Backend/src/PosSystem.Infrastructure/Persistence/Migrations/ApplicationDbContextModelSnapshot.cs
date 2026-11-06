@@ -402,10 +402,7 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_InventoryItems_ProductId");
 
-                    b.ToTable("InventoryItems", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_InventoryItems_AvailableQuantity", "[AvailableQuantity] >= 0");
-                        });
+                    b.ToTable("InventoryItems", (string)null);
                 });
 
             modelBuilder.Entity("PosSystem.Domain.Entities.Product", b =>

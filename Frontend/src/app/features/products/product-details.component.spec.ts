@@ -36,7 +36,7 @@ describe('ProductDetailsComponent', () => {
   const mockLabel: BarcodeLabelDto = {
     productName: 'عطر رويال عود 100مل',
     sellingPrice: 850,
-    barcodeImageBase64: 'base64str',
+    barcodeImageBase64: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
     barcodeNumber: '100001'
   };
 
@@ -84,6 +84,16 @@ describe('ProductDetailsComponent', () => {
     expect(productsServiceSpy.getBarcodeLabel).toHaveBeenCalledWith(1);
     expect(component.product()).toEqual(mockProduct);
     expect(component.stock()).toEqual(mockStock);
+  });
+
+  it('should render valid Code 128 barcode image on product details page without duplicate data URI', () => {
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const barcodeImg: HTMLImageElement | null = element.querySelector('img[alt="Code 128 Barcode"]');
+    expect(barcodeImg).toBeTruthy();
+    expect(barcodeImg?.src).toContain('data:image/png;base64,iVBORw0KGgoAAAANSUhEUg');
+    expect(barcodeImg?.src).not.toContain('data:image/png;base64,data:image/png;base64,');
   });
 
   it('should handle unreceived product stock (404) gracefully (DEC-11)', () => {

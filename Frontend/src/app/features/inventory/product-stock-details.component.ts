@@ -142,8 +142,10 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                 <app-badge variant="success">رصيد متوفر وكافي</app-badge>
               } @else if ((stock()?.availableQuantity || 0) > 0) {
                 <app-badge variant="warning">رصيد منخفض (يتطلب توريد)</app-badge>
-              } @else {
+              } @else if ((stock()?.availableQuantity || 0) === 0) {
                 <app-badge variant="danger">رصيد نافد بالكامل (0)</app-badge>
+              } @else {
+                <app-badge variant="danger">عجز بالمخزون (سالب: {{ stock()?.availableQuantity }})</app-badge>
               }
             </div>
           </div>

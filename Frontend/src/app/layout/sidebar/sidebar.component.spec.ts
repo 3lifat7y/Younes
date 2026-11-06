@@ -41,7 +41,19 @@ describe('SidebarComponent', () => {
     expect(content).not.toContain('YOUNES PERFUMES POS');
   });
 
-  it('should organize navigation into 6 clear Arabic sections', () => {
+  it('should display Returns item without any pending "معلق" badge', () => {
+    const returnsItem = component.navItems.find(i => i.route === '/returns');
+    expect(returnsItem).toBeDefined();
+    expect(returnsItem?.label).toBe('المرتجعات');
+    expect(returnsItem?.badge).toBeUndefined();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const returnsLink = compiled.querySelector('a[href="/returns"]');
+    expect(returnsLink).toBeTruthy();
+    expect(returnsLink?.textContent).not.toContain('معلق');
+  });
+
+    it('should organize navigation into 6 clear Arabic sections', () => {
     expect(component.navSections.length).toBe(6);
     expect(component.navSections.map(s => s.title)).toEqual([
       'الرئيسية',

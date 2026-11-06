@@ -77,17 +77,20 @@ test.describe.serial('Younes POS – System Settings & Configurable Auto Lock', 
     // Verify localStorage persistence
     const storedDuration = await page.evaluate(() => localStorage.getItem('younes_pos_auto_lock_duration'));
     expect(storedDuration).toBe('15');
+    await expect(page.locator('#customLockDuration')).toHaveValue('15');
 
     // 2. Select 25 minutes
     await page.locator('.duration-pill[data-duration="25"]').click();
+    await expect(page.locator('#customLockDuration')).toHaveValue('25');
     await page.locator('.btn-save-duration').click();
-    await expect(page.locator('.toast-card').last()).toContainText('25 دقيقة');
+    await expect(page.locator('.toast-card:has-text("25 دقيقة")')).toBeVisible();
     await expect(page.locator('.active-duration-badge')).toContainText('25 دقيقة');
 
     // 3. Select 30 minutes
     await page.locator('.duration-pill[data-duration="30"]').click();
+    await expect(page.locator('#customLockDuration')).toHaveValue('30');
     await page.locator('.btn-save-duration').click();
-    await expect(page.locator('.toast-card').last()).toContainText('30 دقيقة');
+    await expect(page.locator('.toast-card:has-text("30 دقيقة")')).toBeVisible();
     await expect(page.locator('.active-duration-badge')).toContainText('30 دقيقة');
   });
 

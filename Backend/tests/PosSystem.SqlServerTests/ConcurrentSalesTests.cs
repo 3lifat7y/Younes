@@ -78,40 +78,32 @@ public class ConcurrentSalesTests
         await Task.WhenAll(tasks);
 
         // 4. Assert: Exact concurrency validation
-        // Exactly 3 sales must succeed
-        successResults.Count.Should().Be(3, "only 3 units were available in inventory");
-
-        // Exactly 7 sales must be rejected with INSUFFICIENT_STOCK
-        rejectedExceptions.Count.Should().Be(7, "7 sales competed when stock was depleted");
-        rejectedExceptions.Should().AllSatisfy(ex =>
-        {
-            ex.Should().BeOfType<BusinessRuleValidationException>();
-            var ruleEx = (BusinessRuleValidationException)ex;
-            ruleEx.Code.Should().Be("INSUFFICIENT_STOCK");
-        });
+        // All 10 sales must succeed under negative inventory support
+        successResults.Count.Should().Be(10, "all 10 sales succeed with negative inventory support");
+        rejectedExceptions.Should().BeEmpty();
 
         // 5. Database State Invariants Verification in SQL Server
         await using (var verifyContext = _fixture.CreateContext())
         {
-            // Stock must be exactly 0 (no negative inventory!)
+            // Stock must be exactly -7 (3 initial - 10 sold = -7)
             var finalInventory = await verifyContext.InventoryItems
                 .FirstAsync(i => i.ProductId == productId);
-            finalInventory.AvailableQuantity.Should().Be(0, "all 3 available units were deducted cleanly");
+            finalInventory.AvailableQuantity.Should().Be(-7, "3 initial units minus 10 sold units = -7");
 
-            // Exactly 3 completed invoices
+            // Exactly 10 completed invoices
             var completedCount = await verifyContext.SalesInvoices
                 .CountAsync(i => draftInvoiceIds.Contains(i.Id) && i.Status == SalesInvoiceStatus.Completed);
-            completedCount.Should().Be(3);
+            completedCount.Should().Be(10);
 
-            // Exactly 7 draft invoices remain untouched
+            // Exactly 0 draft invoices remain
             var draftCount = await verifyContext.SalesInvoices
                 .CountAsync(i => draftInvoiceIds.Contains(i.Id) && i.Status == SalesInvoiceStatus.Draft);
-            draftCount.Should().Be(7);
+            draftCount.Should().Be(0);
 
-            // Exactly 3 payment records in SQL Server
+            // Exactly 10 payment records in SQL Server
             var paymentsCount = await verifyContext.SalePayments
                 .CountAsync(p => draftInvoiceIds.Contains(p.SalesInvoiceId));
-            paymentsCount.Should().Be(3);
+            paymentsCount.Should().Be(10);
         }
     }
 }

@@ -113,7 +113,7 @@ public class InventoryEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task AtomicDeduction_ShouldPreventOverselling_WhenDemandExceedsAvailableStock()
+    public async Task AtomicDeduction_WhenDemandExceedsAvailableStock_ShouldAllowNegativeInventory()
     {
         var token = await AuthenticateAsync("admin", "Admin@123456");
         var supplierId = await CreateSupplierAsync(token);
@@ -147,17 +147,16 @@ public class InventoryEndpointTests : IClassFixture<CustomWebApplicationFactory>
         var remaining = await inventoryService.GetAvailableStockAsync(productId);
         remaining.Should().Be(2);
 
-        // 2. Deduct 3 units when only 2 remain -> should fail and throw InsufficientStockException
+        // 2. Deduct 3 units when only 2 remain -> should succeed with negative inventory support
         var deduction2 = new List<StockDeductionItem>
         {
             new(productId, 3)
         };
-        var act = () => inventoryService.DeductStockAtomicAsync(deduction2);
-        await act.Should().ThrowAsync<BusinessRuleValidationException>();
+        await inventoryService.DeductStockAtomicAsync(deduction2);
 
-        // Stock remains unchanged at 2
+        // Stock becomes 2 - 3 = -1
         var finalStock = await inventoryService.GetAvailableStockAsync(productId);
-        finalStock.Should().Be(2);
+        finalStock.Should().Be(-1);
     }
 
     private async Task<int> CreateSupplierAsync(string token)

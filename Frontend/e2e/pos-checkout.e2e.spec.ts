@@ -12,9 +12,10 @@ import { test, expect } from '@playwright/test';
 test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
   test.beforeEach(async ({ page }) => {
     // Mock authentication
-    await page.addInitScript(() => {
-      sessionStorage.setItem('pos_token', 'mock-valid-jwt-token-for-operator-session');
-    });
+    await page.goto('/login');
+    await page.locator('#pinInput, input[type="password"]').first().fill('123456');
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/.*dashboard/);
 
     // Mock barcode lookup for Product A (Perfume Musk)
     await page.route('**/api/v1/barcodes/lookup/622000000001', async (route) => {
@@ -118,22 +119,26 @@ test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
   });
 
   test('should load POS workspace with split layout and barcode scanner listener', async ({ page }) => {
-    await expect(page.locator('text=نقطة البيع السريعة')).toBeVisible();
+    await expect(page.locator('span:has-text("نقطة البيع")').first()).toBeVisible();
 
     // Verify scanner input / product search exists
-    const searchInput = page.locator('input[placeholder*="امسح الباركود"]');
+    const searchInput = page.locator('input[placeholder*="باركود"]');
     await expect(searchInput).toBeVisible();
   });
 
   test('should aggregate duplicate scanned products on a single line item (DEC-05)', async ({ page }) => {
-    const searchInput = page.locator('input[placeholder*="امسح الباركود"]');
+    // Switch to Invoice Mode (Step 2: Start new invoice)
+    await page.locator('button:has-text("بدء فاتورة جديدة")').first().click();
+    await page.waitForTimeout(400);
+
+    const searchInput = page.locator('input[placeholder*="باركود"]').first();
 
     // Scan product A first time
     await searchInput.fill('622000000001');
     await searchInput.press('Enter');
 
     // Wait for item in cart
-    await expect(page.locator('text=عطر يونس مسك أصلي')).toBeVisible();
+    await expect(page.locator('table tr p:has-text("عطر يونس مسك أصلي")')).toBeVisible();
 
     // Verify quantity is 1
     const qtyInput = page.locator('input[type="number"]').first();
@@ -149,6 +154,6 @@ test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
 
     // Verify Zero Sales Tax Total calculation (REQ-POS-04)
     // 2 * 500 = 1000 EGP strictly without VAT/taxes
-    await expect(page.locator('text=1,000.00 ج.م')).toBeVisible();
+    await expect(page.locator('text=1,000.00').first()).toBeVisible();
   });
 });

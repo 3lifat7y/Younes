@@ -59,3 +59,20 @@ export interface ProductStockDto {
   availableQuantity: number;
   lastUpdatedUtc: string;
 }
+
+/**
+ * Normalizes barcode image source string to a valid Data URI without duplicate prefixes.
+ * Handles both raw Base64 and pre-formatted data URIs seamlessly.
+ */
+export function formatBarcodeImageSrc(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:image/png;base64,data:image/png;base64,')) {
+    return trimmed.replace('data:image/png;base64,', '');
+  }
+  if (trimmed.startsWith('data:')) {
+    return trimmed;
+  }
+  return 'data:image/png;base64,' + trimmed;
+}

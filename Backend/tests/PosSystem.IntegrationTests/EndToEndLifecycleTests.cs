@@ -198,7 +198,7 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         receiptRes.StatusCode.Should().Be(HttpStatusCode.OK);
         var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
         receipt.Should().NotBeNull();
-        receipt!.StoreName.Should().Be("Younes Perfumes & Cosmetics");
+        receipt!.StoreName.Should().Be("يونس للعطور ومستحضرات التجميل");
         receipt.InvoiceNumber.Should().Be(completed.InvoiceNumber);
         receipt.DateTimeLocal.Should().NotBeNullOrWhiteSpace();
         receipt.TotalAmount.Should().Be(2250m);

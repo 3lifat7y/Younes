@@ -8,9 +8,10 @@ import { test, expect } from '@playwright/test';
  */
 test.describe('Customers Registry & Decoupled Balances (DEC-08)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      sessionStorage.setItem('pos_token', 'mock-valid-jwt-token-for-operator-session');
-    });
+    await page.goto('/login');
+    await page.locator('#pinInput, input[type="password"]').first().fill('123456');
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/.*dashboard/);
 
     // Mock customers directory
     await page.route('**/api/v1/customers', async (route) => {
@@ -72,18 +73,18 @@ test.describe('Customers Registry & Decoupled Balances (DEC-08)', () => {
   });
 
   test('should display client directory with independent balance badges and overview metrics', async ({ page }) => {
-    await expect(page.locator('text=دليل العملاء والحسابات')).toBeVisible();
+    await expect(page.locator('text=سجل العملاء والحسابات')).toBeVisible();
     await expect(page.locator('text=محمود عبد الرازق')).toBeVisible();
 
     // Verify independent balance badge
-    await expect(page.locator('text=1,250.00 ج.م')).toBeVisible();
+    await expect(page.locator('text=1,250.00 ج.م').first()).toBeVisible();
   });
 
   test('should open Customer Details and display DEC-08 invariant alert banner', async ({ page }) => {
     await page.goto('/customers/1');
 
     // Verify DEC-08 invariant notice is displayed prominently
-    await expect(page.locator('text=استقلالية حساب العميل (DEC-08)')).toBeVisible();
+    await expect(page.locator('text=قاعدة النظام المعتمدة (DEC-08)')).toBeVisible();
 
     // Verify audit history table displays the immutable manual adjustment record
     await expect(page.locator('text=رصيد افتتاحي سابق مسجل يدويًا')).toBeVisible();

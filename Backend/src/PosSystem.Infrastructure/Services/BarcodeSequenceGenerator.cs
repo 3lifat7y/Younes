@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using PosSystem.Application.Common.Interfaces;
 using PosSystem.Infrastructure.Persistence;
 
@@ -29,6 +30,11 @@ public class BarcodeSequenceGenerator : IBarcodeSequenceGenerator
             }
 
             using var cmd = connection.CreateCommand();
+            var currentTx = _context.Database.CurrentTransaction?.GetDbTransaction();
+            if (currentTx != null)
+            {
+                cmd.Transaction = currentTx;
+            }
             cmd.CommandText = "SELECT NEXT VALUE FOR BarcodeSequence";
             var result = await cmd.ExecuteScalarAsync(cancellationToken);
             return result?.ToString() ?? throw new InvalidOperationException("Failed to generate database sequence value.");

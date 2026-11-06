@@ -13,7 +13,7 @@ public record GetReturnReceiptQuery(int ReturnId) : IRequest<ReturnReceiptDto>;
 
 public class GetReturnReceiptQueryHandler : IRequestHandler<GetReturnReceiptQuery, ReturnReceiptDto>
 {
-    private const string StoreName = "متجر يونس";
+    private const string StoreName = "يونس للعطور ومستحضرات التجميل";
     private const string StoreSubtitle = "للعطور ومستحضرات التجميل";
     private const string ReceiptTitle = "إيصال مرتجع مبيعات";
 

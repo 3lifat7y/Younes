@@ -8,10 +8,7 @@ public class InventoryItemConfiguration : IEntityTypeConfiguration<InventoryItem
 {
     public void Configure(EntityTypeBuilder<InventoryItem> builder)
     {
-        builder.ToTable("InventoryItems", t =>
-        {
-            t.HasCheckConstraint("CK_InventoryItems_AvailableQuantity", "[AvailableQuantity] >= 0");
-        });
+        builder.ToTable("InventoryItems");
 
         builder.HasKey(i => i.Id);
 

@@ -27,11 +27,6 @@ public class InventoryItem : BaseEntity<int>, IAggregateRoot
             throw new BusinessRuleValidationException("INVALID_PRODUCT_ID", "Valid product ID is required.");
         }
 
-        if (initialQuantity < 0)
-        {
-            throw new BusinessRuleValidationException("NEGATIVE_STOCK_PREVENTED", "Initial inventory quantity cannot be negative.");
-        }
-
         ProductId = productId;
         AvailableQuantity = initialQuantity;
         LastUpdatedUtc = updatedUtc;
@@ -48,6 +43,24 @@ public class InventoryItem : BaseEntity<int>, IAggregateRoot
         LastUpdatedUtc = updatedUtc;
     }
 
+    /// <summary>
+    /// Deducts stock for sales. Allows inventory to drop below zero (Negative Inventory Support).
+    /// </summary>
+    public void DeductStockForSale(int quantity, DateTime updatedUtc)
+    {
+        if (quantity < 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_QUANTITY", "Deduction quantity cannot be negative.");
+        }
+
+        AvailableQuantity -= quantity;
+        LastUpdatedUtc = updatedUtc;
+    }
+
+    /// <summary>
+    /// Decrements stock for purchase invoice cancellations and reductions.
+    /// Reversal is prohibited if it would cause inventory to become negative (Decision 06).
+    /// </summary>
     public void Decrement(int quantity, DateTime updatedUtc)
     {
         if (quantity < 0)

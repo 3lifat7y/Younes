@@ -3,7 +3,7 @@ import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
-import { ProductDto, BarcodeLabelDto, ProductStockDto, BarcodeDto } from '../../core/models/product.models';
+import { ProductDto, BarcodeLabelDto, ProductStockDto, BarcodeDto, formatBarcodeImageSrc } from '../../core/models/product.models';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.component';
@@ -169,9 +169,19 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                   <span>حالة المخزون الفعلي (المستودع)</span>
                 </h2>
                 @if (stock()) {
-                  <span class="text-xs px-2.5 py-1 rounded-full bg-[#065F46]/40 border border-[#10B981] text-[#6EE7B7] font-semibold">
-                    متوفر في المخزن
-                  </span>
+                  @if ((stock()?.availableQuantity || 0) > 0) {
+                    <span class="text-xs px-2.5 py-1 rounded-full bg-[#065F46]/40 border border-[#10B981] text-[#6EE7B7] font-semibold">
+                      متوفر في المخزن
+                    </span>
+                  } @else if ((stock()?.availableQuantity || 0) === 0) {
+                    <span class="text-xs px-2.5 py-1 rounded-full bg-[#7F1D1D]/50 border border-[#EF4444]/50 text-[#FCA5A5] font-semibold">
+                      نافد من المخزن (0)
+                    </span>
+                  } @else {
+                    <span class="text-xs px-2.5 py-1 rounded-full bg-[#7F1D1D]/60 border border-[#EF4444] text-[#FCA5A5] font-semibold">
+                      عجز بالمخزون ({{ stock()?.availableQuantity }})
+                    </span>
+                  }
                 } @else {
                   <span class="text-xs px-2.5 py-1 rounded-full bg-[#78350F]/40 border border-[#F59E0B] text-[#FCD34D] font-semibold">
                     غير مستلم بعد (DEC-11)
@@ -237,7 +247,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                     @if (barcodeLabel()?.barcodeImageBase64) {
                       <div class="py-1 flex items-center justify-center">
                         <img
-                          [src]="'data:image/png;base64,' + barcodeLabel()?.barcodeImageBase64"
+                          [src]="formatBarcodeImageSrc(barcodeLabel()?.barcodeImageBase64)"
                           alt="Code 128 Barcode"
                           class="h-12 max-w-full object-contain filter contrast-125"
                         />
@@ -333,6 +343,10 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
   `
 })
 export class ProductDetailsComponent implements OnInit {
+  formatBarcodeImageSrc(raw: string | null | undefined): string {
+    return formatBarcodeImageSrc(raw);
+  }
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly productsService = inject(ProductsService);

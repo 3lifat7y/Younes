@@ -1,9 +1,9 @@
-import { Component, inject, input, output, effect, signal } from '@angular/core';
+import { Component, inject, input, output, effect, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
-import { BarcodeLabelDto } from '../../core/models/product.models';
+import { BarcodeLabelDto, formatBarcodeImageSrc } from '../../core/models/product.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
@@ -12,11 +12,13 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
  * Barcode Thermal Label Print Modal Component
  * Previews and prints adhesive thermal barcode labels formatted for thermal label rolls.
  * Strictly enforces Decision 01: Only Selling Price is displayed; Purchase Price and Supplier Name are excluded.
+ * Provides isolated thermal print rendering hiding all application chrome and background UI.
  * Reference: Implementation-Plans/Frontend/10-PRODUCTS/SCREENS/BARCODE-LABEL-PRINT-MODAL.md
  */
 @Component({
   selector: 'app-barcode-label-print-modal',
   standalone: true,
+  encapsulation: ViewEncapsulation.None,
   imports: [CommonModule, DecimalPipe, FormsModule, ModalComponent, ButtonComponent, LoadingSpinnerComponent],
   template: `
     <app-modal
@@ -44,8 +46,9 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
             <!-- White Adhesive Label Mockup (Decision 01) -->
             <div
               id="thermal-label-preview"
-              class="w-64 p-3 bg-white text-black rounded-lg shadow-xl border border-gray-300 text-center flex flex-col items-center justify-between"
-              style="min-height: 120px;"
+              class="w-64 p-3 bg-white text-black rounded-lg shadow-xl border border-gray-300 text-center flex flex-col items-center justify-between transition-all"
+              [style.width]="selectedRollSize === '50x30' ? '280px' : '256px'"
+              [style.min-height]="selectedRollSize === '50x30' ? '140px' : '120px'"
             >
               <!-- 1. Product Name -->
               <h3 class="text-xs font-bold text-gray-900 leading-tight truncate w-full px-1">
@@ -56,7 +59,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
               <div class="my-1.5 w-full flex items-center justify-center">
                 @if (labelData()?.barcodeImageBase64) {
                   <img
-                    [src]="'data:image/png;base64,' + labelData()?.barcodeImageBase64"
+                    [src]="formatBarcodeSrc(labelData()?.barcodeImageBase64)"
                     alt="Code 128 Barcode"
                     class="h-10 max-w-full object-contain filter contrast-125"
                   />
@@ -169,7 +172,266 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         </app-button>
       </div>
     </app-modal>
-  `
+
+    <!-- Dedicated Isolated Thermal Barcode Labels Print Container -->
+    <!-- Invisible on screen; rendered strictly during printing -->
+    @if (labelData()) {
+      <div
+        id="barcode-isolated-print-container"
+        [class]="'print-roll-' + selectedRollSize"
+        aria-hidden="true"
+        dir="rtl"
+      >
+        @for (i of getCopiesArray(); track $index; let last = $last) {
+          <div class="thermal-label-page" [class.page-break]="!last">
+            <!-- 1. Product Name -->
+            <div class="label-print-name">
+              {{ labelData()?.productName }}
+            </div>
+
+            <!-- 2. Code 128 Barcode Image -->
+            <div class="label-print-barcode-box">
+              @if (labelData()?.barcodeImageBase64) {
+                <img
+                  [src]="formatBarcodeSrc(labelData()?.barcodeImageBase64)"
+                  alt="Code 128 Barcode"
+                  class="label-print-barcode-img"
+                />
+              }
+            </div>
+
+            <!-- 3. Sequential Barcode Number -->
+            <div class="label-print-barcode-num">
+              {{ labelData()?.barcodeNumber }}
+            </div>
+
+            <!-- 4. Selling Price strictly per Decision 01 -->
+            <div class="label-print-price-row">
+              <span>السعر:</span>
+              <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
+              <span>ج.م</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  `,
+  styles: [`
+    /* Screen display: Print container is strictly hidden */
+    #barcode-isolated-print-container {
+      display: none !important;
+    }
+
+    /* Isolated Print Media Styling */
+    @media print {
+      @page {
+        margin: 0 !important;
+      }
+
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        width: 100% !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Hide entire application shell, product details, sidebar, navbar, and modals */
+      body.printing-barcode-labels * {
+        visibility: hidden !important;
+      }
+
+      /* Exclusively show the isolated barcode print container and its direct children */
+      body.printing-barcode-labels #barcode-isolated-print-container,
+      body.printing-barcode-labels #barcode-isolated-print-container * {
+        visibility: visible !important;
+      }
+
+      body.printing-barcode-labels #barcode-isolated-print-container {
+        display: block !important;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        z-index: 9999999 !important;
+      }
+
+      /* 38mm x 25mm Standard Roll Layout */
+      .print-roll-38x25 .thermal-label-page {
+        width: 38mm !important;
+        height: 25mm !important;
+        max-width: 38mm !important;
+        max-height: 25mm !important;
+        padding: 1.2mm 1.5mm !important;
+        box-sizing: border-box !important;
+        margin: 0 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        text-align: center !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        overflow: hidden !important;
+      }
+
+      .print-roll-38x25 .label-print-name {
+        font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        font-size: 7pt !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        max-height: 2.2em !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 0.5mm !important;
+        color: #000000 !important;
+      }
+
+      .print-roll-38x25 .label-print-barcode-box {
+        width: 100% !important;
+        height: 10mm !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0.5mm 0 !important;
+        overflow: hidden !important;
+      }
+
+      .print-roll-38x25 .label-print-barcode-img {
+        max-width: 95% !important;
+        max-height: 100% !important;
+        object-fit: contain !important;
+        image-rendering: -webkit-optimize-contrast !important;
+        image-rendering: crisp-edges !important;
+        filter: contrast(150%) !important;
+      }
+
+      .print-roll-38x25 .label-print-barcode-num {
+        font-family: monospace, 'Courier New', Courier !important;
+        font-size: 7.5pt !important;
+        font-weight: 800 !important;
+        letter-spacing: 1.5px !important;
+        margin: 0 !important;
+        color: #000000 !important;
+        line-height: 1 !important;
+      }
+
+      .print-roll-38x25 .label-print-price-row {
+        width: 100% !important;
+        border-top: 0.5pt solid #000000 !important;
+        padding-top: 0.5mm !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        font-size: 7pt !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+        line-height: 1 !important;
+      }
+
+      .print-roll-38x25 .label-print-price-val {
+        font-size: 8.5pt !important;
+        font-weight: 900 !important;
+      }
+
+      /* 50mm x 30mm Wide Roll Layout */
+      .print-roll-50x30 .thermal-label-page {
+        width: 50mm !important;
+        height: 30mm !important;
+        max-width: 50mm !important;
+        max-height: 30mm !important;
+        padding: 1.8mm 2mm !important;
+        box-sizing: border-box !important;
+        margin: 0 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        text-align: center !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        overflow: hidden !important;
+      }
+
+      .print-roll-50x30 .label-print-name {
+        font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        font-size: 8.5pt !important;
+        font-weight: 800 !important;
+        line-height: 1.1 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 1mm !important;
+        color: #000000 !important;
+      }
+
+      .print-roll-50x30 .label-print-barcode-box {
+        width: 100% !important;
+        height: 13mm !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0.5mm 0 !important;
+        overflow: hidden !important;
+      }
+
+      .print-roll-50x30 .label-print-barcode-img {
+        max-width: 95% !important;
+        max-height: 100% !important;
+        object-fit: contain !important;
+        image-rendering: -webkit-optimize-contrast !important;
+        image-rendering: crisp-edges !important;
+        filter: contrast(150%) !important;
+      }
+
+      .print-roll-50x30 .label-print-barcode-num {
+        font-family: monospace, 'Courier New', Courier !important;
+        font-size: 8.5pt !important;
+        font-weight: 800 !important;
+        letter-spacing: 1.5px !important;
+        margin: 0 !important;
+        color: #000000 !important;
+        line-height: 1 !important;
+      }
+
+      .print-roll-50x30 .label-print-price-row {
+        width: 100% !important;
+        border-top: 0.5pt solid #000000 !important;
+        padding-top: 0.5mm !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        font-size: 8pt !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+        line-height: 1 !important;
+      }
+
+      .print-roll-50x30 .label-print-price-val {
+        font-size: 10pt !important;
+        font-weight: 900 !important;
+      }
+
+      /* Clean page breaks between consecutive sticker pages */
+      .page-break {
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+    }
+  `]
 })
 export class BarcodeLabelPrintModalComponent {
   private readonly productsService = inject(ProductsService);
@@ -200,6 +462,15 @@ export class BarcodeLabelPrintModalComponent {
         this.copies.set(10);
       }
     });
+  }
+
+  formatBarcodeSrc(raw: string | null | undefined): string {
+    return formatBarcodeImageSrc(raw);
+  }
+
+  getCopiesArray(): number[] {
+    const count = Math.max(1, Math.min(100, this.copies() || 1));
+    return Array.from({ length: count }, (_, i) => i);
   }
 
   fetchLabelData(id: number): void {
@@ -244,20 +515,69 @@ export class BarcodeLabelPrintModalComponent {
     this.closed.emit();
   }
 
+  updateDynamicPageStyle(rollSize: string): void {
+    const is38 = rollSize === '38x25';
+    const w = is38 ? 38 : 50;
+    const h = is38 ? 25 : 30;
+
+    let styleEl = document.getElementById('thermal-label-dynamic-page-style') as HTMLStyleElement;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'thermal-label-dynamic-page-style';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `
+      @media print {
+        @page {
+          size: ${w}mm ${h}mm !important;
+          margin: 0 !important;
+        }
+      }
+    `;
+  }
+
   printLabels(): void {
     const data = this.labelData();
     if (!data) return;
 
     const count = this.copies();
     this.toast.showSuccess(`تم إرسال أمر طباعة ${count} ملصق حراري بنجاح`);
-    
-    // In browser environment, invoke window.print()
-    try {
-      window.print();
-    } catch {
-      // Non-blocking fallback
+
+    // Configure page dimensions
+    this.updateDynamicPageStyle(this.selectedRollSize);
+
+    // Apply print isolation class to body
+    document.body.classList.add('printing-barcode-labels');
+
+    const cleanUp = () => {
+      document.body.classList.remove('printing-barcode-labels');
+      this.onClose();
+    };
+
+    const executePrint = () => {
+      try {
+        window.print();
+      } catch {
+        // Non-blocking fallback
+      } finally {
+        setTimeout(cleanUp, 100);
+      }
+    };
+
+    const imgSrc = this.formatBarcodeSrc(data.barcodeImageBase64);
+    if (!imgSrc) {
+      executePrint();
+      return;
     }
 
-    this.onClose();
+    // Preload image to guarantee complete decoding before print dialog opens
+    const img = new Image();
+    img.src = imgSrc;
+    if (img.complete) {
+      executePrint();
+    } else {
+      img.onload = () => executePrint();
+      img.onerror = () => executePrint();
+    }
   }
 }
