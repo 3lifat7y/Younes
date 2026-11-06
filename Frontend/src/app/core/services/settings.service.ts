@@ -5,10 +5,12 @@ import { environment } from '../../../environments/environment';
 import {
   ChangePinRequest,
   UserProfileDto,
-  SystemHealthDto
+  SystemHealthDto,
+  AutoLockSettingDto,
+  UpdateAutoLockSettingRequest
 } from '../models/settings.models';
 
-export type { ChangePinRequest, UserProfileDto, SystemHealthDto };
+export type { ChangePinRequest, UserProfileDto, SystemHealthDto, AutoLockSettingDto, UpdateAutoLockSettingRequest };
 
 /**
  * System Settings & Security Service
@@ -37,6 +39,23 @@ export class SettingsService {
     const payload: ChangePinRequest = { currentPin, newPin };
     const url = `${this.endpoint}/pin`;
     return this.http.put<void>(url, payload);
+  }
+
+  /**
+   * Retrieve configured inactivity auto-lock duration in minutes.
+   * Calls GET /api/v1/settings/auto-lock
+   */
+  getAutoLockSetting(): Observable<AutoLockSettingDto> {
+    return this.http.get<AutoLockSettingDto>(`${this.endpoint}/auto-lock`);
+  }
+
+  /**
+   * Update configured inactivity auto-lock duration in minutes.
+   * Calls PUT /api/v1/settings/auto-lock
+   */
+  updateAutoLockSetting(minutes: number): Observable<AutoLockSettingDto> {
+    const payload: UpdateAutoLockSettingRequest = { autoLockTimeoutMinutes: minutes };
+    return this.http.put<AutoLockSettingDto>(`${this.endpoint}/auto-lock`, payload);
   }
 
   /**

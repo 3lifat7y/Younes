@@ -25,6 +25,8 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
             modelBuilder.HasSequence("BarcodeSequence")
                 .StartsAt(100001L);
 
+            modelBuilder.HasSequence("ReturnInvoiceSequence");
+
             modelBuilder.HasSequence("SalesInvoiceSequence");
 
             modelBuilder.Entity("PosSystem.Domain.Entities.AppUser", b =>
@@ -604,6 +606,136 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PosSystem.Domain.Entities.Return", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeletedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastModifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("LastModifiedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProcessedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("RefundPaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("ReturnDateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReturnNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("SalesInvoiceId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalRefundAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProcessedByUserId");
+
+                    b.HasIndex("ReturnDateUtc")
+                        .HasDatabaseName("IX_Returns_ReturnDateUtc");
+
+                    b.HasIndex("ReturnNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Returns_ReturnNumber");
+
+                    b.HasIndex("SalesInvoiceId")
+                        .HasDatabaseName("IX_Returns_SalesInvoiceId");
+
+                    b.ToTable("Returns", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Returns_TotalRefundAmount", "[TotalRefundAmount] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.ReturnItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("LineTotalRefund")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProductNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("QuantityReturned")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReturnId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SalesInvoiceItemId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitRefundPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId")
+                        .HasDatabaseName("IX_ReturnItems_ProductId");
+
+                    b.HasIndex("ReturnId")
+                        .HasDatabaseName("IX_ReturnItems_ReturnId");
+
+                    b.HasIndex("SalesInvoiceItemId")
+                        .HasDatabaseName("IX_ReturnItems_SalesInvoiceItemId");
+
+                    b.ToTable("ReturnItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ReturnItems_LineTotalRefund", "[LineTotalRefund] >= 0");
+
+                            t.HasCheckConstraint("CK_ReturnItems_QuantityReturned", "[QuantityReturned] > 0");
+
+                            t.HasCheckConstraint("CK_ReturnItems_UnitRefundPrice", "[UnitRefundPrice] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("PosSystem.Domain.Entities.SalePayment", b =>
                 {
                     b.Property<int>("Id")
@@ -864,6 +996,11 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("int");
 
+                    b.Property<int>("AutoLockTimeoutMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(10);
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -1043,6 +1180,51 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Navigation("PurchaseInvoice");
                 });
 
+            modelBuilder.Entity("PosSystem.Domain.Entities.Return", b =>
+                {
+                    b.HasOne("PosSystem.Domain.Entities.AppUser", "ProcessedByUser")
+                        .WithMany()
+                        .HasForeignKey("ProcessedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PosSystem.Domain.Entities.SalesInvoice", "SalesInvoice")
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ProcessedByUser");
+
+                    b.Navigation("SalesInvoice");
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.ReturnItem", b =>
+                {
+                    b.HasOne("PosSystem.Domain.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PosSystem.Domain.Entities.Return", "Return")
+                        .WithMany("Items")
+                        .HasForeignKey("ReturnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PosSystem.Domain.Entities.SalesInvoiceItem", "SalesInvoiceItem")
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Return");
+
+                    b.Navigation("SalesInvoiceItem");
+                });
+
             modelBuilder.Entity("PosSystem.Domain.Entities.SalePayment", b =>
                 {
                     b.HasOne("PosSystem.Domain.Entities.AppUser", "CollectedByUser")
@@ -1122,6 +1304,11 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("PosSystem.Domain.Entities.PurchaseInvoice", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.Return", b =>
                 {
                     b.Navigation("Items");
                 });

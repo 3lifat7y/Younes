@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { SettingsService } from './settings.service';
-import { UserProfileDto, SystemHealthDto } from '../models/settings.models';
+import { UserProfileDto, SystemHealthDto, AutoLockSettingDto } from '../models/settings.models';
 import { environment } from '../../../environments/environment';
 
 describe('SettingsService', () => {
@@ -22,6 +22,10 @@ describe('SettingsService', () => {
     framework: '.NET 10.0',
     timestamp: '2026-11-06T02:00:00Z',
     version: '1.0.0'
+  };
+
+  const mockAutoLock: AutoLockSettingDto = {
+    autoLockTimeoutMinutes: 15
   };
 
   beforeEach(() => {
@@ -56,6 +60,31 @@ describe('SettingsService', () => {
       expect(req.request.method).toBe('PUT');
       expect(req.request.body).toEqual({ currentPin: '123456', newPin: '654321' });
       req.flush(null);
+    });
+  });
+
+  describe('getAutoLockSetting', () => {
+    it('should send GET request to /api/v1/settings/auto-lock', () => {
+      service.getAutoLockSetting().subscribe((res) => {
+        expect(res).toEqual(mockAutoLock);
+      });
+
+      const req = httpMock.expectOne(`${environment.apiBaseUrl}/settings/auto-lock`);
+      expect(req.request.method).toBe('GET');
+      req.flush(mockAutoLock);
+    });
+  });
+
+  describe('updateAutoLockSetting', () => {
+    it('should send PUT request to /api/v1/settings/auto-lock with payload', () => {
+      service.updateAutoLockSetting(20).subscribe((res) => {
+        expect(res.autoLockTimeoutMinutes).toBe(20);
+      });
+
+      const req = httpMock.expectOne(`${environment.apiBaseUrl}/settings/auto-lock`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ autoLockTimeoutMinutes: 20 });
+      req.flush({ autoLockTimeoutMinutes: 20 });
     });
   });
 

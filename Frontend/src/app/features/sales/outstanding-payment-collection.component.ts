@@ -71,7 +71,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
               </span>
             </div>
             <h1 class="text-lg font-bold text-[#F4EFF8] flex items-center gap-2">
-              <span>💳</span>
+              
               <span>تحصيل دفعة لاحقة على فاتورة مبيعات</span>
             </h1>
           </div>
@@ -143,7 +143,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
         <!-- Already Fully Paid Banner -->
         @if (invoice()?.remainingAmount === 0) {
           <div class="p-5 rounded-xl bg-[#14532D]/30 border border-[#22C55E]/50 text-center space-y-3">
-            <span class="text-3xl">✅</span>
+            
             <p class="text-sm font-bold text-[#4ADE80]">هذه الفاتورة مسددة بالكامل (100% Paid)</p>
             <p class="text-xs text-[#B9AFC2]">لا توجد مبالغ متبقية للتحصيل على هذه الفاتورة.</p>
             <div class="pt-2 flex items-center justify-center gap-2">
@@ -152,7 +152,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
                 (click)="reprintReceipt()"
                 class="px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-bold border border-[#D99B32] cursor-pointer"
               >
-                🖨 إعادة طباعة الإيصال البسيط
+                إعادة طباعة الإيصال البسيط
               </button>
               <a
                 routerLink="/sales/credit"
@@ -224,7 +224,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
                     (ngModelChange)="paymentMethod.set('Cash')"
                     class="hidden"
                   />
-                  <span>💵</span>
+                  
                   <span>نقداً (Cash)</span>
                 </label>
 
@@ -240,7 +240,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
                     (ngModelChange)="paymentMethod.set('ElectronicWallet')"
                     class="hidden"
                   />
-                  <span>📱</span>
+                  
                   <span>محفظة / InstaPay</span>
                 </label>
               </div>
@@ -257,7 +257,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
                   <span class="inline-block w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
                   <span>جاري تسجيل الدفعة وتحديث الفاتورة...</span>
                 } @else {
-                  <span>✅ تأكيد تحصيل الدفعة وطباعة الإيصال المحّدث</span>
+                  <span>تأكيد تحصيل الدفعة وطباعة الإيصال المحّدث</span>
                 }
               </button>
             </div>

@@ -7,6 +7,10 @@ import { AuthService } from '../../core/services/auth.service';
 import { LockService } from '../../core/services/lock.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { ToastService } from '../../core/services/toast.service';
+import { signal } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 
 describe('SystemPinLoginComponent', () => {
   let component: SystemPinLoginComponent;
@@ -38,6 +42,9 @@ describe('SystemPinLoginComponent', () => {
         { provide: SessionRestorationService, useValue: restorationSpy },
         { provide: ToastService, useValue: toastServiceSpy },
         { provide: Router, useValue: routerSpy },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: InactivityLockService, useValue: { timeoutMinutes: signal(10) } },
         {
           provide: ActivatedRoute,
           useValue: {

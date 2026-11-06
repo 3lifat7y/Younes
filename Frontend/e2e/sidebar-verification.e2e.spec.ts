@@ -70,7 +70,7 @@ test.describe('Sidebar Visual & Responsive Verification', () => {
     await expect(page.locator('app-dashboard-overview h1')).toContainText('لوحة العمليات اليومية');
   });
 
-  test('should display full-width perfume showcase with soft feathered edges in expanded sidebar', async ({ page }) => {
+  test('should completely omit perfume image and let navigation use available vertical space', async ({ page }) => {
     const sidebar = page.locator('app-sidebar');
     await expect(sidebar).toBeVisible();
 
@@ -83,26 +83,22 @@ test.describe('Sidebar Visual & Responsive Verification', () => {
     const collapseBtn = sidebar.locator('button[aria-label="طي القائمة الجانبية"]');
     await expect(collapseBtn).toBeVisible();
 
-    // Verify perfume showcase exists and occupies full width
+    // Verify perfume showcase does NOT exist
     const showcase = sidebar.locator('app-perfume-showcase');
-    await expect(showcase).toBeVisible();
+    await expect(showcase).toHaveCount(0);
 
-    const perfumeImg = showcase.locator('img.perfume-feathered-image');
-    await expect(perfumeImg).toBeVisible();
+    const perfumeImg = sidebar.locator('img[src*="perfume"]');
+    await expect(perfumeImg).toHaveCount(0);
 
-    // Verify vignette overlay exists
-    const vignette = showcase.locator('.feathered-vignette-overlay');
-    await expect(vignette).toBeVisible();
-
-    // Verify Arabic caption
-    const caption = showcase.locator('text=مجموعة العطور الفاخرة');
-    await expect(caption).toBeVisible();
-
-    // Check dimensions
+    // Verify navigation fills available vertical space
+    const nav = sidebar.locator('nav');
+    await expect(nav).toBeVisible();
+    const navBox = await nav.boundingBox();
     const sidebarBox = await sidebar.boundingBox();
-    const imgBox = await perfumeImg.boundingBox();
-    console.log(`Expanded Sidebar Width: ${sidebarBox?.width}px, Perfume Image Width: ${imgBox?.width}px`);
-    expect(imgBox?.width).toBeGreaterThanOrEqual(sidebarBox?.width! - 2);
+    expect(navBox).not.toBeNull();
+    expect(sidebarBox).not.toBeNull();
+    // Nav height should occupy majority of sidebar height (>75%)
+    expect(navBox!.height).toBeGreaterThan(sidebarBox!.height * 0.75);
 
     // Save screenshots to artifact directory
     await sidebar.screenshot({ path: path.join(artifactDir, 'sidebar_expanded.png') });

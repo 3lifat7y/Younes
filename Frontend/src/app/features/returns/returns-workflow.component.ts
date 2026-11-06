@@ -4,18 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ReturnsService } from '../../core/services/returns.service';
 import { ToastService } from '../../core/services/toast.service';
-import { ReturnItemInput } from '../../core/models/returns.models';
-import { SalesInvoiceItemDetailDto } from '../../core/models/sales.models';
+import { ReturnableInvoiceItemDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto } from '../../core/models/returns.models';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
-import { ProductDto } from '../../core/models/product.models';
-import { BarcodeLookupDto } from '../../core/models/pos.models';
 
 /**
- * Returns Workflow & Dependency Specification Component
+ * Returns Workflow & Refund Management Component
  * Younes Perfumes & Cosmetics POS System
  * Route: /returns
- * Status: Formally Blocked on Backend Dependency GAP-01 (No ReturnsController).
- * Reference: Implementation-Plans/Frontend/13-RETURNS/SCREENS/RETURNS-DEPENDENCY-AND-SPECIFICATION-SCREEN.md
+ * Features: Atomic stock restoral, historical sales price snapshots,
+ * partial invoice remaining balance reductions, and thermal receipt printing.
  */
 @Component({
   selector: 'app-returns-workflow',
@@ -27,49 +24,87 @@ import { BarcodeLookupDto } from '../../core/models/pos.models';
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
         <div class="space-y-1">
           <div class="flex items-center gap-3">
-            <span class="text-2xl">🔄</span>
+            
             <h1 class="text-xl md:text-2xl font-black text-[#F4EFF8] tracking-tight">
               مرتجعات المبيعات واسترداد المبالغ
             </h1>
-            <span class="px-2.5 py-0.5 rounded-full bg-[#78350F]/70 text-[#FCD34D] border border-[#F59E0B]/50 text-xs font-mono font-bold flex items-center gap-1">
-              <span>⚠️</span>
-              <span>واجهات السيرفر معلقة (GAP-01)</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#14532D]/70 text-[#86EFAC] border border-[#22C55E]/40 text-xs font-mono font-bold flex items-center gap-1">
+              <span>✓</span>
+              <span>النظام متصل وجاهز</span>
             </span>
           </div>
           <p class="text-xs md:text-sm text-[#B9AFC2]">
-            مسار عمل استرجاع المنتجات المباعة واستعادة المخزون ورد المدفوعات للعملاء
+            مسار عمل استرجاع المنتجات المباعة واستعادة المخزون المتوفر ورد المدفوعات للعملاء
           </p>
         </div>
 
-        <button
-          type="button"
-          (click)="navigateTo('/sales')"
-          class="px-4 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#F4EFF8] transition-all flex items-center gap-2 self-start md:self-auto"
-        >
-          <span>📋</span>
-          <span>سجل فواتير المبيعات</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="navigateTo('/sales')"
+            class="px-4 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#F4EFF8] transition-all flex items-center gap-2 self-start md:self-auto"
+          >
+            
+            <span>سجل فواتير المبيعات</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Architectural Dependency Notice Banner (GAP-01) -->
-      <div class="p-5 rounded-2xl bg-[#1E1B4B]/80 border-2 border-[#F2BE45]/80 shadow-2xl space-y-3">
-        <div class="flex items-center gap-2.5 text-sm font-bold text-[#FCD34D]">
-          <span class="text-xl">⚠️</span>
-          <span>تنبيه معماري: قسم المرتجعات في انتظار إضافة واجهات السيرفر (Backend Dependency GAP-01)</span>
+      <!-- SUCCESS MODAL / RECEIPT PREVIEW (When Return Processed Successfully) -->
+      @if (returnsService.lastReturnResult(); as result) {
+        <div class="p-6 rounded-2xl bg-[#14532D]/20 border-2 border-[#22C55E]/60 shadow-2xl space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#22C55E]/30">
+            <div class="flex items-center gap-2 text-sm font-bold text-[#86EFAC]">
+              
+              <span>تم تسجيل عملية الإرجاع بنجاح واستعادة المخزون المتوفر</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="printReceipt()"
+                class="px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs font-bold transition-all flex items-center gap-1.5 shadow-md"
+              >
+                
+                <span>طباعة إيصال المرتجع</span>
+              </button>
+              <button
+                type="button"
+                (click)="resetWorkflow()"
+                class="px-4 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-[#F4EFF8] text-xs font-bold transition-all flex items-center gap-1.5"
+              >
+                
+                <span>عملية إرجاع جديدة</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+            <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#22C55E]/30 space-y-1">
+              <span class="text-[#B9AFC2]">رقم المرتجع:</span>
+              <p class="font-mono font-bold text-[#F4EFF8] text-sm">{{ result.returnNumber }}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#22C55E]/30 space-y-1">
+              <span class="text-[#B9AFC2]">الفاتورة الأصلية:</span>
+              <p class="font-mono font-bold text-[#F4EFF8] text-sm">{{ result.salesInvoiceNumber }}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#22C55E]/30 space-y-1">
+              <span class="text-[#B9AFC2]">إجمالي قيمة الإرجاع:</span>
+              <p class="font-mono font-bold text-[#F2BE45] text-sm">{{ result.totalRefundAmount | number:'1.2-2' }} ج.م</p>
+            </div>
+            <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#22C55E]/30 space-y-1">
+              <span class="text-[#B9AFC2]">المسترد نقداً / إلكترونياً:</span>
+              <p class="font-mono font-bold text-[#86EFAC] text-sm">{{ result.cashRefundAmount | number:'1.2-2' }} ج.م</p>
+            </div>
+          </div>
+
+          @if (result.balanceReductionAmount > 0) {
+            <div class="p-3 rounded-xl bg-[#1E1B4B]/70 border border-[#F2BE45]/40 text-xs text-[#E0E7FF] flex items-center gap-2">
+              <span>ℹ️</span>
+              <span>تم خصم <strong>{{ result.balanceReductionAmount | number:'1.2-2' }} ج.م</strong> من المبلغ المتبقي الآجل على الفاتورة الأصلية.</span>
+            </div>
+          }
         </div>
-        <p class="text-xs text-[#E0E7FF] leading-relaxed">
-          بناءً على الفحص الفني لكود السيرفر (.NET 10 LTS)، لا يحتوي المشروع حالياً على كيان
-          <code class="px-1.5 py-0.5 rounded bg-[#312E81] text-[#A5B4FC] font-mono">Return</code>
-          أو كونترولر
-          <code class="px-1.5 py-0.5 rounded bg-[#312E81] text-[#A5B4FC] font-mono">ReturnsController</code>.
-          تم تصميم وبناء هذا النموذج التفاعلي ليوضح مسار العمل المعتمد لمتجر يونس، وهو جاهز للربط الفوري فور قيام مهندسي الباك إند بتسليم واجهات المرتجعات.
-        </p>
-        <div class="flex flex-wrap gap-2 text-[11px] text-[#C7D2FE]">
-          <span class="px-2 py-0.5 rounded-md bg-[#312E81]/80">✓ تم فحص الفواتير عبر SalesService</span>
-          <span class="px-2 py-0.5 rounded-md bg-[#312E81]/80">✓ حساب الكميات المرتجعة متطابق</span>
-          <span class="px-2 py-0.5 rounded-md bg-[#312E81]/80">✓ جاهز لربط POST /api/v1/returns</span>
-        </div>
-      </div>
+      }
 
       <!-- STEP 1: Lookup Original Sales Invoice -->
       <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
@@ -81,17 +116,18 @@ import { BarcodeLookupDto } from '../../core/models/pos.models';
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
           <div class="flex-1">
             <input
-              type="number"
-              [(ngModel)]="searchInvoiceId"
-              placeholder="أدخل المعرّف الرقمي للفاتورة (مثال: 1, 2, 101)..."
+              type="text"
+              [(ngModel)]="searchInvoiceQuery"
+              (keyup.enter)="lookupInvoice()"
+              placeholder="أدخل رقم الفاتورة الموحد (مثال: INV-20261105-0001) أو المعرّف الرقمي (مثال: 1, 2)..."
               class="w-full px-4 py-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors font-mono"
             />
           </div>
           <button
             type="button"
             (click)="lookupInvoice()"
-            [disabled]="!searchInvoiceId || returnsService.isLoading()"
-            class="px-5 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+            [disabled]="!searchInvoiceQuery || returnsService.isLoading()"
+            class="px-5 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-md"
           >
             @if (returnsService.isLoading()) {
               <span class="animate-spin inline-block">🔄</span>
@@ -111,21 +147,32 @@ import { BarcodeLookupDto } from '../../core/models/pos.models';
               <strong class="font-mono text-[#F4EFF8] mr-1.5">{{ inv.invoiceNumber }}</strong>
             </div>
             <div class="space-y-0.5">
-              <span class="text-[#B9AFC2]">التاريخ:</span>
-              <span class="font-mono text-[#F4EFF8] mr-1.5">{{ inv.invoiceDateTimeLocal }}</span>
-            </div>
-            <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">العميل:</span>
-              <span class="text-[#F4EFF8] mr-1.5">{{ inv.customerName || 'عميل نقدي' }}</span>
+              <span class="text-[#F4EFF8] mr-1.5 font-bold">{{ inv.customerName || 'عميل نقدي' }}</span>
             </div>
             <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">إجمالي الفاتورة:</span>
               <strong class="text-[#F2BE45] font-mono mr-1.5">{{ inv.totalAmount | number:'1.2-2' }} ج.م</strong>
             </div>
             <div class="space-y-0.5">
-              <span class="text-[#B9AFC2]">الحالة:</span>
-              <span class="px-2 py-0.5 rounded-full bg-[#14532D] text-[#86EFAC] text-[10px] font-bold mr-1.5">
-                مكتملة
+              <span class="text-[#B9AFC2]">المسدد:</span>
+              <span class="font-mono text-[#86EFAC] mr-1.5">{{ inv.paidAmount | number:'1.2-2' }} ج.م</span>
+            </div>
+            <div class="space-y-0.5">
+              <span class="text-[#B9AFC2]">المتبقي الآجل:</span>
+              <span class="font-mono text-[#F87171] mr-1.5">{{ inv.remainingAmount | number:'1.2-2' }} ج.م</span>
+            </div>
+            <div class="space-y-0.5">
+              <span class="text-[#B9AFC2]">حالة السداد:</span>
+              <span
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold mr-1.5"
+                [ngClass]="{
+                  'bg-[#14532D] text-[#86EFAC]': inv.paymentStatus === 'Paid',
+                  'bg-[#78350F] text-[#FCD34D]': inv.paymentStatus === 'PartiallyPaid',
+                  'bg-[#7F1D1D] text-[#FCA5A5]': inv.paymentStatus === 'Unpaid'
+                }"
+              >
+                {{ inv.paymentStatus === 'Paid' ? 'مسددة بالكامل' : (inv.paymentStatus === 'PartiallyPaid' ? 'مسددة جزئياً' : 'غير مسددة') }}
               </span>
             </div>
           </div>
@@ -133,185 +180,392 @@ import { BarcodeLookupDto } from '../../core/models/pos.models';
       </div>
 
       <!-- STEP 2: Select Returnable Line Items -->
-      @if (returnItems().length > 0) {
-        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
-          <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
-            <div class="flex items-center gap-2">
-              <span class="w-6 h-6 rounded-full bg-[#F2BE45] text-[#100B18] font-black text-xs flex items-center justify-center">2</span>
-              <h2 class="text-sm font-bold text-[#F4EFF8]">تحديد الأصناف والكميات المراد إرجاعها</h2>
+      @if (returnsService.selectedInvoice(); as inv) {
+        @if (inv.items.length > 0) {
+          <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
+            <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-[#F2BE45] text-[#100B18] font-black text-xs flex items-center justify-center">2</span>
+                <h2 class="text-sm font-bold text-[#F4EFF8]">تحديد الأصناف والكميات المراد إرجاعها</h2>
+              </div>
+              <span class="text-xs text-[#B9AFC2]">
+                اختر المنتجات المراد إرجاعها وحدد الكمية (بحد أقصى الكمية المؤهلة)
+              </span>
             </div>
-            <span class="text-xs text-[#B9AFC2]">
-              يجب تحديد صنف واحد على الأقل وتعيين الكمية المرتجعة
-            </span>
-          </div>
 
-          <!-- Rapid Barcode / Product Search for Returns Identification -->
-          <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157]">
-            <app-product-search
-              placeholder="امسح باركود العطر أو اكتب اسمه لتحديد الصنف المرتجع فوراً..."
-              [autoClearOnSelect]="true"
-              (productSelect)="onReturnProductScanned($event)"
-            />
-          </div>
+            <!-- Rapid Barcode / Product Search for Returns Identification -->
+            <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157]">
+              <app-product-search
+                placeholder="امسح باركود العطر أو اكتب اسمه لتحديد الصنف المرتجع فوراً..."
+                [autoClearOnSelect]="true"
+                (productSelect)="onReturnProductScanned($event)"
+              />
+            </div>
 
-          <div class="overflow-x-auto rounded-xl border border-[#453157] touch-scroll hide-scrollbar">
-            <table class="w-full text-xs text-right select-text min-w-[550px]">
-              <thead class="bg-[#30213D] text-[#D99B32] font-bold border-b border-[#453157]">
-                <tr>
-                  <th class="p-3 text-center">اختيار</th>
-                  <th class="p-3">اسم المنتج</th>
-                  <th class="p-3 text-center">الكمية المباعة</th>
-                  <th class="p-3 text-center">كمية الإرجاع</th>
-                  <th class="p-3 text-left">سعر الوحدة</th>
-                  <th class="p-3 text-left">إجمالي المسترد</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#453157] text-[#E5DEEC]">
-                @for (item of returnItems(); track item.productId) {
-                  <tr class="hover:bg-[#30213D]/40 transition-colors" [class.bg-purple-900]="item.selected">
-                    <!-- Checkbox -->
-                    <td class="p-3 text-center">
-                      <input
-                        type="checkbox"
-                        [(ngModel)]="item.selected"
-                        (ngModelChange)="onItemToggle(item)"
-                        class="w-4 h-4 rounded text-[#F2BE45] focus:ring-[#F2BE45] bg-[#30213D] border-[#453157]"
-                      />
-                    </td>
-
-                    <!-- Product Name -->
-                    <td class="p-3 font-bold text-[#F4EFF8]">
-                      {{ item.productName }}
-                    </td>
-
-                    <!-- Quantity Sold -->
-                    <td class="p-3 text-center font-mono font-bold text-[#B9AFC2]">
-                      {{ item.quantitySold }}
-                    </td>
-
-                    <!-- Return Quantity Spinner -->
-                    <td class="p-3 text-center">
-                      <div class="flex items-center justify-center gap-1.5">
-                        <button
-                          type="button"
-                          [disabled]="!item.selected || item.quantityReturned <= 1"
-                          (click)="decreaseQty(item)"
-                          class="w-6 h-6 rounded bg-[#453157] text-[#F4EFF8] font-bold disabled:opacity-30 hover:bg-[#F2BE45] hover:text-[#100B18] transition-colors"
-                        >
-                          -
-                        </button>
-                        <span class="w-8 text-center font-mono font-bold" [class.text-amber-400]="item.selected">
-                          {{ item.selected ? item.quantityReturned : 0 }}
-                        </span>
-                        <button
-                          type="button"
-                          [disabled]="!item.selected || item.quantityReturned >= item.quantitySold"
-                          (click)="increaseQty(item)"
-                          class="w-6 h-6 rounded bg-[#453157] text-[#F4EFF8] font-bold disabled:opacity-30 hover:bg-[#F2BE45] hover:text-[#100B18] transition-colors"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </td>
-
-                    <!-- Unit Price -->
-                    <td class="p-3 text-left font-mono">
-                      {{ item.unitSellingPrice | number:'1.2-2' }} ج.م
-                    </td>
-
-                    <!-- Total Refund -->
-                    <td class="p-3 text-left font-mono font-bold text-[#F2BE45]">
-                      {{ (item.selected ? item.quantityReturned * item.unitSellingPrice : 0) | number:'1.2-2' }} ج.م
-                    </td>
+            <div class="overflow-x-auto rounded-xl border border-[#453157] touch-scroll hide-scrollbar">
+              <table class="w-full text-xs text-right select-text min-w-[650px]">
+                <thead class="bg-[#30213D] text-[#D99B32] font-bold border-b border-[#453157]">
+                  <tr>
+                    <th class="p-3 text-center">اختيار</th>
+                    <th class="p-3">اسم المنتج</th>
+                    <th class="p-3 text-center">الكمية المباعة</th>
+                    <th class="p-3 text-center">أُرجع سابقاً</th>
+                    <th class="p-3 text-center">المؤهل للإرجاع</th>
+                    <th class="p-3 text-center">كمية الإرجاع</th>
+                    <th class="p-3 text-left">سعر الوحدة</th>
+                    <th class="p-3 text-left">إجمالي المسترد</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody class="divide-y divide-[#453157] text-[#E5DEEC]">
+                  @for (item of inv.items; track item.salesInvoiceItemId) {
+                    <tr class="hover:bg-[#30213D]/40 transition-colors" [class.bg-purple-950]="item.selected">
+                      <!-- Checkbox -->
+                      <td class="p-3 text-center">
+                        <input
+                          type="checkbox"
+                          [(ngModel)]="item.selected"
+                          [disabled]="item.eligibleQuantity <= 0"
+                          (ngModelChange)="onItemToggle(item)"
+                          class="w-4 h-4 rounded text-[#F2BE45] focus:ring-[#F2BE45] bg-[#30213D] border-[#453157] disabled:opacity-30 cursor-pointer"
+                        />
+                      </td>
+
+                      <!-- Product Name -->
+                      <td class="p-3 font-bold text-[#F4EFF8]">
+                        {{ item.productName }}
+                        @if (item.eligibleQuantity <= 0) {
+                          <span class="mr-2 px-1.5 py-0.5 rounded bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-normal">
+                            تم استرجاع كامل الكمية
+                          </span>
+                        }
+                      </td>
+
+                      <!-- Quantity Sold -->
+                      <td class="p-3 text-center font-mono font-bold text-[#B9AFC2]">
+                        {{ item.quantitySold }}
+                      </td>
+
+                      <!-- Previously Returned -->
+                      <td class="p-3 text-center font-mono text-[#F87171]">
+                        {{ item.previouslyReturnedQuantity }}
+                      </td>
+
+                      <!-- Eligible Quantity -->
+                      <td class="p-3 text-center font-mono font-bold text-[#86EFAC]">
+                        {{ item.eligibleQuantity }}
+                      </td>
+
+                      <!-- Return Quantity Steppers -->
+                      <td class="p-3 text-center">
+                        <div class="flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            [disabled]="!item.selected || (item.returnQuantity || 0) <= 1"
+                            (click)="decreaseQty(item)"
+                            class="w-6 h-6 rounded bg-[#453157] text-[#F4EFF8] font-bold disabled:opacity-30 hover:bg-[#F2BE45] hover:text-[#100B18] transition-colors"
+                          >
+                            -
+                          </button>
+                          <span class="w-8 text-center font-mono font-bold" [class.text-amber-400]="item.selected">
+                            {{ item.selected ? (item.returnQuantity || 1) : 0 }}
+                          </span>
+                          <button
+                            type="button"
+                            [disabled]="!item.selected || (item.returnQuantity || 0) >= item.eligibleQuantity"
+                            (click)="increaseQty(item)"
+                            class="w-6 h-6 rounded bg-[#453157] text-[#F4EFF8] font-bold disabled:opacity-30 hover:bg-[#F2BE45] hover:text-[#100B18] transition-colors"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </td>
+
+                      <!-- Unit Price -->
+                      <td class="p-3 text-left font-mono">
+                        {{ item.sellingPricePerUnit | number:'1.2-2' }} ج.م
+                      </td>
+
+                      <!-- Line Refund Total -->
+                      <td class="p-3 text-left font-mono font-bold text-[#F2BE45]">
+                        {{ (item.selected ? (item.returnQuantity || 1) * item.sellingPricePerUnit : 0) | number:'1.2-2' }} ج.م
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
 
-        <!-- STEP 3: Refund Method, Reason & Submission -->
-        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-5">
-          <div class="flex items-center gap-2 pb-2 border-b border-[#453157]">
-            <span class="w-6 h-6 rounded-full bg-[#F2BE45] text-[#100B18] font-black text-xs flex items-center justify-center">3</span>
-            <h2 class="text-sm font-bold text-[#F4EFF8]">طريقة استرداد المبلغ وسبب الإرجاع</h2>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <!-- Refund Method Radio Toggle -->
-            <div class="space-y-2">
-              <label class="block text-xs font-bold text-[#E5DEEC]">طريقة رد المبلغ للعميل:</label>
-              <div class="space-y-2">
-                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[#30213D] border border-[#453157] cursor-pointer hover:border-[#F2BE45]/60 transition-colors">
-                  <input
-                    type="radio"
-                    name="refundMethod"
-                    value="Cash"
-                    [(ngModel)]="refundMethod"
-                    class="text-[#F2BE45] focus:ring-[#F2BE45]"
-                  />
-                  <div class="text-xs">
-                    <span class="font-bold text-[#F4EFF8]">نقداً من الخزينة (Cash)</span>
-                    <p class="text-[10px] text-[#A69AA8]">رد السيولة فورياً من درج الكاشير</p>
-                  </div>
-                </label>
-
-                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[#30213D] border border-[#453157] cursor-pointer hover:border-[#F2BE45]/60 transition-colors">
-                  <input
-                    type="radio"
-                    name="refundMethod"
-                    value="ElectronicWallet"
-                    [(ngModel)]="refundMethod"
-                    class="text-[#F2BE45] focus:ring-[#F2BE45]"
-                  />
-                  <div class="text-xs">
-                    <span class="font-bold text-[#F4EFF8]">تحويل إلكتروني (InstaPay / Wallet)</span>
-                    <p class="text-[10px] text-[#A69AA8]">تحويل لمحفظة العميل الإلكترونية</p>
-                  </div>
-                </label>
-              </div>
+          <!-- STEP 3: Refund Method, Reason & Submission -->
+          <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-5">
+            <div class="flex items-center gap-2 pb-2 border-b border-[#453157]">
+              <span class="w-6 h-6 rounded-full bg-[#F2BE45] text-[#100B18] font-black text-xs flex items-center justify-center">3</span>
+              <h2 class="text-sm font-bold text-[#F4EFF8]">طريقة استرداد المبلغ وسبب الإرجاع</h2>
             </div>
 
-            <!-- Return Reason & Refund Summary -->
-            <div class="space-y-3 flex flex-col justify-between">
-              <div>
-                <label class="block text-xs font-bold text-[#E5DEEC] mb-1">سبب الإرجاع (إلزامي):</label>
-                <textarea
-                  [(ngModel)]="returnReason"
-                  rows="3"
-                  placeholder="اكتب سبب طلب العميل للإرجاع (مثال: عيب مصنعي في البخاخ، استبدال بنوع آخر)..."
-                  class="w-full px-3 py-2 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors resize-none"
-                ></textarea>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Refund Method Radio Toggle -->
+              <div class="space-y-3">
+                <label class="block text-xs font-bold text-[#E5DEEC]">طريقة رد السيولة للعميل:</label>
+                <div class="space-y-2">
+                  <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[#30213D] border border-[#453157] cursor-pointer hover:border-[#F2BE45]/60 transition-colors">
+                    <input
+                      type="radio"
+                      name="refundMethod"
+                      value="Cash"
+                      [(ngModel)]="refundMethod"
+                      class="text-[#F2BE45] focus:ring-[#F2BE45]"
+                    />
+                    <div class="text-xs">
+                      <span class="font-bold text-[#F4EFF8]">نقداً من الخزينة (Cash)</span>
+                      <p class="text-[10px] text-[#A69AA8]">رد السيولة فورياً من درج الكاشير</p>
+                    </div>
+                  </label>
+
+                  <label class="flex items-center gap-2.5 p-3 rounded-xl bg-[#30213D] border border-[#453157] cursor-pointer hover:border-[#F2BE45]/60 transition-colors">
+                    <input
+                      type="radio"
+                      name="refundMethod"
+                      value="ElectronicWallet"
+                      [(ngModel)]="refundMethod"
+                      class="text-[#F2BE45] focus:ring-[#F2BE45]"
+                    />
+                    <div class="text-xs">
+                      <span class="font-bold text-[#F4EFF8]">تحويل إلكتروني (InstaPay / Electronic Wallet)</span>
+                      <p class="text-[10px] text-[#A69AA8]">تحويل لمحفظة العميل الإلكترونية أو إنستاباي</p>
+                    </div>
+                  </label>
+                </div>
+
+                <!-- Predefined Reasons Selector -->
+                <div class="space-y-1.5 pt-2">
+                  <label class="block text-xs font-bold text-[#E5DEEC]">سبب الإرجاع:</label>
+                  <select
+                    [(ngModel)]="presetReason"
+                    (ngModelChange)="onPresetReasonChange($event)"
+                    class="w-full px-3 py-2 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] focus:border-[#F2BE45] focus:outline-none"
+                  >
+                    <option value="منتج معيب أو به تلف مصنعي">منتج معيب أو به تلف مصنعي (Damaged/Defective)</option>
+                    <option value="طلب العميل / رغبة في استبدال الصنف">طلب العميل / رغبة في استبدال الصنف</option>
+                    <option value="خطأ في تسجيل الصنف أثناء البيع">خطأ في تسجيل الصنف أثناء البيع</option>
+                    <option value="أخرى">سبب آخر (كتابة يدوية)</option>
+                  </select>
+                </div>
               </div>
 
-              <!-- Refund Grand Total Card -->
-              <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] flex items-center justify-between">
-                <span class="text-xs text-[#B9AFC2]">إجمالي المبلغ المسترد:</span>
+              <!-- Reason Notes & Financial Breakdown Card -->
+              <div class="space-y-3 flex flex-col justify-between">
                 <div>
-                  <span class="text-2xl font-black text-[#F2BE45] font-mono">{{ totalRefundAmount() | number:'1.2-2' }}</span>
-                  <span class="text-xs text-[#D99B32] font-bold mr-1">ج.م</span>
+                  <label class="block text-xs font-bold text-[#E5DEEC] mb-1">تفاصيل وملاحظات الإرجاع (اختياري):</label>
+                  <textarea
+                    [(ngModel)]="returnReason"
+                    rows="3"
+                    placeholder="اكتب ملاحظات إضافية حول سبب الإرجاع..."
+                    class="w-full px-3 py-2 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors resize-none"
+                  ></textarea>
+                </div>
+
+                <!-- Financial Breakdown Card -->
+                <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] space-y-2">
+                  <div class="flex items-center justify-between text-xs text-[#B9AFC2]">
+                    <span>إجمالي قيمة الأصناف المرتجعة:</span>
+                    <strong class="font-mono text-[#F4EFF8] text-sm">{{ totalReturnValue() | number:'1.2-2' }} ج.م</strong>
+                  </div>
+
+                  @if (balanceReduction() > 0) {
+                    <div class="flex items-center justify-between text-xs text-[#FCD34D] pt-1 border-t border-[#453157]">
+                      <span>خصم من المتبقي الآجل على الفاتورة:</span>
+                      <strong class="font-mono text-sm">-{{ balanceReduction() | number:'1.2-2' }} ج.م</strong>
+                    </div>
+                  }
+
+                  <div class="flex items-center justify-between text-xs pt-2 border-t border-[#453157]">
+                    <span class="font-bold text-[#F4EFF8]">المبلغ المسترد فعلياً للعميل:</span>
+                    <div>
+                      <span class="text-2xl font-black text-[#F2BE45] font-mono">{{ cashRefundAmount() | number:'1.2-2' }}</span>
+                      <span class="text-xs text-[#D99B32] font-bold mr-1">ج.م</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- Submit Action Button with Educational GAP-01 Lock -->
-          <div class="pt-3 border-t border-[#453157] flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div class="text-[11px] text-[#FCD34D] flex items-center gap-1.5">
-              <span>ℹ️</span>
-              <span>زر التأكيد معطل حالياً بانتظار تسليم واجهة الباك إند (GAP-01)</span>
+            <!-- Submit Action -->
+            <div class="pt-4 border-t border-[#453157] flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div class="text-[11px] text-[#B9AFC2]">
+                <span>الأصناف المحددة: <strong class="text-[#F2BE45]">{{ selectedCount() }}</strong> صنف</span>
+                <span class="mx-2">•</span>
+                <span>سيتم استعادة المخزون المتوفر فورياً فور التأكيد.</span>
+              </div>
+
+              <button
+                type="button"
+                (click)="openConfirmationModal()"
+                [disabled]="selectedCount() === 0 || returnsService.isLoading()"
+                class="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg"
+              >
+                @if (returnsService.isLoading()) {
+                  <span class="animate-spin inline-block">🔄</span>
+                  <span>جاري تسجيل المرتجع...</span>
+                } @else {
+                  <span>✓</span>
+                  <span>تأكيد وتسجيل المرتجع</span>
+                }
+              </button>
+            </div>
+          </div>
+        }
+      }
+
+      <!-- CONFIRMATION MODAL -->
+      @if (showConfirmModal) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+          <div class="w-full max-w-md rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45] shadow-2xl p-6 space-y-5 text-right">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-[#453157]">
+              <span class="text-2xl">⚠️</span>
+              <h3 class="text-base font-bold text-[#F4EFF8]">تأكيد عملية إرجاع المبيعات</h3>
             </div>
 
-            <button
-              type="button"
-              (click)="onConfirmReturn()"
-              [disabled]="true"
-              class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#453157] text-[#B9AFC2] text-xs font-bold cursor-not-allowed opacity-70 flex items-center justify-center gap-2"
-              title="معطل في انتظار إضافة واجهة السيرفر POST /api/v1/returns (GAP-01)"
-            >
-              <span>🔒</span>
-              <span>تأكيد المرتجع واستعادة المخزون (معلق - GAP-01)</span>
-            </button>
+            <p class="text-xs text-[#E5DEEC] leading-relaxed">
+              هل أنت متأكد من رغبتك في تسجيل عملية الإرجاع واستعادة الكميات للمخزون المتوفر؟
+            </p>
+
+            <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#453157] space-y-1.5 text-xs">
+              <div class="flex justify-between">
+                <span class="text-[#B9AFC2]">الأصناف المرتجعة:</span>
+                <span class="font-bold text-[#F4EFF8]">{{ selectedCount() }} صنف</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[#B9AFC2]">إجمالي قيمة الإرجاع:</span>
+                <span class="font-bold text-[#F2BE45]">{{ totalReturnValue() | number:'1.2-2' }} ج.م</span>
+              </div>
+              @if (balanceReduction() > 0) {
+                <div class="flex justify-between text-[#FCD34D]">
+                  <span>تخفيض من الآجل:</span>
+                  <span class="font-bold">-{{ balanceReduction() | number:'1.2-2' }} ج.م</span>
+                </div>
+              }
+              <div class="flex justify-between font-bold text-[#86EFAC] pt-1 border-t border-[#453157]">
+                <span>المبلغ المسترد للعميل:</span>
+                <span>{{ cashRefundAmount() | number:'1.2-2' }} ج.م ({{ refundMethod === 'Cash' ? 'نقداً' : 'محفظة إلكترونية' }})</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                (click)="showConfirmModal = false"
+                class="px-4 py-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-bold transition-colors"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                (click)="executeReturn()"
+                [disabled]="returnsService.isLoading()"
+                class="px-6 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
+              >
+                @if (returnsService.isLoading()) {
+                  <span class="animate-spin inline-block">🔄</span>
+                  <span>جاري التنفيذ...</span>
+                } @else {
+                  <span>تأكيد الإرجاع</span>
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- PRINTABLE THERMAL RECEIPT (Rendered in Modal or Offscreen for Print) -->
+      @if (showReceiptModal && returnsService.lastReceipt(); as receipt) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+          <div class="w-full max-w-sm rounded-2xl bg-white text-black p-6 space-y-4 font-mono shadow-2xl text-right">
+            <div class="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
+              <h2 class="text-base font-bold text-gray-900">{{ receipt.storeName }}</h2>
+              <p class="text-[11px] text-gray-600">{{ receipt.storeSubtitle }}</p>
+              <span class="inline-block px-2 py-0.5 mt-1 rounded bg-gray-100 text-[10px] font-bold text-gray-800">
+                {{ receipt.receiptTitle }}
+              </span>
+            </div>
+
+            <div class="text-[11px] space-y-1 text-gray-700">
+              <div class="flex justify-between">
+                <span>رقم المرتجع:</span>
+                <span class="font-bold">{{ receipt.returnNumber }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>الفاتورة الأصلية:</span>
+                <span>{{ receipt.originalInvoiceNumber }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>التاريخ والوقت:</span>
+                <span>{{ receipt.returnDateTimeCairo }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>الكاشير:</span>
+                <span>{{ receipt.cashierName }}</span>
+              </div>
+              <div class="flex justify-between">
+                <span>طريقة الرد:</span>
+                <span>{{ receipt.refundPaymentMethod === 'Cash' ? 'نقداً' : 'محفظة إلكترونية' }}</span>
+              </div>
+              @if (receipt.reason) {
+                <div class="flex justify-between text-gray-500">
+                  <span>السبب:</span>
+                  <span>{{ receipt.reason }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Receipt Line Items -->
+            <div class="border-t border-b border-dashed border-gray-300 py-2 space-y-1.5 text-xs">
+              @for (item of receipt.items; track item.productName) {
+                <div class="flex justify-between items-center">
+                  <div class="text-right">
+                    <p class="font-bold text-gray-900">{{ item.productName }}</p>
+                    <p class="text-[10px] text-gray-500">{{ item.quantityReturned }} × {{ item.unitRefundPrice | number:'1.2-2' }}</p>
+                  </div>
+                  <span class="font-bold text-gray-900">{{ item.lineTotalRefund | number:'1.2-2' }} ج.م</span>
+                </div>
+              }
+            </div>
+
+            <!-- Receipt Totals -->
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between font-black text-sm text-gray-900">
+                <span>إجمالي المسترد:</span>
+                <span>{{ receipt.totalRefundAmount | number:'1.2-2' }} ج.م</span>
+              </div>
+              @if (receipt.remainingInvoiceBalance > 0) {
+                <div class="flex justify-between text-[11px] text-gray-600">
+                  <span>المتبقي على الفاتورة:</span>
+                  <span>{{ receipt.remainingInvoiceBalance | number:'1.2-2' }} ج.م</span>
+                </div>
+              }
+            </div>
+
+            <div class="text-center text-[10px] text-gray-500 pt-2 border-t border-dashed border-gray-300">
+              شكراً لاختياركم متجر يونس
+            </div>
+
+            <div class="flex items-center gap-2 pt-2">
+              <button
+                type="button"
+                (click)="triggerBrowserPrint()"
+                class="flex-1 py-2 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+              >
+                
+                <span>طباعة</span>
+              </button>
+              <button
+                type="button"
+                (click)="showReceiptModal = false"
+                class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-colors"
+              >
+                إغلاق
+              </button>
+            </div>
           </div>
         </div>
       }
@@ -323,82 +577,188 @@ export class ReturnsWorkflowComponent {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
 
-  searchInvoiceId?: number;
+  searchInvoiceQuery: string = '';
   refundMethod: 'Cash' | 'ElectronicWallet' = 'Cash';
+  presetReason: string = 'منتج معيب أو به تلف مصنعي';
   returnReason: string = '';
+  showConfirmModal: boolean = false;
+  showReceiptModal: boolean = false;
 
-  readonly returnItems = signal<ReturnItemInput[]>([]);
+  readonly selectedCount = computed<number>(() => {
+    const inv = this.returnsService.selectedInvoice();
+    if (!inv || !inv.items) return 0;
+    return inv.items.filter((i) => i.selected && (i.returnQuantity || 0) > 0).length;
+  });
 
-  readonly totalRefundAmount = computed<number>(() => {
-    return this.returnItems()
-      .filter((item) => item.selected)
-      .reduce((sum, item) => sum + item.quantityReturned * item.unitSellingPrice, 0);
+  readonly totalReturnValue = computed<number>(() => {
+    const inv = this.returnsService.selectedInvoice();
+    if (!inv || !inv.items) return 0;
+    return inv.items
+      .filter((i) => i.selected)
+      .reduce((sum, item) => sum + (item.returnQuantity || 1) * item.sellingPricePerUnit, 0);
+  });
+
+  readonly balanceReduction = computed<number>(() => {
+    const inv = this.returnsService.selectedInvoice();
+    if (!inv || inv.remainingAmount <= 0) return 0;
+    return Math.min(inv.remainingAmount, this.totalReturnValue());
+  });
+
+  readonly cashRefundAmount = computed<number>(() => {
+    return Math.max(0, this.totalReturnValue() - this.balanceReduction());
   });
 
   lookupInvoice(): void {
-    if (!this.searchInvoiceId) {
+    if (!this.searchInvoiceQuery.trim()) {
       return;
     }
 
-    this.returnsService.lookupOriginalInvoice(this.searchInvoiceId).subscribe({
+    this.returnsService.lookupOriginalInvoice(this.searchInvoiceQuery.trim()).subscribe({
       next: (invoice) => {
-        const items: ReturnItemInput[] = invoice.items.map((line: SalesInvoiceItemDetailDto) => ({
-          productId: line.productId,
-          productName: line.productName,
-          quantitySold: line.quantitySold,
-          quantityReturned: 1,
-          unitSellingPrice: line.sellingPricePerUnit,
-          refundTotal: line.sellingPricePerUnit,
-          selected: false
-        }));
-        this.returnItems.set(items);
-        this.toast.showSuccess(`تم استرجاع الفاتورة رقم ${invoice.invoiceNumber}`);
+        this.toast.showSuccess(`تم جلب الفاتورة رقم ${invoice.invoiceNumber}`);
       },
       error: (err) => {
-        const msg = err.parsedError?.detail || 'تعذر العثور على الفاتورة المطلوبة';
+        const msg = err?.error?.detail || 'تعذر العثور على الفاتورة المطلوبة أو أنها غير مكتملة.';
         this.toast.showError(msg);
       }
     });
   }
 
-  onItemToggle(item: ReturnItemInput): void {
-    if (item.selected && item.quantityReturned === 0) {
-      item.quantityReturned = 1;
+  onItemToggle(item: ReturnableInvoiceItemDto): void {
+    if (item.selected && (!item.returnQuantity || item.returnQuantity < 1)) {
+      item.returnQuantity = Math.min(1, item.eligibleQuantity);
     }
-    this.returnItems.update((items) => [...items]);
-  }
-
-  increaseQty(item: ReturnItemInput): void {
-    if (item.quantityReturned < item.quantitySold) {
-      item.quantityReturned++;
-      this.returnItems.update((items) => [...items]);
+    const inv = this.returnsService.selectedInvoice();
+    if (inv && typeof (this.returnsService.selectedInvoice as any).set === 'function') {
+      (this.returnsService.selectedInvoice as any).set({ ...inv });
     }
   }
 
-  decreaseQty(item: ReturnItemInput): void {
-    if (item.quantityReturned > 1) {
-      item.quantityReturned--;
-      this.returnItems.update((items) => [...items]);
+  increaseQty(item: ReturnableInvoiceItemDto): void {
+    if ((item.returnQuantity || 0) < item.eligibleQuantity) {
+      item.returnQuantity = (item.returnQuantity || 0) + 1;
+      const inv = this.returnsService.selectedInvoice();
+      if (inv && typeof (this.returnsService.selectedInvoice as any).set === 'function') {
+        (this.returnsService.selectedInvoice as any).set({ ...inv });
+      }
     }
   }
 
-  onConfirmReturn(): void {
-    // Blocked on backend GAP-01
-    this.toast.showWarning(
-      'قسم المرتجعات معطل مؤقتاً في انتظار تسليم واجهات الباك إند POST /api/v1/returns (GAP-01).'
-    );
+  decreaseQty(item: ReturnableInvoiceItemDto): void {
+    if ((item.returnQuantity || 0) > 1) {
+      item.returnQuantity = (item.returnQuantity || 0) - 1;
+      const inv = this.returnsService.selectedInvoice();
+      if (inv && typeof (this.returnsService.selectedInvoice as any).set === 'function') {
+        (this.returnsService.selectedInvoice as any).set({ ...inv });
+      }
+    }
+  }
+
+  onPresetReasonChange(val: string): void {
+    if (val !== 'أخرى') {
+      this.returnReason = val;
+    } else {
+      this.returnReason = '';
+    }
   }
 
   onReturnProductScanned(product: any): void {
-    const items = this.returnItems();
-    const target = items.find(i => i.productId === product.id);
+    const inv = this.returnsService.selectedInvoice();
+    if (!inv || !inv.items) return;
+
+    const target = inv.items.find((i) => i.productId === product.id);
     if (target) {
+      if (target.eligibleQuantity <= 0) {
+        this.toast.showWarning(`المنتج ${target.productName} تم إرجاع كامل كميته مسبقاً.`);
+        return;
+      }
       target.selected = true;
-      this.returnItems.update(list => [...list]);
-      this.toast.showSuccess('تم تحديد الصنف المرتجع: ' + target.productName);
+      if (!target.returnQuantity || target.returnQuantity < 1) {
+        target.returnQuantity = 1;
+      }
+      this.toast.showSuccess(`تم تحديد الصنف المرتجع: ${target.productName}`);
     } else {
-      this.toast.showWarning('المنتج ' + product.name + ' غير مدرج في أصناف الفاتورة الأصلية');
+      this.toast.showWarning(`المنتج ${product.name} غير مدرج في أصناف الفاتورة الأصلية.`);
     }
+  }
+
+  openConfirmationModal(): void {
+    if (this.selectedCount() === 0) {
+      this.toast.showWarning('يرجى اختيار صنف واحد على الأقل للإرجاع.');
+      return;
+    }
+    this.showConfirmModal = true;
+  }
+
+  executeReturn(): void {
+    const inv = this.returnsService.selectedInvoice();
+    if (!inv) return;
+
+    const selectedItems = inv.items
+      .filter((i) => i.selected && (i.returnQuantity || 0) > 0)
+      .map((i) => ({
+        salesInvoiceItemId: i.salesInvoiceItemId,
+        quantityReturned: i.returnQuantity || 1
+      }));
+
+    if (selectedItems.length === 0) {
+      this.toast.showWarning('يرجى اختيار صنف واحد على الأقل للإرجاع.');
+      return;
+    }
+
+    const finalReason = this.returnReason.trim() || this.presetReason;
+
+    const request: ProcessSaleReturnRequest = {
+      salesInvoiceId: inv.salesInvoiceId,
+      refundPaymentMethod: this.refundMethod,
+      reason: finalReason,
+      items: selectedItems
+    };
+
+    this.returnsService.processReturn(request).subscribe({
+      next: (result) => {
+        this.showConfirmModal = false;
+        this.toast.showSuccess(`تم تسجيل المرتجع رقم ${result.returnNumber} بنجاح.`);
+
+        // Automatically load thermal receipt
+        this.returnsService.getReceipt(result.returnId).subscribe({
+          next: () => {
+            // Receipt ready
+          }
+        });
+      },
+      error: (err) => {
+        const msg = err?.error?.detail || 'فشلت معالجة عملية الإرجاع.';
+        this.toast.showError(msg);
+      }
+    });
+  }
+
+  printReceipt(): void {
+    const lastResult = this.returnsService.lastReturnResult();
+    if (!lastResult) return;
+
+    if (this.returnsService.lastReceipt()) {
+      this.showReceiptModal = true;
+    } else {
+      this.returnsService.getReceipt(lastResult.returnId).subscribe({
+        next: () => {
+          this.showReceiptModal = true;
+        }
+      });
+    }
+  }
+
+  triggerBrowserPrint(): void {
+    window.print();
+  }
+
+  resetWorkflow(): void {
+    this.returnsService.clearSelection();
+    this.searchInvoiceQuery = '';
+    this.returnReason = '';
+    this.showReceiptModal = false;
+    this.showConfirmModal = false;
   }
 
   navigateTo(path: string): void {

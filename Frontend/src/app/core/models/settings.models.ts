@@ -18,6 +18,14 @@ export interface UserProfileDto {
   createdAtUtc: string;
 }
 
+export interface AutoLockSettingDto {
+  autoLockTimeoutMinutes: number;
+}
+
+export interface UpdateAutoLockSettingRequest {
+  autoLockTimeoutMinutes: number;
+}
+
 export interface SystemHealthDto {
   status: string;
   framework: string;

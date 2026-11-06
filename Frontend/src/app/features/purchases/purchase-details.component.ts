@@ -84,7 +84,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               @if (isProcessingAction()) {
                 <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
               } @else {
-                <span>📦</span>
+                
               }
               <span>تأكيد الاستلام للمخزن</span>
             </button>
@@ -95,7 +95,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               size="sm"
               [routerLink]="['/purchases', invoice()?.id, 'edit']"
             >
-              ✏️ تعديل المسودة
+              تعديل المسودة
             </app-button>
 
             <!-- Delete Draft (DEC-06) -->
@@ -106,7 +106,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               class="px-3 py-2 rounded-lg bg-[#7F1D1D]/40 hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white text-xs font-bold transition-colors shadow-sm flex items-center gap-1 cursor-pointer disabled:opacity-50"
               title="حذف المسودة نهائياً"
             >
-              🗑️ حذف
+              حذف
             </button>
           }
 
@@ -117,7 +117,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               size="sm"
               [routerLink]="['/purchases', invoice()?.id, 'edit']"
             >
-              ✏️ تعديل الفاتورة
+              تعديل الفاتورة
             </app-button>
 
             <!-- Cancel Received Invoice (DEC-06 & DEC-09) -->
@@ -127,7 +127,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               class="px-3.5 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition-colors shadow-md flex items-center gap-1.5 cursor-pointer"
               title="إلغاء الفاتورة وعكس المخزون (DEC-06 & DEC-09)"
             >
-              <span>🚫</span>
+              
               <span>إلغاء الفاتورة وعكس المخزون</span>
             </button>
           }
@@ -144,7 +144,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
         @if (invoice()?.status === 'Cancelled') {
           <div class="p-4 rounded-xl bg-[#7F1D1D]/40 border border-[#EF4444] text-xs text-[#FCA5A5] space-y-1.5 shadow-md">
             <div class="flex items-center gap-2 font-bold text-[#F87171] text-sm">
-              <span>🚫</span>
+              
               <span>تم إلغاء هذه الفاتورة وعكس كمياتها من المخزون الفعلي (DEC-06)</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#FECACA] pt-1">
@@ -165,7 +165,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
         <!-- Invoice Metadata Grid Card -->
         <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
           <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2 border-b border-[#453157] pb-3">
-            <span class="text-[#F2BE45]">📋</span>
+            
             <span>بيانات ومعلومات التوريد</span>
           </h2>
 
@@ -206,7 +206,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
         <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
           <div class="flex items-center justify-between border-b border-[#453157] pb-3">
             <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2">
-              <span class="text-[#F2BE45]">🏷️</span>
+              
               <span>أصناف الفاتورة والأسعار الفعلية المجمدة (REQ-PUR-03)</span>
             </h2>
             <span class="text-xs text-[#B9AFC2]">

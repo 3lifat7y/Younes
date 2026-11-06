@@ -1,16 +1,17 @@
-import { Injectable, NgZone, inject, OnDestroy } from '@angular/core';
+import { Injectable, NgZone, inject, OnDestroy, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { LockService } from './lock.service';
 import { SessionRestorationService } from './session-restoration.service';
 import { CairoDateService } from './cairo-date.service';
 import { ToastService } from './toast.service';
+import { SettingsService } from './settings.service';
 import { environment } from '../../../environments/environment';
 
 /**
  * Inactivity Auto Lock Watchdog Service
  * Continuously monitors physical human user interactions outside NgZone.
- * Automatically locks the terminal after exactly 10 minutes (600,000 ms) of inactivity (DEC-13).
+ * Automatically locks the terminal after a configurable inactivity duration (5-30m or custom 1-180m).
  * When locked or on /login, watchdog is stopped to prevent rapid timer loops and browser unresponsiveness.
  * Resets cleanly upon re-authentication.
  * Reference: Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md
@@ -26,8 +27,12 @@ export class InactivityLockService implements OnDestroy {
   private readonly restoration = inject(SessionRestorationService);
   private readonly cairoDate = inject(CairoDateService);
   private readonly toastService = inject(ToastService);
+  private readonly settingsService = inject(SettingsService);
 
-  private readonly timeoutMs = environment.inactivityTimeoutMs || 600000; // 10 minutes = 600,000 ms
+  private readonly storageKey = 'younes_pos_auto_lock_duration';
+
+  readonly timeoutMinutes = signal<number>(this.getInitialDurationMinutes());
+  private timeoutMs: number = this.timeoutMinutes() * 60 * 1000;
   private readonly throttleMs = 1000; // Throttle timestamp updates to 1 sec
 
   private lastActivityTimestamp: number = Date.now();
@@ -37,6 +42,68 @@ export class InactivityLockService implements OnDestroy {
 
   constructor() {
     this.initWatchdog();
+    this.syncWithBackend();
+  }
+
+  private getInitialDurationMinutes(): number {
+    try {
+      const stored = localStorage.getItem(this.storageKey);
+      if (stored) {
+        const parsed = parseInt(stored, 10);
+        if (!isNaN(parsed) && parsed >= 1 && parsed <= 180) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Memory fallback
+    }
+    return Math.round((environment.inactivityTimeoutMs || 600000) / 60000) || 10;
+  }
+
+  /**
+   * Update configurable auto-lock duration in minutes.
+   * Immediately updates active timer without requiring application restart.
+   */
+  updateDuration(minutes: number, persistLocally = true): void {
+    if (minutes < 1 || minutes > 180) {
+      return;
+    }
+
+    this.timeoutMinutes.set(minutes);
+    this.timeoutMs = minutes * 60 * 1000;
+
+    if (persistLocally) {
+      try {
+        localStorage.setItem(this.storageKey, minutes.toString());
+      } catch {
+        // Fallback
+      }
+    }
+
+    if (this.authService.isAuthenticated() && !this.isTerminalLocked()) {
+      this.rescheduleTimer();
+    }
+  }
+
+  getDurationMinutes(): number {
+    return this.timeoutMinutes();
+  }
+
+  syncWithBackend(): void {
+    if (!this.authService.isAuthenticated()) {
+      return;
+    }
+
+    this.settingsService.getAutoLockSetting().subscribe({
+      next: (setting) => {
+        if (setting?.autoLockTimeoutMinutes && setting.autoLockTimeoutMinutes !== this.timeoutMinutes()) {
+          this.updateDuration(setting.autoLockTimeoutMinutes, true);
+        }
+      },
+      error: () => {
+        // Fallback silently to cached duration
+      }
+    });
   }
 
   private isTerminalLocked(): boolean {
@@ -154,7 +221,7 @@ export class InactivityLockService implements OnDestroy {
     this.ngZone.run(() => {
       this.toastService.showWarning(
         reason === 'AutoLock'
-          ? 'تم قفل نقطة البيع تلقائياً لعدم النشاط (10 دقائق)'
+          ? `تم قفل نقطة البيع تلقائياً لعدم النشاط (${this.timeoutMinutes()} دقيقة)`
           : 'تم قفل نقطة البيع يدوياً'
       );
       this.router.navigate(['/login'], {

@@ -147,6 +147,29 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
         return payment;
     }
 
+    public void ApplyReturnRefund(decimal balanceReduction)
+    {
+        if (balanceReduction < 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_REFUND_AMOUNT", "Balance reduction cannot be negative.");
+        }
+
+        RemainingAmount = Math.Max(0, RemainingAmount - balanceReduction);
+
+        if (RemainingAmount == 0)
+        {
+            PaymentStatus = SalesInvoicePaymentStatus.Paid;
+        }
+        else if (PaidAmount > 0)
+        {
+            PaymentStatus = SalesInvoicePaymentStatus.PartiallyPaid;
+        }
+        else
+        {
+            PaymentStatus = SalesInvoicePaymentStatus.Unpaid;
+        }
+    }
+
     public void RecalculateTotals()
     {
         // Zero tax: Total is pure sum of line totals (Decision 01 & No Tax Rule)

@@ -51,7 +51,7 @@ export function getCairoTodayIso(): string {
       <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
         <div>
           <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
-            <span>📜</span>
+            
             <span>سجل المبيعات والتدقيق الزمني</span>
           </h1>
           <p class="text-xs text-[#B9AFC2] mt-1">
@@ -63,7 +63,7 @@ export function getCairoTodayIso(): string {
           routerLink="/pos"
           class="px-4 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-md flex items-center gap-1.5 cursor-pointer"
         >
-          <span>⚡</span>
+          
           <span>الانتقال لنقطة البيع (POS)</span>
         </a>
       </div>
@@ -270,7 +270,7 @@ export function getCairoTodayIso(): string {
         } @else if (invoices().length === 0) {
           <!-- Empty State -->
           <div class="p-12 flex flex-col items-center justify-center text-center space-y-2 text-[#B9AFC2]">
-            <span class="text-4xl">🧾</span>
+            
             <p class="text-sm font-bold text-[#F4EFF8]">لا توجد فواتير مبيعات مكتملة خلال الفترة الزمنية المحددة</p>
             <p class="text-xs max-w-md">
               لم تسجل أية مبيعات نهائية في الفترة المختارة بتوقيت القاهرة. يمكنك تغيير نوع الفترة أو اختيار تاريخ آخر.
@@ -340,7 +340,7 @@ export function getCairoTodayIso(): string {
                           class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
                           title="عرض تفاصيل الفاتورة والبنود المجمدة"
                         >
-                          👁
+                          <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         </a>
                         <!-- Thermal Receipt Print Button -->
                         <button
@@ -349,7 +349,7 @@ export function getCairoTodayIso(): string {
                           class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#D99B32] hover:text-[#F2BE45] transition-colors cursor-pointer"
                           title="إعادة طباعة الإيصال البسيط (DEC-07)"
                         >
-                          🖨
+                          <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                         </button>
                       </div>
                     </td>

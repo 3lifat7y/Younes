@@ -34,6 +34,8 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
     public DbSet<SalesInvoiceItem> SalesInvoiceItems => Set<SalesInvoiceItem>();
     public DbSet<SalePayment> SalePayments => Set<SalePayment>();
+    public DbSet<Return> Returns => Set<Return>();
+    public DbSet<ReturnItem> ReturnItems => Set<ReturnItem>();
 
     public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
@@ -53,6 +55,10 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
             .IncrementsBy(1);
 
         modelBuilder.HasSequence<long>("SalesInvoiceSequence")
+            .StartsAt(1)
+            .IncrementsBy(1);
+
+        modelBuilder.HasSequence<long>("ReturnInvoiceSequence")
             .StartsAt(1)
             .IncrementsBy(1);
 

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PerfumeShowcaseComponent } from './perfume-showcase.component';
 
-describe('PerfumeShowcaseComponent', () => {
+describe('PerfumeShowcaseComponent (Deprecated / Removed)', () => {
   let component: PerfumeShowcaseComponent;
   let fixture: ComponentFixture<PerfumeShowcaseComponent>;
 
@@ -15,31 +15,11 @@ describe('PerfumeShowcaseComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create the perfume showcase component', () => {
+  it('should create the empty stub component without rendering any perfume images or containers', () => {
     expect(component).toBeTruthy();
-  });
-
-  it('should render the authentic perfume flacon image asset', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const img = compiled.querySelector('img.perfume-feathered-image') as HTMLImageElement;
-    expect(img).toBeTruthy();
-    expect(img.getAttribute('src')).toBe('assets/images/perfume-sidebar.jpg');
-    expect(img.getAttribute('alt')).toBe('عطور يونس الفاخرة');
-  });
-
-  it('should render the feathered vignette overlay for 4-edge smooth dissolve', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const vignette = compiled.querySelector('.feathered-vignette-overlay');
-    expect(vignette).toBeTruthy();
-  });
-
-  it('should render the botanical sway element container', () => {
-    const swayElement = fixture.nativeElement.querySelector('.botanical-sway-element');
-    expect(swayElement).toBeTruthy();
-  });
-
-  it('should display the Arabic luxury caption', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('مجموعة العطور الفاخرة');
+    expect(compiled.querySelector('img')).toBeNull();
+    expect(compiled.querySelector('.perfume-container')).toBeNull();
+    expect(compiled.querySelector('.feathered-vignette-overlay')).toBeNull();
   });
 });

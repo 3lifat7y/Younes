@@ -125,8 +125,12 @@ test.describe('Younes POS – Critical Login, Dashboard & Lifecycle Verification
     await page.goto('/pos');
     await expect(page).toHaveURL(/.*pos/);
 
-    // Trigger Terminal Lock via dedicated Topbar button
-    const lockBtn = page.locator('button[title*="قفل الشاشة"]');
+    // Trigger Terminal Lock via Admin dropdown in Topbar
+    const adminTrigger = page.locator('[data-testid="admin-dropdown-trigger"]');
+    await expect(adminTrigger).toBeVisible();
+    await adminTrigger.click();
+
+    const lockBtn = page.locator('[data-testid="lock-terminal-item"]');
     await expect(lockBtn).toBeVisible();
     await lockBtn.click();
     await page.waitForTimeout(1000);

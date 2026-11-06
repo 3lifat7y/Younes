@@ -66,7 +66,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
               </span>
             </div>
             <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
-              <span>👤</span>
+              
               <span>ملف العميل: {{ customer()?.name }}</span>
             </h1>
           </div>
@@ -79,7 +79,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
               class="px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-md"
               title="تسوية وتعديل الرصيد يدوياً"
             >
-              <span>💰</span>
+              
               <span>تسوية / تعديل الرصيد</span>
             </button>
 
@@ -90,7 +90,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
               class="px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold border border-[#453157] transition-colors flex items-center gap-1.5 cursor-pointer"
               title="تعديل بيانات العميل"
             >
-              <span>✏️</span>
+              
               <span>تعديل البيانات</span>
             </button>
           </div>
@@ -158,7 +158,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
         <div class="rounded-xl bg-[#1C1426] border border-[#453157] shadow-md overflow-hidden">
           <div class="px-4 py-3 bg-[#30213D]/50 border-b border-[#453157] flex items-center justify-between">
             <span class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
-              <span>📋</span>
+              
               <span>سجل تدقيق التسويات المالية اليدوية (سجل دائم غير قابل للتعديل - DEC-08)</span>
             </span>
             <span class="text-xs text-[#B9AFC2]">
@@ -168,7 +168,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
 
           @if (balanceHistory().length === 0) {
             <div class="p-8 text-center text-xs text-[#B9AFC2] space-y-2">
-              <span class="text-2xl">📝</span>
+              
               <p class="font-bold text-[#F4EFF8]">لا توجد حركات تسوية مالية سابقة لهذا العميل</p>
               <p class="text-[11px]">يتم تسجيل كافة التسويات اليدوية هنا فور إجرائها بشكل دائم.</p>
             </div>

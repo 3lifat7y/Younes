@@ -86,19 +86,13 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
           (blur)="onInputBlur()"
           [placeholder]="placeholder"
           [disabled]="disabled"
-          class="w-full bg-transparent text-[#F4EFF8] placeholder-[#8E829B] py-2.5 px-1 text-xs sm:text-sm focus:outline-none font-['Cairo',sans-serif]"
+          class="w-full bg-transparent text-[#F4EFF8] placeholder-[#8E829B] py-2.5 px-1 text-xs sm:text-sm focus:outline-none font-sans"
           [ngClass]="{ 'font-mono': isNumericQuery() }"
           autocomplete="off"
           spellcheck="false"
         />
 
-        <!-- Scanner Active Indicator Badge (Desktop) -->
-        <div class="hidden sm:flex items-center px-2 pointer-events-none flex-shrink-0">
-          <span class="text-[10px] px-2 py-0.5 rounded bg-[#1C1426] border border-[#453157] text-[#D99B32] font-mono flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse"></span>
-            <span>الماسح متصل</span>
-          </span>
-        </div>
+        
 
         <!-- Clear Button -->
         @if (searchQuery().length > 0) {
@@ -195,7 +189,7 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
           } @else if (!isLoading() && hasSearched()) {
             <!-- Empty Results State -->
             <div class="p-6 text-center space-y-1.5 text-xs text-[#B9AFC2]">
-              <span class="text-2xl block mb-1">🏷️</span>
+              
               <p class="font-bold text-[#F4EFF8]">لم يتم العثور على أي عطر يطابق "{{ searchQuery() }}"</p>
               <p class="text-[11px] text-[#8E829B]">
                 تأكد من كتابة اسم الصنف أو مسح رمز الباركود المعتمد بشكل صحيح.

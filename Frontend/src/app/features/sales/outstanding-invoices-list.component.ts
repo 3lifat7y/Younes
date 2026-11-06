@@ -31,7 +31,7 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
       <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
         <div>
           <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
-            <span>💳</span>
+            
             <span>آجل المبيعات والفواتير غير المسددة</span>
           </h1>
           <p class="text-xs text-[#B9AFC2] mt-1">
@@ -44,14 +44,14 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
             routerLink="/sales"
             class="px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <span>📜</span>
+            
             <span>سجل كافة المبيعات</span>
           </a>
           <a
             routerLink="/pos"
             class="px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
           >
-            <span>⚡</span>
+            
             <span>نقطة البيع (POS)</span>
           </a>
         </div>
@@ -91,7 +91,7 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
               type="text"
               [ngModel]="searchQuery()"
               (ngModelChange)="onSearchQueryChange($event)"
-              placeholder="🔍 بحث برقم الفاتورة أو اسم العميل..."
+              placeholder="بحث برقم الفاتورة أو اسم العميل..."
               class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
             />
           </div>
@@ -150,7 +150,7 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
         } @else if (outstandingInvoices().length === 0) {
           <!-- Celebration Zero-Credit State -->
           <div class="p-12 flex flex-col items-center justify-center text-center space-y-3 text-[#B9AFC2]">
-            <span class="text-5xl">🎉</span>
+            
             <p class="text-base font-bold text-[#4ADE80]">رائع! لا توجد فواتير مبيعات آجلة مستحقة</p>
             <p class="text-xs max-w-md">
               جميع فواتير المبيعات الصادرة مسددة بالكامل (100% Paid). لا توجد مستحقات معلقة حالياً على أية فاتورة.
@@ -215,7 +215,7 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
                           class="px-2.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer shadow-sm"
                           title="تحصيل دفعة لاحقة على هذه الفاتورة (DEC-04)"
                         >
-                          <span>💳</span>
+                          
                           <span>تحصيل</span>
                         </a>
 
@@ -225,7 +225,7 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
                           class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
                           title="عرض تفاصيل الفاتورة المجمدة"
                         >
-                          👁
+                          <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         </a>
                       </div>
                     </td>

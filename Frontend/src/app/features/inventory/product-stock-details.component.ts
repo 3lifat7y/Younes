@@ -83,7 +83,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
       @if (isUnreceived()) {
         <div class="p-6 rounded-2xl bg-[#78350F]/30 border border-[#F59E0B] text-[#FCD34D] shadow-xl space-y-4 animate-fade-in">
           <div class="flex items-center gap-3">
-            <span class="text-2xl">📦</span>
+            
             <div>
               <h2 class="text-base font-bold text-[#FDE68A]">
                 المنتج غير مستلم بعد في المخزن الفعلي (DEC-11)

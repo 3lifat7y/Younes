@@ -35,7 +35,7 @@ import { CustomerDto } from '../../core/models/customer.models';
           <!-- Modal Header -->
           <div class="flex items-center justify-between border-b border-[#453157] pb-3">
             <h2 class="text-base font-bold text-[#F4EFF8] flex items-center gap-2">
-              <span>👤</span>
+              
               <span>{{ customer() ? 'تعديل بيانات العميل' : 'تسجيل عميل جديد' }}</span>
             </h2>
             <button

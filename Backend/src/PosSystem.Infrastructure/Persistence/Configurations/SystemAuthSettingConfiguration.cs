@@ -22,6 +22,10 @@ public class SystemAuthSettingConfiguration : IEntityTypeConfiguration<SystemAut
         builder.Property(s => s.PinLastChangedAtUtc)
             .IsRequired(false);
 
+        builder.Property(s => s.AutoLockTimeoutMinutes)
+            .IsRequired()
+            .HasDefaultValue(10);
+
         builder.Property(s => s.CreatedAtUtc)
             .IsRequired()
             .HasDefaultValueSql("GETUTCDATE()");

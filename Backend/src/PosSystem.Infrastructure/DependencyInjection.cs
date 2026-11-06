@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IBarcodeSequenceGenerator, BarcodeSequenceGenerator>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<ISalesInvoiceNumberGenerator, SalesInvoiceNumberGenerator>();
+        services.AddScoped<IReturnInvoiceNumberGenerator, ReturnInvoiceNumberGenerator>();
 
         // Interceptors
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

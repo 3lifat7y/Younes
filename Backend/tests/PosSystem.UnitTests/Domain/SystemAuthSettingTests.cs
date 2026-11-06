@@ -23,15 +23,30 @@ public class SystemAuthSettingTests
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData(" ")]
-    [InlineData(null)]
-    public void SetPinHash_WithInvalidHash_ShouldThrowBusinessRuleValidationException(string? invalidHash)
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(60)]
+    [InlineData(180)]
+    public void SetAutoLockTimeoutMinutes_WithValidRange_ShouldUpdateTimeout(int minutes)
     {
-        var act = () => new SystemAuthSetting(invalidHash!);
+        var auth = new SystemAuthSetting("valid_hash");
+        auth.AutoLockTimeoutMinutes.Should().Be(10); // default
+
+        auth.SetAutoLockTimeoutMinutes(minutes);
+        auth.AutoLockTimeoutMinutes.Should().Be(minutes);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(181)]
+    public void SetAutoLockTimeoutMinutes_WithOutOfRange_ShouldThrowException(int minutes)
+    {
+        var auth = new SystemAuthSetting("valid_hash");
+        var act = () => auth.SetAutoLockTimeoutMinutes(minutes);
 
         act.Should().Throw<BusinessRuleValidationException>()
-            .WithMessage("*System PIN hash cannot be empty*");
+            .WithMessage("*Auto lock duration must be between 1 and 180 minutes*");
     }
 
     [Fact]

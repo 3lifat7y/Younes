@@ -78,7 +78,7 @@ interface LineItemView {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <!-- DEC-05 Uniqueness Invariant -->
         <div class="p-3.5 rounded-xl bg-[#1E1B4B]/70 border border-[#4338CA] text-xs text-[#C7D2FE] flex items-start gap-2.5 shadow-md">
-          <span class="text-base text-[#F2BE45]">🏷️</span>
+          
           <div>
             <span class="font-bold text-[#A5B4FC]">رقم الفاتورة فريد عالمياً (DEC-05):</span>
             <p class="text-[11px] text-[#E0E7FF] mt-0.5">
@@ -89,7 +89,7 @@ interface LineItemView {
 
         <!-- DEC-11 Stock Initialization Invariant -->
         <div class="p-3.5 rounded-xl bg-[#14532D]/40 border border-[#22C55E]/60 text-xs text-[#BBF7D0] flex items-start gap-2.5 shadow-md">
-          <span class="text-base text-[#4ADE80]">📦</span>
+          
           <div>
             <span class="font-bold text-[#86EFAC]">تهيئة المخزون الفعلي بالاستلام (DEC-11):</span>
             <p class="text-[11px] text-[#DCFCE7] mt-0.5">
@@ -119,7 +119,7 @@ interface LineItemView {
         <!-- Invoice Header Metadata Form Card -->
         <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
           <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2 border-b border-[#453157] pb-3">
-            <span class="text-[#F2BE45]">📄</span>
+            
             <span>بيانات الفاتورة والمورد</span>
           </h2>
 
@@ -184,7 +184,7 @@ interface LineItemView {
         <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#453157] pb-3">
             <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2">
-              <span class="text-[#F2BE45]">🏷️</span>
+              
               <span>أصناف وبنود البضاعة الموردة</span>
             </h2>
             <span class="text-xs text-[#B9AFC2]">
@@ -205,7 +205,7 @@ interface LineItemView {
           <!-- Line Items Table -->
           @if (lineItems().length === 0) {
             <div class="p-8 text-center border-2 border-dashed border-[#453157] rounded-xl text-xs text-[#B9AFC2]">
-              <p class="text-base mb-1">🛒 لا توجد أصناف في الفاتورة بعد</p>
+              <p class="text-base mb-1">لا توجد أصناف في الفاتورة بعد</p>
               <p>امسح باركود أول عبوة عطر أو ابحث في الدليل لإدراج البنود وحساب التكلفة</p>
             </div>
           } @else {
@@ -315,7 +315,7 @@ interface LineItemView {
                 <span class="inline-block w-3.5 h-3.5 border-2 border-[#FCD34D] border-t-transparent rounded-full animate-spin"></span>
                 <span>جاري حفظ المسودة...</span>
               } @else {
-                <span>💾 حفظ كمسودة (Save Draft)</span>
+                <span>حفظ كمسودة (Save Draft)</span>
               }
             </button>
 
@@ -330,7 +330,7 @@ interface LineItemView {
                 <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
                 <span>جاري الاستلام وتحديث المخزون...</span>
               } @else {
-                <span>📦 تأكيد الاستلام الفعلي للمخزن (DEC-11)</span>
+                <span>تأكيد الاستلام الفعلي للمخزن (DEC-11)</span>
               }
             </button>
           </div>

@@ -2,7 +2,6 @@ import { Component, input, output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { PerfumeShowcaseComponent } from './perfume-showcase.component';
 import { PwaService } from '../../core/services/pwa.service';
 
 export interface NavItem {
@@ -25,12 +24,11 @@ export interface NavSection {
  * Implements organized navigation sections in Dark Purple (#1C1426) with Golden Yellow (#F2BE45)
  * active indicators, collapsible width with smooth transition, top toggle button matching Navbar height (h-16),
  * and prominent Arabic brand typography "يونس".
- * Bottom section features the authentic luxury perfume flacon melting smoothly into the background via 4-sided feathered edges.
  */
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, PerfumeShowcaseComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   template: `
     <aside
       [ngClass]="[
@@ -48,13 +46,15 @@ export interface NavSection {
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F2BE45] to-[#D99B32] p-0.5 flex items-center justify-center shadow-[0_0_14px_rgba(242,190,69,0.4)] flex-shrink-0">
               <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
                 <!-- Perfume Bottle Vector Icon -->
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                </svg>
+                <img
+                  src="assets/images/younes-logo.png"
+                  alt="شعار يونس"
+                  class="w-6 h-6 object-contain pointer-events-none select-none drop-shadow-sm"
+                />
               </div>
             </div>
             <div class="overflow-hidden">
-              <h1 class="text-2xl font-black text-[#F2BE45] leading-none tracking-wide truncate drop-shadow-sm font-['Cairo',sans-serif]">
+              <h1 class="text-2xl font-black text-[#F2BE45] leading-none tracking-wide truncate drop-shadow-sm font-sans">
                 يونس
               </h1>
             </div>
@@ -100,7 +100,7 @@ export interface NavSection {
       </div>
 
       <!-- Scrollable Navigation Links Grouped into Clear Arabic Sections -->
-      <nav class="flex-1 overflow-y-auto px-2.5 py-2 space-y-2 focus:outline-none touch-scroll hide-scrollbar">
+      <nav class="flex-1 overflow-y-auto px-2.5 py-2 pb-6 space-y-2 focus:outline-none touch-scroll hide-scrollbar">
         @for (section of navSections; track section.title; let sIdx = $index) {
           <div class="space-y-1">
             <!-- Section Header (Only visible when expanded or mobile drawer) -->
@@ -180,12 +180,7 @@ export interface NavSection {
         }
       </nav>
 
-      <!-- Lower Section: Perfume Showcase with Feathered Edges (Only when expanded) -->
-      @if (isMobileDrawer() || !collapsed()) {
-        <div class="w-full flex-shrink-0 bg-transparent overflow-hidden">
-          <app-perfume-showcase />
-        </div>
-      }
+
     </aside>
   `,
   styles: [`

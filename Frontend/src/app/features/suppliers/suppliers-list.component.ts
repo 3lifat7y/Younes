@@ -35,7 +35,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-lg">
         <div>
           <div class="flex items-center gap-2.5">
-            <span class="text-xl">🏭</span>
+            
             <h1 class="text-lg md:text-xl font-bold text-[#F4EFF8] tracking-wide">
               سجل الموردين والشركات الموردة
             </h1>
@@ -66,7 +66,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
             type="text"
             [ngModel]="searchQuery()"
             (ngModelChange)="onSearchChange($event)"
-            placeholder="🔍 بحث باسم المورد أو رقم الهاتف أو العنوان..."
+            placeholder="بحث باسم المورد أو رقم الهاتف أو العنوان..."
             class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#F2BE45] transition-colors"
           />
         </div>

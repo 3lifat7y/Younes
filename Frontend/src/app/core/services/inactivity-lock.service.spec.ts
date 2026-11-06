@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { of } from 'rxjs';
 import { InactivityLockService } from './inactivity-lock.service';
 import { AuthService } from './auth.service';
 import { LockService } from './lock.service';
 import { SessionRestorationService } from './session-restoration.service';
 import { CairoDateService } from './cairo-date.service';
 import { ToastService } from './toast.service';
+import { SettingsService } from './settings.service';
 
 describe('InactivityLockService', () => {
   let service: InactivityLockService;
@@ -15,16 +17,24 @@ describe('InactivityLockService', () => {
   let routerSpy: jasmine.SpyObj<Router>;
   let toastSpy: jasmine.SpyObj<ToastService>;
   let cairoDateSpy: jasmine.SpyObj<CairoDateService>;
+  let settingsServiceSpy: jasmine.SpyObj<SettingsService>;
 
   beforeEach(() => {
+    try {
+      localStorage.removeItem('younes_pos_auto_lock_duration');
+    } catch {
+      // ignore
+    }
     authServiceSpy = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'clearSession']);
     lockServiceSpy = jasmine.createSpyObj('LockService', ['lockTerminal']);
     restorationSpy = jasmine.createSpyObj('SessionRestorationService', ['saveSnapshot']);
     routerSpy = jasmine.createSpyObj('Router', ['navigate'], { url: '/pos' });
     toastSpy = jasmine.createSpyObj('ToastService', ['showWarning']);
     cairoDateSpy = jasmine.createSpyObj('CairoDateService', ['formatCurrentTime']);
+    settingsServiceSpy = jasmine.createSpyObj('SettingsService', ['getAutoLockSetting']);
 
     cairoDateSpy.formatCurrentTime.and.returnValue('04:30:00 م');
+    settingsServiceSpy.getAutoLockSetting.and.returnValue(of({ autoLockTimeoutMinutes: 10 }));
 
     TestBed.configureTestingModule({
       providers: [
@@ -34,7 +44,8 @@ describe('InactivityLockService', () => {
         { provide: SessionRestorationService, useValue: restorationSpy },
         { provide: Router, useValue: routerSpy },
         { provide: ToastService, useValue: toastSpy },
-        { provide: CairoDateService, useValue: cairoDateSpy }
+        { provide: CairoDateService, useValue: cairoDateSpy },
+        { provide: SettingsService, useValue: settingsServiceSpy }
       ]
     });
 
@@ -43,10 +54,30 @@ describe('InactivityLockService', () => {
 
   afterEach(() => {
     service.ngOnDestroy();
+    try {
+      localStorage.removeItem('younes_pos_auto_lock_duration');
+    } catch {
+      // ignore
+    }
   });
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+    expect(service.getDurationMinutes()).toBe(10);
+  });
+
+  it('should update duration dynamically and persist locally', () => {
+    service.updateDuration(25, true);
+    expect(service.getDurationMinutes()).toBe(25);
+    expect(service.timeoutMinutes()).toBe(25);
+  });
+
+  it('should reject invalid duration updates outside 1-180 range', () => {
+    service.updateDuration(0, true);
+    expect(service.getDurationMinutes()).toBe(10);
+
+    service.updateDuration(200, true);
+    expect(service.getDurationMinutes()).toBe(10);
   });
 
   it('should do nothing on executeLock if user is not authenticated', () => {
@@ -60,15 +91,16 @@ describe('InactivityLockService', () => {
     expect(routerSpy.navigate).not.toHaveBeenCalled();
   });
 
-  it('should execute AutoLock workflow when authenticated', () => {
+  it('should execute AutoLock workflow with configured duration in toast when authenticated', () => {
     authServiceSpy.isAuthenticated.and.returnValue(true);
+    service.updateDuration(15, false);
 
     service.executeLock('AutoLock');
 
     expect(restorationSpy.saveSnapshot).toHaveBeenCalledWith('/pos');
     expect(lockServiceSpy.lockTerminal).toHaveBeenCalledWith('AutoLock', '04:30:00 م');
     expect(authServiceSpy.clearSession).toHaveBeenCalled();
-    expect(toastSpy.showWarning).toHaveBeenCalledWith('تم قفل نقطة البيع تلقائياً لعدم النشاط (10 دقائق)');
+    expect(toastSpy.showWarning).toHaveBeenCalledWith('تم قفل نقطة البيع تلقائياً لعدم النشاط (15 دقيقة)');
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/login'], {
       queryParams: { locked: 'auto' }
     });

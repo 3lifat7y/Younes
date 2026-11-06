@@ -1,15 +1,16 @@
-import { Component, inject, output, HostListener } from '@angular/core';
+import { Component, inject, output, HostListener, signal, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { ToastService } from '../../core/services/toast.service';
 
 /**
  * Topbar / Header Component
  * Persistent operational header displaying Store Identity, centered live Cairo clock
- * with separate English date & time, PWA install trigger (Desktop & Mobile),
- * active drafts quick trigger, and manual terminal lock button.
+ * with separate English date & time, independent Dark/Light Mode toggle,
+ * and unified Admin / Operator actions dropdown menu (Lock Terminal, Warehouses/Drafts F7, Install App PWA).
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/HEADER-AND-TOPBAR-PLAN.md
  */
 @Component({
@@ -17,7 +18,7 @@ import { ThemeService } from '../../core/services/theme.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#1C1426]/95 backdrop-blur-md border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-20 text-[#F4EFF8] select-none">
+    <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#1C1426]/95 backdrop-blur-md border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-30 text-[#F4EFF8] select-none" dir="rtl">
       <!-- Right (in RTL): Mobile Menu Toggle & Store Identity -->
       <div class="flex items-center gap-2 sm:gap-3 md:gap-4 z-10 min-w-0">
         <!-- Mobile/Tablet Toggle Button (44px min touch target) -->
@@ -35,7 +36,7 @@ import { ThemeService } from '../../core/services/theme.service';
 
         <!-- Store Brand Identity (Arabic Only) -->
         <div class="min-w-0 truncate">
-          <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#F4EFF8] tracking-wide truncate max-w-[160px] min-[380px]:max-w-[220px] sm:max-w-none font-['Cairo',sans-serif]">
+          <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#F4EFF8] tracking-wide truncate max-w-[130px] min-[360px]:max-w-[170px] sm:max-w-none font-sans">
             يونس للعطور ومستحضرات التجميل
           </h2>
         </div>
@@ -67,32 +68,16 @@ import { ThemeService } from '../../core/services/theme.service';
         </div>
       </div>
 
-      <!-- Left (in RTL): PWA Install, Active Drafts Badge, Operator Status & Lock Button -->
-      <div class="flex items-center gap-2 sm:gap-2.5 md:gap-4 z-10 flex-shrink-0">
-        <!-- PWA Install Button (Windows, macOS, Android, iOS Safari) -->
-        @if (pwa.canInstall() || (pwa.isIos() && !pwa.isStandalone())) {
-          <button
-            type="button"
-            (click)="pwa.promptInstall()"
-            class="min-h-[44px] flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#D99B32] to-[#F2BE45] text-[#1C1426] text-xs font-bold shadow-md hover:shadow-[0_0_12px_rgba(242,190,69,0.4)] transition-all cursor-pointer flex-shrink-0 animate-pulse"
-            title="تثبيت التطبيق على جهازك (Desktop / Mobile)"
-            aria-label="تثبيت التطبيق"
-          >
-            <svg class="w-4 h-4 text-[#1C1426] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span class="hidden sm:inline">تثبيت التطبيق</span>
-            <span class="sm:hidden font-bold">تثبيت</span>
-          </button>
-        }
-
-        <!-- Theme Toggle Button (Light/Dark Mode) -->
+      <!-- Left (in RTL): Independent Theme Toggle & Unified Admin Actions Dropdown -->
+      <div class="flex items-center gap-2 sm:gap-3 z-10 flex-shrink-0 relative">
+        <!-- Theme Toggle Button (Light/Dark Mode - Always visible and independent) -->
         <button
           type="button"
           (click)="theme.toggleTheme()"
           class="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-xl bg-[#30213D] border border-[#453157] text-[#F2BE45] hover:bg-[#453157] transition-all cursor-pointer flex-shrink-0"
           [attr.title]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
           [attr.aria-label]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
+          data-testid="theme-toggle-button"
         >
           @if (theme.isDarkMode()) {
             <!-- Sun Icon for switching to Light Mode -->
@@ -107,39 +92,147 @@ import { ThemeService } from '../../core/services/theme.service';
           }
         </button>
 
-        <!-- Active Drafts Counter Trigger (F7) -->
-        <button
-          type="button"
-          (click)="draftsClick.emit()"
-          class="min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#78350F]/70 border border-[#F59E0B] text-[#FCD34D] hover:bg-[#78350F] transition-all text-xs font-semibold shadow-xs cursor-pointer"
-          title="المسودات النشطة (F7)"
-        >
-          <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-          </svg>
-          <span class="hidden sm:inline">المسودات (F7)</span>
-          <span class="sm:hidden font-mono text-[11px] font-bold">F7</span>
-        </button>
+        <!-- Admin Actions Dropdown Wrapper -->
+        <div class="relative">
+          <!-- Dropdown Trigger Button: Admin · مشغّل ⌄ -->
+          <button
+            type="button"
+            (click)="toggleDropdown($event)"
+            class="min-h-[44px] flex items-center gap-2 px-3 py-2 rounded-xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] hover:bg-[#453157] hover:border-[#5D4375] focus:outline-none focus:ring-2 focus:ring-[#F2BE45]/50 transition-all cursor-pointer flex-shrink-0"
+            [attr.aria-expanded]="isDropdownOpen()"
+            aria-haspopup="menu"
+            aria-label="قائمة إجراءات المشغل والنظام"
+            data-testid="admin-dropdown-trigger"
+          >
+            <!-- Online status green dot -->
+            <span class="w-2 h-2 rounded-full bg-[#22C55E] shadow-[0_0_8px_rgba(34,197,94,0.6)] flex-shrink-0" aria-hidden="true"></span>
 
-        <!-- System Operator Claim Pill -->
-        <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#30213D] border border-[#453157] text-xs">
-          <span class="w-2 h-2 rounded-full bg-[#22C55E]"></span>
-          <span class="text-[#B9AFC2]">مشغل:</span>
-          <span class="font-bold text-[#F2BE45]">Admin</span>
+            <!-- Trigger Label -->
+            <span class="text-xs font-bold font-sans flex items-center gap-1">
+              <span class="text-[#F2BE45] font-bold">Admin</span>
+              <span class="text-[#B9AFC2] font-normal hidden min-[400px]:inline">·</span>
+              <span class="text-[#F4EFF8] font-medium hidden min-[400px]:inline">مشغّل</span>
+            </span>
+
+            <!-- Chevron indicator (rotates when opened) -->
+            <svg
+              class="w-4 h-4 text-[#B9AFC2] transition-transform duration-200 transform"
+              [class.rotate-180]="isDropdownOpen()"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <!-- Dropdown Menu Panel -->
+          @if (isDropdownOpen()) {
+            <div
+              class="absolute left-0 top-full mt-2 w-64 sm:w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-[#1C1426] border border-[#453157] shadow-2xl p-2 z-50 animate-fade-in origin-top-left"
+              role="menu"
+              aria-orientation="vertical"
+              aria-labelledby="admin-dropdown-trigger"
+              data-testid="admin-dropdown-menu"
+            >
+              <!-- Dropdown Header Info / Operator Status -->
+              <div class="px-3 py-2 rounded-xl bg-[#30213D]/70 border border-[#453157]/60 mb-1.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-7 h-7 rounded-lg bg-[#F2BE45]/15 border border-[#F2BE45]/30 text-[#F2BE45] flex items-center justify-center font-bold text-xs">
+                    A
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-[#F4EFF8] leading-tight">Admin</p>
+                    <p class="text-[10px] text-[#B9AFC2]">مشغّل النظام · مدير الصلاحيات</p>
+                  </div>
+                </div>
+                <span class="flex items-center gap-1 text-[10px] text-[#22C55E] bg-[#22C55E]/10 border border-[#22C55E]/30 px-1.5 py-0.5 rounded-full font-medium">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse"></span>
+                  متصل
+                </span>
+              </div>
+
+              <!-- Menu Items List -->
+              <div class="space-y-1" role="none">
+                <!-- Action 1: قفل الطرفية – Lock Terminal -->
+                <button
+                  type="button"
+                  role="menuitem"
+                  (click)="onLockTerminalClick()"
+                  class="w-full flex items-center justify-between p-2.5 rounded-xl text-right text-xs font-medium text-[#F4EFF8] hover:bg-[#7F1D1D]/30 hover:text-[#FEF2F2] border border-transparent hover:border-[#EF4444]/40 transition-all cursor-pointer group focus:outline-none focus:bg-[#7F1D1D]/30"
+                  title="قفل الشاشة فوراً (Ctrl + L)"
+                  data-testid="lock-terminal-item"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                      <svg class="w-4 h-4 text-[#EF4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                      </svg>
+                    </div>
+                    <div class="truncate text-right">
+                      <p class="font-bold text-[#F4EFF8] group-hover:text-[#FCA5A5] transition-colors leading-tight">قفل الطرفية</p>
+                      <p class="text-[10px] text-[#B9AFC2]">حماية الجلسة وقفل الشاشة</p>
+                    </div>
+                  </div>
+                  <kbd class="px-1.5 py-0.5 rounded bg-[#30213D] border border-[#453157] text-[10px] font-mono text-[#FCA5A5]/80 group-hover:border-[#EF4444]/50 flex-shrink-0">Ctrl+L</kbd>
+                </button>
+
+                <!-- Action 2: المستودعات (F7) – Warehouses -->
+                <button
+                  type="button"
+                  role="menuitem"
+                  (click)="onWarehousesClick()"
+                  class="w-full flex items-center justify-between p-2.5 rounded-xl text-right text-xs font-medium text-[#F4EFF8] hover:bg-[#78350F]/40 hover:text-[#FEF3C7] border border-transparent hover:border-[#F59E0B]/40 transition-all cursor-pointer group focus:outline-none focus:bg-[#78350F]/40"
+                  title="المستودعات والمسودات النشطة (F7)"
+                  data-testid="warehouses-drafts-item"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                      <svg class="w-4 h-4 text-[#F59E0B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                      </svg>
+                    </div>
+                    <div class="truncate text-right">
+                      <p class="font-bold text-[#F4EFF8] group-hover:text-[#FCD34D] transition-colors leading-tight">المستودعات (F7)</p>
+                      <p class="text-[10px] text-[#B9AFC2]">عرض المستودعات والمسودات</p>
+                    </div>
+                  </div>
+                  <kbd class="px-1.5 py-0.5 rounded bg-[#78350F]/70 border border-[#F59E0B] text-[10px] font-mono font-bold text-[#FCD34D] flex-shrink-0">F7</kbd>
+                </button>
+
+                <!-- Action 3: تثبيت التطبيق – Install Application -->
+                <button
+                  type="button"
+                  role="menuitem"
+                  (click)="onInstallAppClick()"
+                  class="w-full flex items-center justify-between p-2.5 rounded-xl text-right text-xs font-medium text-[#F4EFF8] hover:bg-[#30213D] hover:text-[#F2BE45] border border-transparent hover:border-[#F2BE45]/30 transition-all cursor-pointer group focus:outline-none focus:bg-[#30213D]"
+                  title="تثبيت التطبيق على جهازك (PWA)"
+                  data-testid="install-app-item"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-[#F2BE45]/15 border border-[#F2BE45]/30 text-[#F2BE45] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                      <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                    </div>
+                    <div class="truncate text-right">
+                      <p class="font-bold text-[#F4EFF8] group-hover:text-[#F2BE45] transition-colors leading-tight">تثبيت التطبيق</p>
+                      <p class="text-[10px] text-[#B9AFC2]">تطبيق مستقل (Desktop / Mobile)</p>
+                    </div>
+                  </div>
+
+                  @if (pwa.isStandalone()) {
+                    <span class="px-1.5 py-0.5 rounded bg-[#22C55E]/15 border border-[#22C55E]/30 text-[10px] font-bold text-[#22C55E] flex-shrink-0">مثبت</span>
+                  } @else if (pwa.canInstall() || (pwa.isIos() && !pwa.isStandalone())) {
+                    <span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-[#D99B32] to-[#F2BE45] text-[#1C1426] text-[10px] font-bold flex-shrink-0 animate-pulse">تثبيت</span>
+                  } @else {
+                    <span class="px-1.5 py-0.5 rounded bg-[#30213D] border border-[#453157] text-[10px] text-[#B9AFC2] flex-shrink-0">PWA</span>
+                  }
+                </button>
+              </div>
+            </div>
+          }
         </div>
-
-        <!-- Dedicated Manual Terminal Lock Button (Ctrl + L) -->
-        <button
-          type="button"
-          (click)="executeManualLock()"
-          class="min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#7F1D1D]/60 border border-[#EF4444] text-[#FCA5A5] hover:bg-[#7F1D1D] hover:text-[#FEF2F2] transition-all text-xs font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-[#EF4444] cursor-pointer"
-          title="قفل الشاشة فوراً (Ctrl + L)"
-        >
-          <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-          <span class="hidden md:inline">قفل الطرفية</span>
-        </button>
       </div>
     </header>
   `
@@ -149,20 +242,80 @@ export class HeaderComponent {
   private readonly inactivityLock = inject(InactivityLockService);
   readonly pwa = inject(PwaService);
   readonly theme = inject(ThemeService);
+  private readonly toast = inject(ToastService);
+  private readonly elementRef = inject(ElementRef);
 
   readonly menuToggle = output<void>();
   readonly draftsClick = output<void>();
 
-  @HostListener('document:keydown', ['$event'])
-  handleGlobalShortcuts(event: KeyboardEvent): void {
-    // Ctrl + L or Cmd + L shortcut triggers immediate terminal manual lock (DEC-13)
-    if ((event.ctrlKey || event.metaKey) && (event.key === 'l' || event.key === 'L')) {
-      event.preventDefault();
-      this.executeManualLock();
+  // Dropdown open/close state
+  readonly isDropdownOpen = signal<boolean>(false);
+
+  toggleDropdown(event?: Event): void {
+    if (event) {
+      event.stopPropagation();
     }
+    this.isDropdownOpen.update(open => !open);
+  }
+
+  closeDropdown(): void {
+    this.isDropdownOpen.set(false);
+  }
+
+  onLockTerminalClick(): void {
+    this.closeDropdown();
+    this.executeManualLock();
+  }
+
+  onWarehousesClick(): void {
+    this.closeDropdown();
+    this.draftsClick.emit();
+  }
+
+  async onInstallAppClick(): Promise<void> {
+    this.closeDropdown();
+
+    if (this.pwa.isStandalone()) {
+      this.toast.showInfo('تطبيق يونس للعطور ومستحضرات التجميل مثبت بالفعل ويعمل في الوضع المستقل.');
+      return;
+    }
+
+    if (this.pwa.canInstall() || (this.pwa.isIos() && !this.pwa.isStandalone())) {
+      await this.pwa.promptInstall();
+      return;
+    }
+
+    this.toast.showInfo('لتثبيت التطبيق، يمكنك استخدام خيار "تثبيت" من شريط عنوان المتصفح أو قائمة الخيارات (Chrome / Edge).');
   }
 
   executeManualLock(): void {
     this.inactivityLock.executeLock('Manual');
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.isDropdownOpen()) {
+      return;
+    }
+    const target = event.target as Node;
+    if (target && !this.elementRef.nativeElement.contains(target)) {
+      this.closeDropdown();
+    }
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  handleGlobalShortcuts(event: KeyboardEvent): void {
+    // Escape key closes dropdown menu if opened
+    if (event.key === 'Escape' && this.isDropdownOpen()) {
+      this.closeDropdown();
+      return;
+    }
+
+    // Ctrl + L or Cmd + L shortcut triggers immediate terminal manual lock (DEC-13)
+    if ((event.ctrlKey || event.metaKey) && (event.key === 'l' || event.key === 'L')) {
+      event.preventDefault();
+      this.closeDropdown();
+      this.executeManualLock();
+    }
   }
 }

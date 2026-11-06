@@ -72,7 +72,7 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
               <span class="text-base text-[#F2BE45]">🔒</span>
               <div>
                 <p class="font-bold text-[#FCD34D]">
-                  {{ isAutoLock() ? 'تم قفل نقطة البيع تلقائياً لعدم النشاط (10 دقائق)' : 'تم قفل نقطة البيع يدوياً (Ctrl + L)' }}
+                  {{ isAutoLock() ? 'تم قفل نقطة البيع تلقائياً لعدم النشاط' : 'تم قفل نقطة البيع يدوياً (Ctrl + L)' }}
                 </p>
                 @if (lockedAtTime()) {
                   <p class="text-[11px] text-[#B9AFC2] mt-0.5">
@@ -92,10 +92,10 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
 
           <!-- Card Header Text -->
           <div class="text-center mb-6">
-            <h2 class="text-xl sm:text-2xl font-bold text-[#F4EFF8] tracking-wide font-['Cairo',sans-serif]">
+            <h2 class="text-xl sm:text-2xl font-bold text-[#F4EFF8] tracking-wide font-sans">
               تسجيل الدخول إلى النظام
             </h2>
-            <p class="text-xs sm:text-sm text-[#B9AFC2] mt-1.5 leading-relaxed font-['Cairo',sans-serif]">
+            <p class="text-xs sm:text-sm text-[#B9AFC2] mt-1.5 leading-relaxed font-sans">
               أدخل رمز PIN المشترك (6 إلى 8 أرقام) للوصول إلى النظام
             </p>
           </div>
@@ -109,7 +109,7 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
           >
             <!-- Single PIN Input Field -->
             <div>
-              <label for="pinInput" class="block text-xs font-semibold text-[#F2BE45] mb-2 text-right font-['Cairo',sans-serif]">
+              <label for="pinInput" class="block text-xs font-semibold text-[#F2BE45] mb-2 text-right font-sans">
                 رمز PIN المشترك <span class="text-[#EF4444]">*</span>
               </label>
 
@@ -163,12 +163,12 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
 
               <!-- Error Message: Validation or Authentication Feedback Directly Below Input -->
               @if (errorMessage()) {
-                <p class="text-xs text-[#EF4444] mt-2 font-medium animate-fade-in flex items-center justify-center gap-1.5 text-center font-['Cairo',sans-serif]">
+                <p class="text-xs text-[#EF4444] mt-2 font-medium animate-fade-in flex items-center justify-center gap-1.5 text-center font-sans">
                   <span class="text-sm">⚠️</span>
                   <span>{{ errorMessage() }}</span>
                 </p>
               } @else if (hasValidationError()) {
-                <p class="text-xs text-[#EF4444] mt-2 font-medium animate-fade-in flex items-center justify-center gap-1.5 text-center font-['Cairo',sans-serif]">
+                <p class="text-xs text-[#EF4444] mt-2 font-medium animate-fade-in flex items-center justify-center gap-1.5 text-center font-sans">
                   <span class="text-sm">⚠️</span>
                   <span>يجب أن يتكون رمز PIN من 6 إلى 8 أرقام رقمية فقط.</span>
                 </p>
@@ -176,7 +176,7 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
 
               <!-- Rate Limit Cooldown Notice (HTTP 429) -->
               @if (cooldownSeconds() > 0) {
-                <p class="text-xs text-[#F59E0B] mt-2 font-medium flex items-center justify-center gap-1.5 text-center font-['Cairo',sans-serif]">
+                <p class="text-xs text-[#F59E0B] mt-2 font-medium flex items-center justify-center gap-1.5 text-center font-sans">
                   <span>⏳</span>
                   <span>تم تجاوز عدد المحاولات. يرجى الانتظار {{ cooldownSeconds() }} ثانية...</span>
                 </p>
@@ -187,7 +187,7 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
             <button
               type="submit"
               [disabled]="loginForm.invalid || isLoading() || cooldownSeconds() > 0"
-              class="w-full mt-6 py-3.5 px-6 rounded-xl font-bold text-sm sm:text-base text-[#1C1426] bg-gradient-to-r from-[#F2BE45] via-[#EAB308] to-[#D99B32] hover:brightness-105 active:scale-[0.99] transition-all duration-150 shadow-lg shadow-[#F2BE45]/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-['Cairo',sans-serif]"
+              class="w-full mt-6 py-3.5 px-6 rounded-xl font-bold text-sm sm:text-base text-[#1C1426] bg-gradient-to-r from-[#F2BE45] via-[#EAB308] to-[#D99B32] hover:brightness-105 active:scale-[0.99] transition-all duration-150 shadow-lg shadow-[#F2BE45]/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-sans"
             >
               @if (isLoading()) {
                 <svg class="animate-spin w-5 h-5 text-[#1C1426]" fill="none" viewBox="0 0 24 24">
@@ -208,47 +208,119 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
       <!-- In RTL: order-2 renders on the LEFT!                                      -->
       <!-- No perfume image! Centerpiece: "يُونُس" with Tashkeel and elegant diacritics -->
       <!-- ========================================================================= -->
+      <!-- ========================================================================= -->
+      <!-- LEFT SECTION: Pure Arabic Brand Showcase (order-1 on mobile, order-2 on desktop) -->
+      <!-- In RTL: order-2 renders on the LEFT!                                      -->
+      <!-- Features: Official Unified Logo + Animated Concentric Golden Astronomical Rings -->
+      <!-- ========================================================================= -->
       <section
         aria-label="الهوية البصرية لمتجر يونس"
         class="order-1 lg:order-2 w-full lg:w-1/2 flex flex-col justify-center items-center px-4 sm:px-8 py-10 sm:py-14 lg:py-20 relative z-10 text-center overflow-hidden"
       >
-        <!-- Concentric Golden Halo Rings in Brand Section Background -->
-        <div class="absolute w-[280px] h-[280px] sm:w-[420px] sm:h-[420px] lg:w-[500px] lg:h-[500px] rounded-full border border-[#F2BE45]/15 pointer-events-none -z-10 brand-halo-outer"></div>
-        <div class="absolute w-[210px] h-[210px] sm:w-[320px] sm:h-[320px] lg:w-[380px] lg:h-[380px] rounded-full border border-[#F2BE45]/20 pointer-events-none -z-10 brand-halo-inner"></div>
-        <div class="absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-gradient-to-tr from-[#30213D]/40 via-[#F2BE45]/10 to-transparent blur-3xl pointer-events-none -z-10 brand-ambient-glow"></div>
-
-        <!-- Centerpiece Brand Identity Container -->
-        <div class="brand-centerpiece flex flex-col items-center justify-center max-w-lg w-full">
-          <!-- Minimalist Luxury Golden Atomizer Monogram Badge -->
-          <div class="mb-4 sm:mb-6 flex items-center justify-center">
-            <div class="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-2xl bg-gradient-to-b from-[#30213D]/80 to-[#1C1426]/90 border border-[#F2BE45]/40 flex items-center justify-center shadow-[0_0_24px_rgba(242,190,69,0.2)]">
-              <svg class="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-[#F2BE45] drop-shadow-[0_0_8px_rgba(242,190,69,0.5)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-              <!-- Fine Perfume Golden Mist Indicator Dot -->
-              <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#F2BE45] shadow-[0_0_8px_#F2BE45]"></span>
+        <!-- Centerpiece Brand Identity Container (Strictly centered decorative rings around Younes brand name) -->
+        <div class="relative brand-centerpiece flex flex-col items-center justify-center max-w-lg w-full">
+          <!-- Official Younes Application Brand Logo (Preserving original proportions, transparent background) -->
+          <div class="mb-3 sm:mb-4 flex items-center justify-center relative">
+            <div class="relative flex items-center justify-center">
+              <div class="absolute inset-0 w-28 h-28 sm:w-36 sm:h-36 -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2 rounded-full bg-[#F2BE45]/12 blur-2xl pointer-events-none"></div>
+              <img
+                src="assets/images/younes-logo.png"
+                alt="شعار يونس لنقاط البيع"
+                width="144"
+                height="132"
+                class="w-24 h-auto sm:w-28 md:w-32 lg:w-36 max-w-full object-contain pointer-events-none select-none drop-shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-transform duration-300 hover:scale-105"
+              />
             </div>
           </div>
 
-          <!-- Master Arabic Typography: "يُونُس" with Diacritics/Tashkeel -->
-          <h1 class="brand-heading text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-black font-['Cairo',sans-serif] text-transparent bg-clip-text bg-gradient-to-b from-[#FFF7DE] via-[#F2BE45] to-[#D99B32] select-none py-3 px-2 overflow-visible leading-[1.35] drop-shadow-[0_4px_24px_rgba(242,190,69,0.35)]">
-            يُونُس
+          <!-- Master Arabic Typography: "يُونُس" with Diacritics/Tashkeel and Concentric Halo Rings Centered Directly on It -->
+          <h1 class="brand-heading relative flex items-center justify-center text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-black font-sans text-transparent bg-clip-text bg-gradient-to-b from-[#FFF7DE] via-[#F2BE45] to-[#D99B32] select-none py-2 px-4 overflow-visible leading-tight drop-shadow-[0_4px_24px_rgba(242,190,69,0.35)]">
+            <!-- Concentric Golden Halo Rings (Strictly and geometrically centered around Younes brand name) -->
+            <div
+              aria-hidden="true"
+              class="brand-halo-center-container absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] lg:w-[560px] lg:h-[560px] pointer-events-none -z-10 flex items-center justify-center select-none"
+            >
+              <!-- Ambient Golden/Plum Radial Glow -->
+              <div class="absolute w-64 h-64 sm:w-80 sm:h-80 lg:w-96 lg:h-96 rounded-full bg-gradient-to-tr from-[#30213D]/40 via-[#F2BE45]/10 to-transparent blur-3xl pointer-events-none brand-ambient-glow"></div>
+
+              <!-- Outer Ring: Smooth clockwise rotation with elegant pause between cycles -->
+              <div class="absolute inset-0 rounded-full brand-halo-outer">
+                <svg class="w-full h-full" viewBox="0 0 560 560" fill="none">
+                  <!-- Outer segmented/dashed golden circle -->
+                  <circle
+                    cx="280"
+                    cy="280"
+                    r="270"
+                    stroke="url(#goldRingGradOuter)"
+                    stroke-width="1.5"
+                    stroke-dasharray="14 18"
+                    opacity="0.32"
+                  />
+                  <!-- 4 Cardinal Micro-Gem Accent Nodes -->
+                  <circle cx="280" cy="10" r="3.5" fill="#F2BE45" opacity="0.75" />
+                  <circle cx="550" cy="280" r="3.5" fill="#F2BE45" opacity="0.75" />
+                  <circle cx="280" cy="550" r="3.5" fill="#F2BE45" opacity="0.75" />
+                  <circle cx="10" cy="280" r="3.5" fill="#F2BE45" opacity="0.75" />
+                  <defs>
+                    <linearGradient id="goldRingGradOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#F2BE45" stop-opacity="0.8" />
+                      <stop offset="50%" stop-color="#D99B32" stop-opacity="0.25" />
+                      <stop offset="100%" stop-color="#F2BE45" stop-opacity="0.8" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+
+              <!-- Inner Ring: Counter-clockwise rotation with staggered pause -->
+              <div class="absolute w-[75%] h-[75%] rounded-full brand-halo-inner">
+                <svg class="w-full h-full" viewBox="0 0 420 420" fill="none">
+                  <!-- Inner fine golden circle with delicate arc accents -->
+                  <circle
+                    cx="210"
+                    cy="210"
+                    r="204"
+                    stroke="url(#goldRingGradInner)"
+                    stroke-width="1.2"
+                    stroke-dasharray="8 12"
+                    opacity="0.35"
+                  />
+                  <!-- 4 Diamond Accent Markers -->
+                  <polygon points="210,3 213,6 210,9 207,6" fill="#F2BE45" opacity="0.8" />
+                  <polygon points="417,210 414,213 411,210 414,207" fill="#F2BE45" opacity="0.8" />
+                  <polygon points="210,417 213,414 210,411 207,414" fill="#F2BE45" opacity="0.8" />
+                  <polygon points="3,210 6,213 9,210 6,207" fill="#F2BE45" opacity="0.8" />
+                  <defs>
+                    <linearGradient id="goldRingGradInner" x1="100%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#D99B32" stop-opacity="0.75" />
+                      <stop offset="50%" stop-color="#F2BE45" stop-opacity="0.2" />
+                      <stop offset="100%" stop-color="#D99B32" stop-opacity="0.75" />
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+
+              <!-- Innermost Fine Orbit Ring with gentle ambient pulse -->
+              <div class="absolute w-[52%] h-[52%] rounded-full border border-[#F2BE45]/15 pointer-events-none brand-halo-core"></div>
+            </div>
+
+            <!-- Younes Brand Title Text -->
+            <span class="relative z-10 pointer-events-none select-none">يُونُس</span>
           </h1>
 
           <!-- Arabic Subtitle: "للعطور ومستحضرات التجميل" with Golden Accent Lines -->
-          <div class="flex items-center justify-center gap-2.5 sm:gap-4 mt-3 sm:mt-5 lg:mt-6 w-full max-w-sm sm:max-w-md">
+          <div class="flex items-center justify-center gap-2.5 sm:gap-4 mt-2 sm:mt-4 lg:mt-5 w-full max-w-sm sm:max-w-md">
             <span class="flex-1 h-px bg-gradient-to-r from-transparent to-[#F2BE45]/70"></span>
-            <h2 class="text-sm sm:text-base md:text-lg lg:text-xl font-medium text-[#F4EFF8] tracking-widest font-['Cairo',sans-serif] select-none whitespace-nowrap">
+            <h2 class="text-sm sm:text-base md:text-lg lg:text-xl font-medium text-[#F4EFF8] tracking-widest font-sans select-none whitespace-nowrap">
               للعطور ومستحضرات التجميل
             </h2>
             <span class="flex-1 h-px bg-gradient-to-l from-transparent to-[#F2BE45]/70"></span>
           </div>
 
           <!-- Subtle Luxury Brand Hallmark -->
-          <div class="mt-4 sm:mt-6 flex items-center justify-center gap-2 text-[10px] sm:text-xs text-[#D99B32]/70 font-medium tracking-wider">
-            <span>✦</span>
+          <div class="mt-3 sm:mt-5 flex items-center justify-center gap-2 text-[10px] sm:text-xs text-[#D99B32]/70 font-medium tracking-wider">
+            
             <span>نظام نقاط البيع المعتمد</span>
-            <span>✦</span>
+            
           </div>
         </div>
       </section>
@@ -275,17 +347,50 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
       }
     }
 
-    @keyframes haloRotateSlow {
+    /* Outer Ring: Slow, elegant clockwise rotation with a distinct pause between cycles */
+    @keyframes haloRotateClockwiseWithPause {
       0% {
         transform: rotate(0deg);
       }
-      100% {
+      65% {
         transform: rotate(360deg);
+      }
+      100% {
+        transform: rotate(360deg); /* 35% elegant pause between rotation cycles */
+      }
+    }
+
+    /* Inner Ring: Smooth counter-clockwise rotation with a staggered, graceful pause */
+    @keyframes haloRotateCounterWithPause {
+      0% {
+        transform: rotate(0deg);
+      }
+      70% {
+        transform: rotate(-360deg);
+      }
+      100% {
+        transform: rotate(-360deg); /* 30% elegant pause between rotation cycles */
+      }
+    }
+
+    /* Innermost Subtle Core Ring: Gentle ambient breathing pulse */
+    @keyframes haloCorePulse {
+      0%, 100% {
+        opacity: 0.15;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 0.28;
+        transform: scale(1.025);
       }
     }
 
     .brand-centerpiece {
       animation: brandFloatIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .brand-name-orbit-wrapper {
+      position: relative;
     }
 
     .brand-heading {
@@ -295,11 +400,24 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
     }
 
     .brand-halo-outer {
-      animation: haloRotateSlow 60s linear infinite;
+      animation: haloRotateClockwiseWithPause 24s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      will-change: transform;
+      transform-origin: center center;
+      backface-visibility: hidden;
     }
 
     .brand-halo-inner {
-      animation: haloRotateSlow 45s linear infinite reverse;
+      animation: haloRotateCounterWithPause 30s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      will-change: transform;
+      transform-origin: center center;
+      backface-visibility: hidden;
+    }
+
+    .brand-halo-core {
+      animation: haloCorePulse 8s ease-in-out infinite;
+      will-change: opacity, transform;
+      transform-origin: center center;
+      backface-visibility: hidden;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -307,9 +425,11 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
       .brand-heading,
       .brand-halo-outer,
       .brand-halo-inner,
+      .brand-halo-core,
       .brand-ambient-glow {
         animation: none !important;
         transform: none !important;
+        transition: none !important;
       }
     }
   `]

@@ -5,6 +5,7 @@ export type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'historic
 
 /**
  * Luxury Semantic Status Badge Primitive
+ * Adapts between vibrant neon status colors in Dark Mode and dark readable WCAG contrast in Light Mode.
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/SHARED-COMPONENTS-PLAN.md
  */
 @Component({
@@ -13,13 +14,47 @@ export type BadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'historic
   imports: [CommonModule],
   template: `
     <span
-      [ngClass]="badgeClasses"
-      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border select-none transition-colors"
+      [ngClass]="[badgeClasses, 'app-badge-' + variant()]"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border select-none transition-colors"
     >
-      <span class="w-1.5 h-1.5 rounded-full" [ngClass]="dotClasses"></span>
+      <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" [ngClass]="dotClasses"></span>
       <ng-content></ng-content>
     </span>
-  `
+  `,
+  styles: [`
+    :host-context([data-theme="light"]) {
+      .app-badge-success {
+        background-color: var(--status-success-bg, #EAF7EE) !important;
+        color: var(--status-success-text, #14532D) !important;
+        border-color: var(--status-success-border, #86EFAC) !important;
+      }
+      .app-badge-warning {
+        background-color: var(--status-warning-bg, #FFFBEB) !important;
+        color: var(--status-warning-text, #78350F) !important;
+        border-color: var(--status-warning-border, #FCD34D) !important;
+      }
+      .app-badge-danger {
+        background-color: var(--status-danger-bg, #FDF2F2) !important;
+        color: var(--status-danger-text, #7F1D1D) !important;
+        border-color: var(--status-danger-border, #FCA5A5) !important;
+      }
+      .app-badge-historical {
+        background-color: #F3EEF9 !important;
+        color: #4A1D6D !important;
+        border-color: #D8B4FE !important;
+      }
+      .app-badge-info {
+        background-color: var(--status-info-bg, #EFF6FF) !important;
+        color: var(--status-info-text, #1E3A8A) !important;
+        border-color: var(--status-info-border, #93C5FD) !important;
+      }
+      .app-badge-neutral {
+        background-color: var(--surface-secondary, #F5F3EE) !important;
+        color: var(--text-primary, #29221B) !important;
+        border-color: var(--border-default, #E7E3DA) !important;
+      }
+    }
+  `]
 })
 export class BadgeComponent {
   readonly variant = input<BadgeVariant>('neutral');

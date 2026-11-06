@@ -36,7 +36,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
           <!-- Header -->
           <div class="flex items-center justify-between border-b border-[#453157] pb-3">
             <h2 class="text-base font-bold text-[#F4EFF8] flex items-center gap-2">
-              <span>💰</span>
+              
               <span>تسوية وتعديل رصيد العميل يدوياً (DEC-08)</span>
             </h2>
             <button
@@ -103,7 +103,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
                     (ngModelChange)="direction.set('decrease')"
                     class="hidden"
                   />
-                  <span>🟢</span>
+                  
                   <span>سداد / تخفيض مديونية (-)</span>
                 </label>
 
@@ -119,7 +119,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
                     (ngModelChange)="direction.set('increase')"
                     class="hidden"
                   />
-                  <span>🔴</span>
+                  
                   <span>إضافة مديونية جديدة (+)</span>
                 </label>
               </div>
@@ -188,7 +188,7 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
                 @if (isSubmitting()) {
                   <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
                 }
-                <span>💰 تأكيد وحفظ التسوية المالية</span>
+                <span>تأكيد وحفظ التسوية المالية</span>
               </button>
             </div>
           </form>

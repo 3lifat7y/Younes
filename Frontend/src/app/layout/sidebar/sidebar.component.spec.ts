@@ -108,13 +108,15 @@ describe('SidebarComponent', () => {
     expect(expandButton).toBeTruthy();
   });
 
-  it('should render the perfume showcase at the bottom when expanded', () => {
+  it('should completely omit the perfume showcase and image at the bottom when expanded', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const showcase = compiled.querySelector('app-perfume-showcase');
-    expect(showcase).toBeTruthy();
+    expect(showcase).toBeNull();
+    const perfumeImg = compiled.querySelector('img[src*="perfume"]');
+    expect(perfumeImg).toBeNull();
   });
 
-  it('should hide the perfume showcase when collapsed', () => {
+  it('should completely omit the perfume showcase when collapsed', () => {
     fixture.componentRef.setInput('collapsed', true);
     fixture.detectChanges();
 

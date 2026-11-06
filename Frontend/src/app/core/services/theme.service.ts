@@ -10,7 +10,7 @@ export type AppTheme = 'dark' | 'light';
  * - Storage persistence via 'younes_pos_theme' in localStorage.
  * - Anti-flash initialization with system preference fallback.
  * - Real-time DOM attribute ('data-theme') & class ('dark' | 'light') updates on document root.
- * - Dynamic PWA meta theme-color synchronization (#1C1426 in dark, #FFFFFF in light).
+ * - Dynamic PWA meta theme-color synchronization (#1C1426 in dark, #FAF9F6 in light).
  */
 @Injectable({
   providedIn: 'root'
@@ -94,10 +94,10 @@ export class ThemeService {
       root.classList.add('dark');
     }
 
-    // Synchronize meta theme-color for browser chrome and PWA titlebars
+    // Synchronize meta theme-color for browser chrome and PWA titlebars (#FAF9F6 in soft-white light mode)
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', theme === 'dark' ? '#1C1426' : '#FFFFFF');
+      metaThemeColor.setAttribute('content', theme === 'dark' ? '#1C1426' : '#FAF9F6');
     }
   }
 

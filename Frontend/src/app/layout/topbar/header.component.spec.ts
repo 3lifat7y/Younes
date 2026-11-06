@@ -3,6 +3,8 @@ import { HeaderComponent } from './header.component';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { PwaService } from '../../core/services/pwa.service';
+import { ToastService } from '../../core/services/toast.service';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
@@ -10,16 +12,26 @@ describe('HeaderComponent', () => {
   let cairoDateService: CairoDateService;
   let inactivityLockService: jasmine.SpyObj<InactivityLockService>;
   let themeService: ThemeService;
+  let pwaService: jasmine.SpyObj<PwaService>;
+  let toastService: jasmine.SpyObj<ToastService>;
 
   beforeEach(async () => {
     const lockSpy = jasmine.createSpyObj('InactivityLockService', ['executeLock']);
+    const pwaSpy = jasmine.createSpyObj('PwaService', ['promptInstall'], {
+      canInstall: jasmine.createSpy().and.returnValue(true),
+      isStandalone: jasmine.createSpy().and.returnValue(false),
+      isIos: jasmine.createSpy().and.returnValue(false)
+    });
+    const toastSpy = jasmine.createSpyObj('ToastService', ['showInfo', 'showSuccess', 'showWarning', 'showError']);
 
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
       providers: [
         CairoDateService,
         ThemeService,
-        { provide: InactivityLockService, useValue: lockSpy }
+        { provide: InactivityLockService, useValue: lockSpy },
+        { provide: PwaService, useValue: pwaSpy },
+        { provide: ToastService, useValue: toastSpy }
       ]
     }).compileComponents();
 
@@ -28,11 +40,15 @@ describe('HeaderComponent', () => {
     cairoDateService = TestBed.inject(CairoDateService);
     inactivityLockService = TestBed.inject(InactivityLockService) as jasmine.SpyObj<InactivityLockService>;
     themeService = TestBed.inject(ThemeService);
+    pwaService = TestBed.inject(PwaService) as jasmine.SpyObj<PwaService>;
+    toastService = TestBed.inject(ToastService) as jasmine.SpyObj<ToastService>;
     fixture.detectChanges();
   });
 
   afterEach(() => {
-    cairoDateService.ngOnDestroy();
+    if (typeof cairoDateService?.ngOnDestroy === 'function') {
+      cairoDateService.ngOnDestroy();
+    }
   });
 
   it('should create the header component', () => {
@@ -72,18 +88,9 @@ describe('HeaderComponent', () => {
     expect(compiled.textContent).not.toContain('YOUNES PERFUMES & COSMETICS');
   });
 
-  it('should trigger manual lock when lock button is clicked', () => {
+  it('should render theme toggle button and toggle theme between dark and light independently', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const lockButton = compiled.querySelector('button[title*="قفل الشاشة"]') as HTMLButtonElement;
-    expect(lockButton).toBeTruthy();
-
-    lockButton.click();
-    expect(inactivityLockService.executeLock).toHaveBeenCalledWith('Manual');
-  });
-
-  it('should render theme toggle button and toggle theme between dark and light', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    const themeButton = compiled.querySelector('button[title*="الوضع"]') as HTMLButtonElement;
+    const themeButton = compiled.querySelector('[data-testid="theme-toggle-button"]') as HTMLButtonElement;
     expect(themeButton).toBeTruthy();
 
     const initialTheme = themeService.currentTheme();
@@ -91,5 +98,89 @@ describe('HeaderComponent', () => {
     fixture.detectChanges();
 
     expect(themeService.currentTheme()).not.toBe(initialTheme);
+  });
+
+  it('should toggle Admin dropdown open and closed on trigger click', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const trigger = compiled.querySelector('[data-testid="admin-dropdown-trigger"]') as HTMLButtonElement;
+    expect(trigger).toBeTruthy();
+    expect(component.isDropdownOpen()).toBeFalse();
+
+    // Click trigger to open
+    trigger.click();
+    fixture.detectChanges();
+    expect(component.isDropdownOpen()).toBeTrue();
+    expect(compiled.querySelector('[data-testid="admin-dropdown-menu"]')).toBeTruthy();
+
+    // Click trigger again to close
+    trigger.click();
+    fixture.detectChanges();
+    expect(component.isDropdownOpen()).toBeFalse();
+    expect(compiled.querySelector('[data-testid="admin-dropdown-menu"]')).toBeFalsy();
+  });
+
+  it('should close dropdown when Escape key is pressed', () => {
+    component.isDropdownOpen.set(true);
+    fixture.detectChanges();
+
+    const event = new KeyboardEvent('keydown', { key: 'Escape' });
+    document.dispatchEvent(event);
+    fixture.detectChanges();
+
+    expect(component.isDropdownOpen()).toBeFalse();
+  });
+
+  it('should close dropdown when clicking outside the component', () => {
+    component.isDropdownOpen.set(true);
+    fixture.detectChanges();
+
+    const outsideElement = document.createElement('div');
+    document.body.appendChild(outsideElement);
+    const clickEvent = new MouseEvent('click', { bubbles: true });
+    outsideElement.dispatchEvent(clickEvent);
+    fixture.detectChanges();
+
+    expect(component.isDropdownOpen()).toBeFalse();
+    document.body.removeChild(outsideElement);
+  });
+
+  it('should trigger manual lock and close dropdown when lock terminal item is clicked', () => {
+    component.isDropdownOpen.set(true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const lockButton = compiled.querySelector('[data-testid="lock-terminal-item"]') as HTMLButtonElement;
+    expect(lockButton).toBeTruthy();
+
+    lockButton.click();
+    expect(inactivityLockService.executeLock).toHaveBeenCalledWith('Manual');
+    expect(component.isDropdownOpen()).toBeFalse();
+  });
+
+  it('should emit draftsClick and close dropdown when warehouses item is clicked', () => {
+    spyOn(component.draftsClick, 'emit');
+    component.isDropdownOpen.set(true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const warehousesBtn = compiled.querySelector('[data-testid="warehouses-drafts-item"]') as HTMLButtonElement;
+    expect(warehousesBtn).toBeTruthy();
+
+    warehousesBtn.click();
+    expect(component.draftsClick.emit).toHaveBeenCalled();
+    expect(component.isDropdownOpen()).toBeFalse();
+  });
+
+  it('should trigger pwa prompt and close dropdown when install app item is clicked', async () => {
+    component.isDropdownOpen.set(true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const installBtn = compiled.querySelector('[data-testid="install-app-item"]') as HTMLButtonElement;
+    expect(installBtn).toBeTruthy();
+
+    await component.onInstallAppClick();
+    expect(pwaService.promptInstall).toHaveBeenCalled();
+    expect(component.isDropdownOpen()).toBeFalse();
   });
 });

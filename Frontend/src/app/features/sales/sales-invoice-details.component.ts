@@ -70,7 +70,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
               </span>
             </div>
             <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
-              <span>🧾</span>
+              
               <span>تفاصيل فاتورة المبيعات (لقطة مجمدة - DEC-09)</span>
             </h1>
           </div>
@@ -83,7 +83,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
               class="px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] border border-[#D99B32]/70 text-[#F2BE45] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
               title="إعادة طباعة الإيصال البسيط (9 بنود معتمدة)"
             >
-              <span>🖨</span>
+              
               <span>إعادة طباعة الإيصال البسيط</span>
             </button>
 
@@ -94,7 +94,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
                 class="px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer shadow-md"
                 title="تحصيل المبلغ المتبقي على الفاتورة"
               >
-                <span>💳</span>
+                
                 <span>تحصيل المبلغ المتبقي</span>
               </a>
             }
@@ -158,7 +158,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
         <div class="rounded-xl bg-[#1C1426] border border-[#453157] shadow-md overflow-hidden">
           <div class="px-4 py-3 bg-[#30213D]/50 border-b border-[#453157] flex items-center justify-between">
             <span class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
-              <span>📦</span>
+              
               <span>أصناف الفاتورة المجمدة (أسعار بيع ثابتة وقت الشراء لا تتأثر بتعديل الكتالوج - REQ-SAL-09)</span>
             </span>
             <span class="text-xs text-[#B9AFC2]">

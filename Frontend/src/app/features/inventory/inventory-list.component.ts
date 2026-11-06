@@ -44,7 +44,7 @@ import { ProductDto } from '../../core/models/product.models';
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-lg">
         <div>
           <div class="flex items-center gap-2.5">
-            <span class="text-xl">🏬</span>
+            
             <h1 class="text-lg md:text-xl font-bold text-[#F4EFF8] tracking-wide">
               إدارة المخزون الفعلي ومراقبة الكميات
             </h1>
@@ -75,7 +75,7 @@ import { ProductDto } from '../../core/models/product.models';
             routerLink="/purchases/create"
           >
             <div class="flex items-center gap-1.5">
-              <span>📦</span>
+              
               <span>توريد بضاعة للمخزن</span>
             </div>
           </app-button>
@@ -300,7 +300,7 @@ import { ProductDto } from '../../core/models/product.models';
                       class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
                       title="متابعة وتفاصيل رصيد الصنف"
                     >
-                      📊
+                      <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                     </a>
 
                     <!-- View Product in Catalog -->
@@ -309,7 +309,7 @@ import { ProductDto } from '../../core/models/product.models';
                       class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
                       title="عرض بطاقة المنتج في الدليل التجاري"
                     >
-                      👁️
+                      <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     </a>
                   </div>
                 </td>

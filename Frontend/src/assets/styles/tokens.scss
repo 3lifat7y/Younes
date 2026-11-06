@@ -6,7 +6,7 @@
 
 :root,
 [data-theme="dark"] {
-  /* Surfaces & Backgrounds */
+  /* Surfaces & Backgrounds (Dark Mode Luxury Plum/Purple Identity) */
   --app-background: #100B18;
   --surface-primary: #1C1426;
   --surface-header: #171020;
@@ -19,9 +19,6 @@
   /* Sidebar Specifics */
   --sidebar-bg: #1C1426;
   --sidebar-header: #171020;
-  --sidebar-vignette-mid: rgba(28, 20, 38, 0.45);
-  --sidebar-vignette-mid2: rgba(28, 20, 38, 0.92);
-  --sidebar-vignette-edge: #1C1426;
 
   /* Typography */
   --text-primary: #F4EFF8;
@@ -39,6 +36,7 @@
   --accent-gold-hover: #D99B32;
   --accent-gold-soft: rgba(242, 190, 69, 0.15);
   --accent-plum: #30213D;
+  --btn-text: #1C1426;
 
   /* Form Controls */
   --input-bg: #30213D;
@@ -87,82 +85,80 @@
 }
 
 [data-theme="light"] {
-  /* Surfaces & Backgrounds */
-  --app-background: #F6F3F8;
-  --surface-primary: #FFFFFF;
-  --surface-header: #FFFFFF;
-  --surface-secondary: #F0EBF4;
-  --surface-muted: #F8F5FA;
-  --surface-hover: #EBE4F0;
-  --surface-card: #FFFFFF;
-  --surface-overlay: #FFFFFF;
+  /* Surfaces & Backgrounds (Lighter, Cleaner Soft-White Palette) */
+  --app-background: #FAF9F6;       /* Main Background */
+  --surface-primary: #F8F7F3;      /* Surface Background (Sidebar, Navbar, Base Panels) */
+  --surface-header: #F5F3EE;       /* Secondary Background / Header Variant */
+  --surface-secondary: #F5F3EE;    /* Secondary Background (Table headers, Badges, Sub-panels) */
+  --surface-muted: #F0ECE4;        /* Soft Tinted Surface */
+  --surface-hover: #EFECE5;        /* Interactive Surface Hover */
+  --surface-card: #FFFFFF;         /* Card Background */
+  --surface-overlay: #FFFFFF;      /* Modal / Dialog / Drawer Surface */
 
   /* Sidebar Specifics */
-  --sidebar-bg: #FFFFFF;
-  --sidebar-header: #FAF8FC;
-  --sidebar-vignette-mid: rgba(255, 255, 255, 0.5);
-  --sidebar-vignette-mid2: rgba(255, 255, 255, 0.95);
-  --sidebar-vignette-edge: #FFFFFF;
+  --sidebar-bg: #F8F7F3;
+  --sidebar-header: #F5F3EE;
 
-  /* Typography */
-  --text-primary: #261D2D;
-  --text-secondary: #655A6D;
-  --text-muted: #817688;
-  --text-disabled: #A69CAB;
+  /* Typography (High Contrast, Accessible Soft-White Hierarchy) */
+  --text-primary: #29221B;         /* Primary Text */
+  --text-secondary: #625B52;       /* Secondary Text */
+  --text-muted: #82796E;           /* Muted Text */
+  --text-disabled: #A39B90;        /* Disabled / Placeholder Text */
 
   /* Borders & Dividers */
-  --border-default: #E6DFEA;
-  --border-strong: #D7CCDF;
-  --border-subtle: #EEE8F1;
+  --border-default: #E7E3DA;       /* Borders */
+  --border-strong: #D8D2C6;        /* Strong Borders */
+  --border-subtle: #EFECE5;        /* Subtle Separators */
 
   /* Brand Accents */
-  --accent-gold: #D99B32;
-  --accent-gold-hover: #B87F20;
-  --accent-gold-soft: #F7E7BE;
-  --accent-plum: #35213F;
+  --accent-gold: #D99B32;          /* Primary Gold */
+  --accent-gold-hover: #A66A16;    /* Dark Gold */
+  --accent-gold-soft: rgba(217, 155, 50, 0.12);
+  --accent-plum: #3A2542;
+  --btn-text: #251B10;             /* Button Text */
 
   /* Form Controls */
-  --input-bg: #FFFFFF;
-  --input-border: #D7CCDF;
-  --input-text: #261D2D;
-  --input-placeholder: #A69CAB;
+  --input-bg: #FFFFFF;             /* Clean White Input Background */
+  --input-border: #E7E3DA;         /* Clean Soft Borders */
+  --input-text: #29221B;           /* Primary Text */
+  --input-placeholder: #82796E;     /* Muted Placeholder Text */
 
-  /* Shadows */
-  --card-shadow: 0 2px 12px rgba(38, 29, 45, 0.06);
-  --overlay-shadow: 0 8px 30px rgba(38, 29, 45, 0.12);
+  /* Shadows (Soft, refined clean shadows) */
+  --card-shadow: 0 2px 8px rgba(41, 34, 27, 0.05), 0 1px 2px rgba(41, 34, 27, 0.03);
+  --overlay-shadow: 0 10px 30px rgba(41, 34, 27, 0.10);
 
-  /* Semantic Status Colors (Tested WCAG AA readable contrast for Light Mode) */
+  /* Semantic Status Colors (Tested WCAG AA/AAA readable contrast on soft-white) */
   --status-success: #16A34A;
-  --status-success-bg: #DCFCE7;
-  --status-success-text: #15803D;
+  --status-success-bg: #EAF7EE;
+  --status-success-text: #14532D;   /* Dark readable green (> 7.5:1 contrast) */
   --status-success-border: #86EFAC;
 
   --status-warning: #D97706;
-  --status-warning-bg: #FEF3C7;
-  --status-warning-text: #B45309;
+  --status-warning-bg: #FFFBEB;
+  --status-warning-text: #78350F;   /* Dark readable amber (> 7.5:1 contrast) */
   --status-warning-border: #FCD34D;
 
   --status-danger: #DC2626;
-  --status-danger-bg: #FEE2E2;
-  --status-danger-text: #B91C1C;
+  --status-danger-bg: #FDF2F2;
+  --status-danger-text: #7F1D1D;    /* Dark readable red (> 8:1 contrast) */
   --status-danger-border: #FCA5A5;
 
   --status-info: #2563EB;
-  --status-info-bg: #DBEAFE;
-  --status-info-text: #1D4ED8;
+  --status-info-bg: #EFF6FF;
+  --status-info-text: #1E3A8A;      /* Dark readable blue (> 8:1 contrast) */
   --status-info-border: #93C5FD;
 
   /* Legacy Backward-Compatibility Variables in Light Mode */
-  --color-deep-plum: #F6F3F8;
-  --color-dark-purple: #FFFFFF;
-  --color-muted-purple: #F0EBF4;
-  --color-purple-border: #E6DFEA;
+  --color-deep-plum: #FAF9F6;
+  --color-dark-purple: #F8F7F3;
+  --color-muted-purple: #F5F3EE;
+  --color-purple-border: #E7E3DA;
   --color-golden-yellow: #D99B32;
-  --color-warm-gold: #B87F20;
-  --color-off-white: #261D2D;
-  --color-muted-text: #655A6D;
-  --color-status-success: #16A34A;
-  --color-status-warning: #D97706;
-  --color-status-danger: #DC2626;
-  --color-status-info: #2563EB;
+  --color-warm-gold: #A66A16;
+  --color-off-white: #29221B;
+  --color-muted-text: #625B52;
+  --color-status-success: #14532D;
+  --color-status-warning: #78350F;
+  --color-status-danger: #7F1D1D;
+  --color-status-info: #1E3A8A;
 }

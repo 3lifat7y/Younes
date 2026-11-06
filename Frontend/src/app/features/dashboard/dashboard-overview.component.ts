@@ -42,11 +42,11 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
         <div class="space-y-1">
           <div class="flex items-center gap-3">
-            <span class="text-2xl">✨</span>
+            
             <h1 class="text-xl md:text-2xl font-black text-[#F4EFF8] tracking-tight">
               لوحة العمليات اليومية
             </h1>
-            <span class="px-2.5 py-0.5 rounded-full bg-[#30213D] border border-[#453157] text-xs font-mono text-[#D99B32] font-semibold">
+            <span class="px-2.5 py-0.5 rounded-full bg-[#30213D] border border-[#453157] text-xs font-mono text-[#D99B32] font-semibold whitespace-nowrap flex-shrink-0">
               توقيت القاهرة (DEC-12)
             </span>
           </div>
@@ -69,7 +69,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
               class="text-sm inline-block"
               [class.animate-spin]="dashboardService.isRefreshing() || dashboardService.isLoading()"
             >
-              🔄
+              <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </span>
             <span class="hidden sm:inline">
               @if (dashboardService.isRefreshing()) {
@@ -91,7 +91,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
             (click)="navigateTo('/pos')"
             class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#D99B32] to-[#F2BE45] text-[#100B18] text-xs font-bold shadow-lg hover:shadow-[#F2BE45]/30 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2"
           >
-            <span class="text-base">⚡</span>
+            
             <span>عملية بيع سريعة (F2)</span>
           </button>
 
@@ -101,7 +101,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
             (click)="navigateTo('/purchases/create')"
             class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
           >
-            <span>📥</span>
+            
             <span>فاتورة مشتريات</span>
           </button>
 
@@ -111,7 +111,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
             (click)="navigateTo('/inventory')"
             class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
           >
-            <span>📦</span>
+            
             <span>فحص المخزون</span>
           </button>
         </div>
@@ -255,14 +255,14 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
             <!-- Table Header Bar -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#453157]">
               <div class="flex items-center gap-2.5">
-                <span class="text-lg">🧾</span>
+                
                 <h2 class="text-base font-bold text-[#F4EFF8]">فواتير اليوم المكتملة</h2>
                 <span class="px-2 py-0.5 rounded-full bg-[#30213D] border border-[#453157] text-xs font-mono font-bold text-[#F2BE45]">
                   {{ filteredTodayInvoices().length }}
                 </span>
                 @if (dashboardService.isRefreshing()) {
                   <span class="text-[11px] text-[#F2BE45] animate-pulse flex items-center gap-1 mr-2">
-                    <span>⚡</span>
+                    
                     <span>تحديث حي...</span>
                   </span>
                 }
@@ -329,17 +329,15 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                         </td>
 
                         <!-- Total Amount -->
-                        <td class="p-3 font-mono font-bold text-[#F2BE45] text-left">
-                          {{ inv.totalAmount | number:'1.2-2' }} ج.م
+                        <td class="p-3 font-mono font-bold text-[#F2BE45] text-left whitespace-nowrap">{{ inv.totalAmount | number:'1.2-2' }} ج.م
                         </td>
 
                         <!-- Paid Amount -->
-                        <td class="p-3 font-mono text-[#4ADE80] text-left">
-                          {{ inv.paidAmount | number:'1.2-2' }} ج.م
+                        <td class="p-3 font-mono text-[#4ADE80] text-left whitespace-nowrap">{{ inv.paidAmount | number:'1.2-2' }} ج.م
                         </td>
 
                         <!-- Remaining Amount -->
-                        <td class="p-3 font-mono text-left" [class.text-[#F87171]]="inv.remainingAmount > 0" [class.text-[#A69AA8]]="inv.remainingAmount === 0">
+                        <td class="p-3 font-mono text-left whitespace-nowrap" [class.text-[#F87171]]="inv.remainingAmount > 0" [class.text-[#A69AA8]]="inv.remainingAmount === 0">
                           {{ inv.remainingAmount | number:'1.2-2' }} ج.م
                         </td>
 
@@ -370,7 +368,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                               class="p-1.5 rounded-lg bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-[#F4EFF8] text-xs transition-colors"
                               title="عرض تفاصيل الفاتورة والمواد"
                             >
-                              👁️
+                              <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                             </button>
 
                             <!-- Simple 9-Field Thermal Receipt Print (DEC-07) -->
@@ -380,7 +378,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                               class="p-1.5 rounded-lg bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-[#F2BE45] text-xs transition-colors"
                               title="طباعة الإيصال البسيط (DEC-07)"
                             >
-                              🖨️
+                              <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                             </button>
 
                             <!-- Debt Collection Shortcut (If Remaining > 0) -->
@@ -391,7 +389,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                                 class="p-1.5 rounded-lg bg-[#78350F]/60 border border-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#100B18] text-[#FCD34D] text-xs font-bold transition-all"
                                 title="تحصيل المبلغ المتبقي"
                               >
-                                💵 سداد
+                                سداد
                               </button>
                             }
                           </div>
@@ -411,7 +409,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
           <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3">
             <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
               <div class="flex items-center gap-2">
-                <span class="text-base">💾</span>
+                
                 <h3 class="text-sm font-bold text-[#F4EFF8]">مسودات نقطة البيع</h3>
               </div>
               <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold">
@@ -425,7 +423,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 
             @if (dashboardService.activeDrafts().length === 0) {
               <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#A69AA8] space-y-1">
-                <span>✅</span>
+                
                 <p>لا توجد مسودات مبيعات معلقة حالياً</p>
               </div>
             } @else {
@@ -485,7 +483,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 
             @if (dashboardService.lowStockItems().length === 0) {
               <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#86EFAC] space-y-1">
-                <span>🛡️</span>
+                
                 <p>جميع المنتجات متوفرة بمستويات مخزون آمنة</p>
               </div>
             } @else {
@@ -516,7 +514,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                         class="p-1 rounded-lg bg-[#453157] text-[#F2BE45] hover:bg-[#F2BE45] hover:text-[#100B18] text-xs transition-colors"
                         title="توريد مشتريات للمنتج"
                       >
-                        ➕
+                        <svg class="w-3 h-3 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                       </button>
                     </div>
                   </div>

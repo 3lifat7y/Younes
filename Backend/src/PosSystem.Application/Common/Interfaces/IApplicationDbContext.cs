@@ -24,6 +24,8 @@ public interface IApplicationDbContext
     DbSet<SalesInvoice> SalesInvoices { get; }
     DbSet<SalesInvoiceItem> SalesInvoiceItems { get; }
     DbSet<SalePayment> SalePayments { get; }
+    DbSet<Return> Returns { get; }
+    DbSet<ReturnItem> ReturnItems { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);

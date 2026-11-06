@@ -4,7 +4,9 @@ import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { SettingsOverviewComponent } from './settings-overview.component';
 import { SettingsService } from '../../core/services/settings.service';
-import { UserProfileDto, SystemHealthDto } from '../../core/models/settings.models';
+import { InactivityLockService } from '../../core/services/inactivity-lock.service';
+import { ToastService } from '../../core/services/toast.service';
+import { UserProfileDto, AutoLockSettingDto } from '../../core/models/settings.models';
 
 describe('SettingsOverviewComponent', () => {
   let component: SettingsOverviewComponent;
@@ -12,9 +14,20 @@ describe('SettingsOverviewComponent', () => {
 
   let mockSettingsService: {
     currentUser: ReturnType<typeof signal<UserProfileDto | null>>;
-    systemHealth: ReturnType<typeof signal<SystemHealthDto | null>>;
     getCurrentUser: jasmine.Spy;
-    getHealth: jasmine.Spy;
+    getAutoLockSetting: jasmine.Spy;
+    updateAutoLockSetting: jasmine.Spy;
+  };
+
+  let mockInactivityLockService: {
+    timeoutMinutes: ReturnType<typeof signal<number>>;
+    updateDuration: jasmine.Spy;
+  };
+
+  let mockToastService: {
+    showSuccess: jasmine.Spy;
+    showError: jasmine.Spy;
+    showWarning: jasmine.Spy;
   };
 
   const sampleUser: UserProfileDto = {
@@ -25,26 +38,36 @@ describe('SettingsOverviewComponent', () => {
     createdAtUtc: '2026-11-05T01:00:00Z'
   };
 
-  const sampleHealth: SystemHealthDto = {
-    status: 'Healthy',
-    framework: '.NET 10.0',
-    timestamp: '2026-11-06T02:00:00Z',
-    version: '1.0.0'
+  const sampleAutoLock: AutoLockSettingDto = {
+    autoLockTimeoutMinutes: 15
   };
 
   beforeEach(async () => {
     mockSettingsService = {
       currentUser: signal<UserProfileDto | null>(sampleUser),
-      systemHealth: signal<SystemHealthDto | null>(null),
       getCurrentUser: jasmine.createSpy('getCurrentUser').and.returnValue(of(sampleUser)),
-      getHealth: jasmine.createSpy('getHealth').and.returnValue(of(sampleHealth))
+      getAutoLockSetting: jasmine.createSpy('getAutoLockSetting').and.returnValue(of(sampleAutoLock)),
+      updateAutoLockSetting: jasmine.createSpy('updateAutoLockSetting').and.returnValue(of(sampleAutoLock))
+    };
+
+    mockInactivityLockService = {
+      timeoutMinutes: signal<number>(10),
+      updateDuration: jasmine.createSpy('updateDuration')
+    };
+
+    mockToastService = {
+      showSuccess: jasmine.createSpy('showSuccess'),
+      showError: jasmine.createSpy('showError'),
+      showWarning: jasmine.createSpy('showWarning')
     };
 
     await TestBed.configureTestingModule({
       imports: [SettingsOverviewComponent],
       providers: [
         provideRouter([]),
-        { provide: SettingsService, useValue: mockSettingsService }
+        { provide: SettingsService, useValue: mockSettingsService },
+        { provide: InactivityLockService, useValue: mockInactivityLockService },
+        { provide: ToastService, useValue: mockToastService }
       ]
     }).compileComponents();
 
@@ -53,26 +76,62 @@ describe('SettingsOverviewComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should initialize and fetch current operator profile', () => {
+  it('should initialize and fetch current operator profile and auto-lock setting', () => {
     expect(component).toBeTruthy();
     expect(mockSettingsService.getCurrentUser).toHaveBeenCalled();
-    expect(component.currentUser()).toEqual(sampleUser);
+    expect(mockSettingsService.getAutoLockSetting).toHaveBeenCalled();
+    expect(mockInactivityLockService.updateDuration).toHaveBeenCalledWith(15, true);
+    expect(component.selectedDuration()).toBe(15);
   });
 
-  it('should check system health and open health modal', () => {
-    mockSettingsService.systemHealth.set(sampleHealth);
-    component.checkHealth();
+  it('should allow selecting predefined durations', () => {
+    component.selectPredefined(25);
+    expect(component.selectedDuration()).toBe(25);
+    expect(component.validationError()).toBeNull();
 
-    expect(mockSettingsService.getHealth).toHaveBeenCalled();
-    expect(component.isCheckingHealth()).toBeFalse();
-    expect(component.healthModalOpen()).toBeTrue();
+    component.selectPredefined(30);
+    expect(component.selectedDuration()).toBe(30);
   });
 
-  it('should handle health check failure gracefully', () => {
-    mockSettingsService.getHealth.and.returnValue(throwError(() => new Error('Health check error')));
-    component.checkHealth();
+  it('should validate custom duration within range (1 - 180)', () => {
+    // Valid input
+    component.onCustomInputChange({ target: { value: '45' } } as unknown as Event);
+    expect(component.selectedDuration()).toBe(45);
+    expect(component.validationError()).toBeNull();
 
-    expect(component.isCheckingHealth()).toBeFalse();
-    expect(component.healthModalOpen()).toBeFalse();
+    // Invalid < 1
+    component.onCustomInputChange({ target: { value: '0' } } as unknown as Event);
+    expect(component.validationError()).toBe('يجب أن تكون مدة القفل التلقائي بين 1 و 180 دقيقة');
+
+    // Invalid > 180
+    component.onCustomInputChange({ target: { value: '200' } } as unknown as Event);
+    expect(component.validationError()).toBe('يجب أن تكون مدة القفل التلقائي بين 1 و 180 دقيقة');
+
+    // Invalid non-number
+    component.onCustomInputChange({ target: { value: 'abc' } } as unknown as Event);
+    expect(component.validationError()).toBe('يرجى إدخال مدة صحيحة بالدقائق');
+  });
+
+  it('should save auto lock duration successfully', () => {
+    component.selectPredefined(20);
+    mockSettingsService.updateAutoLockSetting.and.returnValue(of({ autoLockTimeoutMinutes: 20 }));
+
+    component.saveAutoLockDuration();
+
+    expect(mockSettingsService.updateAutoLockSetting).toHaveBeenCalledWith(20);
+    expect(mockInactivityLockService.updateDuration).toHaveBeenCalledWith(20, true);
+    expect(mockToastService.showSuccess).toHaveBeenCalledWith('تم حفظ وتفعيل مدة القفل التلقائي (20 دقيقة) بنجاح');
+    expect(component.isSaving()).toBeFalse();
+  });
+
+  it('should handle save error gracefully with error toast', () => {
+    component.selectPredefined(20);
+    mockSettingsService.updateAutoLockSetting.and.returnValue(throwError(() => new Error('Server error')));
+
+    component.saveAutoLockDuration();
+
+    expect(mockSettingsService.updateAutoLockSetting).toHaveBeenCalledWith(20);
+    expect(mockToastService.showError).toHaveBeenCalledWith('تعذر حفظ إعداد القفل التلقائي في الخادم. يرجى المحاولة مرة أخرى.');
+    expect(component.isSaving()).toBeFalse();
   });
 });

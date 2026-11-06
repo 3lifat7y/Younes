@@ -60,7 +60,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                 (btnClick)="openPrintModal()"
               >
                 <div class="flex items-center gap-2">
-                  <span>🏷️</span>
+                  
                   <span>طباعة ملصق الباركود</span>
                 </div>
               </app-button>
@@ -72,7 +72,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                 (btnClick)="openReplacementModal()"
               >
                 <div class="flex items-center gap-1.5 text-xs">
-                  <span>🔄</span>
+                  
                   <span>استبدال الباركود</span>
                 </div>
               </app-button>
@@ -85,7 +85,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                 (btnClick)="generateInitialBarcode()"
               >
                 <div class="flex items-center gap-2">
-                  <span>✨</span>
+                  
                   <span>توليد باركود كود 128 تسلسلي</span>
                 </div>
               </app-button>
@@ -98,7 +98,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
               [routerLink]="['/products', product()?.id, 'edit']"
             >
               <div class="flex items-center gap-1.5 text-xs">
-                <span>✏️</span>
+                
                 <span>تعديل المنتج</span>
               </div>
             </app-button>
@@ -113,7 +113,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
             <div class="p-6 rounded-2xl bg-[#30213D] border border-[#453157] shadow-xl space-y-4">
               <div class="flex items-center justify-between border-b border-[#453157] pb-3">
                 <h2 class="text-base font-bold text-[#F4EFF8] flex items-center gap-2">
-                  <span>📋</span>
+                  
                   <span>البيانات التجارية والتعريفية</span>
                 </h2>
                 <span class="text-xs px-2.5 py-1 rounded-full bg-[#1C1426] border border-[#453157] text-[#D99B32] font-mono">
@@ -165,7 +165,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
             <div class="p-6 rounded-2xl bg-[#30213D] border border-[#453157] shadow-xl space-y-4">
               <div class="flex items-center justify-between border-b border-[#453157] pb-3">
                 <h2 class="text-base font-bold text-[#F4EFF8] flex items-center gap-2">
-                  <span>📦</span>
+                  
                   <span>حالة المخزون الفعلي (المستودع)</span>
                 </h2>
                 @if (stock()) {
@@ -221,7 +221,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
               <div class="w-full">
                 <div class="flex items-center justify-between border-b border-[#453157] pb-3 mb-4 text-xs">
                   <span class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
-                    <span>🔲</span>
+                    
                     <span>باركود المنتج كود 128</span>
                   </span>
                   <span class="text-[10px] text-[#D99B32] font-semibold">Code 128 Sequential</span>
@@ -302,7 +302,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                     class="w-full"
                   >
                     <div class="flex items-center justify-center gap-2">
-                      <span>🖨️</span>
+                      
                       <span class="font-bold">طباعة ملصقات الباركود للمتجر</span>
                     </div>
                   </app-button>
