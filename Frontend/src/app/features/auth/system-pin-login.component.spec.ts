@@ -285,21 +285,31 @@ describe('SystemPinLoginComponent', () => {
     expect(routerSpy.navigateByUrl).toHaveBeenCalledWith('/dashboard');
   });
 
-  it('should render split-screen layout with Younes branding and perfume showcase', () => {
+  it('should render reversed split-screen layout with Younes branding and login form on the right', () => {
     const compiled = fixture.nativeElement as HTMLElement;
 
-    // Brand heading "يونس"
+    // Brand heading "يُونُس" with diacritics / tashkeel
     const brandHeading = compiled.querySelector('h1');
-    expect(brandHeading?.textContent?.trim()).toBe('يونس');
+    expect(brandHeading?.textContent?.trim()).toBe('يُونُس');
 
-    // Subtitle "مستحضرات التجميل"
-    expect(compiled.textContent).toContain('مستحضرات التجميل');
+    // Subtitle "للعطور ومستحضرات التجميل"
+    expect(compiled.textContent).toContain('للعطور ومستحضرات التجميل');
 
-    // Perfume showcase image
-    const perfumeImg = compiled.querySelector('img[alt="عطر يونس الفاخر"]');
-    expect(perfumeImg).toBeTruthy();
+    // Large perfume image must be completely removed from login page
+    const perfumeImg = compiled.querySelector('img[alt*="عطر"]');
+    expect(perfumeImg).toBeNull();
 
-    // Golden lock badge on right login card
+    // Right login card section (order-2 on mobile, order-1 on desktop)
+    const loginSection = compiled.querySelector('section[aria-label="نموذج تسجيل الدخول"]');
+    expect(loginSection).toBeTruthy();
+    expect(loginSection?.classList.contains('lg:order-1')).toBeTrue();
+
+    // Left brand identity section (order-1 on mobile, order-2 on desktop)
+    const brandSection = compiled.querySelector('section[aria-label="الهوية البصرية لمتجر يونس"]');
+    expect(brandSection).toBeTruthy();
+    expect(brandSection?.classList.contains('lg:order-2')).toBeTrue();
+
+    // Golden lock badge on login card
     const lockBadge = compiled.querySelector('div.w-14.h-14 svg');
     expect(lockBadge).toBeTruthy();
 

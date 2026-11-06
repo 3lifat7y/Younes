@@ -24,97 +24,47 @@ import { ToastService } from '../../core/services/toast.service';
   ],
   template: `
     <div class="min-h-screen w-full bg-[#100B18] text-[#F4EFF8] flex flex-col lg:flex-row relative overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar select-none" dir="rtl">
-      <!-- Background Decorative Sweeping Golden Ribbons (Reference Design) -->
-      <!-- Top-Left Golden Ribbon -->
-      <svg class="absolute top-0 left-0 w-72 h-72 md:w-[480px] md:h-[480px] pointer-events-none opacity-40 select-none z-0" viewBox="0 0 500 500" fill="none">
+      <!-- Ambient Background Lighting & Subtle Decorative Geometry -->
+      <!-- Top-Right Ambient Golden Radial Glow -->
+      <div class="absolute -top-24 -right-24 w-96 h-96 sm:w-[500px] sm:h-[500px] rounded-full bg-gradient-to-br from-[#F2BE45]/10 via-[#30213D]/20 to-transparent blur-3xl pointer-events-none -z-10"></div>
+
+      <!-- Bottom-Left Ambient Purple Glow -->
+      <div class="absolute -bottom-24 -left-24 w-96 h-96 sm:w-[500px] sm:h-[500px] rounded-full bg-gradient-to-tr from-[#30213D]/30 via-[#1C1426]/40 to-transparent blur-3xl pointer-events-none -z-10"></div>
+
+      <!-- Center Ambient Glow -->
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-[#30213D]/15 blur-3xl pointer-events-none -z-10"></div>
+
+      <!-- Subtle Fine Golden Decorative Background Ribbons -->
+      <svg class="absolute top-0 right-0 w-80 h-80 md:w-[520px] md:h-[520px] pointer-events-none opacity-30 select-none -z-10" viewBox="0 0 500 500" fill="none">
+        <path d="M520,-20 C380,80 320,240 380,380 C410,450 360,520 280,480" stroke="url(#goldStrokeRight)" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.4" />
+        <path d="M550,20 C400,110 350,270 410,410" stroke="#F2BE45" stroke-width="1.2" opacity="0.3" />
         <defs>
-          <linearGradient id="goldRibbonTop" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#F2BE45" stop-opacity="0.75" />
-            <stop offset="60%" stop-color="#D99B32" stop-opacity="0.3" />
-            <stop offset="100%" stop-color="#100B18" stop-opacity="0" />
+          <linearGradient id="goldStrokeRight" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#F2BE45" stop-opacity="0.6" />
+            <stop offset="100%" stop-color="#D99B32" stop-opacity="0.05" />
           </linearGradient>
         </defs>
-        <path d="M-60,220 C80,240 180,140 160,-20 C140,-120 240,-60 280,0 C320,60 180,260 -60,320 Z" fill="url(#goldRibbonTop)" />
-        <path d="M-30,170 C100,190 150,90 130,-10" stroke="#F2BE45" stroke-width="2" stroke-linecap="round" opacity="0.6" />
       </svg>
 
-      <!-- Bottom-Right Golden Ribbon -->
-      <svg class="absolute bottom-0 right-0 w-72 h-72 md:w-[450px] md:h-[450px] pointer-events-none opacity-30 select-none z-0" viewBox="0 0 500 500" fill="none">
+      <svg class="absolute bottom-0 left-0 w-80 h-80 md:w-[480px] md:h-[480px] pointer-events-none opacity-25 select-none -z-10" viewBox="0 0 500 500" fill="none">
+        <path d="M-20,520 C120,420 180,260 120,120 C90,50 140,-20 220,20" stroke="url(#goldStrokeLeft)" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.35" />
         <defs>
-          <linearGradient id="goldRibbonBottom" x1="100%" y1="100%" x2="0%" y2="0%">
-            <stop offset="0%" stop-color="#F2BE45" stop-opacity="0.7" />
-            <stop offset="50%" stop-color="#D99B32" stop-opacity="0.25" />
-            <stop offset="100%" stop-color="#100B18" stop-opacity="0" />
+          <linearGradient id="goldStrokeLeft" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#F2BE45" stop-opacity="0.5" />
+            <stop offset="100%" stop-color="#D99B32" stop-opacity="0.05" />
           </linearGradient>
         </defs>
-        <path d="M550,280 C400,260 310,360 330,520 C350,600 240,540 210,480 C180,420 300,240 550,180 Z" fill="url(#goldRibbonBottom)" />
-        <path d="M520,320 C380,300 330,400 350,500" stroke="#F2BE45" stroke-width="2" stroke-linecap="round" opacity="0.5" />
       </svg>
 
-      <!-- Ambient Purple & Gold Radial Glows -->
-      <div class="absolute top-1/4 left-1/4 w-96 h-96 rounded-full bg-[#30213D]/40 blur-3xl pointer-events-none -z-10"></div>
-      <div class="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full bg-[#78350F]/20 blur-3xl pointer-events-none -z-10"></div>
-
       <!-- ========================================================================= -->
-      <!-- LEFT SECTION (50%): Brand Identity & Perfume Showcase                    -->
+      <!-- RIGHT SECTION: PIN Login Form Card (order-2 on mobile, order-1 on desktop) -->
+      <!-- In RTL: order-1 renders on the RIGHT!                                     -->
       <!-- ========================================================================= -->
-      <div class="w-full lg:w-1/2 flex flex-col justify-center items-center px-4 sm:px-6 py-6 sm:py-10 lg:py-16 relative z-10 text-center">
-        <!-- Top: Arabic Brand Name "يونس" & Subtitle -->
-        <div class="mb-4 lg:mb-6">
-          <!-- Minimalist Golden Perfume Sprayer Icon -->
-          <div class="flex items-center justify-center mb-2">
-            <div class="relative">
-              <svg class="w-9 h-9 text-[#F2BE45] drop-shadow-[0_0_8px_rgba(242,190,69,0.5)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-              <!-- Fine Perfume Mist Spray Dots -->
-              <span class="absolute -top-1 -left-2 w-1.5 h-1.5 rounded-full bg-[#F2BE45] opacity-75 animate-ping"></span>
-              <span class="absolute -top-2 left-1 w-1 h-1 rounded-full bg-[#FFF2CC] opacity-90"></span>
-            </div>
-          </div>
-
-          <!-- Bold, Elegant Arabic Typography "يونس" with Golden Gradient -->
-          <h1 class="text-5xl sm:text-6xl lg:text-7xl font-black tracking-wide bg-gradient-to-b from-[#FFF5D6] via-[#F2BE45] to-[#D99B32] bg-clip-text text-transparent drop-shadow-[0_4px_18px_rgba(242,190,69,0.35)] font-['Amiri','Cairo',serif] leading-tight select-none">
-            يونس
-          </h1>
-
-          <!-- Subtitle: "مستحضرات التجميل" with Decorative Golden Lines -->
-          <div class="flex items-center justify-center gap-3 mt-1.5 sm:mt-2">
-            <span class="w-8 sm:w-14 h-px bg-gradient-to-r from-transparent to-[#F2BE45]/80"></span>
-            <span class="text-sm sm:text-base font-semibold text-[#F4EFF8] tracking-widest font-['Cairo',sans-serif] select-none">
-              مستحضرات التجميل
-            </span>
-            <span class="w-8 sm:w-14 h-px bg-gradient-to-l from-transparent to-[#F2BE45]/80"></span>
-          </div>
-        </div>
-
-        <!-- Lower: Luxury Perfume Showcase on Pedestal with Floating Animation -->
-        <div class="relative w-full max-w-[240px] sm:max-w-[340px] lg:max-w-[460px] flex items-center justify-center perfume-float-container">
-          <!-- Subtle Glowing Golden & Purple Radial Light Aura Behind Flacon -->
-          <div class="absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-gradient-to-tr from-[#78350F]/25 via-[#F2BE45]/15 to-[#453157]/30 blur-2xl pointer-events-none -z-10 shimmer-glow"></div>
-
-          <!-- Perfume Flacon Image Asset -->
-          <div class="relative w-full overflow-hidden rounded-2xl">
-            <img
-              src="assets/images/perfume-showcase.png"
-              alt="عطر يونس الفاخر"
-              class="w-full h-auto object-contain select-none pointer-events-none drop-shadow-[0_16px_32px_rgba(0,0,0,0.7)]"
-            />
-          </div>
-
-          <!-- Subtle Twinkling Golden Sparkle Particles -->
-          <div class="sparkle-particle sparkle-1" aria-hidden="true">✦</div>
-          <div class="sparkle-particle sparkle-2" aria-hidden="true">✦</div>
-          <div class="sparkle-particle sparkle-3" aria-hidden="true">✦</div>
-          <div class="sparkle-particle sparkle-4" aria-hidden="true">✦</div>
-        </div>
-      </div>
-
-      <!-- ========================================================================= -->
-      <!-- RIGHT SECTION (50%): PIN Login Card                                       -->
-      <!-- ========================================================================= -->
-      <div class="w-full lg:w-1/2 flex items-center justify-center px-4 py-8 sm:px-8 lg:py-16 relative z-10">
-        <div class="w-full max-w-md bg-[#1C1426]/90 border border-[#453157]/60 shadow-[0_20px_50px_rgba(0,0,0,0.65)] rounded-3xl p-6 sm:p-8 md:p-10 backdrop-blur-md relative">
+      <section
+        aria-label="نموذج تسجيل الدخول"
+        class="order-2 lg:order-1 w-full lg:w-1/2 flex items-center justify-center px-4 py-8 sm:px-8 lg:py-16 relative z-10"
+      >
+        <div class="w-full max-w-md bg-[#1C1426]/95 border border-[#453157] shadow-[0_20px_50px_rgba(0,0,0,0.65)] rounded-3xl p-6 sm:p-8 md:p-10 backdrop-blur-md relative transition-all">
           <!-- Conditional Lock Status Banner (DEC-13) -->
           @if (isLocked() || lockParam) {
             <div class="mb-5 p-3.5 rounded-xl bg-[#78350F]/40 border border-[#D99B32] text-xs flex items-start gap-3 animate-fade-in">
@@ -250,91 +200,115 @@ import { ToastService } from '../../core/services/toast.service';
             </button>
           </form>
         </div>
-      </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- LEFT SECTION: Pure Arabic Brand Showcase (order-1 on mobile, order-2 on desktop) -->
+      <!-- In RTL: order-2 renders on the LEFT!                                      -->
+      <!-- No perfume image! Centerpiece: "يُونُس" with Tashkeel and elegant diacritics -->
+      <!-- ========================================================================= -->
+      <section
+        aria-label="الهوية البصرية لمتجر يونس"
+        class="order-1 lg:order-2 w-full lg:w-1/2 flex flex-col justify-center items-center px-4 sm:px-8 py-10 sm:py-14 lg:py-20 relative z-10 text-center overflow-hidden"
+      >
+        <!-- Concentric Golden Halo Rings in Brand Section Background -->
+        <div class="absolute w-[280px] h-[280px] sm:w-[420px] sm:h-[420px] lg:w-[500px] lg:h-[500px] rounded-full border border-[#F2BE45]/15 pointer-events-none -z-10 brand-halo-outer"></div>
+        <div class="absolute w-[210px] h-[210px] sm:w-[320px] sm:h-[320px] lg:w-[380px] lg:h-[380px] rounded-full border border-[#F2BE45]/20 pointer-events-none -z-10 brand-halo-inner"></div>
+        <div class="absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-gradient-to-tr from-[#30213D]/40 via-[#F2BE45]/10 to-transparent blur-3xl pointer-events-none -z-10 brand-ambient-glow"></div>
+
+        <!-- Centerpiece Brand Identity Container -->
+        <div class="brand-centerpiece flex flex-col items-center justify-center max-w-lg w-full">
+          <!-- Minimalist Luxury Golden Atomizer Monogram Badge -->
+          <div class="mb-4 sm:mb-6 flex items-center justify-center">
+            <div class="relative w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-2xl bg-gradient-to-b from-[#30213D]/80 to-[#1C1426]/90 border border-[#F2BE45]/40 flex items-center justify-center shadow-[0_0_24px_rgba(242,190,69,0.2)]">
+              <svg class="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-[#F2BE45] drop-shadow-[0_0_8px_rgba(242,190,69,0.5)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+              <!-- Fine Perfume Golden Mist Indicator Dot -->
+              <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#F2BE45] shadow-[0_0_8px_#F2BE45]"></span>
+            </div>
+          </div>
+
+          <!-- Master Arabic Typography: "يُونُس" with Diacritics/Tashkeel -->
+          <h1 class="brand-heading text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-black font-['Cairo',sans-serif] text-transparent bg-clip-text bg-gradient-to-b from-[#FFF7DE] via-[#F2BE45] to-[#D99B32] select-none py-3 px-2 overflow-visible leading-[1.35] drop-shadow-[0_4px_24px_rgba(242,190,69,0.35)]">
+            يُونُس
+          </h1>
+
+          <!-- Arabic Subtitle: "للعطور ومستحضرات التجميل" with Golden Accent Lines -->
+          <div class="flex items-center justify-center gap-2.5 sm:gap-4 mt-3 sm:mt-5 lg:mt-6 w-full max-w-sm sm:max-w-md">
+            <span class="flex-1 h-px bg-gradient-to-r from-transparent to-[#F2BE45]/70"></span>
+            <h2 class="text-sm sm:text-base md:text-lg lg:text-xl font-medium text-[#F4EFF8] tracking-widest font-['Cairo',sans-serif] select-none whitespace-nowrap">
+              للعطور ومستحضرات التجميل
+            </h2>
+            <span class="flex-1 h-px bg-gradient-to-l from-transparent to-[#F2BE45]/70"></span>
+          </div>
+
+          <!-- Subtle Luxury Brand Hallmark -->
+          <div class="mt-4 sm:mt-6 flex items-center justify-center gap-2 text-[10px] sm:text-xs text-[#D99B32]/70 font-medium tracking-wider">
+            <span>✦</span>
+            <span>نظام نقاط البيع المعتمد</span>
+            <span>✦</span>
+          </div>
+        </div>
+      </section>
     </div>
   `,
   styles: [`
-    @keyframes gentleFloat {
+    @keyframes brandFloatIn {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes ambientGlowPulse {
       0%, 100% {
-        transform: translateY(0px) rotate(0deg);
+        filter: drop-shadow(0 4px 18px rgba(242, 190, 69, 0.3));
       }
       50% {
-        transform: translateY(-8px) rotate(0.3deg);
+        filter: drop-shadow(0 6px 32px rgba(242, 190, 69, 0.55));
       }
     }
 
-    @keyframes sparkleDrift {
-      0%, 100% {
-        opacity: 0.2;
-        transform: scale(0.8) translate(0, 0);
+    @keyframes haloRotateSlow {
+      0% {
+        transform: rotate(0deg);
       }
-      50% {
-        opacity: 0.95;
-        transform: scale(1.25) translate(-3px, -5px);
+      100% {
+        transform: rotate(360deg);
       }
     }
 
-    @keyframes lightShimmer {
-      0%, 100% {
-        opacity: 0.35;
-        transform: scale(0.98);
-      }
-      50% {
-        opacity: 0.7;
-        transform: scale(1.02);
-      }
+    .brand-centerpiece {
+      animation: brandFloatIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    .perfume-float-container {
-      animation: gentleFloat 5.5s ease-in-out infinite;
+    .brand-heading {
+      font-family: 'Cairo', sans-serif !important;
+      line-height: 1.6 !important;
+      animation: ambientGlowPulse 6s ease-in-out infinite;
     }
 
-    .shimmer-glow {
-      animation: lightShimmer 4s ease-in-out infinite;
+    .brand-halo-outer {
+      animation: haloRotateSlow 60s linear infinite;
     }
 
-    .sparkle-particle {
-      position: absolute;
-      color: #F2BE45;
-      pointer-events: none;
-      user-select: none;
-      animation: sparkleDrift 3.5s ease-in-out infinite;
-      text-shadow: 0 0 8px rgba(242, 190, 69, 0.8);
-    }
-
-    .sparkle-1 {
-      top: 15%;
-      left: 18%;
-      font-size: 14px;
-      animation-delay: 0s;
-    }
-
-    .sparkle-2 {
-      top: 35%;
-      right: 15%;
-      font-size: 10px;
-      animation-delay: 1.2s;
-    }
-
-    .sparkle-3 {
-      bottom: 25%;
-      left: 20%;
-      font-size: 12px;
-      animation-delay: 2.1s;
-    }
-
-    .sparkle-4 {
-      bottom: 40%;
-      right: 22%;
-      font-size: 16px;
-      animation-delay: 0.7s;
+    .brand-halo-inner {
+      animation: haloRotateSlow 45s linear infinite reverse;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .perfume-float-container,
-      .shimmer-glow,
-      .sparkle-particle {
+      .brand-centerpiece,
+      .brand-heading,
+      .brand-halo-outer,
+      .brand-halo-inner,
+      .brand-ambient-glow {
         animation: none !important;
+        transform: none !important;
       }
     }
   `]
