@@ -1,0 +1,243 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
+import { SalesHistoryListComponent } from './sales-history-list.component';
+import { SalesService } from '../../core/services/sales.service';
+import { ToastService } from '../../core/services/toast.service';
+import {
+  HistoricalSalesInvoiceDto,
+  SalesInvoicesListResponse
+} from '../../core/models/sales.models';
+import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
+
+describe('SalesHistoryListComponent', () => {
+  let component: SalesHistoryListComponent;
+  let fixture: ComponentFixture<SalesHistoryListComponent>;
+
+  let mockSalesService: {
+    invoices: ReturnType<typeof signal<HistoricalSalesInvoiceDto[]>>;
+    periodTotalAmount: ReturnType<typeof signal<number>>;
+    totalCount: ReturnType<typeof signal<number>>;
+    isLoading: ReturnType<typeof signal<boolean>>;
+    error: ReturnType<typeof signal<string | null>>;
+    getSalesInvoices: jasmine.Spy;
+    printSalesReceipt: jasmine.Spy;
+  };
+
+  let mockToastService: {
+    showSuccess: jasmine.Spy;
+    showError: jasmine.Spy;
+    showWarning: jasmine.Spy;
+    showInfo: jasmine.Spy;
+  };
+
+  const sampleInvoices: HistoricalSalesInvoiceDto[] = [
+    {
+      id: 10,
+      invoiceNumber: 'INV-20261105-0010',
+      invoiceDateTimeLocal: '05/11/2026 10:30 ص',
+      totalAmount: 1500.00,
+      paidAmount: 1500.00,
+      remainingAmount: 0.00,
+      paymentStatus: 'Paid',
+      customerName: 'طارق محمود'
+    },
+    {
+      id: 11,
+      invoiceNumber: 'INV-20261105-0011',
+      invoiceDateTimeLocal: '05/11/2026 11:15 ص',
+      totalAmount: 900.00,
+      paidAmount: 500.00,
+      remainingAmount: 400.00,
+      paymentStatus: 'PartiallyPaid',
+      customerName: null
+    }
+  ];
+
+  const sampleListResponse: SalesInvoicesListResponse = {
+    totalCount: 2,
+    periodTotalAmount: 2400.00,
+    invoices: sampleInvoices
+  };
+
+  const sampleReceipt: SimpleSalesReceiptDto = {
+    storeName: 'يونس للعطور ومستحضرات التجميل',
+    invoiceNumber: 'INV-20261105-0010',
+    dateTimeLocal: '05/11/2026 10:30 ص',
+    items: [
+      {
+        productName: 'Royal Oud Parfum 100ml',
+        quantity: 2,
+        unitSellingPrice: 750.00
+      }
+    ],
+    totalAmount: 1500.00,
+    paidAmount: 1500.00,
+    remainingAmount: 0.00
+  };
+
+  beforeEach(async () => {
+    mockSalesService = {
+      invoices: signal<HistoricalSalesInvoiceDto[]>(sampleInvoices),
+      periodTotalAmount: signal<number>(2400.00),
+      totalCount: signal<number>(2),
+      isLoading: signal<boolean>(false),
+      error: signal<string | null>(null),
+      getSalesInvoices: jasmine.createSpy('getSalesInvoices').and.returnValue(of(sampleListResponse)),
+      printSalesReceipt: jasmine.createSpy('printSalesReceipt').and.returnValue(of(sampleReceipt))
+    };
+
+    mockToastService = {
+      showSuccess: jasmine.createSpy('showSuccess'),
+      showError: jasmine.createSpy('showError'),
+      showWarning: jasmine.createSpy('showWarning'),
+      showInfo: jasmine.createSpy('showInfo')
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [SalesHistoryListComponent],
+      providers: [
+        provideRouter([]),
+        { provide: SalesService, useValue: mockSalesService },
+        { provide: ToastService, useValue: mockToastService }
+      ]
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(SalesHistoryListComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should initialize and load daily invoices by default', () => {
+    expect(component).toBeTruthy();
+    expect(mockSalesService.getSalesInvoices).toHaveBeenCalled();
+    expect(component.activePeriod()).toBe('daily');
+    expect(component.totalCount()).toBe(2);
+    expect(component.periodTotalAmount()).toBe(2400.00);
+    expect(component.averageInvoiceAmount()).toBe(1200.00); // 2400 / 2
+  });
+
+  describe('Period Filter Tab Transitions', () => {
+    it('should switch to weekly filter and reload invoices', () => {
+      mockSalesService.getSalesInvoices.calls.reset();
+      component.selectPeriod('weekly');
+
+      expect(component.activePeriod()).toBe('weekly');
+      expect(component.currentPage()).toBe(1);
+      expect(mockSalesService.getSalesInvoices).toHaveBeenCalledWith(
+        jasmine.objectContaining({ period: 'weekly' })
+      );
+    });
+
+    it('should switch to monthly filter and reload invoices', () => {
+      mockSalesService.getSalesInvoices.calls.reset();
+      component.selectPeriod('monthly');
+
+      expect(component.activePeriod()).toBe('monthly');
+      expect(component.currentPage()).toBe(1);
+      expect(mockSalesService.getSalesInvoices).toHaveBeenCalledWith(
+        jasmine.objectContaining({ period: 'monthly' })
+      );
+    });
+
+    it('should switch to custom filter', () => {
+      mockSalesService.getSalesInvoices.calls.reset();
+      component.selectPeriod('custom');
+
+      expect(component.activePeriod()).toBe('custom');
+      expect(component.currentPage()).toBe(1);
+      expect(mockSalesService.getSalesInvoices).toHaveBeenCalledWith(
+        jasmine.objectContaining({ period: 'custom' })
+      );
+    });
+  });
+
+  describe('Custom Range Validation', () => {
+    it('should show error and prevent load when startDate > endDate', () => {
+      component.customStartDate.set('2026-11-10');
+      component.customEndDate.set('2026-11-05');
+
+      mockSalesService.getSalesInvoices.calls.reset();
+      component.applyCustomFilter();
+
+      expect(component.dateRangeError()).toBe('تاريخ البداية يجب أن يكون قبل أو يساوي تاريخ النهاية');
+      expect(mockSalesService.getSalesInvoices).not.toHaveBeenCalled();
+    });
+
+    it('should reload when custom dates are valid', () => {
+      component.customStartDate.set('2026-11-01');
+      component.customEndDate.set('2026-11-05');
+
+      mockSalesService.getSalesInvoices.calls.reset();
+      component.applyCustomFilter();
+
+      expect(component.dateRangeError()).toBeNull();
+      expect(mockSalesService.getSalesInvoices).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          period: 'custom',
+          startDate: '2026-11-01',
+          endDate: '2026-11-05'
+        })
+      );
+    });
+  });
+
+  describe('Pagination', () => {
+    it('should calculate totalPages correctly', () => {
+      mockSalesService.totalCount.set(45);
+      component.pageSize.set(20);
+
+      expect(component.totalPages()).toBe(3); // ceil(45/20) = 3
+    });
+
+    it('should navigate to page within bounds', () => {
+      mockSalesService.totalCount.set(45);
+      component.pageSize.set(20);
+
+      mockSalesService.getSalesInvoices.calls.reset();
+      component.goToPage(2);
+
+      expect(component.currentPage()).toBe(2);
+      expect(mockSalesService.getSalesInvoices).toHaveBeenCalledWith(
+        jasmine.objectContaining({ page: 2 })
+      );
+    });
+
+    it('should reset page when page size changes', () => {
+      component.currentPage.set(3);
+      component.onPageSizeChange(50);
+
+      expect(component.pageSize()).toBe(50);
+      expect(component.currentPage()).toBe(1);
+    });
+  });
+
+  describe('Thermal Receipt Reprinting (DEC-07)', () => {
+    it('should fetch receipt and open modal when reprintReceipt is called', () => {
+      component.reprintReceipt(10);
+
+      expect(mockSalesService.printSalesReceipt).toHaveBeenCalledWith(10);
+      expect(component.activeReceipt()).toEqual(sampleReceipt);
+      expect(component.receiptModalOpen()).toBeTrue();
+    });
+
+    it('should show error toast if receipt reprint fails', () => {
+      mockSalesService.printSalesReceipt.and.returnValue(throwError(() => new Error('Error')));
+      component.reprintReceipt(10);
+
+      expect(mockToastService.showError).toHaveBeenCalledWith('فشل في جلب بيانات الإيصال لإعادة الطباعة');
+      expect(component.receiptModalOpen()).toBeFalse();
+    });
+
+    it('should close receipt modal and clear active receipt', () => {
+      component.receiptModalOpen.set(true);
+      component.activeReceipt.set(sampleReceipt);
+
+      component.closeReceiptModal();
+
+      expect(component.receiptModalOpen()).toBeFalse();
+      expect(component.activeReceipt()).toBeNull();
+    });
+  });
+});

@@ -30,13 +30,15 @@ export const routes: Routes = [
       // Operational Dashboard & Daily Cairo Feed (Phase 04 / Phase 13)
       {
         path: 'dashboard',
-        children: []
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-overview.component').then((m) => m.DashboardOverviewComponent),
       },
 
       // Cashier POS Register & Sales Workspace (Phase 08)
       {
         path: 'pos',
-        children: []
+        loadComponent: () =>
+          import('./features/pos/pos-cashier-register.component').then((m) => m.PosCashierRegisterComponent),
       },
 
       // Historical Sales Review & Auditing (Phase 09)
@@ -44,18 +46,30 @@ export const routes: Routes = [
         path: 'sales',
         children: [
           {
-            path: ':id',
-            children: []
+            path: '',
+            loadComponent: () =>
+              import('./features/sales/sales-history-list.component').then((m) => m.SalesHistoryListComponent),
           },
           // Outstanding Sales Credit Invoices & Payments (Phase 10)
           {
             path: 'credit',
             children: [
               {
+                path: '',
+                loadComponent: () =>
+                  import('./features/sales/outstanding-invoices-list.component').then((m) => m.OutstandingInvoicesListComponent),
+              },
+              {
                 path: ':id/pay',
-                children: []
+                loadComponent: () =>
+                  import('./features/sales/outstanding-payment-collection.component').then((m) => m.OutstandingPaymentCollectionComponent),
               }
             ]
+          },
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./features/sales/sales-invoice-details.component').then((m) => m.SalesInvoiceDetailsComponent),
           }
         ]
       },
@@ -92,8 +106,14 @@ export const routes: Routes = [
         path: 'inventory',
         children: [
           {
+            path: '',
+            loadComponent: () =>
+              import('./features/inventory/inventory-list.component').then((m) => m.InventoryListComponent),
+          },
+          {
             path: ':productId',
-            children: []
+            loadComponent: () =>
+              import('./features/inventory/product-stock-details.component').then((m) => m.ProductStockDetailsComponent),
           }
         ]
       },
@@ -103,16 +123,24 @@ export const routes: Routes = [
         path: 'purchases',
         children: [
           {
+            path: '',
+            loadComponent: () =>
+              import('./features/purchases/purchases-list.component').then((m) => m.PurchasesListComponent),
+          },
+          {
             path: 'create',
-            children: []
+            loadComponent: () =>
+              import('./features/purchases/purchase-create-edit-draft.component').then((m) => m.PurchaseCreateEditDraftComponent),
           },
           {
             path: ':id',
-            children: []
+            loadComponent: () =>
+              import('./features/purchases/purchase-details.component').then((m) => m.PurchaseDetailsComponent),
           },
           {
             path: ':id/edit',
-            children: []
+            loadComponent: () =>
+              import('./features/purchases/purchase-create-edit-draft.component').then((m) => m.PurchaseCreateEditDraftComponent),
           }
         ]
       },
@@ -122,12 +150,14 @@ export const routes: Routes = [
         path: 'customers',
         children: [
           {
-            path: ':id',
-            children: []
+            path: '',
+            loadComponent: () =>
+              import('./features/customers/customers-list.component').then((m) => m.CustomersListComponent),
           },
           {
-            path: ':id/adjust',
-            children: []
+            path: ':id',
+            loadComponent: () =>
+              import('./features/customers/customer-details.component').then((m) => m.CustomerDetailsComponent),
           }
         ]
       },
@@ -149,17 +179,18 @@ export const routes: Routes = [
       // Sales Returns & Refunds (Pending Backend Extension GAP-01)
       {
         path: 'returns',
-        children: []
+        loadComponent: () =>
+          import('./features/returns/returns-workflow.component').then((m) => m.ReturnsWorkflowComponent),
       },
 
-      // System Security & Settings (DEC-12 Shared System PIN)
+      // System Security & Settings (DEC-13 Shared System PIN)
       {
         path: 'settings',
         children: [
           {
             path: '',
-            pathMatch: 'full',
-            redirectTo: 'pin'
+            loadComponent: () =>
+              import('./features/settings/settings-overview.component').then((m) => m.SettingsOverviewComponent),
           },
           {
             path: 'pin',

@@ -1,0 +1,58 @@
+/**
+ * Sales History & Auditing Data Transfer Models
+ * Younes Perfumes & Cosmetics POS System
+ * Reference: Implementation-Plans/Frontend/08-SALES/SALES-MASTER-PLAN.md
+ * Invariants: DEC-04 (Completed invoices only), DEC-07 (9-field thermal receipt),
+ * DEC-08 (Decoupled customer balance), DEC-12 (Cairo local timezone Africa/Cairo).
+ */
+
+export interface HistoricalSalesInvoiceDto {
+  id: number;
+  invoiceNumber: string;
+  invoiceDateTimeLocal: string;
+  totalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  paymentStatus: 'Paid' | 'PartiallyPaid' | 'Unpaid' | string;
+  customerName?: string | null;
+}
+
+export interface SalesInvoicesListResponse {
+  totalCount: number;
+  periodTotalAmount: number;
+  invoices: HistoricalSalesInvoiceDto[];
+}
+
+export interface SalesInvoiceItemDetailDto {
+  productId: number;
+  productName: string;
+  quantitySold: number;
+  sellingPricePerUnit: number;
+  lineTotal: number;
+}
+
+export interface SalesInvoiceDetailsDto {
+  id: number;
+  invoiceNumber: string;
+  invoiceDateTimeLocal: string;
+  totalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  status: string;
+  paymentStatus: string;
+  customerName?: string | null;
+  items: SalesInvoiceItemDetailDto[];
+}
+
+export type SalesPeriodFilter = 'daily' | 'weekly' | 'monthly' | 'custom';
+
+export interface SalesFilterParams {
+  period?: SalesPeriodFilter;
+  date?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  year?: number | null;
+  month?: number | null;
+  page?: number;
+  pageSize?: number;
+}

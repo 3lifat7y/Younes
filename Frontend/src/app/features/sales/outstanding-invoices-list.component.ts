@@ -1,0 +1,271 @@
+import {
+  Component,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
+import { CommonModule, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { SalesCreditService } from '../../core/services/sales-credit.service';
+import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
+
+/**
+ * Outstanding Sales Invoices & Credit List Screen
+ * Displays completed sales invoices that carry an unpaid or partially paid balance (remainingAmount > 0).
+ * Enforces decoupled customer ledger invariants (DEC-08).
+ * Reference: Implementation-Plans/Frontend/09-SALES-CREDIT/SCREENS/OUTSTANDING-INVOICES-LIST-SCREEN.md
+ */
+@Component({
+  selector: 'app-outstanding-invoices-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DecimalPipe,
+    FormsModule,
+    RouterLink
+  ],
+  template: `
+    <div class="space-y-4" dir="rtl">
+      <!-- Screen Header -->
+      <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
+        <div>
+          <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
+            <span>💳</span>
+            <span>آجل المبيعات والفواتير غير المسددة</span>
+          </h1>
+          <p class="text-xs text-[#B9AFC2] mt-1">
+            متابعة المبالغ المستحقة على فواتير المبيعات وتحصيل الدفعات اللاحقة - فصل تام عن أرصدة العملاء (DEC-08)
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a
+            routerLink="/sales"
+            class="px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>📜</span>
+            <span>سجل كافة المبيعات</span>
+          </a>
+          <a
+            routerLink="/pos"
+            class="px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
+          >
+            <span>⚡</span>
+            <span>نقطة البيع (POS)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Outstanding Metrics Summary Bar -->
+      <div class="p-4 rounded-xl bg-[#1C1426] border-2 border-[#F59E0B]/70 shadow-lg flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+          <p class="text-xs text-[#B9AFC2] font-semibold">إجمالي الآجل المستحق على فواتير المبيعات (DEC-08):</p>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl lg:text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
+              {{ totalOutstandingAmount() | number:'1.2-2' }}
+            </span>
+            <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6 text-xs text-[#B9AFC2]">
+          <div class="text-center">
+            <p>عدد الفواتير غير المسددة</p>
+            <p class="text-lg font-black text-[#F4EFF8] font-mono mt-0.5">{{ outstandingCount() }}</p>
+          </div>
+          <div class="h-8 w-[1px] bg-[#453157]"></div>
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#453157] text-[11px] text-[#FCD34D]">
+            <span>ℹ️</span>
+            <span>الآجل يخص الفاتورة ولا يعدل رصيد العميل العام</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Search Bar -->
+      <div class="p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
+          <!-- Search input -->
+          <div class="relative flex-1 max-w-sm">
+            <input
+              type="text"
+              [ngModel]="searchQuery()"
+              (ngModelChange)="onSearchQueryChange($event)"
+              placeholder="🔍 بحث برقم الفاتورة أو اسم العميل..."
+              class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+            />
+          </div>
+
+          <!-- Status filter -->
+          <div class="flex items-center gap-2">
+            <label for="creditStatusSelect" class="text-[#B9AFC2]">حالة السداد:</label>
+            <select
+              id="creditStatusSelect"
+              [ngModel]="statusFilter()"
+              (ngModelChange)="onStatusFilterChange($event)"
+              class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+            >
+              <option value="all">الكل (جميع الفواتير الآجلة)</option>
+              <option value="PartiallyPaid">مسددة جزئياً (Partially Paid)</option>
+              <option value="Unpaid">غير مسددة (Unpaid)</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="loadInvoices()"
+          class="px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-medium transition-colors cursor-pointer flex items-center gap-1.5"
+        >
+          <span>🔄</span>
+          <span>تحديث</span>
+        </button>
+      </div>
+
+      <!-- Outstanding Invoices Data Table -->
+      <div class="rounded-xl bg-[#1C1426] border border-[#453157] shadow-md overflow-hidden">
+        <!-- Error State -->
+        @if (error()) {
+          <div class="p-4 bg-[#7F1D1D]/30 border-b border-[#EF4444]/40 text-xs text-[#FCA5A5] flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span>⚠️</span>
+              <span>{{ error() }}</span>
+            </div>
+            <button
+              type="button"
+              (click)="loadInvoices()"
+              class="px-2.5 py-1 rounded bg-[#EF4444] text-white font-semibold hover:bg-[#DC2626] cursor-pointer"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        }
+
+        <!-- Loading State -->
+        @if (isLoading()) {
+          <div class="p-12 flex flex-col items-center justify-center text-center space-y-3">
+            <div class="w-8 h-8 border-4 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-xs text-[#B9AFC2]">جاري فحص الفواتير الآجلة والديون المستحقة...</p>
+          </div>
+        } @else if (outstandingInvoices().length === 0) {
+          <!-- Celebration Zero-Credit State -->
+          <div class="p-12 flex flex-col items-center justify-center text-center space-y-3 text-[#B9AFC2]">
+            <span class="text-5xl">🎉</span>
+            <p class="text-base font-bold text-[#4ADE80]">رائع! لا توجد فواتير مبيعات آجلة مستحقة</p>
+            <p class="text-xs max-w-md">
+              جميع فواتير المبيعات الصادرة مسددة بالكامل (100% Paid). لا توجد مستحقات معلقة حالياً على أية فاتورة.
+            </p>
+          </div>
+        } @else {
+          <!-- Invoices Table View -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
+                <tr>
+                  <th class="px-4 py-3 w-12 text-center">#</th>
+                  <th class="px-4 py-3">رقم الفاتورة</th>
+                  <th class="px-4 py-3">تاريخ ووقت الفاتورة (القاهرة)</th>
+                  <th class="px-4 py-3">العميل المرتبط</th>
+                  <th class="px-4 py-3 text-center">إجمالي الفاتورة</th>
+                  <th class="px-4 py-3 text-center">المدفوع سابقاً</th>
+                  <th class="px-4 py-3 text-center">المتبقي (الآجل المستحق)</th>
+                  <th class="px-4 py-3 text-center">حالة السداد</th>
+                  <th class="px-4 py-3 text-center w-36">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
+                @for (inv of outstandingInvoices(); track inv.id; let idx = $index) {
+                  <tr class="hover:bg-[#30213D]/40 transition-colors">
+                    <td class="px-4 py-3.5 text-center text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
+                    <td class="px-4 py-3.5 font-mono font-bold text-[#F2BE45]">
+                      {{ inv.invoiceNumber }}
+                    </td>
+                    <td class="px-4 py-3.5 text-[#F4EFF8] font-mono text-[11px]">
+                      {{ inv.invoiceDateTimeLocal }}
+                    </td>
+                    <td class="px-4 py-3.5 text-[#F4EFF8]">
+                      {{ inv.customerName || 'عميل نقدي (معلق)' }}
+                    </td>
+                    <td class="px-4 py-3.5 text-center font-mono font-bold text-[#F4EFF8]">
+                      {{ inv.totalAmount | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
+                    </td>
+                    <td class="px-4 py-3.5 text-center font-mono text-[#4ADE80]">
+                      {{ inv.paidAmount | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
+                    </td>
+                    <!-- Highlighted Remaining Amount Column -->
+                    <td class="px-4 py-3.5 text-center font-mono font-black text-sm text-[#FCD34D]">
+                      {{ inv.remainingAmount | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      @if (inv.paymentStatus === 'PartiallyPaid') {
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                          مسددة جزئياً
+                        </span>
+                      } @else {
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                          غير مسددة
+                        </span>
+                      }
+                    </td>
+                    <td class="px-4 py-3.5 text-center">
+                      <div class="inline-flex items-center gap-1.5">
+                        <!-- Direct Payment Collection Button -->
+                        <a
+                          [routerLink]="['/sales/credit', inv.id, 'pay']"
+                          class="px-2.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold text-xs transition-colors flex items-center gap-1 cursor-pointer shadow-sm"
+                          title="تحصيل دفعة لاحقة على هذه الفاتورة (DEC-04)"
+                        >
+                          <span>💳</span>
+                          <span>تحصيل</span>
+                        </a>
+
+                        <!-- View Frozen Invoice Details Button -->
+                        <a
+                          [routerLink]="['/sales', inv.id]"
+                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
+                          title="عرض تفاصيل الفاتورة المجمدة"
+                        >
+                          👁
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+  `
+})
+export class OutstandingInvoicesListComponent implements OnInit {
+  private readonly creditService = inject(SalesCreditService);
+
+  readonly outstandingInvoices = this.creditService.outstandingInvoices;
+  readonly totalOutstandingAmount = this.creditService.totalOutstandingAmount;
+  readonly outstandingCount = this.creditService.outstandingCount;
+  readonly isLoading = this.creditService.isLoading;
+  readonly error = this.creditService.error;
+
+  readonly searchQuery = signal<string>('');
+  readonly statusFilter = signal<'all' | 'PartiallyPaid' | 'Unpaid'>('all');
+
+  ngOnInit(): void {
+    this.loadInvoices();
+  }
+
+  onSearchQueryChange(query: string): void {
+    this.searchQuery.set(query);
+    this.loadInvoices();
+  }
+
+  onStatusFilterChange(status: 'all' | 'PartiallyPaid' | 'Unpaid'): void {
+    this.statusFilter.set(status);
+    this.loadInvoices();
+  }
+
+  loadInvoices(): void {
+    this.creditService.getOutstandingInvoices(this.searchQuery(), this.statusFilter()).subscribe();
+  }
+}

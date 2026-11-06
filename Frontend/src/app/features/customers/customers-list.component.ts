@@ -1,0 +1,342 @@
+import {
+  Component,
+  inject,
+  OnInit,
+  signal,
+  computed
+} from '@angular/core';
+import { CommonModule, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { CustomersService } from '../../core/services/customers.service';
+import { ToastService } from '../../core/services/toast.service';
+import { CustomerDto } from '../../core/models/customer.models';
+import { CustomerCreateEditModalComponent } from './customer-create-edit-modal.component';
+import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adjustment-modal.component';
+
+/**
+ * Customers Registry & Accounts Screen
+ * Displays client list, independent balances, quick search by name/phone,
+ * and launches customer creation, editing, and manual balance adjustment modals (DEC-08).
+ * Reference: Implementation-Plans/Frontend/12-CUSTOMERS/SCREENS/CUSTOMERS-LIST-SCREEN.md
+ */
+@Component({
+  selector: 'app-customers-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DecimalPipe,
+    FormsModule,
+    RouterLink,
+    CustomerCreateEditModalComponent,
+    CustomerBalanceAdjustmentModalComponent
+  ],
+  template: `
+    <div class="space-y-4" dir="rtl">
+      <!-- Screen Header -->
+      <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
+        <div>
+          <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
+            <span>👥</span>
+            <span>سجل العملاء والحسابات</span>
+          </h1>
+          <p class="text-xs text-[#B9AFC2] mt-1">
+            إدارة بيانات العملاء ومتابعة الأرصدة المستقلة وسجل التسويات المالية - فصل تام عن فواتير البيع (DEC-08)
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="openCreateModal()"
+          class="px-4 py-2.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>➕</span>
+          <span>تسجيل عميل جديد</span>
+        </button>
+      </div>
+
+      <!-- Financial Metrics Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[#B9AFC2]">إجمالي العملاء المسجلين:</span>
+            <p class="text-xl font-black text-[#F4EFF8] font-mono mt-1">{{ totalCustomersCount() }}</p>
+          </div>
+          <span class="text-2xl p-2 rounded-lg bg-[#30213D] text-[#F2BE45]">👥</span>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#F59E0B]/50 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[#FCD34D] font-medium">إجمالي ديون العملاء (مدين للمتجر):</span>
+            <p class="text-xl font-black text-[#FCD34D] font-mono mt-1">
+              {{ totalDebitBalance() | number:'1.2-2' }} <span class="text-xs">ج.م</span>
+            </p>
+          </div>
+          <span class="text-2xl p-2 rounded-lg bg-[#78350F]/40 text-[#FCD34D]">📈</span>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#22C55E]/40 shadow-sm flex items-center justify-between">
+          <div>
+            <span class="text-[#4ADE80] font-medium">أرصدة العملاء الدائنة (دائن للمتجر):</span>
+            <p class="text-xl font-black text-[#4ADE80] font-mono mt-1">
+              {{ totalCreditBalance() | number:'1.2-2' }} <span class="text-xs">ج.م</span>
+            </p>
+          </div>
+          <span class="text-2xl p-2 rounded-lg bg-[#14532D]/40 text-[#4ADE80]">📉</span>
+        </div>
+      </div>
+
+      <!-- Filter & Search Console -->
+      <div class="p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex items-center justify-between gap-3 text-xs">
+        <div class="relative flex-1 max-w-md">
+          <input
+            type="text"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="onSearchTermChange($event)"
+            placeholder="🔍 بحث باسم العميل أو رقم الهاتف المحمول..."
+            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+          />
+        </div>
+
+        <button
+          type="button"
+          (click)="loadCustomers()"
+          class="px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-medium transition-colors cursor-pointer flex items-center gap-1.5"
+        >
+          <span>🔄</span>
+          <span>تحديث</span>
+        </button>
+      </div>
+
+      <!-- Customers Data Table -->
+      <div class="rounded-xl bg-[#1C1426] border border-[#453157] shadow-md overflow-hidden">
+        <!-- Error State -->
+        @if (error()) {
+          <div class="p-4 bg-[#7F1D1D]/30 border-b border-[#EF4444]/40 text-xs text-[#FCA5A5] flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span>⚠️</span>
+              <span>{{ error() }}</span>
+            </div>
+            <button
+              type="button"
+              (click)="loadCustomers()"
+              class="px-2.5 py-1 rounded bg-[#EF4444] text-white font-semibold hover:bg-[#DC2626] cursor-pointer"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        }
+
+        <!-- Loading State -->
+        @if (isLoading()) {
+          <div class="p-12 flex flex-col items-center justify-center text-center space-y-3">
+            <div class="w-8 h-8 border-4 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-xs text-[#B9AFC2]">جاري تحميل سجل العملاء والأرصدة...</p>
+          </div>
+        } @else if (customers().length === 0) {
+          <!-- Empty State -->
+          <div class="p-12 flex flex-col items-center justify-center text-center space-y-3 text-[#B9AFC2]">
+            <span class="text-4xl">👥</span>
+            <p class="text-sm font-bold text-[#F4EFF8]">لم يتم العثور على أي عملاء</p>
+            <p class="text-xs max-w-sm">
+              لم يُسجل أي عميل يطابق معايير البحث الحالية. يمكنك إضافة عميل جديد لبدء حفظ الحسابات.
+            </p>
+            <button
+              type="button"
+              (click)="openCreateModal()"
+              class="px-4 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all shadow-sm cursor-pointer"
+            >
+              ➕ تسجيل أول عميل
+            </button>
+          </div>
+        } @else {
+          <!-- Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
+                <tr>
+                  <th class="px-4 py-3 w-12 text-center">#</th>
+                  <th class="px-4 py-3">اسم العميل</th>
+                  <th class="px-4 py-3">رقم الهاتف المحمول</th>
+                  <th class="px-4 py-3 text-center">رصيد الحساب المستقل (DEC-08)</th>
+                  <th class="px-4 py-3 text-center w-36">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
+                @for (c of customers(); track c.id; let idx = $index) {
+                  <tr class="hover:bg-[#30213D]/40 transition-colors">
+                    <td class="px-4 py-3.5 text-center text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
+                    <td class="px-4 py-3.5 font-bold text-[#F4EFF8]">
+                      {{ c.name }}
+                    </td>
+                    <td class="px-4 py-3.5 font-mono text-[#F2BE45]">
+                      {{ c.phoneNumber }}
+                    </td>
+                    <!-- Independent Balance Styling -->
+                    <td class="px-4 py-3.5 text-center font-mono font-bold">
+                      @if (c.outstandingBalance > 0) {
+                        <span class="text-[#FCD34D] text-sm">
+                          +{{ c.outstandingBalance | number:'1.2-2' }} ج.م
+                          <span class="text-[10px] text-[#B9AFC2] font-normal">(مدين)</span>
+                        </span>
+                      } @else if (c.outstandingBalance < 0) {
+                        <span class="text-[#4ADE80] text-sm">
+                          {{ c.outstandingBalance | number:'1.2-2' }} ج.م
+                          <span class="text-[10px] text-[#B9AFC2] font-normal">(دائن)</span>
+                        </span>
+                      } @else {
+                        <span class="text-[#B9AFC2]">0.00 ج.م</span>
+                      }
+                    </td>
+                    <!-- Action Buttons -->
+                    <td class="px-4 py-3.5 text-center">
+                      <div class="inline-flex items-center gap-1.5">
+                        <!-- Profile Details Link -->
+                        <a
+                          [routerLink]="['/customers', c.id]"
+                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
+                          title="عرض ملف العميل وسجل التدقيق المالي"
+                        >
+                          👁
+                        </a>
+
+                        <!-- Edit Contact Modal Button -->
+                        <button
+                          type="button"
+                          (click)="openEditModal(c)"
+                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-white transition-colors cursor-pointer"
+                          title="تعديل بيانات الاتصال"
+                        >
+                          ✏️
+                        </button>
+
+                        <!-- Adjust Balance Modal Button (DEC-08) -->
+                        <button
+                          type="button"
+                          (click)="openAdjustModal(c)"
+                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] hover:text-white transition-colors cursor-pointer"
+                          title="تسوية وتعديل الرصيد يدوياً (DEC-08)"
+                        >
+                          💰
+                        </button>
+
+                        <!-- Soft Delete Button -->
+                        <button
+                          type="button"
+                          (click)="deleteCustomer(c)"
+                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white transition-colors cursor-pointer"
+                          title="حذف العميل"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <!-- Customer Create/Edit Modal -->
+      <app-customer-create-edit-modal
+        [isOpen]="createEditModalOpen()"
+        [customer]="selectedCustomerForEdit()"
+        (closed)="closeCreateEditModal()"
+        (saved)="onCustomerSaved()"
+      />
+
+      <!-- Customer Balance Adjustment Modal (DEC-08) -->
+      <app-customer-balance-adjustment-modal
+        [isOpen]="adjustModalOpen()"
+        [customer]="selectedCustomerForAdjust()"
+        (closed)="closeAdjustModal()"
+        (adjusted)="onBalanceAdjusted()"
+      />
+    </div>
+  `
+})
+export class CustomersListComponent implements OnInit {
+  private readonly customersService = inject(CustomersService);
+  private readonly toastService = inject(ToastService);
+
+  readonly customers = this.customersService.customers;
+  readonly isLoading = this.customersService.isLoading;
+  readonly error = this.customersService.error;
+
+  readonly searchTerm = signal<string>('');
+
+  // Modals state
+  readonly createEditModalOpen = signal<boolean>(false);
+  readonly selectedCustomerForEdit = signal<CustomerDto | null>(null);
+
+  readonly adjustModalOpen = signal<boolean>(false);
+  readonly selectedCustomerForAdjust = signal<CustomerDto | null>(null);
+
+  // Computed Financial Metrics
+  readonly totalCustomersCount = computed(() => this.customers().length);
+
+  readonly totalDebitBalance = computed(() => {
+    return this.customers().reduce((sum, c) => (c.outstandingBalance > 0 ? sum + c.outstandingBalance : sum), 0);
+  });
+
+  readonly totalCreditBalance = computed(() => {
+    return this.customers().reduce((sum, c) => (c.outstandingBalance < 0 ? sum + Math.abs(c.outstandingBalance) : sum), 0);
+  });
+
+  ngOnInit(): void {
+    this.loadCustomers();
+  }
+
+  onSearchTermChange(val: string): void {
+    this.searchTerm.set(val);
+    this.loadCustomers();
+  }
+
+  loadCustomers(): void {
+    this.customersService.getCustomers(this.searchTerm()).subscribe();
+  }
+
+  openCreateModal(): void {
+    this.selectedCustomerForEdit.set(null);
+    this.createEditModalOpen.set(true);
+  }
+
+  openEditModal(customer: CustomerDto): void {
+    this.selectedCustomerForEdit.set(customer);
+    this.createEditModalOpen.set(true);
+  }
+
+  closeCreateEditModal(): void {
+    this.createEditModalOpen.set(false);
+    this.selectedCustomerForEdit.set(null);
+  }
+
+  onCustomerSaved(): void {
+    this.loadCustomers();
+  }
+
+  openAdjustModal(customer: CustomerDto): void {
+    this.selectedCustomerForAdjust.set(customer);
+    this.adjustModalOpen.set(true);
+  }
+
+  closeAdjustModal(): void {
+    this.adjustModalOpen.set(false);
+    this.selectedCustomerForAdjust.set(null);
+  }
+
+  onBalanceAdjusted(): void {
+    this.loadCustomers();
+  }
+
+  deleteCustomer(customer: CustomerDto): void {
+    if (confirm(`هل أنت متأكد من حذف العميل "${customer.name}"؟`)) {
+      this.customersService.deleteCustomer(customer.id).subscribe({
+        next: () => this.toastService.showSuccess(`تم حذف العميل "${customer.name}" بنجاح`),
+        error: () => this.toastService.showError('فشل في حذف العميل')
+      });
+    }
+  }
+}

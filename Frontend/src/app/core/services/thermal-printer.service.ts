@@ -1,0 +1,221 @@
+import { Injectable } from '@angular/core';
+import { SimpleSalesReceiptDto } from '../models/pos.models';
+
+export interface BarcodeLabelPrintPayload {
+  productName: string;
+  barcodeNumber: string;
+  sellingPrice: number;
+}
+
+/**
+ * Hardware Peripheral Printer Controller Service
+ * Younes Perfumes & Cosmetics POS System
+ * Reference: Implementation-Plans/Frontend/03-FRONTEND-ARCHITECTURE-AND-STRUCTURE.md (Section 5.2)
+ *
+ * Enforces:
+ * - DEC-07: 80mm continuous thermal paper receipt with strictly 9 approved fields.
+ * - DEC-01: 38x25mm adhesive label roll with strictly Selling Price (purchase price & supplier forbidden).
+ */
+@Injectable({
+  providedIn: 'root'
+})
+export class ThermalPrinterService {
+  /**
+   * Print 80mm Continuous Thermal Receipt (Decision 07)
+   * Strictly renders the 9 approved items.
+   * Cashier name, customer name, payment methods, and tax lines are 100% excluded.
+   */
+  printThermalReceipt(receipt: SimpleSalesReceiptDto): boolean {
+    if (!receipt) {
+      return false;
+    }
+
+    const receiptHtml = this.generateReceiptHtml(receipt);
+    return this.executePrintJob(receiptHtml, `Receipt-${receipt.invoiceNumber}`);
+  }
+
+  /**
+   * Print 38x25mm Adhesive Barcode Label (Decision 01)
+   * Strictly displays Store Name, Product Name, Code 128 Barcode, and Selling Price.
+   * Purchase price and supplier name are 100% forbidden.
+   */
+  printBarcodeLabel(label: BarcodeLabelPrintPayload): boolean {
+    if (!label) {
+      return false;
+    }
+
+    const labelHtml = this.generateLabelHtml(label);
+    return this.executePrintJob(labelHtml, `Label-${label.barcodeNumber}`);
+  }
+
+  /**
+   * Generate 80mm thermal receipt HTML conforming strictly to DEC-07.
+   */
+  generateReceiptHtml(receipt: SimpleSalesReceiptDto): string {
+    const itemsHtml = receipt.items
+      .map(
+        (item) => `
+        <tr>
+          <td style="text-align: right; padding: 2px 0;">${item.productName}</td>
+          <td style="text-align: center; padding: 2px 0;">${item.quantity}</td>
+          <td style="text-align: left; padding: 2px 0;">${item.unitSellingPrice.toFixed(2)}</td>
+          <td style="text-align: left; padding: 2px 0;">${(item.quantity * item.unitSellingPrice).toFixed(2)}</td>
+        </tr>`
+      )
+      .join('');
+
+    return `
+      <div class="thermal-receipt" style="width: 72mm; margin: 0 auto; padding: 2mm; font-family: monospace; font-size: 11px; line-height: 1.3; color: black; direction: rtl;">
+        <!-- 1. Store Name -->
+        <div style="text-align: center; font-weight: bold; font-size: 14px; border-bottom: 1px dashed black; padding-bottom: 4px; margin-bottom: 6px;">
+          ${receipt.storeName || 'يونس للعطور ومستحضرات التجميل'}
+        </div>
+
+        <!-- 2. Invoice Number & 3. Cairo Date/Time -->
+        <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 4px;">
+          <span>رقم الفاتورة:</span>
+          <strong>${receipt.invoiceNumber}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 10px; border-bottom: 1px dashed black; padding-bottom: 4px; margin-bottom: 6px;">
+          <span>التاريخ والوقت:</span>
+          <span>${receipt.dateTimeLocal}</span>
+        </div>
+
+        <!-- Items Table -->
+        <table style="width: 100%; border-collapse: collapse; font-size: 10px; margin-bottom: 6px;">
+          <thead>
+            <tr style="border-bottom: 1px solid black;">
+              <th style="text-align: right; padding-bottom: 2px;">الصنف</th>
+              <th style="text-align: center; padding-bottom: 2px;">الكمية</th>
+              <th style="text-align: left; padding-bottom: 2px;">السعر</th>
+              <th style="text-align: left; padding-bottom: 2px;">الإجمالي</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemsHtml}
+          </tbody>
+        </table>
+
+        <!-- Totals & Balances -->
+        <div style="border-top: 1px dashed black; padding-top: 4px; space-y: 2px;">
+          <!-- 4. Total Amount -->
+          <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-bottom: 2px;">
+            <span>الإجمالي الكلي:</span>
+            <span>${receipt.totalAmount.toFixed(2)} ج.م</span>
+          </div>
+          <!-- 5. Paid Amount -->
+          <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
+            <span>المدفوع:</span>
+            <span>${receipt.paidAmount.toFixed(2)} ج.م</span>
+          </div>
+          <!-- 6. Remaining Amount -->
+          <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold;">
+            <span>المتبقي الآجل:</span>
+            <span>${receipt.remainingAmount.toFixed(2)} ج.م</span>
+          </div>
+        </div>
+
+        <!-- 7. Approved Arabic Footer Note -->
+        <div style="text-align: center; font-size: 9px; margin-top: 10px; padding-top: 4px; border-top: 1px dashed black;">
+          شكراً لزيارتكم — يونس للعطور ومستحضرات التجميل
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * Generate 38x25mm adhesive label HTML conforming strictly to DEC-01.
+   */
+  generateLabelHtml(label: BarcodeLabelPrintPayload): string {
+    return `
+      <div class="adhesive-label" style="width: 38mm; height: 25mm; padding: 1mm; box-sizing: border-box; font-family: sans-serif; text-align: center; direction: rtl; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: black;">
+        <div style="font-size: 8px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          يونس للعطور
+        </div>
+        <div style="font-size: 8.5px; font-weight: bold; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          ${label.productName}
+        </div>
+        <!-- Barcode Number Display -->
+        <div style="font-family: monospace; font-size: 9px; font-weight: bold; letter-spacing: 1px;">
+          *${label.barcodeNumber}*
+        </div>
+        <!-- Selling Price Strictly (DEC-01) -->
+        <div style="font-size: 10px; font-weight: 900; border-top: 0.5px solid black; padding-top: 1px;">
+          ${label.sellingPrice.toFixed(2)} ج.م
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * Execute print job via isolated hidden iframe or window print.
+   */
+  executePrintJob(contentHtml: string, jobTitle: string): boolean {
+    if (typeof document === 'undefined' || typeof window === 'undefined') {
+      return false;
+    }
+
+    try {
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+
+      document.body.appendChild(iframe);
+
+      const doc = iframe.contentWindow?.document;
+      if (!doc) {
+        document.body.removeChild(iframe);
+        return false;
+      }
+
+      doc.open();
+      doc.write(`
+        <!DOCTYPE html>
+        <html lang="ar" dir="rtl">
+          <head>
+            <meta charset="utf-8" />
+            <title>${jobTitle}</title>
+            <style>
+              @page {
+                margin: 0;
+                size: auto;
+              }
+              body {
+                margin: 0;
+                padding: 0;
+                background: white;
+                color: black;
+              }
+            </style>
+          </head>
+          <body>
+            ${contentHtml}
+            <script>
+              window.onload = function() {
+                window.focus();
+                window.print();
+              };
+            </script>
+          </body>
+        </html>
+      `);
+      doc.close();
+
+      // Clean up iframe after printing
+      setTimeout(() => {
+        if (document.body.contains(iframe)) {
+          document.body.removeChild(iframe);
+        }
+      }, 2000);
+
+      return true;
+    } catch (err) {
+      console.error('Thermal print error:', err);
+      return false;
+    }
+  }
+}

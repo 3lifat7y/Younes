@@ -1,0 +1,588 @@
+import {
+  Component,
+  inject,
+  OnInit,
+  signal,
+  computed
+} from '@angular/core';
+import { CommonModule, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { SalesService } from '../../core/services/sales.service';
+import { ToastService } from '../../core/services/toast.service';
+import {
+  HistoricalSalesInvoiceDto,
+  SalesFilterParams,
+  SalesPeriodFilter
+} from '../../core/models/sales.models';
+import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
+import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
+
+/**
+ * Helper to get current date in YYYY-MM-DD according to Africa/Cairo timezone
+ */
+export function getCairoTodayIso(): string {
+  try {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  } catch {
+    return new Date().toISOString().split('T')[0];
+  }
+}
+
+/**
+ * Sales History & Historical Auditing Screen
+ * Provides chronological interval filtering (Daily, Weekly, Monthly, Custom) in Cairo local time,
+ * financial aggregate summary calculations, completed sales listings, and 9-field thermal receipt reprinting.
+ * Reference: Implementation-Plans/Frontend/08-SALES/SCREENS/SALES-HISTORY-LIST-SCREEN.md
+ */
+@Component({
+  selector: 'app-sales-history-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DecimalPipe,
+    FormsModule,
+    RouterLink,
+    SimpleReceiptModalComponent
+  ],
+  template: `
+    <div class="space-y-4" dir="rtl">
+      <!-- Screen Header -->
+      <div class="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
+        <div>
+          <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
+            <span>📜</span>
+            <span>سجل المبيعات والتدقيق الزمني</span>
+          </h1>
+          <p class="text-xs text-[#B9AFC2] mt-1">
+            استعراض الفواتير المكتملة وتدقيق الإيرادات بتوقيت القاهرة (Africa/Cairo) - استبعاد تلقائي للمسودات (DEC-04)
+          </p>
+        </div>
+
+        <a
+          routerLink="/pos"
+          class="px-4 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-md flex items-center gap-1.5 cursor-pointer"
+        >
+          <span>⚡</span>
+          <span>الانتقال لنقطة البيع (POS)</span>
+        </a>
+      </div>
+
+      <!-- Chronological Period Filter Tabs (Cairo Time) -->
+      <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md space-y-4">
+        <!-- Tab Navigation Buttons -->
+        <div class="flex flex-wrap items-center gap-2 border-b border-[#453157] pb-3">
+          <button
+            type="button"
+            (click)="selectPeriod('daily')"
+            [ngClass]="activePeriod() === 'daily' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+            class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+          >
+            اليومي (Daily)
+          </button>
+          <button
+            type="button"
+            (click)="selectPeriod('weekly')"
+            [ngClass]="activePeriod() === 'weekly' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+            class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+          >
+            الأسبوعي (Weekly)
+          </button>
+          <button
+            type="button"
+            (click)="selectPeriod('monthly')"
+            [ngClass]="activePeriod() === 'monthly' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+            class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+          >
+            الشهري (Monthly)
+          </button>
+          <button
+            type="button"
+            (click)="selectPeriod('custom')"
+            [ngClass]="activePeriod() === 'custom' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+            class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+          >
+            مخصص (Custom Range)
+          </button>
+        </div>
+
+        <!-- Period Specific Date Controls -->
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <!-- Daily Control -->
+          @if (activePeriod() === 'daily') {
+            <div class="flex items-center gap-2">
+              <label for="dailyDate" class="text-[#B9AFC2] font-medium">تاريخ اليوم:</label>
+              <input
+                id="dailyDate"
+                type="date"
+                [ngModel]="dailyDate()"
+                (ngModelChange)="onDailyDateChange($event)"
+                class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+              />
+            </div>
+          }
+
+          <!-- Weekly Control -->
+          @if (activePeriod() === 'weekly') {
+            <div class="flex items-center gap-2">
+              <label for="weeklyDate" class="text-[#B9AFC2] font-medium">بداية الأسبوع:</label>
+              <input
+                id="weeklyDate"
+                type="date"
+                [ngModel]="weeklyStartDate()"
+                (ngModelChange)="onWeeklyDateChange($event)"
+                class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+              />
+              <span class="text-[11px] text-[#B9AFC2]">(يمتد 7 أيام من التاريخ المحدد)</span>
+            </div>
+          }
+
+          <!-- Monthly Controls -->
+          @if (activePeriod() === 'monthly') {
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-2">
+                <label for="monthlyMonth" class="text-[#B9AFC2] font-medium">الشهر:</label>
+                <select
+                  id="monthlyMonth"
+                  [ngModel]="monthlyMonth()"
+                  (ngModelChange)="onMonthlyMonthChange($event)"
+                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                >
+                  @for (m of arabicMonths; track m.value) {
+                    <option [value]="m.value">{{ m.name }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <label for="monthlyYear" class="text-[#B9AFC2] font-medium">السنة:</label>
+                <select
+                  id="monthlyYear"
+                  [ngModel]="monthlyYear()"
+                  (ngModelChange)="onMonthlyYearChange($event)"
+                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                >
+                  @for (yr of availableYears; track yr) {
+                    <option [value]="yr">{{ yr }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          }
+
+          <!-- Custom Date Range Controls -->
+          @if (activePeriod() === 'custom') {
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-2">
+                <label for="customStart" class="text-[#B9AFC2] font-medium">من تاريخ:</label>
+                <input
+                  id="customStart"
+                  type="date"
+                  [ngModel]="customStartDate()"
+                  (ngModelChange)="onCustomStartChange($event)"
+                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                />
+              </div>
+
+              <div class="flex items-center gap-2">
+                <label for="customEnd" class="text-[#B9AFC2] font-medium">إلى تاريخ:</label>
+                <input
+                  id="customEnd"
+                  type="date"
+                  [ngModel]="customEndDate()"
+                  (ngModelChange)="onCustomEndChange($event)"
+                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                />
+              </div>
+
+              <button
+                type="button"
+                (click)="applyCustomFilter()"
+                class="px-3.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-bold transition-colors cursor-pointer"
+              >
+                تطبيق الفلتر
+              </button>
+            </div>
+          }
+
+          <!-- Range Error Alert -->
+          @if (dateRangeError()) {
+            <span class="text-xs text-[#EF4444] font-semibold flex items-center gap-1">
+              <span>⚠️</span>
+              <span>{{ dateRangeError() }}</span>
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Period Aggregate Summary Bar -->
+      <div class="p-4 rounded-xl bg-[#1C1426] border-2 border-[#D99B32]/70 shadow-lg flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+          <p class="text-xs text-[#B9AFC2] font-semibold">إجمالي مبيعات الفترة المحددة (صفر ضريبة - REQ-POS-04):</p>
+          <div class="flex items-baseline gap-2">
+            <span class="text-2xl lg:text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
+              {{ periodTotalAmount() | number:'1.2-2' }}
+            </span>
+            <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6 text-xs text-[#B9AFC2]">
+          <div class="text-center">
+            <p>عدد الفواتير المكتملة</p>
+            <p class="text-lg font-black text-[#F4EFF8] font-mono mt-0.5">{{ totalCount() }}</p>
+          </div>
+          <div class="h-8 w-[1px] bg-[#453157]"></div>
+          <div class="text-center">
+            <p>متوسط الفاتورة</p>
+            <p class="text-lg font-black text-[#4ADE80] font-mono mt-0.5">
+              {{ averageInvoiceAmount() | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Completed Sales Invoices Data Table -->
+      <div class="rounded-xl bg-[#1C1426] border border-[#453157] shadow-md overflow-hidden">
+        <!-- Error State -->
+        @if (error()) {
+          <div class="p-4 bg-[#7F1D1D]/30 border-b border-[#EF4444]/40 text-xs text-[#FCA5A5] flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span>⚠️</span>
+              <span>{{ error() }}</span>
+            </div>
+            <button
+              type="button"
+              (click)="loadInvoices()"
+              class="px-2.5 py-1 rounded bg-[#EF4444] text-white font-semibold hover:bg-[#DC2626] cursor-pointer"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        }
+
+        <!-- Loading State -->
+        @if (isLoading()) {
+          <div class="p-12 flex flex-col items-center justify-center text-center space-y-3">
+            <div class="w-8 h-8 border-4 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></div>
+            <p class="text-xs text-[#B9AFC2]">جاري تحميل سجل المبيعات والتدقيق الزمني...</p>
+          </div>
+        } @else if (invoices().length === 0) {
+          <!-- Empty State -->
+          <div class="p-12 flex flex-col items-center justify-center text-center space-y-2 text-[#B9AFC2]">
+            <span class="text-4xl">🧾</span>
+            <p class="text-sm font-bold text-[#F4EFF8]">لا توجد فواتير مبيعات مكتملة خلال الفترة الزمنية المحددة</p>
+            <p class="text-xs max-w-md">
+              لم تسجل أية مبيعات نهائية في الفترة المختارة بتوقيت القاهرة. يمكنك تغيير نوع الفترة أو اختيار تاريخ آخر.
+            </p>
+          </div>
+        } @else {
+          <!-- Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
+                <tr>
+                  <th class="px-4 py-3 w-12 text-center">#</th>
+                  <th class="px-4 py-3">رقم الفاتورة</th>
+                  <th class="px-4 py-3">تاريخ ووقت الفاتورة (توقيت القاهرة)</th>
+                  <th class="px-4 py-3">العميل</th>
+                  <th class="px-4 py-3 text-center">الإجمالي (ج.م)</th>
+                  <th class="px-4 py-3 text-center">المدفوع (ج.م)</th>
+                  <th class="px-4 py-3 text-center">المتبقي (ج.م)</th>
+                  <th class="px-4 py-3 text-center">حالة السداد</th>
+                  <th class="px-4 py-3 text-center w-28">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
+                @for (inv of invoices(); track inv.id; let idx = $index) {
+                  <tr class="hover:bg-[#30213D]/40 transition-colors">
+                    <td class="px-4 py-3 text-center text-[#B9AFC2] font-mono">
+                      {{ (currentPage() - 1) * pageSize() + idx + 1 }}
+                    </td>
+                    <td class="px-4 py-3 font-mono font-bold text-[#F2BE45]">
+                      {{ inv.invoiceNumber }}
+                    </td>
+                    <td class="px-4 py-3 text-[#F4EFF8] font-mono text-[11px]">
+                      {{ inv.invoiceDateTimeLocal }}
+                    </td>
+                    <td class="px-4 py-3 text-[#F4EFF8]">
+                      {{ inv.customerName || 'عميل نقدي' }}
+                    </td>
+                    <td class="px-4 py-3 text-center font-mono font-bold text-[#F4EFF8]">
+                      {{ inv.totalAmount | number:'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 text-center font-mono text-[#4ADE80]">
+                      {{ inv.paidAmount | number:'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 text-center font-mono" [ngClass]="inv.remainingAmount > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#B9AFC2]'">
+                      {{ inv.remainingAmount | number:'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                      @if (inv.paymentStatus === 'Paid') {
+                        <span class="px-2 py-0.5 rounded-full bg-[#14532D] text-[#4ADE80] text-[10px] font-bold border border-[#22C55E]/40">
+                          مسددة بالكامل
+                        </span>
+                      } @else if (inv.paymentStatus === 'PartiallyPaid') {
+                        <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                          مسددة جزئياً
+                        </span>
+                      } @else {
+                        <span class="px-2 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                          غير مسددة
+                        </span>
+                      }
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                      <div class="inline-flex items-center gap-1.5">
+                        <!-- Details View Button -->
+                        <a
+                          [routerLink]="['/sales', inv.id]"
+                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] transition-colors cursor-pointer"
+                          title="عرض تفاصيل الفاتورة والبنود المجمدة"
+                        >
+                          👁
+                        </a>
+                        <!-- Thermal Receipt Print Button -->
+                        <button
+                          type="button"
+                          (click)="reprintReceipt(inv.id)"
+                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#D99B32] hover:text-[#F2BE45] transition-colors cursor-pointer"
+                          title="إعادة طباعة الإيصال البسيط (DEC-07)"
+                        >
+                          🖨
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Bar -->
+          <div class="px-4 py-3 border-t border-[#453157] bg-[#30213D]/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2 text-[#B9AFC2]">
+              <span>إجمالي السجلات: <strong class="text-[#F2BE45] font-mono">{{ totalCount() }}</strong></span>
+              <span>|</span>
+              <span>صفحة <strong class="text-[#F4EFF8] font-mono">{{ currentPage() }}</strong> من <strong class="text-[#F4EFF8] font-mono">{{ totalPages() }}</strong></span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1 text-[#B9AFC2]">
+                <label for="pageSizeSelect">السطور:</label>
+                <select
+                  id="pageSizeSelect"
+                  [ngModel]="pageSize()"
+                  (ngModelChange)="onPageSizeChange($event)"
+                  class="rounded bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-2 py-1 focus:outline-none"
+                >
+                  <option [value]="10">10</option>
+                  <option [value]="20">20</option>
+                  <option [value]="50">50</option>
+                </select>
+              </div>
+
+              <div class="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  (click)="goToPage(currentPage() - 1)"
+                  [disabled]="currentPage() <= 1"
+                  class="px-2.5 py-1 rounded bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  السابق
+                </button>
+                <button
+                  type="button"
+                  (click)="goToPage(currentPage() + 1)"
+                  [disabled]="currentPage() >= totalPages()"
+                  class="px-2.5 py-1 rounded bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  التالي
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Thermal Receipt Modal for Reprinting (DEC-07) -->
+      <app-simple-receipt-modal
+        [isOpen]="receiptModalOpen()"
+        [receipt]="activeReceipt()"
+        (closed)="closeReceiptModal()"
+      />
+    </div>
+  `
+})
+export class SalesHistoryListComponent implements OnInit {
+  private readonly salesService = inject(SalesService);
+  private readonly toastService = inject(ToastService);
+
+  readonly invoices = this.salesService.invoices;
+  readonly periodTotalAmount = this.salesService.periodTotalAmount;
+  readonly totalCount = this.salesService.totalCount;
+  readonly isLoading = this.salesService.isLoading;
+  readonly error = this.salesService.error;
+
+  // Filter State
+  readonly activePeriod = signal<SalesPeriodFilter>('daily');
+  readonly dailyDate = signal<string>(getCairoTodayIso());
+  readonly weeklyStartDate = signal<string>(getCairoTodayIso());
+  readonly monthlyMonth = signal<number>(new Date().getMonth() + 1);
+  readonly monthlyYear = signal<number>(new Date().getFullYear());
+  readonly customStartDate = signal<string>(getCairoTodayIso());
+  readonly customEndDate = signal<string>(getCairoTodayIso());
+  readonly dateRangeError = signal<string | null>(null);
+
+  // Pagination State
+  readonly currentPage = signal<number>(1);
+  readonly pageSize = signal<number>(20);
+
+  // Receipt Modal State
+  readonly receiptModalOpen = signal<boolean>(false);
+  readonly activeReceipt = signal<SimpleSalesReceiptDto | null>(null);
+
+  readonly availableYears: number[] = [2024, 2025, 2026, 2027, 2028, 2029, 2030];
+
+  readonly arabicMonths: { value: number; name: string }[] = [
+    { value: 1, name: 'يناير' },
+    { value: 2, name: 'فبراير' },
+    { value: 3, name: 'مارس' },
+    { value: 4, name: 'أبريل' },
+    { value: 5, name: 'مايو' },
+    { value: 6, name: 'يونيو' },
+    { value: 7, name: 'يوليو' },
+    { value: 8, name: 'أغسطس' },
+    { value: 9, name: 'سبتمبر' },
+    { value: 10, name: 'أكتوبر' },
+    { value: 11, name: 'نوفمبر' },
+    { value: 12, name: 'ديسمبر' }
+  ];
+
+  readonly totalPages = computed(() => {
+    const total = this.totalCount();
+    const size = this.pageSize();
+    return Math.max(1, Math.ceil(total / size));
+  });
+
+  readonly averageInvoiceAmount = computed(() => {
+    const count = this.totalCount();
+    const sum = this.periodTotalAmount();
+    return count > 0 ? sum / count : 0;
+  });
+
+  ngOnInit(): void {
+    this.loadInvoices();
+  }
+
+  selectPeriod(period: SalesPeriodFilter): void {
+    this.activePeriod.set(period);
+    this.currentPage.set(1);
+    this.dateRangeError.set(null);
+    this.loadInvoices();
+  }
+
+  onDailyDateChange(val: string): void {
+    this.dailyDate.set(val);
+    this.currentPage.set(1);
+    this.loadInvoices();
+  }
+
+  onWeeklyDateChange(val: string): void {
+    this.weeklyStartDate.set(val);
+    this.currentPage.set(1);
+    this.loadInvoices();
+  }
+
+  onMonthlyMonthChange(val: number | string): void {
+    this.monthlyMonth.set(Number(val));
+    this.currentPage.set(1);
+    this.loadInvoices();
+  }
+
+  onMonthlyYearChange(val: number | string): void {
+    this.monthlyYear.set(Number(val));
+    this.currentPage.set(1);
+    this.loadInvoices();
+  }
+
+  onCustomStartChange(val: string): void {
+    this.customStartDate.set(val);
+    this.dateRangeError.set(null);
+  }
+
+  onCustomEndChange(val: string): void {
+    this.customEndDate.set(val);
+    this.dateRangeError.set(null);
+  }
+
+  applyCustomFilter(): void {
+    const start = this.customStartDate();
+    const end = this.customEndDate();
+
+    if (start && end && start > end) {
+      this.dateRangeError.set('تاريخ البداية يجب أن يكون قبل أو يساوي تاريخ النهاية');
+      return;
+    }
+
+    this.activePeriod.set('custom');
+    this.dateRangeError.set(null);
+    this.currentPage.set(1);
+    this.loadInvoices();
+  }
+
+  onPageSizeChange(val: number | string): void {
+    this.pageSize.set(Number(val));
+    this.currentPage.set(1);
+    this.loadInvoices();
+  }
+
+  goToPage(p: number): void {
+    if (p >= 1 && p <= this.totalPages()) {
+      this.currentPage.set(p);
+      this.loadInvoices();
+    }
+  }
+
+  loadInvoices(): void {
+    const params: SalesFilterParams = {
+      period: this.activePeriod(),
+      page: this.currentPage(),
+      pageSize: this.pageSize()
+    };
+
+    switch (this.activePeriod()) {
+      case 'daily':
+        params.date = this.dailyDate();
+        break;
+      case 'weekly':
+        params.startDate = this.weeklyStartDate();
+        break;
+      case 'monthly':
+        params.year = this.monthlyYear();
+        params.month = this.monthlyMonth();
+        break;
+      case 'custom':
+        params.startDate = this.customStartDate();
+        params.endDate = this.customEndDate();
+        break;
+    }
+
+    this.salesService.getSalesInvoices(params).subscribe();
+  }
+
+  reprintReceipt(invoiceId: number): void {
+    this.salesService.printSalesReceipt(invoiceId).subscribe({
+      next: (receipt) => {
+        this.activeReceipt.set(receipt);
+        this.receiptModalOpen.set(true);
+      },
+      error: () => this.toastService.showError('فشل في جلب بيانات الإيصال لإعادة الطباعة')
+    });
+  }
+
+  closeReceiptModal(): void {
+    this.receiptModalOpen.set(false);
+    this.activeReceipt.set(null);
+  }
+}

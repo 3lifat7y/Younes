@@ -1,0 +1,203 @@
+import { Component, inject, input, output, OnInit, signal } from '@angular/core';
+import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
+import { PosService } from '../../core/services/pos.service';
+import { ToastService } from '../../core/services/toast.service';
+import { SalesInvoiceDraftSummaryDto } from '../../core/models/pos.models';
+import { DrawerComponent } from '../../shared/components/drawer/drawer.component';
+import { ButtonComponent } from '../../shared/components/button/button.component';
+import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+
+/**
+ * Active Sales Drafts Drawer Component
+ * Displays persistent open cashier drafts for Younes Perfumes & Cosmetics.
+ * Facilitates 1-click continuation without creating duplicates (DEC-04).
+ * Reference: Implementation-Plans/Frontend/08-SALES/SCREENS/POS-CASHIER-REGISTER-SCREEN.md
+ */
+@Component({
+  selector: 'app-active-drafts-drawer',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DecimalPipe,
+    DatePipe,
+    DrawerComponent,
+    ButtonComponent,
+    LoadingSpinnerComponent,
+    EmptyStateComponent
+  ],
+  template: `
+    <app-drawer
+      [isOpen]="isOpen()"
+      [title]="'المسودات المفتوحة بنقطة البيع (DEC-04)'"
+      [width]="'md'"
+      (closed)="onClose()"
+    >
+      <div class="space-y-4 select-none" dir="rtl">
+        <!-- Invariant Notice Banner -->
+        <div class="p-3 rounded-xl bg-[#1E1B4B]/60 border border-[#4338CA]/60 text-xs text-[#C7D2FE]">
+          <span class="font-bold text-[#A5B4FC]">مسودات السيرفر المؤقتة (DEC-04):</span>
+          <p class="text-[11px] text-[#E0E7FF] mt-0.5">
+            لا تخصم المسودات من المخزون ولا تؤثر على إجماليات المبيعات حتى يتم إتمام البيع.
+          </p>
+        </div>
+
+        @if (isLoading()) {
+          <div class="flex flex-col items-center justify-center p-12">
+            <app-loading-spinner size="md" message="جاري استرجاع المسودات المفتوحة..." />
+          </div>
+        } @else if (drafts().length === 0) {
+          <app-empty-state
+            title="لا توجد مسودات مبيعات معلقة"
+            description="جميع عمليات البيع مكتملة، أو لم يتم حفظ مسودات سابقة في هذا الجهاز."
+          />
+        } @else {
+          <div class="space-y-3">
+            @for (draft of drafts(); track draft.id) {
+              <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] shadow-md hover:border-[#F2BE45]/60 transition-all space-y-3">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs px-2 py-0.5 rounded-md bg-[#78350F] text-[#FCD34D] font-mono font-bold">
+                      مسودة
+                    </span>
+                    <span class="font-mono font-bold text-[#F2BE45] text-sm">
+                      {{ draft.invoiceNumber }}
+                    </span>
+                  </div>
+
+                  <span class="text-[11px] text-[#B9AFC2]">
+                    {{ draft.createdAtUtc | date:'yyyy/MM/dd HH:mm' }}
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs border-y border-[#453157]/60 py-2">
+                  <div>
+                    <span class="text-[#B9AFC2] text-[11px]">العميل: </span>
+                    <span class="font-medium text-[#F4EFF8]">{{ draft.customerName || 'عميل نقدي عام' }}</span>
+                  </div>
+                  <div>
+                    <span class="text-[#B9AFC2] text-[11px]">عدد الأصناف: </span>
+                    <span class="font-mono font-bold text-[#F4EFF8]">{{ draft.totalItems }} صنفاً</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                  <div>
+                    <span class="text-[11px] text-[#B9AFC2]">إجمالي المسودة: </span>
+                    <span class="font-mono font-bold text-[#F2BE45] text-sm">
+                      {{ draft.totalAmount | number:'1.2-2' }} ج.م
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <!-- Discard Draft Action -->
+                    <button
+                      type="button"
+                      (click)="deleteDraft(draft)"
+                      [disabled]="deletingDraftId() === draft.id"
+                      class="px-2.5 py-1.5 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                      title="حذف المسودة"
+                    >
+                      @if (deletingDraftId() === draft.id) {
+                        <span class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                      } @else {
+                        🗑️
+                      }
+                    </button>
+
+                    <!-- Resume Draft Action -->
+                    <button
+                      type="button"
+                      (click)="onSelectDraft(draft.id)"
+                      class="px-3 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm cursor-pointer flex items-center gap-1.5"
+                    >
+                      <span>استئناف البيع</span>
+                      <span>⬅️</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div drawer-footer class="flex items-center justify-between w-full">
+        <app-button
+          variant="secondary"
+          size="sm"
+          (btnClick)="loadDrafts()"
+        >
+          🔄 تحديث القائمة
+        </app-button>
+
+        <app-button
+          variant="secondary"
+          size="sm"
+          (btnClick)="onClose()"
+        >
+          إغلاق
+        </app-button>
+      </div>
+    </app-drawer>
+  `
+})
+export class ActiveDraftsDrawerComponent implements OnInit {
+  private readonly posService = inject(PosService);
+  private readonly toastService = inject(ToastService);
+
+  readonly isOpen = input<boolean>(false);
+  readonly closed = output<void>();
+  readonly selectDraft = output<number>();
+
+  readonly drafts = signal<SalesInvoiceDraftSummaryDto[]>([]);
+  readonly isLoading = signal<boolean>(false);
+  readonly deletingDraftId = signal<number | null>(null);
+
+  ngOnInit(): void {
+    this.loadDrafts();
+  }
+
+  loadDrafts(): void {
+    this.isLoading.set(true);
+    this.posService.getActiveDrafts().subscribe({
+      next: (data) => {
+        this.isLoading.set(false);
+        this.drafts.set(data);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.toastService.showError('فشل في استرجاع قائمة المسودات');
+      }
+    });
+  }
+
+  onClose(): void {
+    this.closed.emit();
+  }
+
+  onSelectDraft(draftId: number): void {
+    this.selectDraft.emit(draftId);
+    this.onClose();
+  }
+
+  deleteDraft(draft: SalesInvoiceDraftSummaryDto): void {
+    if (!confirm(`هل أنت متأكد من حذف مسودة الفاتورة ${draft.invoiceNumber}؟`)) {
+      return;
+    }
+
+    this.deletingDraftId.set(draft.id);
+    this.posService.deleteDraft(draft.id).subscribe({
+      next: () => {
+        this.deletingDraftId.set(null);
+        this.toastService.showSuccess(`تم حذف المسودة ${draft.invoiceNumber} بنجاح`);
+        this.loadDrafts();
+      },
+      error: (err) => {
+        this.deletingDraftId.set(null);
+        const detail = err.parsedError?.detail || 'فشل في حذف المسودة';
+        this.toastService.showError(detail);
+      }
+    });
+  }
+}

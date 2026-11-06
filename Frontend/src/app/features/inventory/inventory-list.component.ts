@@ -1,0 +1,452 @@
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { InventoryService } from '../../core/services/inventory.service';
+import { CategoriesService } from '../../core/services/categories.service';
+import { SuppliersService } from '../../core/services/suppliers.service';
+import { ToastService } from '../../core/services/toast.service';
+import { InventoryItemDto } from '../../core/models/inventory.models';
+import { LookupDto } from '../../core/models/lookup.model';
+import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { ButtonComponent } from '../../shared/components/button/button.component';
+import { BadgeComponent } from '../../shared/components/badge/badge.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
+
+/**
+ * Inventory Multi-Criteria List Component
+ * Real-time monitoring of available physical perfume stock for Younes Perfumes & Cosmetics.
+ * Excludes unreceived products per Decision 11.
+ * Reference: Implementation-Plans/Frontend/11-INVENTORY/SCREENS/INVENTORY-LIST-SCREEN.md
+ */
+@Component({
+  selector: 'app-inventory-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DecimalPipe,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    DataTableComponent,
+    ButtonComponent,
+    BadgeComponent,
+    EmptyStateComponent,
+    LoadingSpinnerComponent
+  ],
+  template: `
+    <div class="space-y-6 select-none" dir="rtl">
+      <!-- Screen Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-lg">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">🏬</span>
+            <h1 class="text-lg md:text-xl font-bold text-[#F4EFF8] tracking-wide">
+              إدارة المخزون الفعلي ومراقبة الكميات
+            </h1>
+          </div>
+          <p class="text-xs text-[#B9AFC2] mt-1">
+            متابعة دقيقة للأرصدة المتوفرة في المتجر، التنبيهات الفورية للرصيد المنخفض، وحركات الجرد
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Refresh Button -->
+          <app-button
+            variant="secondary"
+            size="sm"
+            (btnClick)="loadInventory()"
+            [disabled]="isLoading()"
+          >
+            <div class="flex items-center gap-1.5">
+              <span>🔄</span>
+              <span>تحديث الأرصدة</span>
+            </div>
+          </app-button>
+
+          <!-- Quick Action to Purchases Intake -->
+          <app-button
+            variant="primary"
+            size="sm"
+            routerLink="/purchases/create"
+          >
+            <div class="flex items-center gap-1.5">
+              <span>📦</span>
+              <span>توريد بضاعة للمخزن</span>
+            </div>
+          </app-button>
+        </div>
+      </div>
+
+      <!-- Invariant Info Banner (DEC-11) -->
+      <div class="p-3.5 rounded-xl bg-[#1E1B4B]/60 border border-[#4338CA]/60 text-xs text-[#C7D2FE] flex items-start gap-2.5 shadow-md">
+        <span class="text-base text-[#F2BE45]">ℹ️</span>
+        <div>
+          <span class="font-bold text-[#A5B4FC]">معيار الرقابة المخزنية المعتمد (DEC-11):</span>
+          <p class="text-[11px] text-[#E0E7FF] mt-0.5">
+            يعرض هذا الجدول حصراً العطور والمنتجات التي تم تأكيد استلامها فعلياً عبر فواتير مشتريات معتمدة.
+            المنتجات المدرجة في الدليل التجاري دون أي توريد سابق لا تظهر في المخزن حتى تسجيل أول استلام.
+          </p>
+        </div>
+      </div>
+
+      <!-- Stock Summary Statistics Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <!-- Distinct Products Count -->
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm">
+          <p class="text-[11px] text-[#B9AFC2]">الأصناف بالمخزن</p>
+          <p class="text-lg md:text-xl font-bold text-[#F4EFF8] font-mono mt-0.5">
+            {{ totalDistinctProducts() }} <span class="text-xs text-[#B9AFC2] font-normal">صنفاً</span>
+          </p>
+        </div>
+
+        <!-- Total Available Units -->
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm">
+          <p class="text-[11px] text-[#B9AFC2]">إجمالي العبوات المتوفرة</p>
+          <p class="text-lg md:text-xl font-bold text-[#F2BE45] font-mono mt-0.5">
+            {{ totalAvailableUnits() | number }} <span class="text-xs text-[#B9AFC2] font-normal">عبوة</span>
+          </p>
+        </div>
+
+        <!-- Low Stock Count -->
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#78350F]/60 shadow-sm">
+          <p class="text-[11px] text-[#FCD34D]">أصناف رصيد منخفض (≤ 5)</p>
+          <p class="text-lg md:text-xl font-bold text-[#F59E0B] font-mono mt-0.5">
+            {{ lowStockCount() }} <span class="text-xs text-[#B9AFC2] font-normal">أصناف</span>
+          </p>
+        </div>
+
+        <!-- Out of Stock Count -->
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#7F1D1D]/60 shadow-sm">
+          <p class="text-[11px] text-[#FCA5A5]">أصناف نافدة (0 عبوة)</p>
+          <p class="text-lg md:text-xl font-bold text-[#EF4444] font-mono mt-0.5">
+            {{ outOfStockCount() }} <span class="text-xs text-[#B9AFC2] font-normal">أصناف</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Multi-Criteria Filter Bar -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
+        <!-- Barcode Scanner / Text Filter -->
+        <div class="sm:col-span-3">
+          <div class="relative">
+            <span class="absolute inset-y-0 right-3 flex items-center text-[#B9AFC2] pointer-events-none">
+              |||||
+            </span>
+            <input
+              type="text"
+              [ngModel]="barcodeQuery()"
+              (ngModelChange)="onBarcodeChange($event)"
+              placeholder="امسح أو اكتب الباركود..."
+              class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] pr-9 pl-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-mono"
+            />
+          </div>
+        </div>
+
+        <!-- Product Name Filter -->
+        <div class="sm:col-span-3">
+          <div class="relative">
+            <span class="absolute inset-y-0 right-3 flex items-center text-[#B9AFC2] pointer-events-none">
+              🔍
+            </span>
+            <input
+              type="text"
+              [ngModel]="productNameQuery()"
+              (ngModelChange)="onProductNameChange($event)"
+              placeholder="بحث باسم المنتج أو العطر..."
+              class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] pr-9 pl-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+            />
+          </div>
+        </div>
+
+        <!-- Category Dropdown Filter -->
+        <div class="sm:col-span-3">
+          <select
+            [ngModel]="selectedCategoryId()"
+            (ngModelChange)="onCategoryChange($event)"
+            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+          >
+            <option [ngValue]="null">كل التصنيفات</option>
+            @for (cat of categoriesLookup(); track cat.id) {
+              <option [ngValue]="cat.id">{{ cat.name }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Supplier Dropdown Filter & Clear Filters -->
+        <div class="sm:col-span-3 flex items-center gap-2">
+          <select
+            [ngModel]="selectedSupplierId()"
+            (ngModelChange)="onSupplierChange($event)"
+            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+          >
+            <option [ngValue]="null">كل الموردين</option>
+            @for (sup of suppliersLookup(); track sup.id) {
+              <option [ngValue]="sup.id">{{ sup.name }}</option>
+            }
+          </select>
+
+          @if (hasActiveFilters()) {
+            <button
+              type="button"
+              (click)="clearFilters()"
+              class="p-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors focus:outline-none"
+              title="مسح محددات البحث"
+            >
+              ✕
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Inventory Data View -->
+      @if (isLoading()) {
+        <div class="flex flex-col items-center justify-center p-16">
+          <app-loading-spinner size="lg" message="جاري استعلام أرصدة المخزون الفعلي..." />
+        </div>
+      } @else if (inventory().length === 0) {
+        <app-empty-state
+          title="لا توجد أصناف مطابقة في المخزن الفعلي"
+          description="لم يتم العثور على أي كميات متطابقة مع محددات البحث، أو لم يتم استلام بضاعة للمنتجات بعد."
+        >
+          <div class="flex items-center gap-3">
+            @if (hasActiveFilters()) {
+              <app-button
+                variant="secondary"
+                size="sm"
+                (btnClick)="clearFilters()"
+              >
+                مسح التصفية والبحث
+              </app-button>
+            }
+            <app-button
+              variant="primary"
+              size="sm"
+              routerLink="/purchases/create"
+            >
+              + تسجيل فاتورة توريد جديدة
+            </app-button>
+          </div>
+        </app-empty-state>
+      } @else {
+        <app-data-table>
+          <tr table-header>
+            <th class="px-4 py-3">الباركود</th>
+            <th class="px-4 py-3">اسم المنتج / العطر</th>
+            <th class="px-4 py-3">التصنيف</th>
+            <th class="px-4 py-3">المورد</th>
+            <th class="px-4 py-3">سعر البيع</th>
+            <th class="px-4 py-3 text-center">الرصيد المتوفر</th>
+            <th class="px-4 py-3">حالة الرصيد</th>
+            <th class="px-4 py-3">آخر حركة تحديث</th>
+            <th class="px-4 py-3 text-center">إجراءات</th>
+          </tr>
+
+          <ng-container table-body>
+            @for (item of inventory(); track item.id) {
+              <tr class="hover:bg-[#30213D]/40 transition-colors">
+                <!-- Barcode -->
+                <td class="px-4 py-3 font-mono text-xs">
+                  @if (item.barcodeNumber) {
+                    <span class="px-2 py-0.5 rounded-md bg-[#1C1426] border border-[#D99B32] text-[#F2BE45] font-bold">
+                      {{ item.barcodeNumber }}
+                    </span>
+                  } @else {
+                    <span class="text-[#8E829B]">—</span>
+                  }
+                </td>
+
+                <!-- Product Name -->
+                <td class="px-4 py-3">
+                  <a
+                    [routerLink]="['/inventory', item.productId]"
+                    class="font-bold text-[#F4EFF8] hover:text-[#F2BE45] hover:underline transition-colors"
+                  >
+                    {{ item.productName }}
+                  </a>
+                </td>
+
+                <!-- Category -->
+                <td class="px-4 py-3 text-xs text-[#B9AFC2]">
+                  {{ item.categoryName }}
+                </td>
+
+                <!-- Supplier -->
+                <td class="px-4 py-3 text-xs text-[#B9AFC2]">
+                  {{ item.supplierName }}
+                </td>
+
+                <!-- Selling Price -->
+                <td class="px-4 py-3 text-xs font-bold text-[#F4EFF8] font-mono">
+                  {{ item.sellingPrice | number:'1.2-2' }} ج.م
+                </td>
+
+                <!-- Available Quantity -->
+                <td class="px-4 py-3 text-center">
+                  <span
+                    [ngClass]="getQuantityColorClass(item.availableQuantity)"
+                    class="font-mono font-bold text-sm px-2.5 py-0.5 rounded-md"
+                  >
+                    {{ item.availableQuantity }} عبوة
+                  </span>
+                </td>
+
+                <!-- Stock Level Badge -->
+                <td class="px-4 py-3">
+                  @if (item.availableQuantity > 5) {
+                    <app-badge variant="success">متوفر (كافي)</app-badge>
+                  } @else if (item.availableQuantity > 0) {
+                    <app-badge variant="warning">منخفض (≤ 5)</app-badge>
+                  } @else {
+                    <app-badge variant="danger">نافد بالمخزن (0)</app-badge>
+                  }
+                </td>
+
+                <!-- Last Updated -->
+                <td class="px-4 py-3 text-[11px] text-[#B9AFC2]">
+                  {{ item.lastUpdatedUtc | date:'yyyy/MM/dd HH:mm' }}
+                </td>
+
+                <!-- Actions -->
+                <td class="px-4 py-3 text-center">
+                  <div class="flex items-center justify-center gap-1.5">
+                    <!-- View Stock Details -->
+                    <a
+                      [routerLink]="['/inventory', item.productId]"
+                      class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                      title="متابعة وتفاصيل رصيد الصنف"
+                    >
+                      📊
+                    </a>
+
+                    <!-- View Product in Catalog -->
+                    <a
+                      [routerLink]="['/products', item.productId]"
+                      class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                      title="عرض بطاقة المنتج في الدليل التجاري"
+                    >
+                      👁️
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            }
+          </ng-container>
+        </app-data-table>
+      }
+    </div>
+  `
+})
+export class InventoryListComponent implements OnInit {
+  private readonly inventoryService = inject(InventoryService);
+  private readonly categoriesService = inject(CategoriesService);
+  private readonly suppliersService = inject(SuppliersService);
+  private readonly toastService = inject(ToastService);
+
+  readonly inventory = this.inventoryService.inventory;
+  readonly isLoading = this.inventoryService.isLoading;
+  readonly error = this.inventoryService.error;
+
+  readonly categoriesLookup = signal<LookupDto[]>([]);
+  readonly suppliersLookup = signal<LookupDto[]>([]);
+
+  // Filter Signals
+  readonly barcodeQuery = signal<string>('');
+  readonly productNameQuery = signal<string>('');
+  readonly selectedCategoryId = signal<number | null>(null);
+  readonly selectedSupplierId = signal<number | null>(null);
+
+  // Computed Summary Metrics
+  readonly totalDistinctProducts = computed(() => this.inventory().length);
+
+  readonly totalAvailableUnits = computed(() =>
+    this.inventory().reduce((acc, curr) => acc + curr.availableQuantity, 0)
+  );
+
+  readonly lowStockCount = computed(() =>
+    this.inventory().filter((i) => i.availableQuantity > 0 && i.availableQuantity <= 5).length
+  );
+
+  readonly outOfStockCount = computed(() =>
+    this.inventory().filter((i) => i.availableQuantity === 0).length
+  );
+
+  ngOnInit(): void {
+    this.loadLookups();
+    this.loadInventory();
+  }
+
+  loadLookups(): void {
+    this.categoriesService.getLookup().subscribe({
+      next: (data) => this.categoriesLookup.set(data),
+      error: () => this.toastService.showError('فشل في تحميل قائمة التصنيفات')
+    });
+
+    this.suppliersService.getLookup().subscribe({
+      next: (data) => this.suppliersLookup.set(data),
+      error: () => this.toastService.showError('فشل في تحميل قائمة الموردين')
+    });
+  }
+
+  loadInventory(): void {
+    this.inventoryService.getInventory({
+      barcode: this.barcodeQuery() || undefined,
+      productName: this.productNameQuery() || undefined,
+      categoryId: this.selectedCategoryId(),
+      supplierId: this.selectedSupplierId()
+    }).subscribe({
+      error: (err) => {
+        const msg = err.parsedError?.detail || 'تعذر تحميل بيانات المخزون الفعلي';
+        this.toastService.showError(msg);
+      }
+    });
+  }
+
+  onBarcodeChange(barcode: string): void {
+    this.barcodeQuery.set(barcode);
+    this.loadInventory();
+  }
+
+  onProductNameChange(name: string): void {
+    this.productNameQuery.set(name);
+    this.loadInventory();
+  }
+
+  onCategoryChange(categoryId: number | null): void {
+    this.selectedCategoryId.set(categoryId);
+    this.loadInventory();
+  }
+
+  onSupplierChange(supplierId: number | null): void {
+    this.selectedSupplierId.set(supplierId);
+    this.loadInventory();
+  }
+
+  hasActiveFilters(): boolean {
+    return (
+      this.barcodeQuery().trim().length > 0 ||
+      this.productNameQuery().trim().length > 0 ||
+      this.selectedCategoryId() !== null ||
+      this.selectedSupplierId() !== null
+    );
+  }
+
+  clearFilters(): void {
+    this.barcodeQuery.set('');
+    this.productNameQuery.set('');
+    this.selectedCategoryId.set(null);
+    this.selectedSupplierId.set(null);
+    this.loadInventory();
+  }
+
+  getQuantityColorClass(qty: number): string {
+    if (qty > 5) {
+      return 'bg-[#14532D]/40 text-[#4ADE80] border border-[#22C55E]/40';
+    } else if (qty > 0) {
+      return 'bg-[#78350F]/40 text-[#FCD34D] border border-[#F59E0B]/40 animate-pulse';
+    } else {
+      return 'bg-[#7F1D1D]/50 text-[#FCA5A5] border border-[#EF4444]/50';
+    }
+  }
+}

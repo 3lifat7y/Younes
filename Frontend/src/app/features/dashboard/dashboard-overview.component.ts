@@ -1,0 +1,664 @@
+import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener } from '@angular/core';
+import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { interval, Subscription } from 'rxjs';
+import { DashboardService } from '../../core/services/dashboard.service';
+import { PosService } from '../../core/services/pos.service';
+import { ToastService } from '../../core/services/toast.service';
+import { TodaySalesInvoiceSummaryDto, LowStockAlertItemDto } from '../../core/models/dashboard.models';
+import { SalesInvoiceDraftSummaryDto, SimpleSalesReceiptDto } from '../../core/models/pos.models';
+import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
+import { ActiveDraftsDrawerComponent } from '../pos/active-drafts-drawer.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+
+/**
+ * Operational Dashboard Overview Component
+ * Younes Perfumes & Cosmetics POS System
+ * Features:
+ * - Real-time daily gross sales & tender splits bounded by Cairo day (DEC-12).
+ * - Live feed of completed sales executed today with instant receipt reprinting (DEC-07).
+ * - Active terminal drafts monitoring without touching revenue (DEC-04).
+ * - Low-stock alerts for products <= 5 units.
+ * - 30-second silent periodic background refresh.
+ * - Global hotkey F2 to jump directly to POS register.
+ */
+@Component({
+  selector: 'app-dashboard-overview',
+  standalone: true,
+  imports: [
+    CommonModule,
+    DecimalPipe,
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    SimpleReceiptModalComponent,
+    ActiveDraftsDrawerComponent,
+    EmptyStateComponent
+  ],
+  template: `
+    <div class="space-y-6 select-none" dir="rtl">
+      <!-- Dashboard Header -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
+        <div class="space-y-1">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">✨</span>
+            <h1 class="text-xl md:text-2xl font-black text-[#F4EFF8] tracking-tight">
+              لوحة العمليات اليومية
+            </h1>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#30213D] border border-[#453157] text-xs font-mono text-[#D99B32] font-semibold">
+              توقيت القاهرة (DEC-12)
+            </span>
+          </div>
+          <p class="text-xs md:text-sm text-[#B9AFC2]">
+            ملخص مبيعات ونشاط متجر يونس للعطور ومستحضرات التجميل لهذا اليوم
+          </p>
+        </div>
+
+        <!-- Quick Action & Status Controls -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Refresh Status Pill -->
+          <button
+            type="button"
+            (click)="refreshData()"
+            [disabled]="dashboardService.isRefreshing() || dashboardService.isLoading()"
+            class="px-3 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-xs text-[#E5DEEC] flex items-center gap-2 transition-all disabled:opacity-50"
+            title="تحديث البيانات يدويًا"
+          >
+            <span
+              class="text-sm inline-block"
+              [class.animate-spin]="dashboardService.isRefreshing() || dashboardService.isLoading()"
+            >
+              🔄
+            </span>
+            <span class="hidden sm:inline">
+              @if (dashboardService.isRefreshing()) {
+                جاري التحديث...
+              } @else {
+                تحديث
+              }
+            </span>
+            @if (dashboardService.lastRefreshed(); as lr) {
+              <span class="text-[10px] text-[#A69AA8] font-mono hidden md:inline">
+                ({{ lr | date:'HH:mm:ss' }})
+              </span>
+            }
+          </button>
+
+          <!-- Primary Shortcut: New Sale (F2) -->
+          <button
+            type="button"
+            (click)="navigateTo('/pos')"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#D99B32] to-[#F2BE45] text-[#100B18] text-xs font-bold shadow-lg hover:shadow-[#F2BE45]/30 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center gap-2"
+          >
+            <span class="text-base">⚡</span>
+            <span>عملية بيع سريعة (F2)</span>
+          </button>
+
+          <!-- Secondary Shortcut: Intake Purchase -->
+          <button
+            type="button"
+            (click)="navigateTo('/purchases/create')"
+            class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
+          >
+            <span>📥</span>
+            <span>فاتورة مشتريات</span>
+          </button>
+
+          <!-- Tertiary Shortcut: Stock Check -->
+          <button
+            type="button"
+            (click)="navigateTo('/inventory')"
+            class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
+          >
+            <span>📦</span>
+            <span>فحص المخزون</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Error Banner with Retry -->
+      @if (dashboardService.error()) {
+        <div class="p-4 rounded-xl bg-[#450A0A]/80 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center justify-between gap-3 animate-fade-in">
+          <div class="flex items-center gap-2">
+            <span class="text-base">⚠️</span>
+            <span>{{ dashboardService.error() }}</span>
+          </div>
+          <button
+            type="button"
+            (click)="refreshData()"
+            class="px-3 py-1 rounded-lg bg-[#EF4444] text-white font-bold hover:bg-[#DC2626] transition-colors"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      }
+
+      <!-- Daily Cairo Summary Metrics Cards (6-Grid) -->
+      @if (dashboardService.isLoading() && !dashboardService.summary()) {
+        <!-- Skeleton Loading Grid -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="h-28 rounded-2xl bg-[#30213D]/40 border border-[#453157] p-4 animate-pulse space-y-3">
+              <div class="h-3 w-16 bg-[#453157] rounded"></div>
+              <div class="h-6 w-24 bg-[#453157] rounded"></div>
+              <div class="h-2 w-20 bg-[#453157] rounded"></div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <!-- Card 1: Total Sales Today (Cairo) -->
+          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#F2BE45] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#B9AFC2]">إجمالي مبيعات اليوم</div>
+            <div class="my-2">
+              <span class="text-xl lg:text-2xl font-black text-[#F2BE45] font-mono tracking-tight">
+                {{ dashboardService.summary()?.totalSalesAmount || 0 | number:'1.2-2' }}
+              </span>
+              <span class="text-xs text-[#D99B32] font-bold mr-1">ج.م</span>
+            </div>
+            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+              <span>صافي اليوم</span>
+              <span class="text-[#F2BE45]">بتوقيت القاهرة</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Cash Tenders -->
+          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#22C55E] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#B9AFC2]">المقبوضات النقدية</div>
+            <div class="my-2">
+              <span class="text-xl lg:text-2xl font-black text-[#4ADE80] font-mono tracking-tight">
+                {{ dashboardService.summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }}
+              </span>
+              <span class="text-xs text-[#22C55E] font-bold mr-1">ج.م</span>
+            </div>
+            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+              <span>سيولة الخزينة</span>
+              <span class="text-[#4ADE80]">نقدًا (كاش)</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Electronic Wallet Tenders -->
+          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#3B82F6] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#B9AFC2]">المحافظ الإلكترونية</div>
+            <div class="my-2">
+              <span class="text-xl lg:text-2xl font-black text-[#60A5FA] font-mono tracking-tight">
+                {{ dashboardService.summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }}
+              </span>
+              <span class="text-xs text-[#3B82F6] font-bold mr-1">ج.م</span>
+            </div>
+            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+              <span>إنستاباي / فودافون</span>
+              <span class="text-[#60A5FA]">إلكتروني</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Remaining Credit Today -->
+          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#F59E0B] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#B9AFC2]">المتبقي الآجل اليوم</div>
+            <div class="my-2">
+              <span class="text-xl lg:text-2xl font-black text-[#FCD34D] font-mono tracking-tight">
+                {{ dashboardService.summary()?.totalRemainingAmount || 0 | number:'1.2-2' }}
+              </span>
+              <span class="text-xs text-[#F59E0B] font-bold mr-1">ج.م</span>
+            </div>
+            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+              <span>فواتير آجلة</span>
+              <span class="text-[#FCD34D]">ديون اليوم</span>
+            </div>
+          </div>
+
+          <!-- Card 5: Invoices Count Today -->
+          <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#A855F7] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
+            <div class="text-[11px] font-bold text-[#B9AFC2]">عدد فواتير اليوم</div>
+            <div class="my-2">
+              <span class="text-xl lg:text-2xl font-black text-[#C084FC] font-mono tracking-tight">
+                {{ dashboardService.summary()?.totalInvoicesCount || 0 }}
+              </span>
+              <span class="text-xs text-[#A855F7] font-bold mr-1">فاتورة</span>
+            </div>
+            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+              <span>عمليات مكتملة</span>
+              <span class="text-[#C084FC]">100% ناجحة</span>
+            </div>
+          </div>
+
+          <!-- Card 6: Active Sales Drafts (DEC-04) -->
+          <div
+            (click)="openDraftsDrawer()"
+            class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#FB923C] shadow-lg flex flex-col justify-between cursor-pointer hover:border-[#FB923C] hover:scale-[1.01] transition-all group"
+            title="انقر لاستعراض أو استكمال المسودات المفتوحة"
+          >
+            <div class="text-[11px] font-bold text-[#B9AFC2] flex items-center justify-between">
+              <span>المسودات المعلقة</span>
+              <span class="text-xs group-hover:translate-x-[-2px] transition-transform">📂</span>
+            </div>
+            <div class="my-2">
+              <span class="text-xl lg:text-2xl font-black text-[#FDBA74] font-mono tracking-tight">
+                {{ dashboardService.activeDraftsCount() }}
+              </span>
+              <span class="text-xs text-[#FB923C] font-bold mr-1">مسودة</span>
+            </div>
+            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+              <span>قيد الانتظار</span>
+              <span class="text-[#FDBA74] underline font-semibold">استعراض المسودات</span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Main Split Viewport (70% Primary Feed / 30% Secondary Alerts & Drafts) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- PRIMARY (70% - 8 Columns): Today's Invoices Feed -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
+            <!-- Table Header Bar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#453157]">
+              <div class="flex items-center gap-2.5">
+                <span class="text-lg">🧾</span>
+                <h2 class="text-base font-bold text-[#F4EFF8]">فواتير اليوم المكتملة</h2>
+                <span class="px-2 py-0.5 rounded-full bg-[#30213D] border border-[#453157] text-xs font-mono font-bold text-[#F2BE45]">
+                  {{ filteredTodayInvoices().length }}
+                </span>
+                @if (dashboardService.isRefreshing()) {
+                  <span class="text-[11px] text-[#F2BE45] animate-pulse flex items-center gap-1 mr-2">
+                    <span>⚡</span>
+                    <span>تحديث حي...</span>
+                  </span>
+                }
+              </div>
+
+              <!-- Search Filter Input -->
+              <div class="w-full sm:w-64">
+                <input
+                  type="text"
+                  [(ngModel)]="searchQuery"
+                  placeholder="بحث برقم الفاتورة أو العميل..."
+                  class="w-full px-3 py-1.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors"
+                />
+              </div>
+            </div>
+
+            <!-- Invoices Feed Table -->
+            @if (filteredTodayInvoices().length === 0) {
+              <div class="py-12">
+                <app-empty-state
+                  title="لا توجد فواتير مبيعات مسجلة اليوم"
+                  description="لم يتم إتمام أي عمليات بيع بتوقيت القاهرة حتى الآن، أو لا توجد نتائج مطابقة لبحثك."
+                  actionLabel="بدء أول عملية بيع الآن (F2)"
+                  (action)="navigateTo('/pos')"
+                />
+              </div>
+            } @else {
+              <div class="overflow-x-auto rounded-xl border border-[#453157]">
+                <table class="w-full text-xs text-right select-text">
+                  <thead class="bg-[#30213D] text-[#D99B32] font-bold border-b border-[#453157]">
+                    <tr>
+                      <th class="p-3">رقم الفاتورة</th>
+                      <th class="p-3">الوقت المحلي</th>
+                      <th class="p-3">العميل</th>
+                      <th class="p-3 text-left">الإجمالي</th>
+                      <th class="p-3 text-left">المدفوع</th>
+                      <th class="p-3 text-left">المتبقي</th>
+                      <th class="p-3 text-center">حالة السداد</th>
+                      <th class="p-3 text-center">إجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#453157] text-[#E5DEEC]">
+                    @for (inv of filteredTodayInvoices(); track inv.id) {
+                      <tr class="hover:bg-[#30213D]/60 transition-colors">
+                        <!-- Invoice Number -->
+                        <td class="p-3 font-mono font-bold text-[#F4EFF8]">
+                          <a
+                            [routerLink]="['/sales', inv.id]"
+                            class="hover:text-[#F2BE45] underline transition-colors"
+                            title="عرض تفاصيل الفاتورة"
+                          >
+                            {{ inv.invoiceNumber }}
+                          </a>
+                        </td>
+
+                        <!-- Local Cairo Time -->
+                        <td class="p-3 font-mono text-[11px] text-[#B9AFC2]">
+                          {{ inv.dateTimeLocal }}
+                        </td>
+
+                        <!-- Customer -->
+                        <td class="p-3 text-[#F4EFF8]">
+                          {{ inv.customerName || 'عميل نقدي' }}
+                        </td>
+
+                        <!-- Total Amount -->
+                        <td class="p-3 font-mono font-bold text-[#F2BE45] text-left">
+                          {{ inv.totalAmount | number:'1.2-2' }} ج.م
+                        </td>
+
+                        <!-- Paid Amount -->
+                        <td class="p-3 font-mono text-[#4ADE80] text-left">
+                          {{ inv.paidAmount | number:'1.2-2' }} ج.م
+                        </td>
+
+                        <!-- Remaining Amount -->
+                        <td class="p-3 font-mono text-left" [class.text-[#F87171]]="inv.remainingAmount > 0" [class.text-[#A69AA8]]="inv.remainingAmount === 0">
+                          {{ inv.remainingAmount | number:'1.2-2' }} ج.م
+                        </td>
+
+                        <!-- Payment Status Badge -->
+                        <td class="p-3 text-center">
+                          @if (inv.paymentStatus === 'Paid') {
+                            <span class="px-2 py-0.5 rounded-full bg-[#14532D]/60 text-[#86EFAC] text-[10px] font-bold border border-[#22C55E]/40">
+                              مسددة بالكامل
+                            </span>
+                          } @else if (inv.paymentStatus === 'PartiallyPaid') {
+                            <span class="px-2 py-0.5 rounded-full bg-[#78350F]/60 text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                              مسددة جزئياً
+                            </span>
+                          } @else {
+                            <span class="px-2 py-0.5 rounded-full bg-[#7F1D1D]/60 text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                              غير مسددة
+                            </span>
+                          }
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="p-3 text-center">
+                          <div class="flex items-center justify-center gap-1.5">
+                            <!-- Details View -->
+                            <button
+                              type="button"
+                              (click)="navigateTo('/sales/' + inv.id)"
+                              class="p-1.5 rounded-lg bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-[#F4EFF8] text-xs transition-colors"
+                              title="عرض تفاصيل الفاتورة والمواد"
+                            >
+                              👁️
+                            </button>
+
+                            <!-- Simple 9-Field Thermal Receipt Print (DEC-07) -->
+                            <button
+                              type="button"
+                              (click)="printInvoiceReceipt(inv.id)"
+                              class="p-1.5 rounded-lg bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-[#F2BE45] text-xs transition-colors"
+                              title="طباعة الإيصال البسيط (DEC-07)"
+                            >
+                              🖨️
+                            </button>
+
+                            <!-- Debt Collection Shortcut (If Remaining > 0) -->
+                            @if (inv.remainingAmount > 0) {
+                              <button
+                                type="button"
+                                (click)="navigateTo('/sales/credit/' + inv.id + '/pay')"
+                                class="p-1.5 rounded-lg bg-[#78350F]/60 border border-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#100B18] text-[#FCD34D] text-xs font-bold transition-all"
+                                title="تحصيل المبلغ المتبقي"
+                              >
+                                💵 سداد
+                              </button>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- SECONDARY (30% - 4 Columns): Open Drafts & Low Stock Warnings -->
+        <div class="lg:col-span-4 space-y-6">
+          <!-- Card 1: Active Terminal Drafts (DEC-04) -->
+          <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
+              <div class="flex items-center gap-2">
+                <span class="text-base">💾</span>
+                <h3 class="text-sm font-bold text-[#F4EFF8]">مسودات نقطة البيع</h3>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold">
+                {{ dashboardService.activeDraftsCount() }}
+              </span>
+            </div>
+
+            <p class="text-[11px] text-[#A69AA8]">
+              مسودات معلقة محفوظة على السيرفر (DEC-04). لا تؤثر على المخزون أو إيرادات اليوم حتى إتمامها.
+            </p>
+
+            @if (dashboardService.activeDrafts().length === 0) {
+              <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#A69AA8] space-y-1">
+                <span>✅</span>
+                <p>لا توجد مسودات مبيعات معلقة حالياً</p>
+              </div>
+            } @else {
+              <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                @for (draft of dashboardService.activeDrafts(); track draft.id) {
+                  <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 transition-colors flex items-center justify-between gap-2">
+                    <div class="space-y-0.5">
+                      <div class="text-xs font-bold text-[#F4EFF8] font-mono">
+                        {{ draft.invoiceNumber }}
+                      </div>
+                      <div class="text-[10px] text-[#B9AFC2]">
+                        {{ draft.totalItems }} أصناف • {{ draft.totalAmount | number:'1.2-2' }} ج.م
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="navigateTo('/pos')"
+                      class="px-2.5 py-1 rounded-lg bg-[#F2BE45] text-[#100B18] text-[11px] font-bold hover:bg-[#D99B32] transition-colors"
+                    >
+                      استكمال
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+
+            <button
+              type="button"
+              (click)="openDraftsDrawer()"
+              class="w-full py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#E5DEEC] transition-colors"
+            >
+              إدارة جميع المسودات المفتوحة
+            </button>
+          </div>
+
+          <!-- Card 2: Low Stock Warnings Alert -->
+          <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
+              <div class="flex items-center gap-2">
+                <span class="text-base">⚠️</span>
+                <h3 class="text-sm font-bold text-[#F4EFF8]">تنبيهات المخزون الحرج</h3>
+              </div>
+              <span
+                class="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
+                [class.bg-[#7F1D1D]]="dashboardService.lowStockItems().length > 0"
+                [class.text-[#FCA5A5]]="dashboardService.lowStockItems().length > 0"
+                [class.bg-[#30213D]]="dashboardService.lowStockItems().length === 0"
+                [class.text-[#A69AA8]]="dashboardService.lowStockItems().length === 0"
+              >
+                {{ dashboardService.lowStockItems().length }}
+              </span>
+            </div>
+
+            <p class="text-[11px] text-[#A69AA8]">
+              منتجات انخفض رصيدها الفعلي إلى 5 قطع أو أقل تتطلب إعادة توريد فوري.
+            </p>
+
+            @if (dashboardService.lowStockItems().length === 0) {
+              <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#86EFAC] space-y-1">
+                <span>🛡️</span>
+                <p>جميع المنتجات متوفرة بمستويات مخزون آمنة</p>
+              </div>
+            } @else {
+              <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                @for (item of dashboardService.lowStockItems(); track item.productId) {
+                  <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#EF4444]/60 transition-colors flex items-center justify-between gap-2">
+                    <div class="space-y-0.5">
+                      <div class="text-xs font-bold text-[#F4EFF8] truncate max-w-[140px]" [title]="item.productName">
+                        {{ item.productName }}
+                      </div>
+                      <div class="text-[10px] text-[#A69AA8]">
+                        {{ item.categoryName }}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span
+                        class="px-2 py-0.5 rounded-md font-mono font-bold text-xs"
+                        [class.bg-[#7F1D1D]]="item.availableQuantity <= 2"
+                        [class.text-[#FCA5A5]]="item.availableQuantity <= 2"
+                        [class.bg-[#78350F]]="item.availableQuantity > 2"
+                        [class.text-[#FCD34D]]="item.availableQuantity > 2"
+                      >
+                        {{ item.availableQuantity }} ق
+                      </span>
+                      <button
+                        type="button"
+                        (click)="navigateTo('/purchases/create')"
+                        class="p-1 rounded-lg bg-[#453157] text-[#F2BE45] hover:bg-[#F2BE45] hover:text-[#100B18] text-xs transition-colors"
+                        title="توريد مشتريات للمنتج"
+                      >
+                        ➕
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            <button
+              type="button"
+              (click)="navigateTo('/inventory')"
+              class="w-full py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#E5DEEC] transition-colors"
+            >
+              عرض سجل المخزون الشامل
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Drafts Drawer Modal -->
+    <app-active-drafts-drawer
+      [isOpen]="isDraftsDrawerOpen()"
+      (closed)="closeDraftsDrawer()"
+      (selectDraft)="onResumeDraft($event)"
+    />
+
+    <!-- Approved 9-Field Thermal Receipt Modal (DEC-07) -->
+    <app-simple-receipt-modal
+      [isOpen]="isReceiptModalOpen()"
+      [receipt]="activeReceipt()"
+      (closed)="closeReceiptModal()"
+    />
+  `
+})
+export class DashboardOverviewComponent implements OnInit, OnDestroy {
+  readonly dashboardService = inject(DashboardService);
+  private readonly posService = inject(PosService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  readonly searchQuery = signal<string>('');
+  readonly isDraftsDrawerOpen = signal<boolean>(false);
+  readonly isReceiptModalOpen = signal<boolean>(false);
+  readonly activeReceipt = signal<SimpleSalesReceiptDto | null>(null);
+
+  private refreshSubscription?: Subscription;
+
+  // Filtered today invoices computed signal
+  readonly filteredTodayInvoices = computed<TodaySalesInvoiceSummaryDto[]>(() => {
+    const invoices = this.dashboardService.todayInvoices();
+    const query = this.searchQuery().trim().toLowerCase();
+    if (!query) {
+      return invoices;
+    }
+    return invoices.filter(
+      (inv) =>
+        inv.invoiceNumber.toLowerCase().includes(query) ||
+        (inv.customerName && inv.customerName.toLowerCase().includes(query))
+    );
+  });
+
+  @HostListener('window:keydown', ['$event'])
+  handleKeyboardEvent(event: KeyboardEvent): void {
+    if (event.key === 'F2') {
+      event.preventDefault();
+      this.navigateTo('/pos');
+    }
+  }
+
+  ngOnInit(): void {
+    this.loadData();
+    this.setupSilentRefresh();
+  }
+
+  ngOnDestroy(): void {
+    if (this.refreshSubscription) {
+      this.refreshSubscription.unsubscribe();
+    }
+  }
+
+  loadData(): void {
+    this.dashboardService.loadDashboardData(false).subscribe({
+      error: () => {
+        // Handled via dashboardService.error signal
+      }
+    });
+  }
+
+  refreshData(): void {
+    this.dashboardService.loadDashboardData(true).subscribe({
+      next: () => {
+        this.toast.showSuccess('تم تحديث بيانات لوحة العمليات بنجاح');
+      },
+      error: () => {
+        // Handled via dashboardService.error signal
+      }
+    });
+  }
+
+  private setupSilentRefresh(): void {
+    // 30-second silent periodic refresh
+    this.refreshSubscription = interval(30000).subscribe(() => {
+      this.dashboardService.loadDashboardData(true).subscribe({
+        error: () => {
+          // Silent polling errors do not disrupt the operator
+        }
+      });
+    });
+  }
+
+  navigateTo(path: string): void {
+    this.router.navigateByUrl(path);
+  }
+
+  openDraftsDrawer(): void {
+    this.isDraftsDrawerOpen.set(true);
+  }
+
+  closeDraftsDrawer(): void {
+    this.isDraftsDrawerOpen.set(false);
+  }
+
+  onResumeDraft(draftId: number): void {
+    this.closeDraftsDrawer();
+    this.router.navigate(['/pos']);
+  }
+
+  printInvoiceReceipt(invoiceId: number): void {
+    this.posService.getSimpleReceipt(invoiceId).subscribe({
+      next: (receipt) => {
+        this.activeReceipt.set(receipt);
+        this.isReceiptModalOpen.set(true);
+      },
+      error: (err) => {
+        const errorMsg = err.parsedError?.detail || 'فشل في استرجاع إيصال البيع الحراري';
+        this.toast.showError(errorMsg);
+      }
+    });
+  }
+
+  closeReceiptModal(): void {
+    this.isReceiptModalOpen.set(false);
+    this.activeReceipt.set(null);
+  }
+}
