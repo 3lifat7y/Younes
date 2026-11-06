@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, tap, catchError, throwError, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { BarcodeLookupDto } from '../models/pos.models';
 import {
   ProductDto,
   CreateProductRequest,
@@ -24,6 +25,7 @@ export class ProductsService {
   private readonly http = inject(HttpClient);
   private readonly endpoint = `${environment.apiBaseUrl}/products`;
   private readonly inventoryEndpoint = `${environment.apiBaseUrl}/inventory`;
+  private readonly barcodesEndpoint = `${environment.apiBaseUrl}/barcodes`;
 
   readonly products = signal<ProductDto[]>([]);
   readonly isLoading = signal<boolean>(false);
@@ -132,5 +134,12 @@ export class ProductsService {
    */
   getProductStock(productId: number): Observable<ProductStockDto> {
     return this.http.get<ProductStockDto>(`${this.inventoryEndpoint}/by-product/${productId}`);
+  }
+
+  /**
+   * Barcode scanner lookup for instant product identification
+   */
+  lookupBarcode(barcodeNumber: string): Observable<BarcodeLookupDto> {
+    return this.http.get<BarcodeLookupDto>(`${this.barcodesEndpoint}/lookup/${barcodeNumber.trim()}`);
   }
 }

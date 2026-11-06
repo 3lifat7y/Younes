@@ -3,6 +3,7 @@ import { InventoryListComponent } from './inventory-list.component';
 import { InventoryService } from '../../core/services/inventory.service';
 import { CategoriesService } from '../../core/services/categories.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
+import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -82,6 +83,7 @@ describe('InventoryListComponent', () => {
         { provide: InventoryService, useValue: inventoryServiceSpy },
         { provide: CategoriesService, useValue: categoriesServiceSpy },
         { provide: SuppliersService, useValue: suppliersServiceSpy },
+        { provide: ProductsService, useValue: { getProducts: () => of([]), lookupBarcode: () => of(null) } },
         { provide: ToastService, useValue: toastServiceSpy }
       ]
     }).compileComponents();

@@ -16,6 +16,7 @@ import {
 } from '../../core/models/purchase.models';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
+import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 
 interface LineItemView {
   productId: number;
@@ -42,7 +43,8 @@ interface LineItemView {
     ReactiveFormsModule,
     RouterLink,
     ButtonComponent,
-    LoadingSpinnerComponent
+    LoadingSpinnerComponent,
+    ProductSearchComponent
   ],
   template: `
     <div class="max-w-5xl mx-auto space-y-6 select-none" dir="rtl">
@@ -190,53 +192,14 @@ interface LineItemView {
             </span>
           </div>
 
-          <!-- Fast Barcode / Catalog Search Intake Input -->
-          <div class="p-3.5 rounded-xl bg-[#30213D]/60 border border-[#453157] space-y-2">
-            <div class="flex items-center gap-2">
-              <div class="relative flex-1">
-                <span class="absolute inset-y-0 right-3 flex items-center text-[#B9AFC2] pointer-events-none">
-                  |||||
-                </span>
-                <input
-                  type="text"
-                  [value]="scannerInput()"
-                  (input)="onScannerInputChange($event)"
-                  (keydown.enter)="handleScannerSearch($event)"
-                  placeholder="امسح باركود العطر أو اكتب اسمه للبحث والإضافة الفورية (اضغط Enter)..."
-                  class="w-full rounded-lg bg-[#1C1426] border border-[#F2BE45]/60 text-[#F4EFF8] placeholder-[#8E829B] pr-10 pl-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
-                />
-              </div>
-
-              <button
-                type="button"
-                (click)="handleScannerSearch($event)"
-                class="px-3 py-2.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm cursor-pointer flex items-center gap-1.5"
-              >
-                <span>🔍 بحث وإضافة</span>
-              </button>
-            </div>
-
-            <!-- Autocomplete Results Dropdown if multiple products found -->
-            @if (searchResults().length > 0) {
-              <div class="p-2 rounded-lg bg-[#1C1426] border border-[#453157] max-h-48 overflow-y-auto space-y-1 mt-2">
-                <p class="text-[11px] text-[#B9AFC2] px-2 py-1">اختر الصنف المطلوب إضافته للفاتورة:</p>
-                @for (prod of searchResults(); track prod.id) {
-                  <button
-                    type="button"
-                    (click)="addProductToLines(prod)"
-                    class="w-full text-right p-2 rounded-md hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between transition-colors cursor-pointer"
-                  >
-                    <div>
-                      <span class="font-bold text-[#F4EFF8]">{{ prod.name }}</span>
-                      @if (prod.barcodeNumber) {
-                        <span class="text-[10px] text-[#F2BE45] font-mono mr-2">[{{ prod.barcodeNumber }}]</span>
-                      }
-                    </div>
-                    <span class="text-[#D99B32] text-xs font-mono">سعر الشراء: {{ prod.defaultPurchasePrice | number:'1.2-2' }} ج.م</span>
-                  </button>
-                }
-              </div>
-            }
+          <!-- Fast Unified Barcode / Catalog Search Intake Input -->
+          <div class="p-3.5 rounded-xl bg-[#30213D]/60 border border-[#453157]">
+            <app-product-search
+              placeholder="امسح باركود العطر أو اكتب اسمه لإدراجه فورياً في فاتورة التوريد..."
+              [priceType]="'purchase'"
+              [autoClearOnSelect]="true"
+              (productSelect)="addProductToLines($event)"
+            />
           </div>
 
           <!-- Line Items Table -->

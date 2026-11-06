@@ -13,6 +13,8 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
+import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
+import { ProductDto } from '../../core/models/product.models';
 
 /**
  * Inventory Multi-Criteria List Component
@@ -33,7 +35,8 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
     ButtonComponent,
     BadgeComponent,
     EmptyStateComponent,
-    LoadingSpinnerComponent
+    LoadingSpinnerComponent,
+    ProductSearchComponent
   ],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
@@ -128,36 +131,16 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
       <!-- Multi-Criteria Filter Bar -->
       <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md">
-        <!-- Barcode Scanner / Text Filter -->
-        <div class="sm:col-span-3">
-          <div class="relative">
-            <span class="absolute inset-y-0 right-3 flex items-center text-[#B9AFC2] pointer-events-none">
-              |||||
-            </span>
-            <input
-              type="text"
-              [ngModel]="barcodeQuery()"
-              (ngModelChange)="onBarcodeChange($event)"
-              placeholder="امسح أو اكتب الباركود..."
-              class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] pr-9 pl-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-mono"
-            />
-          </div>
-        </div>
-
-        <!-- Product Name Filter -->
-        <div class="sm:col-span-3">
-          <div class="relative">
-            <span class="absolute inset-y-0 right-3 flex items-center text-[#B9AFC2] pointer-events-none">
-              🔍
-            </span>
-            <input
-              type="text"
-              [ngModel]="productNameQuery()"
-              (ngModelChange)="onProductNameChange($event)"
-              placeholder="بحث باسم المنتج أو العطر..."
-              class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] pr-9 pl-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
-            />
-          </div>
+        <!-- Unified Barcode Scanner & Product Search Filter -->
+        <div class="sm:col-span-6">
+          <app-product-search
+            placeholder="امسح الباركود أو اكتب اسم العطر / المنتج لتصفية المخزون..."
+            [autoClearOnSelect]="false"
+            [priceType]="'selling'"
+            (productSelect)="onProductSelectedFilter($event)"
+            (searchQueryChange)="onUnifiedSearchChange($event)"
+            (searchCleared)="onSearchCleared()"
+          />
         </div>
 
         <!-- Category Dropdown Filter -->
@@ -401,6 +384,30 @@ export class InventoryListComponent implements OnInit {
         this.toastService.showError(msg);
       }
     });
+  }
+
+  onProductSelectedFilter(product: ProductDto): void {
+    this.productNameQuery.set(product.name);
+    this.barcodeQuery.set(product.barcodeNumber || '');
+    this.loadInventory();
+  }
+
+  onUnifiedSearchChange(query: string): void {
+    const trimmed = query.trim();
+    if (/^[0-9]+$/.test(trimmed)) {
+      this.barcodeQuery.set(trimmed);
+      this.productNameQuery.set('');
+    } else {
+      this.productNameQuery.set(trimmed);
+      this.barcodeQuery.set('');
+    }
+    this.loadInventory();
+  }
+
+  onSearchCleared(): void {
+    this.barcodeQuery.set('');
+    this.productNameQuery.set('');
+    this.loadInventory();
   }
 
   onBarcodeChange(barcode: string): void {

@@ -68,6 +68,7 @@ function getFallbackTitleForStatus(status: number): string {
 /**
  * Functional HTTP Error Interceptor for Angular 19.
  * Parses RFC 7807 problem details and routes or notifies based on HTTP status codes.
+ * Excludes /auth/login from 401 redirect logic to preserve user-friendly form error animations.
  * Reference: Implementation-Plans/Frontend/19-VALIDATION-AND-ERROR-HANDLING.md
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
@@ -84,12 +85,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           break;
 
         case 401:
-          // Unauthorized - Session expired or invalid token/PIN
-          tokenStorage.clearToken();
-          // Navigate to public login route
-          router.navigate(['/login'], {
-            queryParams: { returnUrl: router.url }
-          });
+          // Unauthorized - Session expired or invalid token
+          // Do not redirect if the request was to the login endpoint itself
+          if (!req.url.includes('/auth/login')) {
+            tokenStorage.clearToken();
+            const rawUrl = router.url || '';
+            const returnUrl = rawUrl && !rawUrl.startsWith('/login') ? rawUrl : '/dashboard';
+            router.navigate(['/login'], {
+              queryParams: { returnUrl }
+            });
+          }
           break;
 
         case 404:

@@ -98,6 +98,6 @@ test.describe('System PIN Authentication & Session Security (DEC-13)', () => {
 
     // Verify redirection to /dashboard
     await expect(page).toHaveURL(/.*dashboard/);
-    await expect(page.locator('h1')).toContainText('لوحة العمليات اليومية');
+    await expect(page.locator('app-dashboard-overview h1')).toContainText('لوحة العمليات اليومية');
   });
 });

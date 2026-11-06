@@ -10,6 +10,7 @@ export interface NavItem {
   sublabel?: string;
   route: string;
   iconSvg: string;
+  safeIconSvg?: SafeHtml;
   badge?: string;
   badgeVariant?: 'warning' | 'danger' | 'info';
 }
@@ -80,25 +81,18 @@ export interface NavSection {
             }
           </button>
         } @else {
-          <!-- Collapsed Header: Centered Large Bold Arabic Brand 'يونس' and Expand Button within h-16 -->
-          <div class="w-full h-full flex items-center justify-between px-0.5">
-            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#F2BE45] to-[#D99B32] p-0.5 flex items-center justify-center shadow-[0_0_10px_rgba(242,190,69,0.35)] flex-shrink-0" title="يونس">
-              <span class="text-xs font-black text-[#1C1426] select-none leading-none font-['Cairo',sans-serif]">
-                يونس
-              </span>
-            </div>
-
-            <!-- Expand Toggle Button (Top of Sidebar, 44px min touch target) -->
+          <!-- Collapsed Header: Centered Expand Toggle Button inside collapsed sidebar (80px width) -->
+          <div class="w-full h-full flex items-center justify-center">
             <button
               type="button"
               (click)="toggleCollapse.emit()"
-              class="min-w-[40px] min-h-[40px] p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center flex-shrink-0 cursor-pointer"
+              class="w-11 h-11 min-w-[44px] min-h-[44px] p-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center cursor-pointer shadow-sm"
               title="توسيع القائمة الجانبية"
               aria-label="توسيع القائمة الجانبية"
             >
-              <!-- In RTL layout, arrow rotated to point left to expand outward -->
-              <svg class="w-4 h-4 rotate-180 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              <!-- In RTL layout, sidebar is pinned to the right; to expand into the viewport, arrow points left -->
+              <svg class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
           </div>
@@ -139,7 +133,7 @@ export interface NavSection {
                 <!-- Nav Icon with Preserved Colors & Clean Hover Highlight -->
                 <span
                   class="w-5 h-5 flex items-center justify-center flex-shrink-0 text-[#B9AFC2] group-hover:text-[#F2BE45] transition-colors"
-                  [innerHTML]="getSafeSvg(item.iconSvg)"
+                  [innerHTML]="item.safeIconSvg || getSafeSvg(item.iconSvg)"
                 ></span>
 
                 @if (isMobileDrawer() || !collapsed()) {
@@ -188,7 +182,7 @@ export interface NavSection {
 
       <!-- Lower Section: Perfume Showcase with Feathered Edges (Only when expanded) -->
       @if (isMobileDrawer() || !collapsed()) {
-        <div class="px-2 pb-2 pt-1 flex-shrink-0 bg-transparent">
+        <div class="w-full flex-shrink-0 bg-transparent overflow-hidden">
           <app-perfume-showcase />
         </div>
       }
@@ -312,6 +306,17 @@ export class SidebarComponent {
     }
   ];
 
+  private readonly exactMatchOptions = Object.freeze({ exact: true });
+  private readonly defaultMatchOptions = Object.freeze({ exact: false });
+
+  constructor() {
+    for (const section of this.navSections) {
+      for (const item of section.items) {
+        item.safeIconSvg = this.sanitizer.bypassSecurityTrustHtml(item.iconSvg);
+      }
+    }
+  }
+
   /** Flat list of all nav items for backwards compatibility and easy lookup */
   get navItems(): NavItem[] {
     return this.navSections.flatMap(s => s.items);
@@ -331,9 +336,11 @@ export class SidebarComponent {
    * (e.g. /sales vs /sales/credit) to prevent simultaneous active selections.
    */
   getRouterLinkActiveOptions(route: string): { exact: boolean } {
-    return {
-      exact: route === '/sales' || route === '/dashboard' || route === '/pos'
-    };
+    return (route === '/sales' || route === '/dashboard' || route === '/pos')
+      ? this.exactMatchOptions
+      : this.defaultMatchOptions;
+
+
   }
 
   getBadgeClass(variant?: 'warning' | 'danger' | 'info'): string {

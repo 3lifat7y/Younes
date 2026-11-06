@@ -1,4 +1,6 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { BarcodeScannerService } from '../../core/services/barcode-scanner.service';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -306,11 +308,13 @@ import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.com
     </app-modal>
   `
 })
-export class ProductsListComponent implements OnInit {
+export class ProductsListComponent implements OnInit, OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly categoriesService = inject(CategoriesService);
   private readonly suppliersService = inject(SuppliersService);
   private readonly toast = inject(ToastService);
+  private readonly barcodeScanner = inject(BarcodeScannerService, { optional: true });
+  private scannerSub?: Subscription;
 
   readonly products = this.productsService.products;
   readonly isLoading = this.productsService.isLoading;
@@ -335,6 +339,17 @@ export class ProductsListComponent implements OnInit {
     this.categoriesService.getLookup().subscribe();
     this.suppliersService.getLookup().subscribe();
     this.loadProducts();
+
+    if (this.barcodeScanner) {
+      this.scannerSub = this.barcodeScanner.scannedBarcode$.subscribe((barcode) => {
+        this.searchTerm.set(barcode);
+        this.loadProducts();
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.scannerSub?.unsubscribe();
   }
 
   loadProducts(): void {

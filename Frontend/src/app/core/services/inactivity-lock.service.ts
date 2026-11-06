@@ -11,6 +11,8 @@ import { environment } from '../../../environments/environment';
  * Inactivity Auto Lock Watchdog Service
  * Continuously monitors physical human user interactions outside NgZone.
  * Automatically locks the terminal after exactly 10 minutes (600,000 ms) of inactivity (DEC-13).
+ * When locked or on /login, watchdog is stopped to prevent rapid timer loops and browser unresponsiveness.
+ * Resets cleanly upon re-authentication.
  * Reference: Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md
  */
 @Injectable({
@@ -35,6 +37,10 @@ export class InactivityLockService implements OnDestroy {
 
   constructor() {
     this.initWatchdog();
+  }
+
+  private isTerminalLocked(): boolean {
+    return typeof this.lockService?.isLocked === 'function' ? this.lockService.isLocked() : false;
   }
 
   /**
@@ -76,14 +82,21 @@ export class InactivityLockService implements OnDestroy {
         window.removeEventListener('focus', onVisibilityChange);
       });
 
-      this.scheduleTimer(this.timeoutMs);
+      if (this.authService.isAuthenticated() && !this.isTerminalLocked()) {
+        this.scheduleTimer(this.timeoutMs);
+      }
     });
   }
 
   /**
-   * Record genuine physical human user interaction (throttled to 1000ms)
+   * Record genuine physical human user interaction (throttled to 1000ms).
+   * Strictly ignores events when terminal is already locked or unauthenticated.
    */
   recordActivity(): void {
+    if (!this.authService.isAuthenticated() || this.isTerminalLocked()) {
+      return;
+    }
+
     const now = Date.now();
     if (now - this.lastActivityTimestamp > this.throttleMs) {
       this.lastActivityTimestamp = now;
@@ -92,18 +105,40 @@ export class InactivityLockService implements OnDestroy {
   }
 
   /**
+   * Reset watchdog timer to 0 on successful authentication or terminal unlock
+   */
+  resetWatchdog(): void {
+    this.lastActivityTimestamp = Date.now();
+    this.stopWatchdog();
+    if (this.authService.isAuthenticated() && !this.isTerminalLocked()) {
+      this.scheduleTimer(this.timeoutMs);
+    }
+  }
+
+  /**
+   * Stop watchdog countdown timer while locked or unauthenticated
+   */
+  stopWatchdog(): void {
+    if (this.timerId !== null) {
+      window.clearTimeout(this.timerId);
+      this.timerId = null;
+    }
+  }
+
+  /**
    * Execute immediate terminal lock workflow
    */
   executeLock(reason: 'AutoLock' | 'Manual'): void {
-    // Only lock if currently authenticated and not already on /login
-    if (!this.authService.isAuthenticated()) {
+    // Only lock if currently authenticated and not already locked
+    if (!this.authService.isAuthenticated() || this.isTerminalLocked()) {
+      this.stopWatchdog();
       return;
     }
 
     const currentUrl = this.router.url;
     const cairoTime = this.cairoDate.formatCurrentTime();
 
-    // 1. Capture non-sensitive navigation state and active draft
+    // 1. Capture non-sensitive navigation state and active draft (never save /login)
     this.restoration.saveSnapshot(currentUrl);
 
     // 2. Set lock state and reason
@@ -112,7 +147,10 @@ export class InactivityLockService implements OnDestroy {
     // 3. Completely purge JWT and active session claims
     this.authService.clearSession();
 
-    // 4. Navigate inside NgZone to /login
+    // 4. Stop watchdog timer while in locked state to prevent rapid timeout loops
+    this.stopWatchdog();
+
+    // 5. Navigate inside NgZone to /login
     this.ngZone.run(() => {
       this.toastService.showWarning(
         reason === 'AutoLock'
@@ -126,39 +164,46 @@ export class InactivityLockService implements OnDestroy {
   }
 
   private handleVisibilityChange(): void {
-    if (document.visibilityState === 'visible' && this.authService.isAuthenticated()) {
+    if (typeof document === 'undefined') {
+      return;
+    }
+
+    // Only process when tab becomes visible, user is authenticated, and terminal is not locked
+    if (document.visibilityState === 'visible' && this.authService.isAuthenticated() && !this.isTerminalLocked()) {
       const elapsed = Date.now() - this.lastActivityTimestamp;
       if (elapsed >= this.timeoutMs) {
         this.executeLock('AutoLock');
       } else {
-        this.scheduleTimer(this.timeoutMs - elapsed);
+        const remaining = this.timeoutMs - elapsed;
+        if (remaining > 0) {
+          this.scheduleTimer(remaining);
+        } else {
+          this.executeLock('AutoLock');
+        }
       }
     }
   }
 
   private rescheduleTimer(): void {
-    if (this.timerId !== null) {
-      window.clearTimeout(this.timerId);
-    }
+    this.stopWatchdog();
     this.scheduleTimer(this.timeoutMs);
   }
 
   private scheduleTimer(delayMs: number): void {
-    if (this.timerId !== null) {
-      window.clearTimeout(this.timerId);
-    }
+    this.stopWatchdog();
 
-    this.timerId = window.setTimeout(() => {
-      this.ngZone.run(() => {
-        this.executeLock('AutoLock');
-      });
-    }, Math.max(100, delayMs));
+    // Always run timer scheduling outside Angular zone to avoid Zone.js macrotask tracking
+    this.ngZone.runOutsideAngular(() => {
+      this.timerId = window.setTimeout(() => {
+        this.ngZone.run(() => {
+          this.executeLock('AutoLock');
+        });
+      }, Math.max(1000, delayMs));
+    });
   }
 
   ngOnDestroy(): void {
-    if (this.timerId !== null) {
-      window.clearTimeout(this.timerId);
-    }
+    this.stopWatchdog();
     this.unlistenFns.forEach((unlisten) => unlisten());
     this.unlistenFns = [];
     this.isListening = false;

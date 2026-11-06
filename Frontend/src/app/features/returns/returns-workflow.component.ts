@@ -6,6 +6,9 @@ import { ReturnsService } from '../../core/services/returns.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ReturnItemInput } from '../../core/models/returns.models';
 import { SalesInvoiceItemDetailDto } from '../../core/models/sales.models';
+import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
+import { ProductDto } from '../../core/models/product.models';
+import { BarcodeLookupDto } from '../../core/models/pos.models';
 
 /**
  * Returns Workflow & Dependency Specification Component
@@ -17,7 +20,7 @@ import { SalesInvoiceItemDetailDto } from '../../core/models/sales.models';
 @Component({
   selector: 'app-returns-workflow',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, FormsModule],
+  imports: [CommonModule, DecimalPipe, FormsModule, ProductSearchComponent],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Screen Header -->
@@ -140,6 +143,15 @@ import { SalesInvoiceItemDetailDto } from '../../core/models/sales.models';
             <span class="text-xs text-[#B9AFC2]">
               يجب تحديد صنف واحد على الأقل وتعيين الكمية المرتجعة
             </span>
+          </div>
+
+          <!-- Rapid Barcode / Product Search for Returns Identification -->
+          <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157]">
+            <app-product-search
+              placeholder="امسح باركود العطر أو اكتب اسمه لتحديد الصنف المرتجع فوراً..."
+              [autoClearOnSelect]="true"
+              (productSelect)="onReturnProductScanned($event)"
+            />
           </div>
 
           <div class="overflow-x-auto rounded-xl border border-[#453157] touch-scroll hide-scrollbar">
@@ -375,6 +387,18 @@ export class ReturnsWorkflowComponent {
     this.toast.showWarning(
       'قسم المرتجعات معطل مؤقتاً في انتظار تسليم واجهات الباك إند POST /api/v1/returns (GAP-01).'
     );
+  }
+
+  onReturnProductScanned(product: any): void {
+    const items = this.returnItems();
+    const target = items.find(i => i.productId === product.id);
+    if (target) {
+      target.selected = true;
+      this.returnItems.update(list => [...list]);
+      this.toast.showSuccess('تم تحديد الصنف المرتجع: ' + target.productName);
+    } else {
+      this.toast.showWarning('المنتج ' + product.name + ' غير مدرج في أصناف الفاتورة الأصلية');
+    }
   }
 
   navigateTo(path: string): void {

@@ -58,7 +58,7 @@ export class TokenStorageService {
 
   private getInitialToken(): string | null {
     try {
-      return sessionStorage.getItem(this.storageKey);
+      return sessionStorage.getItem(this.storageKey) || sessionStorage.getItem('pos_token');
     } catch {
       return null;
     }

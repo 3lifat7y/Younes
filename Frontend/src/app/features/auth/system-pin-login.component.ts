@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, NgZone, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { LockService } from '../../core/services/lock.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { ToastService } from '../../core/services/toast.service';
+import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 
 /**
  * System PIN Login & Terminal Unlock Component
@@ -321,6 +322,9 @@ export class SystemPinLoginComponent implements OnInit {
   private readonly lockService = inject(LockService);
   private readonly restoration = inject(SessionRestorationService);
   private readonly toastService = inject(ToastService);
+  private readonly ngZone = inject(NgZone);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly inactivityLock = inject(InactivityLockService, { optional: true });
 
   readonly loginForm: FormGroup = this.fb.group({
     pin: ['', [Validators.required, Validators.pattern(/^[0-9]{6,8}$/)]]

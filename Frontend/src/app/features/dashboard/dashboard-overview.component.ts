@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, NgZone } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -553,6 +553,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 })
 export class DashboardOverviewComponent implements OnInit, OnDestroy {
   readonly dashboardService = inject(DashboardService);
+  private readonly ngZone = inject(NgZone);
   private readonly posService = inject(PosService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -617,11 +618,16 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   }
 
   private setupSilentRefresh(): void {
-    // 30-second silent periodic refresh
-    this.refreshSubscription = interval(30000).subscribe(() => {
-      this.dashboardService.loadDashboardData(true).subscribe({
-        error: () => {
-          // Silent polling errors do not disrupt the operator
+    // 30-second silent periodic refresh outside NgZone to eliminate background event churn
+    this.ngZone.runOutsideAngular(() => {
+      this.refreshSubscription = interval(30000).subscribe(() => {
+        // Only poll if tab is active/visible and document is focused
+        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+          this.dashboardService.loadDashboardData(true).subscribe({
+            error: () => {
+              // Silent polling errors do not disrupt the operator
+            }
+          });
         }
       });
     });

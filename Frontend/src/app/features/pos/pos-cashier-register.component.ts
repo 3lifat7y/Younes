@@ -25,6 +25,7 @@ import {
 import { ProductDto } from '../../core/models/product.models';
 import { ActiveDraftsDrawerComponent } from './active-drafts-drawer.component';
 import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
+import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 
 /**
  * Cashier POS Register Screen Component
@@ -53,7 +54,8 @@ export interface LookupProductDisplay {
     DecimalPipe,
     FormsModule,
     ActiveDraftsDrawerComponent,
-    SimpleReceiptModalComponent
+    SimpleReceiptModalComponent,
+    ProductSearchComponent
   ],
   template: `
     <div class="min-h-full flex flex-col gap-3 select-none overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar" dir="rtl">
@@ -188,52 +190,18 @@ export interface LookupProductDisplay {
         <!-- 1. PRICE LOOKUP MODE VIEW (Default Mode)       -->
         <!-- ============================================== -->
         <div class="flex-1 flex flex-col gap-3 min-h-0 overflow-y-auto">
-          <!-- Rapid Barcode Scanner Bar for Price Check -->
+          <!-- Unified Barcode Scanner & Product Search (Price Lookup Mode) -->
           <div class="p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-3 flex-shrink-0">
-            <div class="relative flex-1">
-              <span class="absolute inset-y-0 right-3.5 flex items-center text-[#F2BE45] pointer-events-none text-base font-bold">
-                🔍
-              </span>
-              <input
-                #barcodeInput
-                type="text"
-                [ngModel]="scannerQuery()"
-                (ngModelChange)="onScannerQueryChange($event)"
-                (keydown.enter)="handleScannerSubmit($event)"
-                placeholder="امسح باركود العطر بالماسح الضوئي لمعاينة السعر والمواصفات... (F5)"
-                class="w-full rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-[#F4EFF8] placeholder-[#8E829B] pr-12 pl-3 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-mono"
-              />
-            </div>
-            <button
-              type="button"
-              (click)="handleScannerSubmit($event)"
-              class="px-5 py-3 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer flex-shrink-0"
-            >
-              <span>فحص السعر</span>
-            </button>
+            <app-product-search
+              #lookupSearch
+              placeholder="امسح باركود العطر بالماسح الضوئي أو اكتب اسمه لمعاينة السعر والمواصفات... (F5)"
+              [autoClearOnSelect]="true"
+              [priceType]="'selling'"
+              [enableGlobalScanner]="posMode() === 'PriceLookup'"
+              (productSelect)="selectLookupProduct($event)"
+              (unknownBarcode)="onUnknownBarcode($event)"
+            />
           </div>
-
-          <!-- Autocomplete Results Dropdown if multiple products found during lookup -->
-          @if (productSearchResults().length > 0) {
-            <div class="p-2 rounded-xl bg-[#1C1426] border border-[#F2BE45]/50 shadow-2xl max-h-48 overflow-y-auto space-y-1 z-30 flex-shrink-0">
-              <p class="text-[11px] text-[#B9AFC2] px-2 py-1">اختر الصنف المطلوب استعلام سعره:</p>
-              @for (p of productSearchResults(); track p.id) {
-                <button
-                  type="button"
-                  (click)="selectLookupProduct(p)"
-                  class="w-full text-right p-2.5 rounded-lg hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between transition-colors cursor-pointer"
-                >
-                  <div class="flex items-center gap-2">
-                    <span class="font-bold text-[#F4EFF8]">{{ p.name }}</span>
-                    @if (p.barcodeNumber) {
-                      <span class="text-[10px] text-[#F2BE45] font-mono">[{{ p.barcodeNumber }}]</span>
-                    }
-                  </div>
-                  <span class="text-[#F2BE45] font-bold font-mono">{{ p.sellingPrice | number:'1.2-2' }} ج.م</span>
-                </button>
-              }
-            </div>
-          }
 
           <!-- Center Stage Display -->
           <div class="flex-1 flex flex-col items-center justify-center p-4">
@@ -339,53 +307,18 @@ export interface LookupProductDisplay {
         <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0 lg:overflow-hidden">
           <!-- LEFT PANEL (Col 1-8): Barcode Input & Cart Line Items Table -->
           <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
-            <!-- Rapid Barcode Scanner & Search Bar (Automatic Product Addition) -->
+            <!-- Unified Barcode Scanner & Product Search (Invoice Mode: Automatic Product Addition) -->
             <div class="p-3 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-2 flex-shrink-0">
-              <div class="relative flex-1">
-                <span class="absolute inset-y-0 right-3.5 flex items-center text-[#F2BE45] pointer-events-none text-base">
-                  |||||
-                </span>
-                <input
-                  #barcodeInput
-                  type="text"
-                  [ngModel]="scannerQuery()"
-                  (ngModelChange)="onScannerQueryChange($event)"
-                  (keydown.enter)="handleScannerSubmit($event)"
-                  placeholder="امسح باركود العطر بالماسح الضوئي (إضافة تلقائية فورية)... (F5)"
-                  class="w-full rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-[#F4EFF8] placeholder-[#8E829B] pr-12 pl-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-mono"
-                />
-              </div>
-
-              <button
-                type="button"
-                (click)="handleScannerSubmit($event)"
-                class="px-4 py-2.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer flex-shrink-0"
-              >
-                <span>⚡ مسح الصنف</span>
-              </button>
+              <app-product-search
+                #invoiceSearch
+                placeholder="امسح باركود العطر أو ابحث باسمه (إضافة فورية تلقائية للسلة)... (F5)"
+                [autoClearOnSelect]="true"
+                [priceType]="'selling'"
+                [enableGlobalScanner]="posMode() === 'Invoice'"
+                (productSelect)="addProductToCart($event)"
+                (unknownBarcode)="onUnknownBarcode($event)"
+              />
             </div>
-
-            <!-- Autocomplete Results Dropdown if multiple products found -->
-            @if (productSearchResults().length > 0) {
-              <div class="p-2 rounded-xl bg-[#1C1426] border border-[#F2BE45]/50 shadow-2xl max-h-48 overflow-y-auto space-y-1 z-30">
-                <p class="text-[11px] text-[#B9AFC2] px-2 py-1">اختر الصنف المطلوب إضافته لعربة الكاشير:</p>
-                @for (p of productSearchResults(); track p.id) {
-                  <button
-                    type="button"
-                    (click)="addProductToCart(p)"
-                    class="w-full text-right p-2 rounded-lg hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between transition-colors cursor-pointer"
-                  >
-                    <div class="flex items-center gap-2">
-                      <span class="font-bold text-[#F4EFF8]">{{ p.name }}</span>
-                      @if (p.barcodeNumber) {
-                        <span class="text-[10px] text-[#F2BE45] font-mono">[{{ p.barcodeNumber }}]</span>
-                      }
-                    </div>
-                    <span class="text-[#F2BE45] font-bold font-mono">{{ p.sellingPrice | number:'1.2-2' }} ج.م</span>
-                  </button>
-                }
-              </div>
-            }
 
             <!-- Cart Line Items Table Card -->
             <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex flex-col min-h-0 overflow-hidden">
@@ -750,6 +683,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly pwaService = inject(PwaService);
 
   readonly barcodeInputRef = viewChild<ElementRef<HTMLInputElement>>('barcodeInput');
+  readonly lookupSearchRef = viewChild<ProductSearchComponent>('lookupSearch');
+  readonly invoiceSearchRef = viewChild<ProductSearchComponent>('invoiceSearch');
+
+  onUnknownBarcode(code: string): void {
+    // Invariant: Never create a product on unknown barcode
+  }
 
   // Terminal State Signals
   readonly posMode = signal<PosMode>('PriceLookup');
@@ -881,6 +820,11 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   focusScannerInput(): void {
     setTimeout(() => {
+      if (this.posMode() === 'PriceLookup') {
+        this.lookupSearchRef()?.focusInput();
+      } else {
+        this.invoiceSearchRef()?.focusInput();
+      }
       const el = this.barcodeInputRef()?.nativeElement;
       if (el) el.focus();
     }, 0);

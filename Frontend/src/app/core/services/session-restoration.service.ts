@@ -11,6 +11,7 @@ export interface SessionSnapshot {
  * Session Restoration Service
  * Captures non-sensitive navigation state, query filters, and working Sales Draft ID
  * prior to a lock event, and restores them seamlessly upon re-authentication without duplication.
+ * Strictly prevents capturing /login routes to avoid circular redirect loops.
  * Reference: Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md
  */
 @Injectable({
@@ -23,7 +24,7 @@ export class SessionRestorationService {
   readonly activeDraftId = signal<number | null>(this.getInitialDraftId());
 
   saveSnapshot(route: string, queryParams?: Record<string, string>, activeDraftId?: number | null): void {
-    if (!route || route === '/login') {
+    if (!route || route === '/login' || route.startsWith('/login')) {
       return;
     }
 
@@ -48,7 +49,13 @@ export class SessionRestorationService {
   getSnapshot(): SessionSnapshot | null {
     try {
       const data = sessionStorage.getItem(this.snapshotStorageKey);
-      return data ? JSON.parse(data) : null;
+      if (!data) return null;
+      const parsed: SessionSnapshot = JSON.parse(data);
+      if (parsed.previousRoute && parsed.previousRoute.startsWith('/login')) {
+        this.clearSnapshot();
+        return null;
+      }
+      return parsed;
     } catch {
       return null;
     }
