@@ -17,6 +17,8 @@ export interface NavItem {
  * Implements persistent navigation in Dark Purple (#1C1426) with Golden Yellow (#F2BE45)
  * active indicators, collapsible width with smooth transition, top toggle button,
  * and prominent Arabic brand typography "يونس".
+ * Strictly guarantees that sibling or parent/child routes (e.g. /sales vs /sales/credit)
+ * never activate simultaneously.
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/SIDEBAR-PLAN.md
  */
 @Component({
@@ -49,10 +51,10 @@ export interface NavItem {
               </div>
             </div>
             <div class="overflow-hidden">
-              <h1 class="text-2xl font-black text-[#F2BE45] leading-none tracking-wide truncate drop-shadow-sm">
+              <h1 class="text-2xl font-black text-[#F2BE45] leading-none tracking-wide truncate drop-shadow-sm font-['Cairo',sans-serif]">
                 يونس
               </h1>
-              <p class="text-[9px] font-bold tracking-widest text-[#D99B32] uppercase truncate mt-0.5">
+              <p class="text-[9px] font-bold tracking-widest text-[#D99B32] uppercase truncate mt-0.5 font-sans">
                 PERFUMES & COSMETICS
               </p>
             </div>
@@ -62,7 +64,7 @@ export interface NavItem {
           <button
             type="button"
             (click)="toggleCollapse.emit()"
-            class="p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex-shrink-0"
+            class="p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex-shrink-0 cursor-pointer"
             title="طي القائمة الجانبية"
             aria-label="طي القائمة الجانبية"
           >
@@ -74,7 +76,7 @@ export interface NavItem {
         } @else {
           <!-- Collapsed Header: Centered Large Bold Arabic Brand 'يونس' and Expand Button -->
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F2BE45] to-[#D99B32] p-0.5 flex items-center justify-center shadow-[0_0_12px_rgba(242,190,69,0.35)] flex-shrink-0" title="يونس">
-            <span class="text-sm font-black text-[#1C1426] select-none leading-none">
+            <span class="text-sm font-black text-[#1C1426] select-none leading-none font-['Cairo',sans-serif]">
               يونس
             </span>
           </div>
@@ -83,7 +85,7 @@ export interface NavItem {
           <button
             type="button"
             (click)="toggleCollapse.emit()"
-            class="p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex-shrink-0"
+            class="p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex-shrink-0 cursor-pointer"
             title="توسيع القائمة الجانبية"
             aria-label="توسيع القائمة الجانبية"
           >
@@ -101,7 +103,7 @@ export interface NavItem {
           <a
             [routerLink]="item.route"
             routerLinkActive="active-nav-item"
-            [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' || item.route === '/pos' }"
+            [routerLinkActiveOptions]="getRouterLinkActiveOptions(item.route)"
             [title]="collapsed() ? item.label : ''"
             [ngClass]="[
               'group flex items-center rounded-xl text-xs font-medium text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8] transition-all duration-150',
@@ -131,7 +133,7 @@ export interface NavItem {
         }
       </nav>
 
-      <!-- Lower Section: Perfume Showcase (Only when expanded - Admin/مشغل section completely removed) -->
+      <!-- Lower Section: Perfume Showcase (Only when expanded - Admin section completely removed) -->
       @if (!collapsed()) {
         <div class="p-3 border-t border-[#453157] flex-shrink-0 bg-[#171020]/40">
           <app-perfume-showcase />
@@ -234,6 +236,17 @@ export class SidebarComponent {
       iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>'
     }
   ];
+
+  /**
+   * RouterLinkActive configuration:
+   * Enforces exact matching for parent routes that have sibling menu items sharing their prefix
+   * (e.g. /sales vs /sales/credit) to prevent simultaneous active selections.
+   */
+  getRouterLinkActiveOptions(route: string): { exact: boolean } {
+    return {
+      exact: route === '/sales' || route === '/dashboard' || route === '/pos'
+    };
+  }
 
   getBadgeClass(variant?: 'warning' | 'danger' | 'info'): string {
     switch (variant) {

@@ -32,6 +32,8 @@ import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
  * multi-tender split payments (Cash & Wallet), server draft persistence (DEC-04), and 9-field thermal receipt (DEC-07).
  * Reference: Implementation-Plans/Frontend/08-SALES/SCREENS/POS-CASHIER-REGISTER-SCREEN.md
  */
+export type PaymentMode = 'Cash' | 'ElectronicWallet' | 'Split';
+
 @Component({
   selector: 'app-pos-cashier-register',
   standalone: true,
@@ -325,76 +327,144 @@ import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
                 <p class="text-[10px] text-[#4ADE80] mt-0.5">ضريبة المبيعات: 0.00 ج.م (0% معتمد)</p>
               </div>
 
-              <!-- Multi-Tender Payment Inputs Form -->
-              <div class="space-y-3">
-                <h3 class="text-xs font-bold text-[#F4EFF8] flex items-center gap-1.5">
-                  <span>💳</span>
-                  <span>توزيع وسيلة الدفع (Multi-Tender)</span>
-                </h3>
-
-                <!-- Cash Tender Input -->
+              <!-- Payment Method Selector & Tender Splitting Form (UX Redesign) -->
+              <div class="space-y-3 my-3">
+                <!-- Segmented Payment Method Selector -->
                 <div>
-                  <div class="flex items-center justify-between text-xs text-[#B9AFC2] mb-1">
-                    <label for="cashAmount">الدفع نقداً (Cash):</label>
+                  <label class="text-xs font-bold text-[#F4EFF8] mb-1.5 flex items-center justify-between">
+                    <span class="flex items-center gap-1.5">
+                      <span>💳</span>
+                      <span>طريقة السداد:</span>
+                    </span>
+                    <span class="text-[10px] font-semibold text-[#D99B32]">
+                      {{ paymentMode() === 'Cash' ? 'سداد فوري نقداً' : paymentMode() === 'ElectronicWallet' ? 'سداد فوري محفظة' : 'دفع مجزأ' }}
+                    </span>
+                  </label>
+
+                  <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#171020] border border-[#453157]">
+                    <!-- Cash (نقداً) -->
                     <button
                       type="button"
-                      (click)="setFullCash()"
-                      class="text-[10px] text-[#F2BE45] hover:underline"
+                      (click)="selectPaymentMode('Cash')"
+                      [ngClass]="paymentMode() === 'Cash' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
+                      class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
                     >
-                      كامل المبلغ نقداً
+                      <span class="text-sm">💵</span>
+                      <span class="truncate">نقداً</span>
                     </button>
-                  </div>
-                  <div class="relative flex items-center">
-                    <input
-                      id="cashAmount"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      [ngModel]="cashAmount()"
-                      (ngModelChange)="onCashAmountChange($event)"
-                      class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
-                    />
-                    <span class="absolute right-2.5 text-xs text-[#D99B32] font-semibold pointer-events-none">
-                      ج.م
-                    </span>
+
+                    <!-- Electronic Wallet (فودافون كاش) -->
+                    <button
+                      type="button"
+                      (click)="selectPaymentMode('ElectronicWallet')"
+                      [ngClass]="paymentMode() === 'ElectronicWallet' ? 'bg-[#3B82F6] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
+                      class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                    >
+                      <span class="text-sm">📱</span>
+                      <span class="truncate">فودافون كاش</span>
+                    </button>
+
+                    <!-- Split Payment (دفع مختلط) -->
+                    <button
+                      type="button"
+                      (click)="selectPaymentMode('Split')"
+                      [ngClass]="paymentMode() === 'Split' ? 'bg-[#A855F7] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
+                      class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                    >
+                      <span class="text-sm">⚖️</span>
+                      <span class="truncate">دفع مختلط</span>
+                    </button>
                   </div>
                 </div>
 
-                <!-- Electronic Wallet Tender Input -->
-                <div>
-                  <div class="flex items-center justify-between text-xs text-[#B9AFC2] mb-1">
-                    <label for="walletAmount">محفظة إلكترونية (Wallet / InstaPay):</label>
-                    <button
-                      type="button"
-                      (click)="setFullWallet()"
-                      class="text-[10px] text-[#60A5FA] hover:underline"
-                    >
-                      كامل المبلغ محفظة
-                    </button>
+                <!-- Single Payment Mode: Cash (Automatic - No Manual Entry) -->
+                @if (paymentMode() === 'Cash') {
+                  <div class="p-3 rounded-xl bg-[#22C55E]/10 border border-[#22C55E]/30 flex items-center justify-between text-xs animate-fade-in">
+                    <div class="flex items-center gap-2 text-[#4ADE80]">
+                      <span class="text-lg">💵</span>
+                      <div>
+                        <p class="font-bold text-[#F4EFF8]">سداد نقدي كامل (تلقائي)</p>
+                        <p class="text-[10px] text-[#B9AFC2]">يُسجل كامل المبلغ نقداً عند الحفظ دون إدخال يدوي</p>
+                      </div>
+                    </div>
+                    <div class="text-left font-mono font-bold text-[#4ADE80] text-sm">
+                      {{ grandTotal() | number:'1.2-2' }} ج.م
+                    </div>
                   </div>
-                  <div class="relative flex items-center">
-                    <input
-                      id="walletAmount"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      [ngModel]="walletAmount()"
-                      (ngModelChange)="onWalletAmountChange($event)"
-                      class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#60A5FA]"
-                    />
-                    <span class="absolute right-2.5 text-xs text-[#60A5FA] font-semibold pointer-events-none">
-                      ج.م
-                    </span>
-                  </div>
-                </div>
+                }
 
-                <!-- Real-time Paid vs Remaining Calculation -->
+                <!-- Single Payment Mode: Electronic Wallet (Automatic - No Manual Entry) -->
+                @if (paymentMode() === 'ElectronicWallet') {
+                  <div class="p-3 rounded-xl bg-[#3B82F6]/10 border border-[#3B82F6]/30 flex items-center justify-between text-xs animate-fade-in">
+                    <div class="flex items-center gap-2 text-[#60A5FA]">
+                      <span class="text-lg">📱</span>
+                      <div>
+                        <p class="font-bold text-[#F4EFF8]">سداد فودافون كاش / محفظة (تلقائي)</p>
+                        <p class="text-[10px] text-[#B9AFC2]">يُسجل كامل المبلغ بالمحفظة دون إدخال يدوي</p>
+                      </div>
+                    </div>
+                    <div class="text-left font-mono font-bold text-[#60A5FA] text-sm">
+                      {{ grandTotal() | number:'1.2-2' }} ج.م
+                    </div>
+                  </div>
+                }
+
+                <!-- Split Payment Mode: Manual Amount Entry -->
+                @if (paymentMode() === 'Split') {
+                  <div class="space-y-2.5 p-3 rounded-xl bg-[#171020]/70 border border-[#453157] animate-fade-in">
+                    <!-- Cash Split Input -->
+                    <div>
+                      <label for="splitCashInput" class="block text-xs text-[#B9AFC2] mb-1 font-medium">
+                        المبلغ المدفوع نقداً (Cash):
+                      </label>
+                      <div class="relative flex items-center">
+                        <input
+                          id="splitCashInput"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          [ngModel]="splitCashInput()"
+                          (ngModelChange)="onSplitCashChange($event)"
+                          placeholder="0.00"
+                          class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                        />
+                        <span class="absolute right-2.5 text-xs text-[#D99B32] font-semibold pointer-events-none">ج.م</span>
+                      </div>
+                    </div>
+
+                    <!-- Electronic Wallet Split Input -->
+                    <div>
+                      <label for="splitWalletInput" class="block text-xs text-[#B9AFC2] mb-1 font-medium">
+                        المبلغ المدفوع فودافون كاش (Wallet):
+                      </label>
+                      <div class="relative flex items-center">
+                        <input
+                          id="splitWalletInput"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          [ngModel]="splitWalletInput()"
+                          (ngModelChange)="onSplitWalletChange($event)"
+                          placeholder="0.00"
+                          class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#60A5FA]"
+                        />
+                        <span class="absolute right-2.5 text-xs text-[#60A5FA] font-semibold pointer-events-none">ج.م</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                <!-- Real-time Dynamic Payment Summary -->
                 <div class="p-3 rounded-xl bg-[#30213D]/60 border border-[#453157] space-y-1.5 text-xs">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[#B9AFC2]">إجمالي الفاتورة:</span>
+                    <span class="font-bold font-mono text-[#F4EFF8]">{{ grandTotal() | number:'1.2-2' }} ج.م</span>
+                  </div>
                   <div class="flex items-center justify-between">
                     <span class="text-[#B9AFC2]">إجمالي المدفوع:</span>
                     <span class="font-bold font-mono text-[#F4EFF8]">{{ paidAmount() | number:'1.2-2' }} ج.م</span>
                   </div>
-                  <div class="flex items-center justify-between">
+                  <div class="flex items-center justify-between pt-1 border-t border-[#453157]/50">
                     <span class="text-[#B9AFC2]">المتبقي (آجل):</span>
                     <span
                       [ngClass]="remainingAmount() > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#4ADE80] font-bold'"
@@ -407,9 +477,17 @@ import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
 
                 <!-- Overpayment Error Alert -->
                 @if (isOverpaid()) {
-                  <div class="p-2.5 rounded-lg bg-[#7F1D1D]/50 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center gap-2">
+                  <div class="p-2.5 rounded-lg bg-[#7F1D1D]/50 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-center gap-2 animate-fade-in">
                     <span>⚠️</span>
-                    <span>المبلغ المدفوع يتجاوز إجمالي الفاتورة!</span>
+                    <span>المبلغ المدفوع يتجاوز إجمالي الفاتورة! يرجى تصحيح المبالغ.</span>
+                  </div>
+                }
+
+                <!-- Split Validation Hint -->
+                @if (paymentMode() === 'Split' && paidAmount() === 0 && grandTotal() > 0) {
+                  <div class="p-2 rounded-lg bg-[#78350F]/40 border border-[#D99B32] text-xs text-[#FCD34D] flex items-center gap-2">
+                    <span>⚠️</span>
+                    <span>يرجى إدخال مبلغ مدفوع موجب لوسيلة واحدة على الأقل.</span>
                   </div>
                 }
               </div>
@@ -476,9 +554,37 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly customerSearchQuery = signal<string>('');
   readonly customerSearchResults = signal<CustomerLookupDto[]>([]);
 
-  // Multi-Tender Payment Signals
-  readonly cashAmount = signal<number>(0);
-  readonly walletAmount = signal<number>(0);
+  // Payment Mode and Tender State (Section 3 Redesign)
+  readonly paymentMode = signal<PaymentMode>('Cash');
+  readonly splitCashInput = signal<string>('');
+  readonly splitWalletInput = signal<string>('');
+
+  readonly splitCashAmount = computed(() => {
+    const raw = this.splitCashInput().trim();
+    if (!raw) return 0;
+    const num = parseFloat(raw);
+    return isNaN(num) || num < 0 ? 0 : Math.round(num * 100) / 100;
+  });
+
+  readonly splitWalletAmount = computed(() => {
+    const raw = this.splitWalletInput().trim();
+    if (!raw) return 0;
+    const num = parseFloat(raw);
+    return isNaN(num) || num < 0 ? 0 : Math.round(num * 100) / 100;
+  });
+
+  // Backward-compatible computed signals for cashAmount and walletAmount
+  readonly cashAmount = computed(() => {
+    if (this.paymentMode() === 'Cash') return this.grandTotal();
+    if (this.paymentMode() === 'Split') return this.splitCashAmount();
+    return 0;
+  });
+
+  readonly walletAmount = computed(() => {
+    if (this.paymentMode() === 'ElectronicWallet') return this.grandTotal();
+    if (this.paymentMode() === 'Split') return this.splitWalletAmount();
+    return 0;
+  });
 
   // Processing & Modal Signals
   readonly isSavingDraft = signal<boolean>(false);
@@ -490,7 +596,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   // Computed Financial Metrics
   readonly grandTotal = computed(() => {
-    return this.cart().reduce((acc, curr) => acc + curr.lineTotal, 0);
+    return Math.round(this.cart().reduce((acc, curr) => acc + curr.lineTotal, 0) * 100) / 100;
   });
 
   readonly totalUnitsCount = computed(() => {
@@ -498,16 +604,22 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   });
 
   readonly paidAmount = computed(() => {
-    return (this.cashAmount() || 0) + (this.walletAmount() || 0);
+    if (this.paymentMode() === 'Cash' || this.paymentMode() === 'ElectronicWallet') {
+      return this.grandTotal();
+    }
+    return Math.round((this.splitCashAmount() + this.splitWalletAmount()) * 100) / 100;
   });
 
   readonly remainingAmount = computed(() => {
     const rem = this.grandTotal() - this.paidAmount();
-    return rem > 0 ? rem : 0;
+    return rem > 0 ? Math.round(rem * 100) / 100 : 0;
   });
 
   readonly isOverpaid = computed(() => {
-    return this.paidAmount() > this.grandTotal();
+    if (this.paymentMode() === 'Split') {
+      return this.paidAmount() > this.grandTotal();
+    }
+    return false;
   });
 
   ngOnInit(): void {
@@ -678,29 +790,42 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.cart.set([]);
     this.currentDraftId.set(null);
     this.currentDraftInvoiceNumber.set(null);
-    this.cashAmount.set(0);
-    this.walletAmount.set(0);
+    this.paymentMode.set('Cash');
+    this.splitCashInput.set('');
+    this.splitWalletInput.set('');
     this.sessionRestoration.clearTemporaryCart();
     this.toastService.showInfo('تم تفريغ سلة المبيعات');
   }
 
-  // Multi-Tender Controls
+  // Payment Mode & Tender Splitting Controls
+  selectPaymentMode(mode: PaymentMode): void {
+    this.paymentMode.set(mode);
+  }
+
   setFullCash(): void {
-    this.cashAmount.set(this.grandTotal());
-    this.walletAmount.set(0);
+    this.selectPaymentMode('Cash');
   }
 
   setFullWallet(): void {
-    this.walletAmount.set(this.grandTotal());
-    this.cashAmount.set(0);
+    this.selectPaymentMode('ElectronicWallet');
+  }
+
+  onSplitCashChange(val: string): void {
+    this.splitCashInput.set(val || '');
+  }
+
+  onSplitWalletChange(val: string): void {
+    this.splitWalletInput.set(val || '');
   }
 
   onCashAmountChange(val: number): void {
-    this.cashAmount.set(isNaN(val) || val < 0 ? 0 : val);
+    this.paymentMode.set('Split');
+    this.splitCashInput.set(val != null && val > 0 ? val.toString() : '');
   }
 
   onWalletAmountChange(val: number): void {
-    this.walletAmount.set(isNaN(val) || val < 0 ? 0 : val);
+    this.paymentMode.set('Split');
+    this.splitWalletInput.set(val != null && val > 0 ? val.toString() : '');
   }
 
   // Customer Association (DEC-08)
@@ -808,19 +933,39 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   // Complete Sale Checkout
   isCheckoutDisabled(): boolean {
-    return this.cart().length === 0 || this.isOverpaid() || this.isCompletingSale();
+    if (this.cart().length === 0 || this.isCompletingSale()) {
+      return true;
+    }
+    if (this.paymentMode() === 'Split') {
+      return this.isOverpaid() || this.paidAmount() <= 0;
+    }
+    return this.grandTotal() <= 0;
   }
 
   completeCheckout(): void {
     if (this.isCheckoutDisabled()) return;
 
-    // Build multi-tender payments list
+    // Build multi-tender payments list strictly according to contract
     const payments: PaymentInput[] = [];
-    if (this.cashAmount() > 0) {
-      payments.push({ amount: this.cashAmount(), paymentMethod: 'Cash' });
-    }
-    if (this.walletAmount() > 0) {
-      payments.push({ amount: this.walletAmount(), paymentMethod: 'ElectronicWallet' });
+
+    if (this.paymentMode() === 'Cash') {
+      const fullAmount = this.grandTotal();
+      if (fullAmount > 0) {
+        payments.push({ amount: fullAmount, paymentMethod: 'Cash' });
+      }
+    } else if (this.paymentMode() === 'ElectronicWallet') {
+      const fullAmount = this.grandTotal();
+      if (fullAmount > 0) {
+        payments.push({ amount: fullAmount, paymentMethod: 'ElectronicWallet' });
+      }
+    } else {
+      // Split payment mode: ONLY positive amounts are added!
+      if (this.splitCashAmount() > 0) {
+        payments.push({ amount: this.splitCashAmount(), paymentMethod: 'Cash' });
+      }
+      if (this.splitWalletAmount() > 0) {
+        payments.push({ amount: this.splitWalletAmount(), paymentMethod: 'ElectronicWallet' });
+      }
     }
 
     const draftItems = this.cart().map((i) => ({ productId: i.productId, quantitySold: i.quantity }));
@@ -868,8 +1013,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.cart.set([]);
     this.currentDraftId.set(null);
     this.currentDraftInvoiceNumber.set(null);
-    this.cashAmount.set(0);
-    this.walletAmount.set(0);
+    this.paymentMode.set('Cash');
+    this.splitCashInput.set('');
+    this.splitWalletInput.set('');
     this.selectedCustomer.set(null);
     this.sessionRestoration.clearTemporaryCart();
   }

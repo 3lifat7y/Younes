@@ -284,7 +284,8 @@ describe('PosCashierRegisterComponent', () => {
     });
 
     it('should clear cart and reset financial inputs', () => {
-      component.cashAmount.set(300);
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('300');
       component.clearCart();
 
       expect(component.cart().length).toBe(0);
@@ -428,6 +429,209 @@ describe('PosCashierRegisterComponent', () => {
       window.dispatchEvent(event);
 
       expect(component.completeCheckout).toHaveBeenCalled();
+    });
+  });
+
+  describe('Payment UX Redesign & Mandatory 14 Test Cases (Section 3 & Section 12)', () => {
+    beforeEach(() => {
+      component.clearCart();
+      mockPosService.createDraft.calls.reset();
+      mockPosService.completeSale.calls.reset();
+      component.addProductToCart({
+        ...sampleProduct,
+        id: 201,
+        name: 'Luxury Velvet Perfume',
+        sellingPrice: 850.00
+      }); // Total = 850 EGP
+    });
+
+    it('1. Cash payment for a complete invoice without manual amount entry', () => {
+      // Default mode is Cash
+      expect(component.paymentMode()).toBe('Cash');
+      expect(component.paidAmount()).toBe(850);
+      expect(component.remainingAmount()).toBe(0);
+      expect(component.isCheckoutDisabled()).toBeFalse();
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
+        payments: [{ amount: 850, paymentMethod: 'Cash' }]
+      });
+    });
+
+    it('2. Vodafone Cash payment for a complete invoice without manual amount entry', () => {
+      component.selectPaymentMode('ElectronicWallet');
+      expect(component.paymentMode()).toBe('ElectronicWallet');
+      expect(component.paidAmount()).toBe(850);
+      expect(component.remainingAmount()).toBe(0);
+      expect(component.isCheckoutDisabled()).toBeFalse();
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
+        payments: [{ amount: 850, paymentMethod: 'ElectronicWallet' }]
+      });
+    });
+
+    it('3. Split payment using Cash and Vodafone Cash with manual amount entry', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('350');
+      component.onSplitWalletChange('500');
+
+      expect(component.paidAmount()).toBe(850);
+      expect(component.remainingAmount()).toBe(0);
+      expect(component.isOverpaid()).toBeFalse();
+      expect(component.isCheckoutDisabled()).toBeFalse();
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
+        payments: [
+          { amount: 350, paymentMethod: 'Cash' },
+          { amount: 500, paymentMethod: 'ElectronicWallet' }
+        ]
+      });
+    });
+
+    it('4. Automatic payment calculates full invoice total in single mode', () => {
+      expect(component.grandTotal()).toBe(850);
+      component.selectPaymentMode('Cash');
+      expect(component.paidAmount()).toBe(850);
+      component.selectPaymentMode('ElectronicWallet');
+      expect(component.paidAmount()).toBe(850);
+    });
+
+    it('5. Partial Cash payment in Split mode submits only positive cash payment', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('400');
+      component.onSplitWalletChange('');
+
+      expect(component.paidAmount()).toBe(400);
+      expect(component.remainingAmount()).toBe(450);
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
+        payments: [{ amount: 400, paymentMethod: 'Cash' }]
+      });
+    });
+
+    it('6. Partial Vodafone Cash payment in Split mode submits only positive wallet payment', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('');
+      component.onSplitWalletChange('500');
+
+      expect(component.paidAmount()).toBe(500);
+      expect(component.remainingAmount()).toBe(350);
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
+        payments: [{ amount: 500, paymentMethod: 'ElectronicWallet' }]
+      });
+    });
+
+    it('7. Split partial payment registers partial payments and calculates remaining debt', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('200');
+      component.onSplitWalletChange('300');
+
+      expect(component.paidAmount()).toBe(500);
+      expect(component.remainingAmount()).toBe(350);
+      expect(component.isCheckoutDisabled()).toBeFalse();
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
+        payments: [
+          { amount: 200, paymentMethod: 'Cash' },
+          { amount: 300, paymentMethod: 'ElectronicWallet' }
+        ]
+      });
+    });
+
+    it('8. Empty split-payment inputs are treated as zero', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('');
+      component.onSplitWalletChange('');
+
+      expect(component.splitCashAmount()).toBe(0);
+      expect(component.splitWalletAmount()).toBe(0);
+      expect(component.paidAmount()).toBe(0);
+      expect(component.isCheckoutDisabled()).toBeTrue();
+    });
+
+    it('9. Both split-payment inputs equal to zero disables checkout', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('0');
+      component.onSplitWalletChange('0');
+
+      expect(component.paidAmount()).toBe(0);
+      expect(component.isCheckoutDisabled()).toBeTrue();
+    });
+
+    it('10. Negative payment amount is filtered out and treated as zero', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('-100');
+      expect(component.splitCashAmount()).toBe(0);
+    });
+
+    it('11. Combined payment exceeding the remaining invoice amount flags overpaid and disables checkout', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('500');
+      component.onSplitWalletChange('500'); // Total 1000 > 850
+
+      expect(component.isOverpaid()).toBeTrue();
+      expect(component.isCheckoutDisabled()).toBeTrue();
+    });
+
+    it('12. Switching between payment methods without accidentally duplicating payments', () => {
+      component.selectPaymentMode('Cash');
+      expect(component.paymentMode()).toBe('Cash');
+
+      component.selectPaymentMode('ElectronicWallet');
+      expect(component.paymentMode()).toBe('ElectronicWallet');
+
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('850');
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
+        payments: [{ amount: 850, paymentMethod: 'Cash' }]
+      });
+    });
+
+    it('13. Editing split-payment amounts before completing the sale', () => {
+      component.selectPaymentMode('Split');
+      component.onSplitCashChange('100');
+      expect(component.paidAmount()).toBe(100);
+
+      // Cashier changes mind to 400 Cash and 450 Wallet
+      component.onSplitCashChange('400');
+      component.onSplitWalletChange('450');
+      expect(component.paidAmount()).toBe(850);
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
+        payments: [
+          { amount: 400, paymentMethod: 'Cash' },
+          { amount: 450, paymentMethod: 'ElectronicWallet' }
+        ]
+      });
+    });
+
+    it('14. Repeatedly clicking payment button while sale is processing does not create duplicate payment records', () => {
+      // Simulate isCompletingSale is true
+      mockPosService.isCompletingSale.set(true);
+
+      expect(component.isCheckoutDisabled()).toBeTrue();
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).not.toHaveBeenCalled();
+      mockPosService.isCompletingSale.set(false);
     });
   });
 });

@@ -254,7 +254,7 @@ export class ProductCreateComponent implements OnInit {
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(200)]],
     categoryId: [null, [Validators.required]],
     supplierId: [null, [Validators.required]],
-    defaultPurchasePrice: [0, [Validators.required, Validators.min(0)]],
+    defaultPurchasePrice: [null, [Validators.min(0)]],
     sellingPrice: [null, [Validators.required, Validators.min(0.01)]]
   });
 

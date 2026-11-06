@@ -65,4 +65,27 @@ describe('SidebarComponent', () => {
     expect(content).not.toContain('Role: Admin');
     expect(content).not.toContain('مشغل النظام');
   });
+
+  describe('Active Route Isolation (Bug Fix #2)', () => {
+    it('should enforce exact matching for /sales to prevent simultaneous activation with /sales/credit', () => {
+      const salesOptions = component.getRouterLinkActiveOptions('/sales');
+      expect(salesOptions.exact).toBeTrue();
+    });
+
+    it('should allow subset matching for /sales/credit so child actions remain active', () => {
+      const creditOptions = component.getRouterLinkActiveOptions('/sales/credit');
+      expect(creditOptions.exact).toBeFalse();
+    });
+
+    it('should enforce exact matching for /dashboard and /pos', () => {
+      expect(component.getRouterLinkActiveOptions('/dashboard').exact).toBeTrue();
+      expect(component.getRouterLinkActiveOptions('/pos').exact).toBeTrue();
+    });
+
+    it('should allow subset matching for catalog and intake routes', () => {
+      expect(component.getRouterLinkActiveOptions('/products').exact).toBeFalse();
+      expect(component.getRouterLinkActiveOptions('/purchases').exact).toBeFalse();
+      expect(component.getRouterLinkActiveOptions('/customers').exact).toBeFalse();
+    });
+  });
 });
