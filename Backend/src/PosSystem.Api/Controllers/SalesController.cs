@@ -29,10 +29,11 @@ public class SalesController : ApiControllerBase
         [FromQuery] string? endDate = null,
         [FromQuery] int? year = null,
         [FromQuery] int? month = null,
+        [FromQuery] string? invoiceNumber = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20)
     {
-        var query = new GetSalesInvoicesQuery(period, date, startDate, endDate, year, month, page, pageSize);
+        var query = new GetSalesInvoicesQuery(period, date, startDate, endDate, year, month, invoiceNumber, page, pageSize);
         var result = await Mediator.Send(query);
         return Ok(result);
     }

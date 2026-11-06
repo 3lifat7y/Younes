@@ -6,6 +6,7 @@ import { ReturnsService } from '../../core/services/returns.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ReturnableInvoiceItemDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto } from '../../core/models/returns.models';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
+import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
 /**
  * Returns Workflow & Refund Management Component
@@ -17,7 +18,7 @@ import { ProductSearchComponent } from '../../shared/components/product-search/p
 @Component({
   selector: 'app-returns-workflow',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, FormsModule, ProductSearchComponent],
+  imports: [CommonModule, DecimalPipe, FormsModule, ProductSearchComponent, CopyInvoiceButtonComponent],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Screen Header -->
@@ -85,7 +86,10 @@ import { ProductSearchComponent } from '../../shared/components/product-search/p
             </div>
             <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#22C55E]/30 space-y-1">
               <span class="text-[#B9AFC2]">الفاتورة الأصلية:</span>
-              <p class="font-mono font-bold text-[#F4EFF8] text-sm">{{ result.salesInvoiceNumber }}</p>
+              <div class="inline-flex items-center gap-1.5">
+                <p class="font-mono font-bold text-[#F4EFF8] text-sm">{{ result.salesInvoiceNumber }}</p>
+                <app-copy-invoice-button [invoiceNumber]="result.salesInvoiceNumber" />
+              </div>
             </div>
             <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#22C55E]/30 space-y-1">
               <span class="text-[#B9AFC2]">إجمالي قيمة الإرجاع:</span>
@@ -144,7 +148,10 @@ import { ProductSearchComponent } from '../../shared/components/product-search/p
           <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] flex flex-wrap items-center justify-between gap-4 text-xs">
             <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">رقم الفاتورة:</span>
-              <strong class="font-mono text-[#F4EFF8] mr-1.5">{{ inv.invoiceNumber }}</strong>
+              <div class="inline-flex items-center gap-1.5 mr-1.5">
+                <strong class="font-mono text-[#F4EFF8]">{{ inv.invoiceNumber }}</strong>
+                <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
+              </div>
             </div>
             <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">العميل:</span>

@@ -9,6 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SalesCreditService } from '../../core/services/sales-credit.service';
 import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
+import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
 /**
  * Outstanding Sales Invoices & Credit List Screen
@@ -23,7 +24,8 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
     CommonModule,
     DecimalPipe,
     FormsModule,
-    RouterLink
+    RouterLink,
+    CopyInvoiceButtonComponent
   ],
   template: `
     <div class="space-y-4" dir="rtl">
@@ -178,7 +180,10 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
                   <tr class="hover:bg-[#30213D]/40 transition-colors">
                     <td class="px-4 py-3.5 text-center text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
                     <td class="px-4 py-3.5 font-mono font-bold text-[#F2BE45]">
-                      {{ inv.invoiceNumber }}
+                      <div class="inline-flex items-center gap-1.5">
+                        <span>{{ inv.invoiceNumber }}</span>
+                        <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
+                      </div>
                     </td>
                     <td class="px-4 py-3.5 text-[#F4EFF8] font-mono text-[11px]">
                       {{ inv.invoiceDateTimeLocal }}

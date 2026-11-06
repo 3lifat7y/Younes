@@ -90,6 +90,44 @@ public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task GetSales_WithInvoiceNumberSearch_FullAndPartial_ShouldFilterResults()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (productId, price) = await CreateProductWithStockAsync(token, 20, 250m);
+
+        // Create and complete an invoice
+        var completeDraftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(productId, 2) });
+        var completeDraftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, completeDraftReq));
+        var completeDraft = await completeDraftRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{completeDraft!.Id}/complete", token,
+            new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(500m, PaymentMethod.Cash) })));
+        var completedSale = await completeRes.Content.ReadFromJsonAsync<CompleteSaleResultDto>();
+
+        var fullInvoiceNumber = completedSale!.InvoiceNumber;
+        fullInvoiceNumber.Should().NotBeNullOrWhiteSpace();
+
+        // 1. Search with full invoice number
+        var fullSearchRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period=daily&invoiceNumber={fullInvoiceNumber}", token));
+        fullSearchRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var fullList = await fullSearchRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
+        fullList!.Invoices.Should().Contain(i => i.InvoiceNumber == fullInvoiceNumber);
+
+        // 2. Search with partial invoice number
+        var partial = fullInvoiceNumber.Length > 6 ? fullInvoiceNumber.Substring(fullInvoiceNumber.Length - 4) : fullInvoiceNumber;
+        var partialSearchRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period=daily&invoiceNumber={partial}", token));
+        partialSearchRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var partialList = await partialSearchRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
+        partialList!.Invoices.Should().Contain(i => i.InvoiceNumber == fullInvoiceNumber);
+
+        // 3. Search with non-matching invoice number
+        var nonMatchingRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period=daily&invoiceNumber=NONEXISTENT_99999", token));
+        nonMatchingRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var nonMatchingList = await nonMatchingRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
+        nonMatchingList!.Invoices.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task GetDetails_ShouldReturnItemBreakdown_AndPreserveHistoricalPrices()
     {
         // Historical Price Immutability Verification:

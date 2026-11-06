@@ -57,6 +57,9 @@ export class SalesService {
     if (params.month != null) {
       httpParams = httpParams.set('month', params.month.toString());
     }
+    if (params.invoiceNumber) {
+      httpParams = httpParams.set('invoiceNumber', params.invoiceNumber.trim());
+    }
     if (params.page != null) {
       httpParams = httpParams.set('page', params.page.toString());
     }

@@ -13,6 +13,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { SalesInvoiceDetailsDto } from '../../core/models/sales.models';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
+import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
 /**
  * Subsequent Payment Collection Screen
@@ -28,7 +29,8 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
     DecimalPipe,
     FormsModule,
     RouterLink,
-    SimpleReceiptModalComponent
+    SimpleReceiptModalComponent,
+    CopyInvoiceButtonComponent
   ],
   template: `
     <div class="space-y-4 max-w-2xl mx-auto" dir="rtl">
@@ -66,9 +68,12 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
                 <span>العودة لقائمة الآجل</span>
               </a>
               <span class="text-[#453157]">|</span>
-              <span class="text-xs font-mono font-bold text-[#F2BE45]">
-                {{ invoice()?.invoiceNumber }}
-              </span>
+              <div class="inline-flex items-center gap-1.5">
+                <span class="text-xs font-mono font-bold text-[#F2BE45]">
+                  {{ invoice()?.invoiceNumber }}
+                </span>
+                <app-copy-invoice-button [invoiceNumber]="invoice()!.invoiceNumber" />
+              </div>
             </div>
             <h1 class="text-lg font-bold text-[#F4EFF8] flex items-center gap-2">
               

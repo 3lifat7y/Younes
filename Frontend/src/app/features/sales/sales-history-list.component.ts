@@ -2,12 +2,14 @@ import {
   Component,
   inject,
   OnInit,
+  OnDestroy,
   signal,
   computed
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { SalesService } from '../../core/services/sales.service';
 import { ToastService } from '../../core/services/toast.service';
 import {
@@ -19,6 +21,7 @@ import {
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
 import { SalesReportPrintModalComponent } from './sales-report-print-modal.component';
+import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
 /**
  * Helper to get current date in YYYY-MM-DD according to Africa/Cairo timezone
@@ -46,7 +49,8 @@ export function getCairoTodayIso(): string {
     FormsModule,
     RouterLink,
     SimpleReceiptModalComponent,
-    SalesReportPrintModalComponent
+    SalesReportPrintModalComponent,
+    CopyInvoiceButtonComponent
   ],
   template: `
     <div class="space-y-4" dir="rtl">
@@ -87,40 +91,71 @@ export function getCairoTodayIso(): string {
 
       <!-- Chronological Period Filter Tabs (Cairo Time) -->
       <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md space-y-4">
-        <!-- Tab Navigation Buttons -->
-        <div class="flex flex-wrap items-center gap-2 border-b border-[#453157] pb-3">
-          <button
-            type="button"
-            (click)="selectPeriod('daily')"
-            [ngClass]="activePeriod() === 'daily' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
-            class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
-          >
-            اليومي (Daily)
-          </button>
-          <button
-            type="button"
-            (click)="selectPeriod('weekly')"
-            [ngClass]="activePeriod() === 'weekly' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
-            class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
-          >
-            الأسبوعي (Weekly)
-          </button>
-          <button
-            type="button"
-            (click)="selectPeriod('monthly')"
-            [ngClass]="activePeriod() === 'monthly' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
-            class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
-          >
-            الشهري (Monthly)
-          </button>
-          <button
-            type="button"
-            (click)="selectPeriod('custom')"
-            [ngClass]="activePeriod() === 'custom' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
-            class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
-          >
-            مخصص (Custom Range)
-          </button>
+        <!-- Tab Navigation Buttons & Invoice Number Search Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#453157] pb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              (click)="selectPeriod('daily')"
+              [ngClass]="activePeriod() === 'daily' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+              class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+            >
+              اليومي (Daily)
+            </button>
+            <button
+              type="button"
+              (click)="selectPeriod('weekly')"
+              [ngClass]="activePeriod() === 'weekly' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+              class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+            >
+              الأسبوعي (Weekly)
+            </button>
+            <button
+              type="button"
+              (click)="selectPeriod('monthly')"
+              [ngClass]="activePeriod() === 'monthly' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+              class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+            >
+              الشهري (Monthly)
+            </button>
+            <button
+              type="button"
+              (click)="selectPeriod('custom')"
+              [ngClass]="activePeriod() === 'custom' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+              class="px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer"
+            >
+              مخصص (Custom Range)
+            </button>
+          </div>
+
+          <!-- Invoice Number Search Input (Debounced) -->
+          <div class="relative w-full sm:w-72">
+            <span class="absolute inset-y-0 right-3 flex items-center text-[#B9AFC2] pointer-events-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </span>
+            <input
+              id="invoiceNumberSearchInput"
+              type="text"
+              [ngModel]="searchInvoiceQuery()"
+              (ngModelChange)="onInvoiceSearchChange($event)"
+              placeholder="بحث برقم الفاتورة (كامل أو جزئي)..."
+              class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] pr-9 pl-8 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] transition-all"
+            />
+            @if (searchInvoiceQuery()) {
+              <button
+                type="button"
+                id="clearInvoiceSearchBtn"
+                (click)="clearInvoiceSearch()"
+                class="absolute inset-y-0 left-2.5 flex items-center text-[#B9AFC2] hover:text-[#F4EFF8] cursor-pointer"
+                title="مسح البحث"
+                aria-label="مسح البحث"
+              >
+                <span class="text-sm font-bold">✕</span>
+              </button>
+            }
+          </div>
         </div>
 
         <!-- Period Specific Date Controls -->
@@ -287,11 +322,30 @@ export function getCairoTodayIso(): string {
         } @else if (invoices().length === 0) {
           <!-- Empty State -->
           <div class="p-12 flex flex-col items-center justify-center text-center space-y-2 text-[#B9AFC2]">
-            
-            <p class="text-sm font-bold text-[#F4EFF8]">لا توجد فواتير مبيعات مكتملة خلال الفترة الزمنية المحددة</p>
-            <p class="text-xs max-w-md">
-              لم تسجل أية مبيعات نهائية في الفترة المختارة بتوقيت القاهرة. يمكنك تغيير نوع الفترة أو اختيار تاريخ آخر.
+            <p class="text-sm font-bold text-[#F4EFF8]">
+              @if (searchInvoiceQuery()) {
+                لا توجد فواتير مبيعات تطابق رقم الفاتورة "{{ searchInvoiceQuery() }}"
+              } @else {
+                لا توجد فواتير مبيعات مكتملة خلال الفترة الزمنية المحددة
+              }
             </p>
+            <p class="text-xs max-w-md">
+              @if (searchInvoiceQuery()) {
+                يرجى التأكد من كتابة رقم الفاتورة بشكل صحيح أو تجربة البحث بجزء آخر من الرقم.
+              } @else {
+                لم تسجل أية مبيعات نهائية في الفترة المختارة بتوقيت القاهرة. يمكنك تغيير نوع الفترة أو اختيار تاريخ آخر.
+              }
+            </p>
+            @if (searchInvoiceQuery()) {
+              <button
+                type="button"
+                id="emptyStateClearSearchBtn"
+                (click)="clearInvoiceSearch()"
+                class="mt-2 px-3 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-semibold border border-[#453157] transition-colors cursor-pointer"
+              >
+                مسح البحث وعرض كل فواتير الفترة
+              </button>
+            }
           </div>
         } @else {
           <!-- Table -->
@@ -317,7 +371,10 @@ export function getCairoTodayIso(): string {
                       {{ (currentPage() - 1) * pageSize() + idx + 1 }}
                     </td>
                     <td class="px-4 py-3 font-mono font-bold text-[#F2BE45]">
-                      {{ inv.invoiceNumber }}
+                      <div class="inline-flex items-center gap-1.5">
+                        <span>{{ inv.invoiceNumber }}</span>
+                        <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
+                      </div>
                     </td>
                     <td class="px-4 py-3 text-[#F4EFF8] font-mono text-[11px]">
                       {{ inv.invoiceDateTimeLocal }}
@@ -440,7 +497,7 @@ export function getCairoTodayIso(): string {
     </div>
   `
 })
-export class SalesHistoryListComponent implements OnInit {
+export class SalesHistoryListComponent implements OnInit, OnDestroy {
   private readonly salesService = inject(SalesService);
   private readonly toastService = inject(ToastService);
 
@@ -459,6 +516,11 @@ export class SalesHistoryListComponent implements OnInit {
   readonly customStartDate = signal<string>(getCairoTodayIso());
   readonly customEndDate = signal<string>(getCairoTodayIso());
   readonly dateRangeError = signal<string | null>(null);
+
+  // Invoice Number Search State (Debounced 350ms)
+  readonly searchInvoiceQuery = signal<string>('');
+  private readonly searchSubject = new Subject<string>();
+  private searchSub?: Subscription;
 
   // Pagination State
   readonly currentPage = signal<number>(1);
@@ -503,6 +565,31 @@ export class SalesHistoryListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.searchSub = this.searchSubject
+      .pipe(
+        debounceTime(350),
+        distinctUntilChanged()
+      )
+      .subscribe(() => {
+        this.currentPage.set(1);
+        this.loadInvoices();
+      });
+
+    this.loadInvoices();
+  }
+
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
+  }
+
+  onInvoiceSearchChange(val: string): void {
+    this.searchInvoiceQuery.set(val);
+    this.searchSubject.next(val);
+  }
+
+  clearInvoiceSearch(): void {
+    this.searchInvoiceQuery.set('');
+    this.currentPage.set(1);
     this.loadInvoices();
   }
 
@@ -597,6 +684,11 @@ export class SalesHistoryListComponent implements OnInit {
     const params: SalesFilterParams = {
       period: this.activePeriod()
     };
+
+    const trimmedSearch = this.searchInvoiceQuery().trim();
+    if (trimmedSearch) {
+      params.invoiceNumber = trimmedSearch;
+    }
 
     switch (this.activePeriod()) {
       case 'daily':

@@ -3,6 +3,7 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
+import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
 /**
  * Standardized 80mm Thermal Sales Receipt Component
@@ -23,7 +24,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 @Component({
   selector: 'app-simple-receipt-modal',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, ModalComponent, ButtonComponent],
+  imports: [CommonModule, DecimalPipe, ModalComponent, ButtonComponent, CopyInvoiceButtonComponent],
   encapsulation: ViewEncapsulation.None,
   template: `
     <app-modal
@@ -38,7 +39,15 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           <div class="p-3.5 rounded-xl bg-[#14532D]/40 border border-[#22C55E]/60 text-xs text-[#BBF7D0] flex items-center justify-between">
             <div class="flex items-center gap-2.5">
               <span class="text-lg text-[#4ADE80]">✅</span>
-              <span class="font-bold">تم إتمام عملية البيع وخصم المخزون بنجاح</span>
+              <div class="flex items-center gap-2">
+                <span class="font-bold">تم إتمام عملية البيع وخصم المخزون بنجاح</span>
+                @if (receipt()?.invoiceNumber) {
+                  <span class="inline-flex items-center gap-1 font-mono text-[#F2BE45] bg-[#30213D] px-2 py-0.5 rounded border border-[#453157]">
+                    <span>{{ receipt()?.invoiceNumber }}</span>
+                    <app-copy-invoice-button [invoiceNumber]="receipt()!.invoiceNumber" />
+                  </span>
+                }
+              </div>
             </div>
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-semibold border border-[#F2BE45]/30">
               يونس POS
@@ -75,9 +84,12 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 
           <!-- 2. Invoice Number & 3. Cairo Date/Time -->
           <div class="flex justify-between items-center text-[11px] pb-2 border-b border-dashed border-gray-400">
-            <div class="flex items-center gap-1">
+            <div class="flex items-center gap-1.5">
               <span class="text-gray-600 font-medium">رقم الفاتورة:</span>
               <strong class="font-mono text-gray-900">{{ receipt()?.invoiceNumber }}</strong>
+              @if (receipt()?.invoiceNumber) {
+                <app-copy-invoice-button [invoiceNumber]="receipt()!.invoiceNumber" />
+              }
             </div>
             <div class="flex items-center gap-1">
               <span class="text-gray-600 font-medium">التاريخ:</span>

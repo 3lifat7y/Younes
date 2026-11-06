@@ -28,6 +28,7 @@ import { ProductDto } from '../../core/models/product.models';
 import { ActiveDraftsDrawerComponent } from './active-drafts-drawer.component';
 import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
+import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
 /**
  * Cashier POS Register Screen Component
@@ -57,7 +58,8 @@ export interface LookupProductDisplay {
     FormsModule,
     ActiveDraftsDrawerComponent,
     SimpleReceiptModalComponent,
-    ProductSearchComponent
+    ProductSearchComponent,
+    CopyInvoiceButtonComponent
   ],
   template: `
     <div class="min-h-full flex flex-col gap-3 select-none overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar" dir="rtl">
@@ -105,8 +107,10 @@ export interface LookupProductDisplay {
             <!-- Active Draft Indicator (DEC-04) -->
             @if (currentDraftId()) {
               <span class="min-h-[40px] px-2.5 py-1.5 rounded-md bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold border border-[#F59E0B]/50 animate-fade-in flex items-center gap-1.5">
-                
                 <span>مسودة: {{ currentDraftInvoiceNumber() || currentDraftId() }}</span>
+                @if (currentDraftInvoiceNumber()) {
+                  <app-copy-invoice-button [invoiceNumber]="currentDraftInvoiceNumber()!" />
+                }
               </span>
             }
 
@@ -672,6 +676,16 @@ export interface LookupProductDisplay {
                 </button>
 
                 @if (isSaleCompleted()) {
+                  @if (lastCompletedInvoiceNumber()) {
+                    <div class="p-2.5 rounded-lg bg-[#14532D]/40 border border-[#22C55E]/50 text-xs text-[#BBF7D0] flex items-center justify-between">
+                      <span class="font-bold">رقم الفاتورة المكتملة:</span>
+                      <div class="inline-flex items-center gap-1 font-mono text-[#F2BE45]">
+                        <span>{{ lastCompletedInvoiceNumber() }}</span>
+                        <app-copy-invoice-button [invoiceNumber]="lastCompletedInvoiceNumber()!" />
+                      </div>
+                    </div>
+                  }
+
                   <button
                     type="button"
                     id="new-sale-transaction-btn"

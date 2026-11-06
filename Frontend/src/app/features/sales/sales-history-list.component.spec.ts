@@ -348,4 +348,71 @@ describe('SalesHistoryListComponent', () => {
       expect(printBtn.textContent).toContain('طباعة سجل المبيعات');
     });
   });
+
+  describe('Invoice Number Search & One-Click Copy', () => {
+    it('should include invoiceNumber in filter params when search query is set', () => {
+      component.searchInvoiceQuery.set('INV-20261105-0010');
+      component.loadInvoices();
+
+      expect(mockSalesService.getSalesInvoices).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          period: 'daily',
+          invoiceNumber: 'INV-20261105-0010'
+        })
+      );
+    });
+
+    it('should debounce search input changes before calling loadInvoices', (done) => {
+      mockSalesService.getSalesInvoices.calls.reset();
+      component.onInvoiceSearchChange('0011');
+
+      expect(component.searchInvoiceQuery()).toBe('0011');
+      // Immediately after change, debounce has not fired yet
+      expect(mockSalesService.getSalesInvoices).not.toHaveBeenCalled();
+
+      // After debounce time (350ms), loadInvoices should be called with reset page
+      setTimeout(() => {
+        expect(component.currentPage()).toBe(1);
+        expect(mockSalesService.getSalesInvoices).toHaveBeenCalledWith(
+          jasmine.objectContaining({
+            invoiceNumber: '0011'
+          })
+        );
+        done();
+      }, 400);
+    });
+
+    it('should clear invoice search and reset to page 1', () => {
+      component.searchInvoiceQuery.set('INV');
+      component.currentPage.set(3);
+      mockSalesService.getSalesInvoices.calls.reset();
+
+      component.clearInvoiceSearch();
+
+      expect(component.searchInvoiceQuery()).toBe('');
+      expect(component.currentPage()).toBe(1);
+      expect(mockSalesService.getSalesInvoices).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          page: 1
+        })
+      );
+    });
+
+    it('should render copy button in table for each invoice', () => {
+      fixture.detectChanges();
+      const copyButtons = fixture.nativeElement.querySelectorAll('app-copy-invoice-button');
+      expect(copyButtons.length).toBe(2);
+    });
+
+    it('should render search clear button when searchInvoiceQuery has value', () => {
+      component.searchInvoiceQuery.set('INV-001');
+      fixture.detectChanges();
+
+      const clearBtn = fixture.nativeElement.querySelector('#clearInvoiceSearchBtn');
+      expect(clearBtn).toBeTruthy();
+
+      clearBtn.click();
+      expect(component.searchInvoiceQuery()).toBe('');
+    });
+  });
 });

@@ -12,6 +12,7 @@ import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.compone
 import { ActiveDraftsDrawerComponent } from '../pos/active-drafts-drawer.component';
 import { DailySalesReportModalComponent } from './daily-sales-report-modal.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
 /**
  * Operational Dashboard Overview Component
@@ -36,7 +37,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
     SimpleReceiptModalComponent,
     ActiveDraftsDrawerComponent,
     DailySalesReportModalComponent,
-    EmptyStateComponent
+    EmptyStateComponent,
+    CopyInvoiceButtonComponent
   ],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
@@ -323,13 +325,16 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                       <tr class="hover:bg-[#30213D]/60 transition-colors">
                         <!-- Invoice Number -->
                         <td class="p-3 font-mono font-bold text-[#F4EFF8]">
-                          <a
-                            [routerLink]="['/sales', inv.id]"
-                            class="hover:text-[#F2BE45] underline transition-colors"
-                            title="عرض تفاصيل الفاتورة"
-                          >
-                            {{ inv.invoiceNumber }}
-                          </a>
+                          <div class="inline-flex items-center gap-1.5">
+                            <a
+                              [routerLink]="['/sales', inv.id]"
+                              class="hover:text-[#F2BE45] underline transition-colors"
+                              title="عرض تفاصيل الفاتورة"
+                            >
+                              {{ inv.invoiceNumber }}
+                            </a>
+                            <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
+                          </div>
                         </td>
 
                         <!-- Local Cairo Time -->
@@ -445,8 +450,9 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                 @for (draft of dashboardService.activeDrafts(); track draft.id) {
                   <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 transition-colors flex items-center justify-between gap-2">
                     <div class="space-y-0.5">
-                      <div class="text-xs font-bold text-[#F4EFF8] font-mono">
-                        {{ draft.invoiceNumber }}
+                      <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#F4EFF8] font-mono">
+                        <span>{{ draft.invoiceNumber }}</span>
+                        <app-copy-invoice-button [invoiceNumber]="draft.invoiceNumber" />
                       </div>
                       <div class="text-[10px] text-[#B9AFC2]">
                         {{ draft.totalItems }} أصناف • {{ draft.totalAmount | number:'1.2-2' }} ج.م

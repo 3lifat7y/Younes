@@ -13,6 +13,7 @@ public record GetSalesInvoicesQuery(
     string? EndDate = null,
     int? Year = null,
     int? Month = null,
+    string? InvoiceNumber = null,
     int Page = 1,
     int PageSize = 20) : IRequest<SalesInvoicesListResponse>;
 
@@ -46,6 +47,12 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
             .Where(i => i.Status == SalesInvoiceStatus.Completed &&
                         i.InvoiceDate >= startUtc &&
                         i.InvoiceDate < endUtc);
+
+        if (!string.IsNullOrWhiteSpace(request.InvoiceNumber))
+        {
+            var invoiceSearch = request.InvoiceNumber.Trim();
+            query = query.Where(i => EF.Functions.Like(i.InvoiceNumber, $"%{invoiceSearch}%"));
+        }
 
         var totalCount = await query.CountAsync(cancellationToken);
         var periodTotal = totalCount > 0 ? await query.SumAsync(i => i.TotalAmount, cancellationToken) : 0m;

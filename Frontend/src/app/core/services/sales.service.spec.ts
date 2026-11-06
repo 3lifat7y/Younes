@@ -155,6 +155,25 @@ describe('SalesService', () => {
       req.flush(mockListResponse);
     });
 
+    it('should include invoiceNumber query param when provided', () => {
+      service.getSalesInvoices({
+        period: 'monthly',
+        year: 2026,
+        month: 11,
+        invoiceNumber: 'INV-20261105-0001'
+      }).subscribe();
+
+      const req = httpMock.expectOne((r) =>
+        r.url === `${environment.apiBaseUrl}/sales` &&
+        r.params.get('period') === 'monthly' &&
+        r.params.get('year') === '2026' &&
+        r.params.get('month') === '11' &&
+        r.params.get('invoiceNumber') === 'INV-20261105-0001'
+      );
+      expect(req.request.method).toBe('GET');
+      req.flush(mockListResponse);
+    });
+
     it('should set error signal on failure', () => {
       service.getSalesInvoices({ period: 'daily' }).subscribe({
         next: () => fail('Should have failed'),

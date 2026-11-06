@@ -53,6 +53,7 @@ export interface SalesFilterParams {
   endDate?: string | null;
   year?: number | null;
   month?: number | null;
+  invoiceNumber?: string | null;
   page?: number;
   pageSize?: number;
 }

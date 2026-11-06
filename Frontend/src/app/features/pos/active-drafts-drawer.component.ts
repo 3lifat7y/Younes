@@ -7,6 +7,7 @@ import { DrawerComponent } from '../../shared/components/drawer/drawer.component
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
 /**
  * Active Sales Drafts Drawer Component
@@ -24,7 +25,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
     DrawerComponent,
     ButtonComponent,
     LoadingSpinnerComponent,
-    EmptyStateComponent
+    EmptyStateComponent,
+    CopyInvoiceButtonComponent
   ],
   template: `
     <app-drawer
@@ -60,9 +62,12 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                     <span class="text-xs px-2 py-0.5 rounded-md bg-[#78350F] text-[#FCD34D] font-mono font-bold">
                       مسودة
                     </span>
-                    <span class="font-mono font-bold text-[#F2BE45] text-sm">
-                      {{ draft.invoiceNumber }}
-                    </span>
+                    <div class="inline-flex items-center gap-1.5">
+                      <span class="font-mono font-bold text-[#F2BE45] text-sm">
+                        {{ draft.invoiceNumber }}
+                      </span>
+                      <app-copy-invoice-button [invoiceNumber]="draft.invoiceNumber" />
+                    </div>
                   </div>
 
                   <span class="text-[11px] text-[#B9AFC2]">
