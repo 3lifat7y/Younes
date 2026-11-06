@@ -13,21 +13,53 @@ html, body {
   overflow: hidden;
 }
 
-/* Custom scrollbars matching Dark Purple and Purple Border */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Custom scrollbars on desktop screens */
+@media (min-width: 1024px) {
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #1C1426;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #453157;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #D99B32;
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: #1C1426;
+/* Visually hide scrollbars on mobile & tablet while preserving fluid vertical & touch scrolling */
+@media (max-width: 1023px) {
+  * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+
+  *::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
 }
 
-::-webkit-scrollbar-thumb {
-  background: #453157;
-  border-radius: 4px;
+/* Explicit utility class to hide scrollbars on any element while preserving scroll functionality */
+.hide-scrollbar {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+  &::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+  }
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #D99B32;
+/* Mobile smooth momentum scrolling utility */
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
 }

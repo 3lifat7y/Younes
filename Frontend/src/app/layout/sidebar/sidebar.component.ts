@@ -19,6 +19,7 @@ export interface NavItem {
  * and prominent Arabic brand typography "يونس".
  * Strictly guarantees that sibling or parent/child routes (e.g. /sales vs /sales/credit)
  * never activate simultaneously.
+ * Supports mobile overlay drawer rendering with 44px+ touch targets and automatic navigation dismissal.
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/SIDEBAR-PLAN.md
  */
 @Component({
@@ -29,18 +30,18 @@ export interface NavItem {
     <aside
       [ngClass]="[
         'h-screen flex flex-col justify-between bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] select-none transition-all duration-300 z-30',
-        collapsed() ? 'w-20' : 'w-64 xl:w-72'
+        isMobileDrawer() ? 'w-full h-full border-l-0' : (collapsed() ? 'w-20' : 'w-64 xl:w-72')
       ]"
     >
       <!-- Top Brand Identity Header & Toggle Button -->
       <div
         [ngClass]="[
           'border-b border-[#453157] bg-[#171020]/80 flex-shrink-0 transition-all duration-300',
-          collapsed() ? 'py-3.5 px-2 flex flex-col items-center gap-2.5' : 'px-4 py-3.5 flex items-center justify-between'
+          !isMobileDrawer() && collapsed() ? 'py-3.5 px-2 flex flex-col items-center gap-2.5' : 'px-4 py-3.5 flex items-center justify-between'
         ]"
       >
-        <!-- Expanded Header: Large Bold Arabic Brand 'يونس' with Icon -->
-        @if (!collapsed()) {
+        <!-- Expanded or Mobile Header: Large Bold Arabic Brand 'يونس' with Icon -->
+        @if (isMobileDrawer() || !collapsed()) {
           <div class="flex items-center gap-2.5 overflow-hidden">
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F2BE45] to-[#D99B32] p-0.5 flex items-center justify-center shadow-[0_0_14px_rgba(242,190,69,0.4)] flex-shrink-0">
               <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
@@ -60,18 +61,25 @@ export interface NavItem {
             </div>
           </div>
 
-          <!-- Collapse Toggle Button (Top of Sidebar) -->
+          <!-- Collapse / Close Button (Top of Sidebar) -->
           <button
             type="button"
             (click)="toggleCollapse.emit()"
-            class="p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex-shrink-0 cursor-pointer"
-            title="طي القائمة الجانبية"
-            aria-label="طي القائمة الجانبية"
+            class="min-w-[44px] min-h-[44px] p-2.5 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center flex-shrink-0 cursor-pointer"
+            [title]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
+            [attr.aria-label]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
           >
-            <!-- In RTL layout, arrow points right towards margin to collapse -->
-            <svg class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-            </svg>
+            @if (isMobileDrawer()) {
+              <!-- Close (X) icon for mobile drawer -->
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            } @else {
+              <!-- In RTL layout, arrow points right towards margin to collapse -->
+              <svg class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            }
           </button>
         } @else {
           <!-- Collapsed Header: Centered Large Bold Arabic Brand 'يونس' and Expand Button -->
@@ -85,7 +93,7 @@ export interface NavItem {
           <button
             type="button"
             (click)="toggleCollapse.emit()"
-            class="p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex-shrink-0 cursor-pointer"
+            class="min-w-[44px] min-h-[44px] p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex items-center justify-center flex-shrink-0 cursor-pointer"
             title="توسيع القائمة الجانبية"
             aria-label="توسيع القائمة الجانبية"
           >
@@ -98,16 +106,17 @@ export interface NavItem {
       </div>
 
       <!-- Scrollable Navigation Links -->
-      <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-1.5 focus:outline-none">
+      <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-1.5 focus:outline-none touch-scroll hide-scrollbar">
         @for (item of navItems; track item.route) {
           <a
             [routerLink]="item.route"
             routerLinkActive="active-nav-item"
             [routerLinkActiveOptions]="getRouterLinkActiveOptions(item.route)"
-            [title]="collapsed() ? item.label : ''"
+            (click)="onNavItemClick(item)"
+            [title]="!isMobileDrawer() && collapsed() ? item.label : ''"
             [ngClass]="[
-              'group flex items-center rounded-xl text-xs font-medium text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8] transition-all duration-150',
-              collapsed() ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
+              'group flex items-center rounded-xl font-medium text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8] transition-all duration-150 min-h-[44px]',
+              !isMobileDrawer() && collapsed() ? 'justify-center p-2.5 text-xs' : 'gap-3 px-3.5 py-3 text-xs sm:text-sm'
             ]"
           >
             <!-- Nav Icon -->
@@ -116,7 +125,7 @@ export interface NavItem {
               [innerHTML]="item.iconSvg"
             ></span>
 
-            @if (!collapsed()) {
+            @if (isMobileDrawer() || !collapsed()) {
               <div class="flex-1 flex items-center justify-between overflow-hidden">
                 <span class="truncate">{{ item.label }}</span>
                 @if (item.badge) {
@@ -134,7 +143,7 @@ export interface NavItem {
       </nav>
 
       <!-- Lower Section: Perfume Showcase (Only when expanded - Admin section completely removed) -->
-      @if (!collapsed()) {
+      @if (isMobileDrawer() || !collapsed()) {
         <div class="p-3 border-t border-[#453157] flex-shrink-0 bg-[#171020]/40">
           <app-perfume-showcase />
         </div>
@@ -158,7 +167,9 @@ export interface NavItem {
 })
 export class SidebarComponent {
   readonly collapsed = input<boolean>(false);
+  readonly isMobileDrawer = input<boolean>(false);
   readonly toggleCollapse = output<void>();
+  readonly navItemClick = output<NavItem>();
 
   readonly navItems: NavItem[] = [
     {
@@ -236,6 +247,10 @@ export class SidebarComponent {
       iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>'
     }
   ];
+
+  onNavItemClick(item: NavItem): void {
+    this.navItemClick.emit(item);
+  }
 
   /**
    * RouterLinkActive configuration:

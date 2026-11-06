@@ -7,6 +7,8 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
  * Topbar / Header Component
  * Persistent operational header displaying Store Identity, centered live Cairo clock
  * with separate English date & time, active drafts quick trigger, and manual terminal lock button.
+ * Fully optimized for mobile with $\ge 44\times 44$ px touch targets, compact responsive controls,
+ * and seamless hamburger drawer triggering.
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/HEADER-AND-TOPBAR-PLAN.md
  */
 @Component({
@@ -14,14 +16,14 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
   standalone: true,
   imports: [CommonModule],
   template: `
-    <header class="relative h-16 px-4 md:px-6 bg-[#1C1426]/95 backdrop-blur-md border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-20 text-[#F4EFF8] select-none">
+    <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#1C1426]/95 backdrop-blur-md border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-20 text-[#F4EFF8] select-none">
       <!-- Right (in RTL): Mobile Menu Toggle & Store Identity -->
-      <div class="flex items-center gap-3 md:gap-4 z-10">
-        <!-- Mobile/Tablet Toggle Button -->
+      <div class="flex items-center gap-2 sm:gap-3 md:gap-4 z-10 min-w-0">
+        <!-- Mobile/Tablet Toggle Button (44px min touch target) -->
         <button
           type="button"
           (click)="menuToggle.emit()"
-          class="lg:hidden p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] transition-colors"
+          class="lg:hidden min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all cursor-pointer flex-shrink-0"
           title="القائمة الجانبية"
           aria-label="القائمة الجانبية"
         >
@@ -31,11 +33,11 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
         </button>
 
         <!-- Store Brand Identity -->
-        <div>
-          <h2 class="text-sm md:text-base font-bold text-[#F4EFF8] tracking-wide">
+        <div class="min-w-0 truncate">
+          <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#F4EFF8] tracking-wide truncate max-w-[130px] min-[380px]:max-w-[180px] sm:max-w-none">
             يونس للعطور ومستحضرات التجميل
           </h2>
-          <p class="text-[10px] md:text-xs text-[#D99B32] font-semibold tracking-wider uppercase">
+          <p class="hidden sm:block text-[9px] md:text-xs text-[#D99B32] font-semibold tracking-wider uppercase truncate">
             YOUNES PERFUMES & COSMETICS
           </p>
         </div>
@@ -68,18 +70,19 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
       </div>
 
       <!-- Left (in RTL): Active Drafts Badge, Operator Status & Lock Button -->
-      <div class="flex items-center gap-2.5 md:gap-4 z-10">
+      <div class="flex items-center gap-2 sm:gap-2.5 md:gap-4 z-10 flex-shrink-0">
         <!-- Active Drafts Counter Trigger (F7) -->
         <button
           type="button"
           (click)="draftsClick.emit()"
-          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#78350F]/70 border border-[#F59E0B] text-[#FCD34D] hover:bg-[#78350F] transition-all text-xs font-semibold shadow-xs"
+          class="min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#78350F]/70 border border-[#F59E0B] text-[#FCD34D] hover:bg-[#78350F] transition-all text-xs font-semibold shadow-xs cursor-pointer"
           title="المسودات النشطة (F7)"
         >
-          <svg class="w-3.5 h-3.5 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
           </svg>
-          <span>المسودات (F7)</span>
+          <span class="hidden sm:inline">المسودات (F7)</span>
+          <span class="sm:hidden font-mono text-[11px] font-bold">F7</span>
         </button>
 
         <!-- System Operator Claim Pill -->
@@ -93,10 +96,10 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
         <button
           type="button"
           (click)="executeManualLock()"
-          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7F1D1D]/60 border border-[#EF4444] text-[#FCA5A5] hover:bg-[#7F1D1D] hover:text-[#FEF2F2] transition-all text-xs font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-[#EF4444]"
+          class="min-h-[44px] min-w-[44px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#7F1D1D]/60 border border-[#EF4444] text-[#FCA5A5] hover:bg-[#7F1D1D] hover:text-[#FEF2F2] transition-all text-xs font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-[#EF4444] cursor-pointer"
           title="قفل الشاشة فوراً (Ctrl + L)"
         >
-          <svg class="w-3.5 h-3.5 text-[#EF4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
           <span class="hidden md:inline">قفل الطرفية</span>

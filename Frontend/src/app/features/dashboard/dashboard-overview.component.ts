@@ -290,8 +290,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                 />
               </div>
             } @else {
-              <div class="overflow-x-auto rounded-xl border border-[#453157]">
-                <table class="w-full text-xs text-right select-text">
+              <div class="overflow-x-auto rounded-xl border border-[#453157] touch-scroll hide-scrollbar">
+                <table class="w-full text-xs text-right select-text min-w-[640px]">
                   <thead class="bg-[#30213D] text-[#D99B32] font-bold border-b border-[#453157]">
                     <tr>
                       <th class="p-3">رقم الفاتورة</th>
@@ -429,7 +429,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                 <p>لا توجد مسودات مبيعات معلقة حالياً</p>
               </div>
             } @else {
-              <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+              <div class="space-y-2 max-h-56 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
                 @for (draft of dashboardService.activeDrafts(); track draft.id) {
                   <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 transition-colors flex items-center justify-between gap-2">
                     <div class="space-y-0.5">
@@ -489,7 +489,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
                 <p>جميع المنتجات متوفرة بمستويات مخزون آمنة</p>
               </div>
             } @else {
-              <div class="space-y-2 max-h-64 overflow-y-auto pr-1">
+              <div class="space-y-2 max-h-64 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
                 @for (item of dashboardService.lowStockItems(); track item.productId) {
                   <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#EF4444]/60 transition-colors flex items-center justify-between gap-2">
                     <div class="space-y-0.5">

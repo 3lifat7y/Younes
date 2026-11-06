@@ -158,8 +158,8 @@ import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
           </div>
         } @else {
           <!-- Invoices Table View -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-right text-xs">
+          <div class="overflow-x-auto touch-scroll hide-scrollbar">
+            <table class="w-full text-right text-xs min-w-[680px]">
               <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
                 <tr>
                   <th class="px-4 py-3 w-12 text-center">#</th>

@@ -55,10 +55,10 @@ export interface LookupProductDisplay {
     SimpleReceiptModalComponent
   ],
   template: `
-    <div class="h-[calc(100vh-4.25rem)] flex flex-col gap-3 select-none overflow-hidden" dir="rtl">
+    <div class="min-h-full flex flex-col gap-3 select-none overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar" dir="rtl">
       <!-- POS Top Status & Control Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex-shrink-0">
-        <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex-shrink-0">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <div class="flex items-center gap-2">
             <span class="text-xl">⚡</span>
             <span class="font-bold text-sm text-[#F4EFF8] tracking-wide">نقطة البيع</span>
@@ -66,15 +66,16 @@ export interface LookupProductDisplay {
 
           <!-- Mode Status Badge & Start New Invoice Button -->
           @if (posMode() === 'PriceLookup') {
-            <span class="px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-xs font-bold text-[#F2BE45] flex items-center gap-1.5 shadow-sm">
+            <span class="min-h-[40px] px-3 py-2 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-xs font-bold text-[#F2BE45] flex items-center gap-1.5 shadow-sm">
               <span>🔍</span>
-              <span>وضع فحص الأسعار (الافتراضي)</span>
+              <span class="hidden sm:inline">وضع فحص الأسعار (الافتراضي)</span>
+              <span class="sm:hidden">فحص الأسعار</span>
             </span>
 
             <button
               type="button"
               (click)="startNewInvoice()"
-              class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#F2BE45] to-[#D99B32] text-[#1C1426] text-xs font-black shadow-md hover:shadow-[0_0_15px_rgba(242,190,69,0.4)] transition-all flex items-center gap-1.5 cursor-pointer"
+              class="min-h-[40px] px-3.5 sm:px-4 py-2 rounded-lg bg-gradient-to-r from-[#F2BE45] to-[#D99B32] text-[#1C1426] text-xs font-black shadow-md hover:shadow-[0_0_15px_rgba(242,190,69,0.4)] transition-all flex items-center gap-1.5 cursor-pointer"
               title="بدء فاتورة بيع جديدة (F2)"
             >
               <span>➕ بدء فاتورة جديدة [F2]</span>
@@ -84,30 +85,30 @@ export interface LookupProductDisplay {
               <button
                 type="button"
                 (click)="posMode.set('Invoice')"
-                class="px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#FCD34D] hover:bg-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer"
+                class="min-h-[40px] px-3 py-2 rounded-lg bg-[#30213D] border border-[#453157] text-xs text-[#FCD34D] hover:bg-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="متابعة الفاتورة الحالية"
               >
-                <span>🛒 متابعة الفاتورة ({{ cart().length }} أصناف)</span>
+                <span>🛒 متابعة الفاتورة ({{ cart().length }})</span>
               </button>
             }
           } @else {
-            <span class="px-3 py-1.5 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/50 text-xs font-bold text-[#4ADE80] flex items-center gap-1.5 shadow-sm">
+            <span class="min-h-[40px] px-3 py-2 rounded-lg bg-[#22C55E]/15 border border-[#22C55E]/50 text-xs font-bold text-[#4ADE80] flex items-center gap-1.5 shadow-sm">
               <span>🛒</span>
               <span>وضع الفاتورة النشطة</span>
             </span>
 
             <!-- Active Draft Indicator (DEC-04) -->
             @if (currentDraftId()) {
-              <span class="px-2.5 py-1 rounded-md bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold border border-[#F59E0B]/50 animate-fade-in flex items-center gap-1.5">
+              <span class="min-h-[40px] px-2.5 py-1.5 rounded-md bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold border border-[#F59E0B]/50 animate-fade-in flex items-center gap-1.5">
                 <span>💾</span>
-                <span>مسودة رقم: {{ currentDraftInvoiceNumber() || currentDraftId() }}</span>
+                <span>مسودة: {{ currentDraftInvoiceNumber() || currentDraftId() }}</span>
               </span>
             }
 
             <button
               type="button"
               (click)="switchToPriceLookup()"
-              class="px-3 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold border border-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer"
+              class="min-h-[40px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold border border-[#453157] flex items-center gap-1.5 transition-colors cursor-pointer"
               title="التبديل إلى فحص الأسعار (F2)"
             >
               <span>🔍 وضع فحص الأسعار [F2]</span>
@@ -115,18 +116,18 @@ export interface LookupProductDisplay {
           }
         </div>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <!-- Customer Selection Pill -->
           <div class="relative">
             @if (selectedCustomer()) {
-              <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-xs text-[#F4EFF8]">
+              <div class="min-h-[40px] flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 text-xs text-[#F4EFF8]">
                 <span>👤</span>
-                <span class="font-bold text-[#F2BE45]">{{ selectedCustomer()?.name }}</span>
+                <span class="font-bold text-[#F2BE45] truncate max-w-[120px]">{{ selectedCustomer()?.name }}</span>
                 <span class="text-[10px] text-[#B9AFC2]">({{ selectedCustomer()?.phoneNumber }})</span>
                 <button
                   type="button"
                   (click)="clearCustomer()"
-                  class="text-[#EF4444] hover:text-white mr-1 text-xs font-bold"
+                  class="min-w-[28px] min-h-[28px] flex items-center justify-center text-[#EF4444] hover:text-white mr-1 text-xs font-bold"
                   title="إلغاء ربط العميل"
                 >
                   ✕
@@ -138,11 +139,11 @@ export interface LookupProductDisplay {
                   type="text"
                   [ngModel]="customerSearchQuery()"
                   (ngModelChange)="onCustomerSearchChange($event)"
-                  placeholder="ربط عميل بالهاتف أو الاسم..."
-                  class="rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-1.5 text-xs w-48 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                  placeholder="ربط عميل..."
+                  class="min-h-[40px] rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-2 text-xs w-36 sm:w-48 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
                 />
                 @if (customerSearchResults().length > 0) {
-                  <div class="absolute top-10 right-0 w-64 bg-[#1C1426] border border-[#453157] rounded-xl shadow-2xl p-1 z-50 space-y-1">
+                  <div class="absolute top-11 right-0 w-64 bg-[#1C1426] border border-[#453157] rounded-xl shadow-2xl p-1 z-50 space-y-1">
                     @for (c of customerSearchResults(); track c.id) {
                       <button
                         type="button"
@@ -166,7 +167,7 @@ export interface LookupProductDisplay {
           <button
             type="button"
             (click)="openDraftsDrawer()"
-            class="px-3 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-medium border border-[#453157] flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+            class="min-h-[40px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-medium border border-[#453157] flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
             title="فتح قائمة المسودات المفتوحة (F7)"
           >
             <span>📑 المسودات المعلقة</span>
@@ -334,7 +335,7 @@ export interface LookupProductDisplay {
         <!-- ============================================== -->
         <!-- 2. INVOICE MODE VIEW (Split 65% / 35%)         -->
         <!-- ============================================== -->
-        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0 overflow-hidden">
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0 lg:overflow-hidden">
           <!-- LEFT PANEL (Col 1-8): Barcode Input & Cart Line Items Table -->
           <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
             <!-- Rapid Barcode Scanner & Search Bar (Automatic Product Addition) -->
@@ -409,7 +410,8 @@ export interface LookupProductDisplay {
                     </p>
                   </div>
                 } @else {
-                  <table class="w-full text-right text-xs">
+                  <div class="overflow-x-auto touch-scroll hide-scrollbar">
+                    <table class="w-full text-right text-xs min-w-[500px]">
                     <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold sticky top-0 z-10">
                       <tr>
                         <th class="px-3 py-2 w-10">#</th>
@@ -439,7 +441,7 @@ export interface LookupProductDisplay {
                               <button
                                 type="button"
                                 (click)="decrementItemQuantity(idx)"
-                                class="w-6 h-6 rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                                class="min-w-[32px] min-h-[32px] rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
                                 title="تقليل الكمية"
                               >
                                 -
@@ -454,7 +456,7 @@ export interface LookupProductDisplay {
                               <button
                                 type="button"
                                 (click)="incrementItemQuantity(idx)"
-                                class="w-6 h-6 rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                                class="min-w-[32px] min-h-[32px] rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
                                 title="زيادة الكمية"
                               >
                                 +
@@ -468,7 +470,7 @@ export interface LookupProductDisplay {
                             <button
                               type="button"
                               (click)="removeCartItem(idx)"
-                              class="p-1 rounded text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer"
+                              class="min-w-[36px] min-h-[36px] p-1.5 rounded text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer flex items-center justify-center"
                               title="حذف الصنف من السلة"
                             >
                               ✕
@@ -478,16 +480,17 @@ export interface LookupProductDisplay {
                       }
                     </tbody>
                   </table>
-                }
+                </div>
+              }
               </div>
 
               <!-- Bottom Cart Actions Bar -->
-              <div class="p-2.5 border-t border-[#453157] bg-[#30213D]/40 flex items-center justify-between flex-shrink-0">
+              <div class="p-2.5 border-t border-[#453157] bg-[#30213D]/40 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
                 <button
                   type="button"
                   (click)="clearCart()"
                   [disabled]="cart().length === 0"
-                  class="px-3 py-1.5 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white text-xs font-semibold transition-colors disabled:opacity-40 cursor-pointer"
+                  class="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white text-xs font-semibold transition-colors disabled:opacity-40 cursor-pointer"
                 >
                   إفراغ السلة
                 </button>
@@ -497,7 +500,7 @@ export interface LookupProductDisplay {
                     type="button"
                     (click)="saveDraft()"
                     [disabled]="cart().length === 0 || isSavingDraft()"
-                    class="px-4 py-1.5 rounded-lg bg-[#78350F] hover:bg-[#92400E] text-[#FCD34D] text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+                    class="min-h-[40px] px-4 py-2 rounded-lg bg-[#78350F] hover:bg-[#92400E] text-[#FCD34D] text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
                     title="حفظ المسودة في السيرفر دون خصم المخزون (F6)"
                   >
                     @if (isSavingDraft()) {
@@ -548,7 +551,7 @@ export interface LookupProductDisplay {
                         type="button"
                         (click)="selectPaymentMode('Cash')"
                         [ngClass]="paymentMode() === 'Cash' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                        class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                        class="min-h-[44px] py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
                       >
                         <span class="text-sm">💵</span>
                         <span class="truncate">نقداً</span>
@@ -559,7 +562,7 @@ export interface LookupProductDisplay {
                         type="button"
                         (click)="selectPaymentMode('ElectronicWallet')"
                         [ngClass]="paymentMode() === 'ElectronicWallet' ? 'bg-[#3B82F6] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                        class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                        class="min-h-[44px] py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
                       >
                         <span class="text-sm">📱</span>
                         <span class="truncate">فودافون كاش</span>
@@ -570,7 +573,7 @@ export interface LookupProductDisplay {
                         type="button"
                         (click)="selectPaymentMode('Split')"
                         [ngClass]="paymentMode() === 'Split' ? 'bg-[#A855F7] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                        class="py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
+                        class="min-h-[44px] py-2 px-1.5 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none"
                       >
                         <span class="text-sm">⚖️</span>
                         <span class="truncate">دفع مختلط</span>

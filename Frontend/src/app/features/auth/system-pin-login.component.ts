@@ -23,7 +23,7 @@ import { ToastService } from '../../core/services/toast.service';
     ReactiveFormsModule
   ],
   template: `
-    <div class="min-h-screen w-full bg-[#100B18] text-[#F4EFF8] flex flex-col lg:flex-row relative overflow-hidden select-none" dir="rtl">
+    <div class="min-h-screen w-full bg-[#100B18] text-[#F4EFF8] flex flex-col lg:flex-row relative overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar select-none" dir="rtl">
       <!-- Background Decorative Sweeping Golden Ribbons (Reference Design) -->
       <!-- Top-Left Golden Ribbon -->
       <svg class="absolute top-0 left-0 w-72 h-72 md:w-[480px] md:h-[480px] pointer-events-none opacity-40 select-none z-0" viewBox="0 0 500 500" fill="none">
@@ -58,7 +58,7 @@ import { ToastService } from '../../core/services/toast.service';
       <!-- ========================================================================= -->
       <!-- LEFT SECTION (50%): Brand Identity & Perfume Showcase                    -->
       <!-- ========================================================================= -->
-      <div class="w-full lg:w-1/2 flex flex-col justify-center items-center px-6 py-10 lg:py-16 relative z-10 text-center">
+      <div class="w-full lg:w-1/2 flex flex-col justify-center items-center px-4 sm:px-6 py-6 sm:py-10 lg:py-16 relative z-10 text-center">
         <!-- Top: Arabic Brand Name "يونس" & Subtitle -->
         <div class="mb-4 lg:mb-6">
           <!-- Minimalist Golden Perfume Sprayer Icon -->
@@ -89,7 +89,7 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
 
         <!-- Lower: Luxury Perfume Showcase on Pedestal with Floating Animation -->
-        <div class="relative w-full max-w-[360px] sm:max-w-[420px] lg:max-w-[460px] flex items-center justify-center perfume-float-container">
+        <div class="relative w-full max-w-[240px] sm:max-w-[340px] lg:max-w-[460px] flex items-center justify-center perfume-float-container">
           <!-- Subtle Glowing Golden & Purple Radial Light Aura Behind Flacon -->
           <div class="absolute w-64 h-64 sm:w-80 sm:h-80 rounded-full bg-gradient-to-tr from-[#78350F]/25 via-[#F2BE45]/15 to-[#453157]/30 blur-2xl pointer-events-none -z-10 shimmer-glow"></div>
 

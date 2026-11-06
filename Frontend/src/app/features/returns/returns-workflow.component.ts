@@ -142,8 +142,8 @@ import { SalesInvoiceItemDetailDto } from '../../core/models/sales.models';
             </span>
           </div>
 
-          <div class="overflow-x-auto rounded-xl border border-[#453157]">
-            <table class="w-full text-xs text-right select-text">
+          <div class="overflow-x-auto rounded-xl border border-[#453157] touch-scroll hide-scrollbar">
+            <table class="w-full text-xs text-right select-text min-w-[550px]">
               <thead class="bg-[#30213D] text-[#D99B32] font-bold border-b border-[#453157]">
                 <tr>
                   <th class="p-3 text-center">اختيار</th>
