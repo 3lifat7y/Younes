@@ -11,6 +11,22 @@ import { test, expect } from '@playwright/test';
  */
 test.describe('Purchases Intake & Cancellation Governance (DEC-06, DEC-09, DEC-11)', () => {
   test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/auth/login', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ token: 'mock-jwt-token', role: 'Admin', userId: 1 })
+      });
+    });
+
+    await page.route('**/api/v1/auth/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 1, username: 'admin', role: 'Admin' })
+      });
+    });
+
     await page.goto('/login');
     await page.locator('#pinInput, input[type="password"]').first().fill('123456');
     await page.locator('button[type="submit"]').click();
@@ -65,8 +81,8 @@ test.describe('Purchases Intake & Cancellation Governance (DEC-06, DEC-09, DEC-1
 
   test('should display status badges and prohibit delete button on Received invoices (DEC-06)', async ({ page }) => {
     // Assert table has both invoices
-    await expect(page.locator('text=PINV-202611-001')).toBeVisible();
-    await expect(page.locator('text=PINV-202611-002')).toBeVisible();
+    await expect(page.locator('table').locator('text=PINV-202611-001')).toBeVisible();
+    await expect(page.locator('table').locator('text=PINV-202611-002')).toBeVisible();
 
     // Verify Received badge is green
     await expect(page.locator('span:has-text("مستلمة")').first()).toBeVisible();

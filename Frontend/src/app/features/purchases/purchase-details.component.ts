@@ -98,15 +98,16 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               تعديل المسودة
             </app-button>
 
-            <!-- Delete Draft (DEC-06) -->
+            <!-- Delete / Cancel Draft (DEC-06) (Red) -->
             <button
               type="button"
               (click)="deleteDraft()"
               [disabled]="isProcessingAction()"
-              class="px-3 py-2 rounded-lg bg-[#7F1D1D]/40 hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white text-xs font-bold transition-colors shadow-sm flex items-center gap-1 cursor-pointer disabled:opacity-50"
-              title="حذف المسودة نهائياً"
+              class="btn-cancel-invoice px-3.5 py-2 text-xs font-bold shadow-sm"
+              title="إلغاء الفاتورة المسودة"
             >
-              حذف
+              <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <span>إلغاء الفاتورة</span>
             </button>
           }
 
@@ -120,15 +121,30 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               تعديل الفاتورة
             </app-button>
 
-            <!-- Cancel Received Invoice (DEC-06 & DEC-09) -->
+            <!-- Cancel Received Invoice (DEC-06 & DEC-09) (Red) -->
             <button
               type="button"
               (click)="openCancelModal()"
-              class="px-3.5 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition-colors shadow-md flex items-center gap-1.5 cursor-pointer"
-              title="إلغاء الفاتورة وعكس المخزون (DEC-06 & DEC-09)"
+              class="btn-cancel-invoice px-3.5 py-2 text-xs font-bold shadow-sm"
+              title="إلغاء الفاتورة (DEC-06 & DEC-09)"
             >
-              
-              <span>إلغاء الفاتورة وعكس المخزون</span>
+              <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>إلغاء الفاتورة</span>
+            </button>
+
+            <!-- Reverse Stock Action (DEC-06 & DEC-09) (Orange) -->
+            <button
+              type="button"
+              (click)="openCancelModal()"
+              class="btn-reverse-stock px-3.5 py-2 text-xs font-bold shadow-sm"
+              title="عكس المخزون واسترجاع الكميات (DEC-06 & DEC-09)"
+            >
+              <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>عكس المخزون</span>
             </button>
           }
         </div>

@@ -260,18 +260,19 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                         <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                       </a>
 
-                      <!-- Delete Draft Action (DEC-06) -->
+                      <!-- Delete Draft Action (DEC-06) (Cancel Draft Invoice - Red) -->
                       <button
                         type="button"
                         (click)="deleteDraft(invoice)"
                         [disabled]="deletingInvoiceId() === invoice.id"
-                        class="p-1.5 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D]/60 text-[#EF4444] transition-colors focus:outline-none"
-                        title="حذف المسودة نهائياً"
+                        class="btn-cancel-invoice p-2 rounded-lg text-xs focus:outline-none"
+                        title="إلغاء الفاتورة المسودة"
+                        aria-label="إلغاء الفاتورة المسودة"
                       >
                         @if (deletingInvoiceId() === invoice.id) {
-                          <span class="inline-block w-4 h-4 border-2 border-[#EF4444] border-t-transparent rounded-full animate-spin"></span>
+                          <span class="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
                         } @else {
-                          <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                          <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                         }
                       </button>
                     }
@@ -281,37 +282,52 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                       <!-- View Details -->
                       <a
                         [routerLink]="['/purchases', invoice.id]"
-                        class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                        class="p-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
                         title="عرض تفاصيل الفاتورة"
                       >
-                        <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                       </a>
 
                       <!-- Edit Received Invoice (DEC-09 Admin Role) -->
                       <a
                         [routerLink]="['/purchases', invoice.id, 'edit']"
-                        class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                        class="p-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
                         title="تعديل الفاتورة المستلمة (صلاحية الإدارة)"
                       >
-                        <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                       </a>
 
-                      <!-- Cancel Received Invoice (DEC-06 & DEC-09) -->
+                      <!-- Cancel Invoice Button (Red) -->
                       <button
                         type="button"
                         (click)="openCancelModal(invoice)"
-                        class="p-1.5 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D]/60 text-[#EF4444] transition-colors focus:outline-none"
-                        title="إلغاء الفاتورة وعكس المخزون (DEC-06)"
+                        class="btn-cancel-invoice p-2 rounded-lg text-xs"
+                        title="إلغاء الفاتورة"
+                        aria-label="إلغاء الفاتورة"
                       >
-                        
+                        <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </button>
+
+                      <!-- Reverse Stock Button (Orange) -->
+                      <button
+                        type="button"
+                        (click)="openCancelModal(invoice)"
+                        class="btn-reverse-stock p-2 rounded-lg text-xs"
+                        title="عكس المخزون واسترجاع الكميات"
+                        aria-label="عكس المخزون واسترجاع الكميات"
+                      >
+                        <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
                       </button>
 
                       <!-- Prohibited Delete on Received (DEC-06) -->
                       <span
-                        class="p-1.5 text-xs text-[#6B5A7D] cursor-not-allowed select-none opacity-40"
+                        class="p-2 text-xs text-[#6B5A7D] cursor-not-allowed select-none opacity-40"
                         title="لا يمكن حذف الفواتير المستلمة؛ استخدم خيار الإلغاء بدلاً من ذلك (DEC-06)"
                       >
-                        
                       </span>
                     }
 
@@ -419,10 +435,15 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                       type="button"
                       (click)="deleteDraft(invoice)"
                       [disabled]="deletingInvoiceId() === invoice.id"
-                      class="min-h-[38px] p-2 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D]/60 text-[#EF4444] transition-colors border border-[#EF4444]/30"
-                      title="حذف"
+                      class="btn-cancel-invoice min-h-[38px] px-3 py-1.5 rounded-lg text-xs"
+                      title="إلغاء الفاتورة المسودة"
                     >
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      @if (deletingInvoiceId() === invoice.id) {
+                        <span class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                      } @else {
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <span>إلغاء</span>
+                      }
                     </button>
                   }
 
@@ -430,19 +451,35 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                   @if (invoice.status === 'Received') {
                     <a
                       [routerLink]="['/purchases', invoice.id, 'edit']"
-                      class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                      title="تعديل الفاتورة"
                     >
                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                       <span>تعديل</span>
                     </a>
+                    <!-- Cancel Invoice Button (Red) -->
                     <button
                       type="button"
                       (click)="openCancelModal(invoice)"
-                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#7F1D1D]/20 hover:bg-[#7F1D1D]/40 text-[#EF4444] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#EF4444]/30"
+                      class="btn-cancel-invoice flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs"
                       title="إلغاء الفاتورة"
                     >
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                      <span>إلغاء</span>
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>إلغاء الفاتورة</span>
+                    </button>
+                    <!-- Reverse Stock Button (Orange) -->
+                    <button
+                      type="button"
+                      (click)="openCancelModal(invoice)"
+                      class="btn-reverse-stock flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg text-xs"
+                      title="عكس المخزون واسترجاع الكميات"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                      </svg>
+                      <span>عكس المخزون</span>
                     </button>
                   }
                 </div>
