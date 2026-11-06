@@ -33,16 +33,28 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       (closed)="onClose()"
     >
       <div class="space-y-4 select-none" dir="rtl">
-        <!-- Success Confirmation Banner -->
-        <div class="p-3.5 rounded-xl bg-[#14532D]/40 border border-[#22C55E]/60 text-xs text-[#BBF7D0] flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="text-lg text-[#4ADE80]">✅</span>
-            <span class="font-bold">تم إتمام عملية البيع وخصم المخزون بنجاح</span>
+        <!-- Success Confirmation Banner or In-Progress Preview Banner -->
+        @if (isCompletedSale()) {
+          <div class="p-3.5 rounded-xl bg-[#14532D]/40 border border-[#22C55E]/60 text-xs text-[#BBF7D0] flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg text-[#4ADE80]">✅</span>
+              <span class="font-bold">تم إتمام عملية البيع وخصم المخزون بنجاح</span>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-semibold border border-[#F2BE45]/30">
+              يونس POS
+            </span>
           </div>
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-semibold border border-[#F2BE45]/30">
-            يونس POS
-          </span>
-        </div>
+        } @else {
+          <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/40 text-xs text-[#E5DEEC] flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg text-[#F2BE45]">📄</span>
+              <span class="font-bold">معاينة إيصال المبيعات الحراري (80مم)</span>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-semibold border border-[#F2BE45]/30">
+              قيد التعديل
+            </span>
+          </div>
+        }
 
         <!-- On-Screen Visual Receipt Preview (Screen Only) -->
         <div
@@ -120,13 +132,23 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       </div>
 
       <div modal-footer class="flex items-center justify-between w-full">
-        <app-button
-          variant="secondary"
-          size="sm"
-          (btnClick)="onClose()"
-        >
-          معاملة بيع جديدة
-        </app-button>
+        @if (isCompletedSale()) {
+          <app-button
+            variant="secondary"
+            size="sm"
+            (btnClick)="onNewSale()"
+          >
+            معاملة بيع جديدة
+          </app-button>
+        } @else {
+          <app-button
+            variant="secondary"
+            size="sm"
+            (btnClick)="onClose()"
+          >
+            العودة للفاتورة
+          </app-button>
+        }
 
         <button
           type="button"
@@ -375,11 +397,17 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 export class SimpleReceiptModalComponent {
   readonly isOpen = input<boolean>(false);
   readonly receipt = input<SimpleSalesReceiptDto | null>(null);
+  readonly isCompletedSale = input<boolean>(false);
 
   readonly closed = output<void>();
+  readonly newSale = output<void>();
 
   onClose(): void {
     this.closed.emit();
+  }
+
+  onNewSale(): void {
+    this.newSale.emit();
   }
 
   printReceipt(): void {
@@ -428,9 +456,12 @@ export class SimpleReceiptModalComponent {
       window.removeEventListener('afterprint', cleanup);
     };
 
-    window.addEventListener('afterprint', cleanup);
+    window.addEventListener('afterprint', cleanup, { once: true });
 
+    // 4. Trigger print
     window.print();
-    setTimeout(cleanup, 1000);
+
+    // Generous fallback timeout (5s) ensuring styles are never removed prematurely while print dialog is open
+    setTimeout(cleanup, 5000);
   }
 }

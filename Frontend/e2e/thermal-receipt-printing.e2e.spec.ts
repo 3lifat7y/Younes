@@ -26,6 +26,14 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
   });
 
   test.beforeEach(async ({ page }) => {
+    // Stub window.print to prevent headless blocking
+    await page.addInitScript(() => {
+      (window as any).__printCalls = 0;
+      window.print = () => {
+        (window as any).__printCalls++;
+      };
+    });
+
     // Authenticate as Admin
     await page.goto('/login');
     await page.locator('#pinInput, input[type="password"]').first().fill('123456');
@@ -82,7 +90,7 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
       });
     });
 
-    await page.route('**/api/v1/dashboard/today-invoices', async (route) => {
+    await page.route('**/api/v1/**/today*', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -415,7 +423,7 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
     await page.emulateMedia({ media: 'screen' });
 
     // Close modal
-    const closeBtn = page.locator('button:has-text("معاملة بيع جديدة"), button:has-text("إغلاق")').first();
+    const closeBtn = page.locator('app-simple-receipt-modal button:has-text("معاملة بيع جديدة"), app-simple-receipt-modal button:has-text("إغلاق")').first();
     await closeBtn.click();
     await expect(receiptModal).not.toBeVisible();
   });

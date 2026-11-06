@@ -297,12 +297,21 @@ export class ThermalPrinterService {
       `);
       doc.close();
 
-      // Clean up iframe after printing
-      setTimeout(() => {
+      // Clean up iframe after printing using afterprint listener with safe fallback
+      const cleanupIframe = () => {
         if (document.body.contains(iframe)) {
           document.body.removeChild(iframe);
         }
-      }, 2000);
+      };
+
+      try {
+        iframe.contentWindow?.addEventListener('afterprint', cleanupIframe, { once: true });
+      } catch {
+        // Fallback for restricted iframe access
+      }
+
+      // Safe fallback timer (10s) ensuring iframe is never removed while user is interacting with print dialog
+      setTimeout(cleanupIframe, 10000);
 
       return true;
     } catch (err) {

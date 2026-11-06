@@ -390,7 +390,7 @@ describe('PosCashierRegisterComponent', () => {
   });
 
   describe('Checkout Completion & Thermal Receipt (DEC-07)', () => {
-    it('should complete sale, load 9-field receipt, and open receipt modal', () => {
+    it('should complete sale, load 9-field receipt, and open receipt modal while preserving cart state', () => {
       component.addProductToCart(sampleProduct);
       component.setFullCash();
       component.completeCheckout();
@@ -400,17 +400,56 @@ describe('PosCashierRegisterComponent', () => {
       expect(mockPosService.getSimpleReceipt).toHaveBeenCalledWith(99);
       expect(component.receiptModalOpen()).toBeTrue();
       expect(component.completedReceipt()).toEqual(sampleReceipt);
-      expect(component.cart().length).toBe(0); // POS reset after sale
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(component.cart().length).toBe(1); // Preserves cart and completed invoice state until new sale is started
     });
 
-    it('should close receipt modal and reset state', () => {
+    it('should close receipt modal and preserve state without navigating away', () => {
       component.receiptModalOpen.set(true);
       component.completedReceipt.set(sampleReceipt);
 
       component.closeReceiptModal();
 
       expect(component.receiptModalOpen()).toBeFalse();
+      expect(component.completedReceipt()).toEqual(sampleReceipt); // Receipt preserved
+    });
+
+    it('should print current receipt from cart without completing sale in backend', () => {
+      component.addProductToCart(sampleProduct);
+      component.printCurrentReceipt();
+
+      expect(mockPosService.completeSale).not.toHaveBeenCalled();
+      expect(component.receiptModalOpen()).toBeTrue();
+      expect(component.completedReceipt()).toBeTruthy();
+      expect(component.completedReceipt()?.items.length).toBe(1);
+      expect(component.completedReceipt()?.totalAmount).toBe(300.00);
+      expect(component.cart().length).toBe(1); // Cart preserved
+    });
+
+    it('should reset state only when startNewSaleTransaction is explicitly invoked', () => {
+      component.addProductToCart(sampleProduct);
+      component.completeCheckout();
+      expect(component.cart().length).toBe(1);
+      expect(component.isSaleCompleted()).toBeTrue();
+
+      component.startNewSaleTransaction();
+
+      expect(component.cart().length).toBe(0);
+      expect(component.isSaleCompleted()).toBeFalse();
+      expect(component.posMode()).toBe('PriceLookup');
+      expect(component.receiptModalOpen()).toBeFalse();
       expect(component.completedReceipt()).toBeNull();
+    });
+
+    it('should prevent duplicate sale completion when sale is already completed', () => {
+      component.addProductToCart(sampleProduct);
+      component.completeCheckout();
+      expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
+
+      // Trigger completeCheckout again while isSaleCompleted is true
+      component.completeCheckout();
+      expect(mockPosService.completeSale).toHaveBeenCalledTimes(1); // Still 1, guarded against duplication
+      expect(component.receiptModalOpen()).toBeTrue();
     });
   });
 
@@ -793,7 +832,7 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.paidAmount()).toBe(900.00);
     });
 
-    it('10. Successful sale completion returns automatically to Price Lookup Mode', () => {
+    it('10. Successful sale completion preserves invoice until starting new sale, which returns to Price Lookup Mode', () => {
       component.startNewInvoice();
       component.addProductToCart(sampleProduct);
       component.setFullCash();
@@ -801,16 +840,24 @@ describe('PosCashierRegisterComponent', () => {
       component.completeCheckout();
 
       expect(mockPosService.completeSale).toHaveBeenCalled();
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(component.cart().length).toBe(1);
+
+      component.startNewSaleTransaction();
       expect(component.posMode()).toBe('PriceLookup');
     });
 
-    it('11. No new invoice is created automatically after sale completion', () => {
+    it('11. No new invoice is created automatically after sale completion until explicitly requested', () => {
       component.startNewInvoice();
       component.addProductToCart(sampleProduct);
       component.setFullCash();
 
       component.completeCheckout();
 
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(component.cart().length).toBe(1);
+
+      component.startNewSaleTransaction();
       expect(component.posMode()).toBe('PriceLookup');
       expect(component.cart().length).toBe(0);
       expect(component.currentDraftId()).toBeNull();

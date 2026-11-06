@@ -50,4 +50,22 @@ describe('SimpleReceiptModalComponent', () => {
     component.onClose();
     expect(component.closed.emit).toHaveBeenCalled();
   });
+
+  it('should emit newSale event on onNewSale', () => {
+    spyOn(component.newSale, 'emit');
+    component.onNewSale();
+    expect(component.newSale.emit).toHaveBeenCalled();
+  });
+
+  it('should render "معاملة بيع جديدة" when isCompletedSale is true', () => {
+    fixture.componentRef.setInput('isCompletedSale', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('معاملة بيع جديدة');
+  });
+
+  it('should render "العودة للفاتورة" when isCompletedSale is false', () => {
+    fixture.componentRef.setInput('isCompletedSale', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('العودة للفاتورة');
+  });
 });

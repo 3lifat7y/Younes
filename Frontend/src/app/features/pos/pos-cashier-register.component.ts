@@ -347,7 +347,7 @@ export interface LookupProductDisplay {
                   </div>
                 } @else {
                   <div class="overflow-x-auto touch-scroll hide-scrollbar">
-                    <table class="w-full text-right text-xs min-w-[500px]">
+                    <table id="pos-cart-table" class="w-full text-right text-xs min-w-[500px]">
                     <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold sticky top-0 z-10">
                       <tr>
                         <th class="px-3 py-2 w-10">#</th>
@@ -432,10 +432,25 @@ export interface LookupProductDisplay {
                 </button>
 
                 <div class="flex items-center gap-2">
+                  <!-- Print Receipt Button (DEC-07) -->
+                  <button
+                    type="button"
+                    id="print-pos-receipt-btn"
+                    (click)="printCurrentReceipt()"
+                    [disabled]="cart().length === 0"
+                    class="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] hover:text-[#FFD166] border border-[#F2BE45]/40 text-xs font-bold transition-all shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+                    title="طباعة إيصال الفاتورة الحالية (دون إتمام أو إلغاء البيع)"
+                  >
+                    <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    <span>طباعة الإيصال</span>
+                  </button>
+
                   <button
                     type="button"
                     (click)="saveDraft()"
-                    [disabled]="cart().length === 0 || isSavingDraft()"
+                    [disabled]="cart().length === 0 || isSavingDraft() || isSaleCompleted()"
                     class="min-h-[40px] px-4 py-2 rounded-lg bg-[#78350F] hover:bg-[#92400E] text-[#FCD34D] text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
                     title="حفظ المسودة في السيرفر دون خصم المخزون (F6)"
                   >
@@ -565,6 +580,7 @@ export interface LookupProductDisplay {
                             step="0.01"
                             [ngModel]="splitCashInput()"
                             (ngModelChange)="onSplitCashChange($event)"
+                            (input)="onSplitCashChange($any($event.target).value)"
                             placeholder="0.00"
                             class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
                           />
@@ -585,6 +601,7 @@ export interface LookupProductDisplay {
                             step="0.01"
                             [ngModel]="splitWalletInput()"
                             (ngModelChange)="onSplitWalletChange($event)"
+                            (input)="onSplitWalletChange($any($event.target).value)"
                             placeholder="0.00"
                             class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-8 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#60A5FA]"
                           />
@@ -637,6 +654,7 @@ export interface LookupProductDisplay {
               <div class="pt-4 border-t border-[#453157] space-y-2">
                 <button
                   type="button"
+                  id="complete-sale-btn"
                   (click)="completeCheckout()"
                   [disabled]="isCheckoutDisabled()"
                   class="w-full py-4 rounded-xl text-sm font-black text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer"
@@ -646,10 +664,23 @@ export interface LookupProductDisplay {
                   } @else if (isCompletingSale()) {
                     <span class="inline-block w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
                     <span>جاري إتمام البيع وخصم المخزون...</span>
+                  } @else if (isSaleCompleted()) {
+                    <span>✓ تم إتمام البيع - إعادة طباعة الإيصال [F10]</span>
                   } @else {
                     <span>إتمام البيع وطباعة الإيصال [F10]</span>
                   }
                 </button>
+
+                @if (isSaleCompleted()) {
+                  <button
+                    type="button"
+                    id="new-sale-transaction-btn"
+                    (click)="startNewSaleTransaction()"
+                    class="w-full py-2.5 rounded-xl text-xs font-bold text-[#F4EFF8] bg-[#30213D] hover:bg-[#453157] border border-[#F2BE45]/40 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                  >
+                    <span>➕ بدء معاملة بيع جديدة [F2]</span>
+                  </button>
+                }
 
                 <div class="flex items-center justify-between text-[11px] text-[#B9AFC2] px-1">
                   <span>يخصم المخزون ذرياً</span>
@@ -670,9 +701,12 @@ export interface LookupProductDisplay {
 
       <!-- Simple Receipt Modal Component (DEC-07) -->
       <app-simple-receipt-modal
+        #receiptModalRef
         [isOpen]="receiptModalOpen()"
         [receipt]="completedReceipt()"
+        [isCompletedSale]="isSaleCompleted()"
         (closed)="closeReceiptModal()"
+        (newSale)="startNewSaleTransaction()"
       />
     </div>
   `
@@ -692,6 +726,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly barcodeInputRef = viewChild<ElementRef<HTMLInputElement>>('barcodeInput');
   readonly lookupSearchRef = viewChild<ProductSearchComponent>('lookupSearch');
   readonly invoiceSearchRef = viewChild<ProductSearchComponent>('invoiceSearch');
+  readonly receiptModalRef = viewChild<SimpleReceiptModalComponent>('receiptModalRef');
+
+  // Sale Completion State (Preserves Completed Sale Without Duplicate Submissions)
+  readonly isSaleCompleted = signal<boolean>(false);
+  readonly lastCompletedInvoiceId = signal<number | null>(null);
+  readonly lastCompletedInvoiceNumber = signal<string | null>(null);
 
   onUnknownBarcode(code: string): void {
     // Invariant: Never create a product on unknown barcode
@@ -978,11 +1018,13 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.posMode.set('Invoice');
     this.currentDraftId.set(null);
     this.currentDraftInvoiceNumber.set(null);
+    this.isSaleCompleted.set(false);
+    this.lastCompletedInvoiceId.set(null);
+    this.lastCompletedInvoiceNumber.set(null);
+    this.completedReceipt.set(null);
     this.selectedCustomer.set(null);
     this.cart.set([]);
     this.setFullCash();
-    this.sessionRestoration.clearActiveDraft();
-    this.selectedCustomer.set(null);
     this.sessionRestoration.clearActiveDraft();
     this.sessionRestoration.clearTemporaryCart();
     this.router.navigate(['/pos'], { replaceUrl: true });
@@ -1280,12 +1322,43 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     return this.grandTotal() <= 0;
   }
 
+  printCurrentReceipt(): void {
+    if (this.cart().length === 0) return;
+
+    const receipt: SimpleSalesReceiptDto = {
+      storeName: 'يونس للعطور ومستحضرات التجميل',
+      invoiceNumber: this.currentDraftInvoiceNumber() || (this.currentDraftId() ? `DFT-${this.currentDraftId()}` : 'فاتورة مبيعات جديدة'),
+      dateTimeLocal: this.getCairoNowFormatted(),
+      items: this.cart().map((item) => ({
+        productName: item.productName,
+        quantity: item.quantity,
+        unitSellingPrice: item.sellingPrice
+      })),
+      totalAmount: this.grandTotal(),
+      paidAmount: this.paidAmount(),
+      remainingAmount: this.remainingAmount()
+    };
+
+    this.completedReceipt.set(receipt);
+    this.receiptModalOpen.set(true);
+
+    setTimeout(() => {
+      this.receiptModalRef()?.printReceipt();
+    }, 100);
+  }
+
   completeCheckout(): void {
     if (!this.pwaService.isOnline()) {
       this.toastService.showError('تعذر إتمام عملية البيع: لا يوجد اتصال بالإنترنت. لحماية سلامة المخزون والعمليات المالية، يتطلب إتمام الدفع اتصالاً نشطاً.');
       return;
     }
     if (this.isCheckoutDisabled()) return;
+
+    // Prevent duplicate sale submissions if already completed
+    if (this.isSaleCompleted()) {
+      this.receiptModalOpen.set(true);
+      return;
+    }
 
     // Build multi-tender payments list strictly according to contract
     const payments: PaymentInput[] = [];
@@ -1331,16 +1404,19 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private executeSaleCompletion(draftId: number, payments: PaymentInput[]): void {
     this.posService.completeSale(draftId, { payments }).subscribe({
       next: (completed) => {
+        this.isSaleCompleted.set(true);
+        this.lastCompletedInvoiceId.set(completed.id);
+        this.lastCompletedInvoiceNumber.set(completed.invoiceNumber);
+
         // Fetch 9-field simple receipt (DEC-07)
         this.posService.getSimpleReceipt(completed.id).subscribe({
           next: (receipt) => {
             this.completedReceipt.set(receipt);
             this.receiptModalOpen.set(true);
-            this.resetPosAfterSale();
+            // Preserves completed invoice details until user explicitly clicks "معاملة بيع جديدة"
           },
           error: () => {
             this.toastService.showSuccess(`تمت عملية البيع بنجاح (رقم الفاتورة: ${completed.invoiceNumber})`);
-            this.resetPosAfterSale();
           }
         });
       },
@@ -1368,11 +1444,38 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.posMode.set('PriceLookup');
   }
 
-  closeReceiptModal(): void {
+  startNewSaleTransaction(): void {
+    this.resetPosAfterSale();
+    this.isSaleCompleted.set(false);
+    this.lastCompletedInvoiceId.set(null);
+    this.lastCompletedInvoiceNumber.set(null);
     this.receiptModalOpen.set(false);
     this.completedReceipt.set(null);
     this.router.navigate(['/pos'], { replaceUrl: true });
     this.focusScannerInput();
+  }
+
+  closeReceiptModal(): void {
+    this.receiptModalOpen.set(false);
+    // DO NOT navigate away! Never redirect or reload route.
+    // DO NOT clear cart or payments!
+    this.focusScannerInput();
+  }
+
+  getCairoNowFormatted(): string {
+    try {
+      return new Date().toLocaleString('ar-EG', {
+        timeZone: 'Africa/Cairo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+    } catch {
+      return new Date().toISOString();
+    }
   }
 
   private setupRouteDraftListener(): void {
