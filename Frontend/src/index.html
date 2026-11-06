@@ -12,6 +12,30 @@
   
   <!-- Theme Color matching Dark Purple #1C1426 -->
   <meta name="theme-color" content="#1C1426">
+
+  <!-- Zero-Flash Theme Initialization Script (Instant Early Execution Before First Paint) -->
+  <script>
+    (function() {
+      try {
+        var theme = localStorage.getItem('younes_pos_theme');
+        if (!theme) {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+        if (theme === 'light') {
+          document.documentElement.classList.remove('dark');
+          document.documentElement.classList.add('light');
+        } else {
+          document.documentElement.classList.remove('light');
+          document.documentElement.classList.add('dark');
+        }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', theme === 'dark' ? '#1C1426' : '#FFFFFF');
+        }
+      } catch (e) {}
+    })();
+  </script>
   
   <!-- Apple iOS PWA Standalone Support -->
   <meta name="apple-mobile-web-app-capable" content="yes">

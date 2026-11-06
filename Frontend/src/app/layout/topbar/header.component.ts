@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 import { PwaService } from '../../core/services/pwa.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 /**
  * Topbar / Header Component
@@ -85,6 +86,27 @@ import { PwaService } from '../../core/services/pwa.service';
           </button>
         }
 
+        <!-- Theme Toggle Button (Light/Dark Mode) -->
+        <button
+          type="button"
+          (click)="theme.toggleTheme()"
+          class="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-xl bg-[#30213D] border border-[#453157] text-[#F2BE45] hover:bg-[#453157] transition-all cursor-pointer flex-shrink-0"
+          [attr.title]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
+          [attr.aria-label]="theme.isDarkMode() ? 'التبديل إلى الوضع الفاتح' : 'التبديل إلى الوضع الداكن'"
+        >
+          @if (theme.isDarkMode()) {
+            <!-- Sun Icon for switching to Light Mode -->
+            <svg class="w-5 h-5 text-[#F2BE45] transition-transform duration-300 hover:rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          } @else {
+            <!-- Moon Icon for switching to Dark Mode -->
+            <svg class="w-5 h-5 text-[#D99B32] transition-transform duration-300 hover:-rotate-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          }
+        </button>
+
         <!-- Active Drafts Counter Trigger (F7) -->
         <button
           type="button"
@@ -126,6 +148,7 @@ export class HeaderComponent {
   readonly cairoDate = inject(CairoDateService);
   private readonly inactivityLock = inject(InactivityLockService);
   readonly pwa = inject(PwaService);
+  readonly theme = inject(ThemeService);
 
   readonly menuToggle = output<void>();
   readonly draftsClick = output<void>();

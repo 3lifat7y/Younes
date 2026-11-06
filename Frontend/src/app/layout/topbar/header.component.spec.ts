@@ -2,12 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HeaderComponent } from './header.component';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
   let fixture: ComponentFixture<HeaderComponent>;
   let cairoDateService: CairoDateService;
   let inactivityLockService: jasmine.SpyObj<InactivityLockService>;
+  let themeService: ThemeService;
 
   beforeEach(async () => {
     const lockSpy = jasmine.createSpyObj('InactivityLockService', ['executeLock']);
@@ -16,6 +18,7 @@ describe('HeaderComponent', () => {
       imports: [HeaderComponent],
       providers: [
         CairoDateService,
+        ThemeService,
         { provide: InactivityLockService, useValue: lockSpy }
       ]
     }).compileComponents();
@@ -24,6 +27,7 @@ describe('HeaderComponent', () => {
     component = fixture.componentInstance;
     cairoDateService = TestBed.inject(CairoDateService);
     inactivityLockService = TestBed.inject(InactivityLockService) as jasmine.SpyObj<InactivityLockService>;
+    themeService = TestBed.inject(ThemeService);
     fixture.detectChanges();
   });
 
@@ -75,5 +79,17 @@ describe('HeaderComponent', () => {
 
     lockButton.click();
     expect(inactivityLockService.executeLock).toHaveBeenCalledWith('Manual');
+  });
+
+  it('should render theme toggle button and toggle theme between dark and light', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const themeButton = compiled.querySelector('button[title*="الوضع"]') as HTMLButtonElement;
+    expect(themeButton).toBeTruthy();
+
+    const initialTheme = themeService.currentTheme();
+    themeButton.click();
+    fixture.detectChanges();
+
+    expect(themeService.currentTheme()).not.toBe(initialTheme);
   });
 });

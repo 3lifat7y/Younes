@@ -66,13 +66,13 @@ import { CommonModule } from '@angular/common';
     }
 
     .feathered-vignette-overlay {
-      /* Smooth radial fade dissolving all 4 corners and borders into #1C1426 */
+      /* Smooth radial fade dissolving all 4 corners and borders seamlessly into sidebar background */
       background: radial-gradient(
         ellipse 68% 68% at 50% 50%,
         transparent 40%,
-        rgba(28, 20, 38, 0.45) 68%,
-        rgba(28, 20, 38, 0.92) 88%,
-        #1C1426 100%
+        var(--sidebar-vignette-mid, rgba(28, 20, 38, 0.45)) 68%,
+        var(--sidebar-vignette-mid2, rgba(28, 20, 38, 0.92)) 88%,
+        var(--sidebar-bg, #1C1426) 100%
       );
     }
 
