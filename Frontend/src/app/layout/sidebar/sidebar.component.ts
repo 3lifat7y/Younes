@@ -15,7 +15,8 @@ export interface NavItem {
 /**
  * Global Navigation Sidebar Component
  * Implements persistent navigation in Dark Purple (#1C1426) with Golden Yellow (#F2BE45)
- * active indicators and integrated lower Perfume Showcase component.
+ * active indicators, collapsible width with smooth transition, top toggle button,
+ * and prominent Arabic brand typography "يونس".
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/SIDEBAR-PLAN.md
  */
 @Component({
@@ -29,34 +30,83 @@ export interface NavItem {
         collapsed() ? 'w-20' : 'w-64 xl:w-72'
       ]"
     >
-      <!-- Top Brand Identity Header -->
-      <div class="px-5 py-4 border-b border-[#453157] flex items-center gap-3 bg-[#171020]/60 flex-shrink-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#F2BE45] to-[#D99B32] p-0.5 flex items-center justify-center shadow-[0_0_12px_rgba(242,190,69,0.35)] flex-shrink-0">
-          <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
-            <!-- Perfume Bottle Vector Icon -->
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-            </svg>
-          </div>
-        </div>
-
+      <!-- Top Brand Identity Header & Toggle Button -->
+      <div
+        [ngClass]="[
+          'border-b border-[#453157] bg-[#171020]/80 flex-shrink-0 transition-all duration-300',
+          collapsed() ? 'py-3.5 px-2 flex flex-col items-center gap-2.5' : 'px-4 py-3.5 flex items-center justify-between'
+        ]"
+      >
+        <!-- Expanded Header: Large Bold Arabic Brand 'يونس' with Icon -->
         @if (!collapsed()) {
-          <div class="overflow-hidden">
-            <h1 class="text-sm font-bold text-[#F4EFF8] leading-tight truncate">يونس للعطور</h1>
-            <p class="text-[10px] font-medium tracking-widest text-[#D99B32] uppercase truncate">YOUNES PERFUMES POS</p>
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F2BE45] to-[#D99B32] p-0.5 flex items-center justify-center shadow-[0_0_14px_rgba(242,190,69,0.4)] flex-shrink-0">
+              <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
+                <!-- Perfume Bottle Vector Icon -->
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                </svg>
+              </div>
+            </div>
+            <div class="overflow-hidden">
+              <h1 class="text-2xl font-black text-[#F2BE45] leading-none tracking-wide truncate drop-shadow-sm">
+                يونس
+              </h1>
+              <p class="text-[9px] font-bold tracking-widest text-[#D99B32] uppercase truncate mt-0.5">
+                PERFUMES & COSMETICS
+              </p>
+            </div>
           </div>
+
+          <!-- Collapse Toggle Button (Top of Sidebar) -->
+          <button
+            type="button"
+            (click)="toggleCollapse.emit()"
+            class="p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex-shrink-0"
+            title="طي القائمة الجانبية"
+            aria-label="طي القائمة الجانبية"
+          >
+            <!-- In RTL layout, arrow points right towards margin to collapse -->
+            <svg class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        } @else {
+          <!-- Collapsed Header: Centered Large Bold Arabic Brand 'يونس' and Expand Button -->
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F2BE45] to-[#D99B32] p-0.5 flex items-center justify-center shadow-[0_0_12px_rgba(242,190,69,0.35)] flex-shrink-0" title="يونس">
+            <span class="text-sm font-black text-[#1C1426] select-none leading-none">
+              يونس
+            </span>
+          </div>
+
+          <!-- Expand Toggle Button (Top of Sidebar) -->
+          <button
+            type="button"
+            (click)="toggleCollapse.emit()"
+            class="p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#453157] transition-all duration-200 focus:outline-none focus:ring-1 focus:ring-[#F2BE45] flex-shrink-0"
+            title="توسيع القائمة الجانبية"
+            aria-label="توسيع القائمة الجانبية"
+          >
+            <!-- In RTL layout, arrow rotated to point left to expand outward -->
+            <svg class="w-4 h-4 rotate-180 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
         }
       </div>
 
       <!-- Scrollable Navigation Links -->
-      <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-1.5 focus:outline-none">
+      <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-1.5 focus:outline-none">
         @for (item of navItems; track item.route) {
           <a
             [routerLink]="item.route"
             routerLinkActive="active-nav-item"
             [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' || item.route === '/pos' }"
             [title]="collapsed() ? item.label : ''"
-            class="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8] transition-all duration-150"
+            [ngClass]="[
+              'group flex items-center rounded-xl text-xs font-medium text-[#B9AFC2] hover:bg-[#30213D] hover:text-[#F4EFF8] transition-all duration-150',
+              collapsed() ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'
+            ]"
           >
             <!-- Nav Icon -->
             <span
@@ -81,27 +131,12 @@ export interface NavItem {
         }
       </nav>
 
-      <!-- Lower Perfume Showcase & User Bar -->
-      <div class="p-3 border-t border-[#453157] space-y-3 flex-shrink-0 bg-[#171020]/40">
-        @if (!collapsed()) {
+      <!-- Lower Section: Perfume Showcase (Only when expanded - Admin/مشغل section completely removed) -->
+      @if (!collapsed()) {
+        <div class="p-3 border-t border-[#453157] flex-shrink-0 bg-[#171020]/40">
           <app-perfume-showcase />
-        }
-
-        <!-- Authenticated Session Quick Info -->
-        <div class="flex items-center justify-between p-2 rounded-lg bg-[#30213D]/50 border border-[#453157]/40 text-xs">
-          <div class="flex items-center gap-2 overflow-hidden">
-            <div class="w-7 h-7 rounded-full bg-[#F2BE45] text-[#1C1426] flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-sm">
-              👑
-            </div>
-            @if (!collapsed()) {
-              <div class="overflow-hidden">
-                <p class="font-semibold text-[#F4EFF8] truncate">مشغل النظام</p>
-                <p class="text-[10px] text-[#D99B32] font-mono">Role: Admin</p>
-              </div>
-            }
-          </div>
         </div>
-      </div>
+      }
     </aside>
   `,
   styles: [`

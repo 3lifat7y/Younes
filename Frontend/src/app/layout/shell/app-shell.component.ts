@@ -10,6 +10,7 @@ import { DrawerComponent } from '../../shared/components/drawer/drawer.component
  * Application Shell Component
  * Master authenticated layout shell housing the Sidebar, Header,
  * isolated scrollable Main Viewport (Deep Plum #100B18), and Toast container.
+ * Seamlessly adapts layout width when the desktop sidebar collapses/expands.
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/APPLICATION-SHELL-PLAN.md
  */
 @Component({
@@ -28,8 +29,8 @@ import { DrawerComponent } from '../../shared/components/drawer/drawer.component
       <!-- Toast Notifications Host -->
       <app-toast-container />
 
-      <!-- Persistent Desktop Sidebar -->
-      <div class="hidden lg:flex flex-shrink-0">
+      <!-- Persistent Desktop Sidebar with Smooth Width Transition -->
+      <div class="hidden lg:flex flex-shrink-0 transition-all duration-300">
         <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
       </div>
 
@@ -43,14 +44,14 @@ import { DrawerComponent } from '../../shared/components/drawer/drawer.component
             class="fixed inset-y-0 right-0 w-72 max-w-full bg-[#1C1426] border-l border-[#453157] z-50 shadow-2xl flex flex-col justify-between"
             (click)="$event.stopPropagation()"
           >
-            <app-sidebar [collapsed]="false" />
+            <app-sidebar [collapsed]="false" (toggleCollapse)="closeMobileMenu()" />
           </div>
         </div>
       }
 
-      <!-- Main Operational Area (Header + Main Viewport Canvas) -->
+      <!-- Main Operational Area (Header + Main Viewport Canvas - Adjusts automatically to sidebar width) -->
       <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-        <!-- Persistent Topbar Header -->
+        <!-- Persistent Topbar Header with Centered Date/Time -->
         <app-header
           (menuToggle)="toggleMobileMenu()"
           (draftsClick)="openDraftsDrawer()"

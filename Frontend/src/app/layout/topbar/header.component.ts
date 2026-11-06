@@ -1,12 +1,12 @@
-import { Component, inject, input, output, HostListener } from '@angular/core';
+import { Component, inject, output, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 
 /**
  * Topbar / Header Component
- * Persistent operational header displaying Store Identity, live Cairo clock,
- * active drafts quick trigger, system admin status, and manual terminal lock button.
+ * Persistent operational header displaying Store Identity, centered live Cairo clock
+ * with separate English date & time, active drafts quick trigger, and manual terminal lock button.
  * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/HEADER-AND-TOPBAR-PLAN.md
  */
 @Component({
@@ -14,15 +14,16 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
   standalone: true,
   imports: [CommonModule],
   template: `
-    <header class="h-16 px-4 md:px-6 bg-[#1C1426]/95 backdrop-blur-md border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-20 text-[#F4EFF8] select-none">
-      <!-- Left: Mobile Menu Toggle & Store Identity -->
-      <div class="flex items-center gap-3 md:gap-4">
+    <header class="relative h-16 px-4 md:px-6 bg-[#1C1426]/95 backdrop-blur-md border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-20 text-[#F4EFF8] select-none">
+      <!-- Right (in RTL): Mobile Menu Toggle & Store Identity -->
+      <div class="flex items-center gap-3 md:gap-4 z-10">
         <!-- Mobile/Tablet Toggle Button -->
         <button
           type="button"
           (click)="menuToggle.emit()"
           class="lg:hidden p-2 rounded-lg bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] transition-colors"
           title="القائمة الجانبية"
+          aria-label="القائمة الجانبية"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -40,18 +41,34 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
         </div>
       </div>
 
-      <!-- Right: Live Cairo Clock, Active Drafts Badge, Operator Status & Lock Button -->
-      <div class="flex items-center gap-2.5 md:gap-4">
-        <!-- Live Cairo Operational Clock -->
-        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#30213D]/60 border border-[#453157] text-xs">
-          <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      <!-- EXACT HORIZONTAL CENTER: Live Cairo Operational Date & Time (English Numerals 0-9) -->
+      <div class="hidden sm:flex absolute left-1/2 -translate-x-1/2 items-center gap-3 px-3.5 py-1.5 rounded-xl bg-[#30213D]/70 border border-[#453157] shadow-inner text-xs z-10 pointer-events-none sm:pointer-events-auto">
+        <!-- Cairo Date (Localized Arabic with English Digits) -->
+        <div class="flex items-center gap-1.5 text-[#E2D9EC]">
+          <svg class="w-3.5 h-3.5 text-[#F2BE45]/90 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
-          <span class="text-[#F4EFF8] font-mono font-medium whitespace-nowrap">
-            {{ cairoDate.currentTimeFormatted() }}
+          <span class="whitespace-nowrap font-medium text-[#F4EFF8]">
+            {{ cairoDate.currentDateFormatted() }}
           </span>
         </div>
 
+        <!-- Subtle Visual Separator -->
+        <span class="w-1.5 h-1.5 rounded-full bg-[#F2BE45]/60 flex-shrink-0" aria-hidden="true"></span>
+
+        <!-- Cairo Time (English Digits) -->
+        <div class="flex items-center gap-1.5 text-[#F2BE45] font-mono">
+          <svg class="w-3.5 h-3.5 text-[#F2BE45] flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="whitespace-nowrap font-semibold tracking-wider">
+            {{ cairoDate.currentTimeOnlyFormatted() }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Left (in RTL): Active Drafts Badge, Operator Status & Lock Button -->
+      <div class="flex items-center gap-2.5 md:gap-4 z-10">
         <!-- Active Drafts Counter Trigger (F7) -->
         <button
           type="button"
