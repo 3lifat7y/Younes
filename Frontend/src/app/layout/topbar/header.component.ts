@@ -32,14 +32,11 @@ import { PwaService } from '../../core/services/pwa.service';
           </svg>
         </button>
 
-        <!-- Store Brand Identity -->
+        <!-- Store Brand Identity (Arabic Only) -->
         <div class="min-w-0 truncate">
-          <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#F4EFF8] tracking-wide truncate max-w-[130px] min-[380px]:max-w-[180px] sm:max-w-none">
+          <h2 class="text-xs sm:text-sm md:text-base font-bold text-[#F4EFF8] tracking-wide truncate max-w-[160px] min-[380px]:max-w-[220px] sm:max-w-none font-['Cairo',sans-serif]">
             يونس للعطور ومستحضرات التجميل
           </h2>
-          <p class="hidden sm:block text-[9px] md:text-xs text-[#D99B32] font-semibold tracking-wider uppercase truncate">
-            YOUNES PERFUMES & COSMETICS
-          </p>
         </div>
       </div>
 

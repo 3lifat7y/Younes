@@ -1,76 +1,90 @@
-import { Component, input } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 /**
  * Lower Sidebar Perfume Showcase Component
- * Implements Reference Image B integration with atmospheric gradient dissolve
- * into Dark Purple (#1C1426) and gentle botanical swaying motion.
- * Invariant: Perfume flacon remains 100% stationary and visually stable.
- * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/PERFUME-SHOWCASE-AND-ANIMATION-PLAN.md
+ * Implements the supplied luxury perfume flacon asset with soft, feathered 4-sided gradient dissolve
+ * into the Dark Purple (#1C1426) sidebar background.
+ * Ensures zero rectangular edges, no hard card borders, and smooth melting on all four sides and corners.
  */
 @Component({
   selector: 'app-perfume-showcase',
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="relative w-full rounded-xl overflow-hidden bg-[#1C1426] border border-[#453157]/50 shadow-lg group">
-      <!-- Top Atmospheric Gradient Mask dissolving into Dark Purple (#1C1426) -->
-      <div class="absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-[#1C1426] via-[#1C1426]/70 to-transparent z-10 pointer-events-none"></div>
+    <div class="w-full flex flex-col items-center select-none py-1">
+      <!-- Feathered Perfume Flacon Showcase Container (No sharp boundaries, borderless) -->
+      <div class="relative w-full max-w-[220px] h-44 sm:h-48 flex items-center justify-center overflow-hidden">
+        <!-- Image with 4-Way Gradient Masking -->
+        <img
+          src="assets/images/perfume-sidebar.jpg"
+          alt="عطور يونس الفاخرة"
+          class="w-full h-full object-contain pointer-events-none select-none perfume-feathered-image"
+          (error)="handleImageError($event)"
+        />
 
-      <!-- Main Showcase Container -->
-      <div class="relative w-full h-44 overflow-hidden flex items-center justify-center bg-[#150B14]">
-        <!-- Base Perfume Flacon (DIVINY NOBLE PRESENCE) - Strictly 100% Stationary & Stable -->
-        <div class="absolute inset-0 flex items-center justify-center">
-          <img
-            src="assets/images/perfume-sidebar-noble.jpg"
-            alt="DIVINY Noble Presence Perfume"
-            class="w-full h-full object-cover object-center transition-transform duration-700 select-none pointer-events-none"
-            (error)="handleImageError($event)"
-          />
+        <!-- Multi-directional Vignette Dissolve Overlay to guarantee seamless corner and edge blend with #1C1426 -->
+        <div class="absolute inset-0 pointer-events-none feathered-vignette-overlay"></div>
+
+        <!-- Botanical Sway Accent Indicator -->
+        <div class="botanical-sway-element absolute bottom-1 left-2 pointer-events-none opacity-40">
+          <span class="text-[9px] text-[#F2BE45]">✤</span>
         </div>
 
-        <!-- Localized Botanical Swaying Layer (Left Dried Botanicals / Petals) -->
-        <!-- Strategy 2: Sinusoidal Sway Mask applied strictly to the left botanical region -->
-        <div
-          class="absolute inset-0 pointer-events-none overflow-hidden botanical-sway-element"
-          style="clip-path: polygon(10% 45%, 45% 42%, 46% 68%, 10% 70%);"
-        >
-          <img
-            src="assets/images/perfume-sidebar-noble.jpg"
-            alt=""
-            class="w-full h-full object-cover object-center select-none"
-          />
-        </div>
-
-        <!-- Fallback Aesthetic Visual if raster image is missing from filesystem -->
+        <!-- Fallback if image fails to load -->
         @if (imageFailed) {
-          <div class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#1C1426] via-[#2A1733] to-[#1C1426] p-4 text-center">
-            <!-- Luxury Flacon Icon Silhouette -->
-            <div class="w-12 h-16 rounded-t-sm rounded-b-md border-2 border-[#D99B32] flex items-center justify-center relative shadow-[0_0_15px_rgba(217,155,50,0.3)] mb-2">
-              <div class="w-6 h-3 bg-[#D99B32] absolute -top-3 rounded-xs"></div>
-              <span class="text-[8px] font-serif tracking-widest text-[#F2BE45] uppercase">Noble</span>
+          <div class="absolute inset-0 flex flex-col items-center justify-center bg-transparent p-4 text-center">
+            <div class="w-10 h-14 rounded-t-sm rounded-b-md border border-[#F2BE45]/60 flex items-center justify-center relative shadow-[0_0_12px_rgba(242,190,69,0.2)] mb-1.5">
+              <div class="w-5 h-2.5 bg-[#F2BE45] absolute -top-2.5 rounded-xs"></div>
+              <span class="text-[7px] font-serif tracking-widest text-[#F2BE45] uppercase">Younes</span>
             </div>
-            <!-- Subtle Botanical Petals Left Indicator with animation -->
-            <div class="botanical-sway-element flex items-center gap-1 text-[#D99B32]/70 text-[10px]">
-              <span>✤</span>
-              <span>Collection Privée</span>
-              <span>✤</span>
-            </div>
+            <div class="text-[9px] text-[#D99B32] font-semibold">عطور فاخرة</div>
           </div>
         }
       </div>
 
-      <!-- Bottom Atmospheric Gradient Mask dissolving into Dark Purple (#1C1426) -->
-      <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#1C1426] via-[#1C1426]/70 to-transparent z-10 pointer-events-none"></div>
-
-      <!-- Luxury Caption Overlay -->
-      <div class="absolute inset-x-0 bottom-2 z-20 text-center pointer-events-none">
-        <span class="text-[10px] font-medium tracking-widest uppercase text-[#D99B32] bg-[#1C1426]/80 px-2 py-0.5 rounded-full border border-[#D99B32]/30 shadow-sm">
-          Collection Privée
+      <!-- Subtle Arabic Caption -->
+      <div class="mt-0.5 text-center pointer-events-none">
+        <span class="text-[10px] font-medium tracking-wide text-[#D99B32]/80">
+          مجموعة العطور الفاخرة
         </span>
       </div>
     </div>
-  `
+  `,
+  styles: [`
+    .perfume-feathered-image {
+      /* Smooth 4-edge linear mask: fades outer edges on all four sides into transparent */
+      -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
+      -webkit-mask-composite: source-in;
+
+      mask-image:
+        linear-gradient(to right, transparent 0%, black 16%, black 84%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%);
+      mask-composite: intersect;
+    }
+
+    .feathered-vignette-overlay {
+      /* Smooth radial fade dissolving all 4 corners and borders into #1C1426 */
+      background: radial-gradient(
+        ellipse 68% 68% at 50% 50%,
+        transparent 40%,
+        rgba(28, 20, 38, 0.45) 68%,
+        rgba(28, 20, 38, 0.92) 88%,
+        #1C1426 100%
+      );
+    }
+
+    @keyframes gentleSway {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-2px) rotate(3deg); }
+    }
+
+    .botanical-sway-element {
+      animation: gentleSway 4s ease-in-out infinite;
+    }
+  `]
 })
 export class PerfumeShowcaseComponent {
   imageFailed: boolean = false;

@@ -62,6 +62,12 @@ describe('HeaderComponent', () => {
     expect(/[٠-٩]/.test(textContent)).toBeFalse();
   });
 
+  it('should display Arabic-only application name and omit English subtitles', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('يونس للعطور ومستحضرات التجميل');
+    expect(compiled.textContent).not.toContain('YOUNES PERFUMES & COSMETICS');
+  });
+
   it('should trigger manual lock when lock button is clicked', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const lockButton = compiled.querySelector('button[title*="قفل الشاشة"]') as HTMLButtonElement;

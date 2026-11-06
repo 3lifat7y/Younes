@@ -28,6 +28,43 @@ describe('SidebarComponent', () => {
     expect(brandElement?.textContent?.trim()).toContain('يونس');
   });
 
+  it('should have a top header height strictly class h-16 matching the Navbar', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const header = compiled.querySelector('div.h-16');
+    expect(header).toBeTruthy();
+  });
+
+  it('should omit unnecessary English branding subtitles like PERFUMES & COSMETICS', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const content = compiled.textContent || '';
+    expect(content).not.toContain('PERFUMES & COSMETICS');
+    expect(content).not.toContain('YOUNES PERFUMES POS');
+  });
+
+  it('should organize navigation into 6 clear Arabic sections', () => {
+    expect(component.navSections.length).toBe(6);
+    expect(component.navSections.map(s => s.title)).toEqual([
+      'الرئيسية',
+      'المبيعات',
+      'المنتجات والمخزون',
+      'المشتريات والموردين',
+      'العملاء',
+      'الإدارة'
+    ]);
+  });
+
+  it('should render section headings in expanded state', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const sectionHeadings = Array.from(compiled.querySelectorAll('nav div.text-\\[11px\\]'))
+      .map(el => el.textContent?.trim());
+    expect(sectionHeadings).toContain('الرئيسية');
+    expect(sectionHeadings).toContain('المبيعات');
+    expect(sectionHeadings).toContain('المنتجات والمخزون');
+    expect(sectionHeadings).toContain('المشتريات والموردين');
+    expect(sectionHeadings).toContain('العملاء');
+    expect(sectionHeadings).toContain('الإدارة');
+  });
+
   it('should render a toggle button at the top of the sidebar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const toggleButton = compiled.querySelector('button[aria-label="طي القائمة الجانبية"], button[aria-label="توسيع القائمة الجانبية"]');
@@ -44,7 +81,7 @@ describe('SidebarComponent', () => {
     expect(component.toggleCollapse.emit).toHaveBeenCalled();
   });
 
-  it('should hide labels and display icons only when collapsed is true', () => {
+  it('should hide labels and display icons only with tooltips when collapsed is true', () => {
     fixture.componentRef.setInput('collapsed', true);
     fixture.detectChanges();
 
@@ -53,9 +90,37 @@ describe('SidebarComponent', () => {
     const textLabels = compiled.querySelectorAll('nav a span.truncate');
     expect(textLabels.length).toBe(0);
 
+    // Section headings should not be rendered
+    const sectionHeadings = compiled.querySelectorAll('nav div.text-\\[11px\\]');
+    expect(sectionHeadings.length).toBe(0);
+
+    // Nav icons remain present, accessible, and each link has a title tooltip
+    const navLinks = compiled.querySelectorAll('nav a');
+    expect(navLinks.length).toBe(component.navItems.length);
+    navLinks.forEach(link => {
+      const title = (link as HTMLElement).title || link.getAttribute('title');
+      expect(title).toBeTruthy();
+      expect(link.querySelector('svg')).toBeTruthy();
+    });
+
     // Collapsed header shows "يونس" and expand toggle button
     const expandButton = compiled.querySelector('button[aria-label="توسيع القائمة الجانبية"]');
     expect(expandButton).toBeTruthy();
+  });
+
+  it('should render the perfume showcase at the bottom when expanded', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const showcase = compiled.querySelector('app-perfume-showcase');
+    expect(showcase).toBeTruthy();
+  });
+
+  it('should hide the perfume showcase when collapsed', () => {
+    fixture.componentRef.setInput('collapsed', true);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const showcase = compiled.querySelector('app-perfume-showcase');
+    expect(showcase).toBeNull();
   });
 
   it('should completely omit the old admin section ("مسؤول المركز", "مشغل النظام", "Role: Admin")', () => {
@@ -66,7 +131,7 @@ describe('SidebarComponent', () => {
     expect(content).not.toContain('مشغل النظام');
   });
 
-  describe('Active Route Isolation (Bug Fix #2)', () => {
+  describe('Active Route Isolation', () => {
     it('should enforce exact matching for /sales to prevent simultaneous activation with /sales/credit', () => {
       const salesOptions = component.getRouterLinkActiveOptions('/sales');
       expect(salesOptions.exact).toBeTrue();
