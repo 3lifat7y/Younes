@@ -204,7 +204,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                         <button
                           type="button"
                           (click)="openEditModal(c)"
-                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-white transition-colors cursor-pointer"
+                          class="p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors cursor-pointer"
                           title="تعديل بيانات الاتصال"
                         >
                           <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -214,7 +214,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                         <button
                           type="button"
                           (click)="openAdjustModal(c)"
-                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] hover:text-white transition-colors cursor-pointer"
+                          class="p-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white transition-colors cursor-pointer"
                           title="تسوية وتعديل الرصيد يدوياً (DEC-08)"
                         >
                           <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -224,7 +224,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                         <button
                           type="button"
                           (click)="deleteCustomer(c)"
-                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white transition-colors cursor-pointer"
+                          class="p-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors cursor-pointer"
                           title="حذف العميل"
                         >
                           <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -293,7 +293,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                   <button
                     type="button"
                     (click)="openAdjustModal(c)"
-                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#F2BE45]/15 hover:bg-[#F2BE45]/25 text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#F2BE45]/40"
+                    class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span>تسوية الرصيد</span>
@@ -302,7 +302,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                   <button
                     type="button"
                     (click)="openEditModal(c)"
-                    class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                    class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1"
                     title="تعديل بيانات العميل"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -311,7 +311,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
                   <button
                     type="button"
                     (click)="deleteCustomer(c)"
-                    class="min-h-[38px] p-2 rounded-lg bg-[#7F1D1D]/20 hover:bg-[#7F1D1D]/50 text-[#EF4444] transition-colors border border-[#EF4444]/30"
+                    class="min-h-[38px] p-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors"
                     title="حذف العميل"
                   >
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>

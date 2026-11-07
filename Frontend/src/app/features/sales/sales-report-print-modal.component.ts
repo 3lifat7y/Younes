@@ -211,7 +211,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           id="confirm-print-sales-history-btn"
           (click)="printReport()"
           [disabled]="isLoading() || !report() || report()!.invoices.length === 0"
-          class="px-5 py-2.5 rounded-xl text-xs font-bold text-[#1C1426] bg-gradient-to-r from-[#F2BE45] to-[#D99B32] hover:from-[#D99B32] hover:to-[#B45309] transition-all shadow-lg flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+          class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <span>🖨️</span>
           <span>طباعة التقرير الرسمي (A4)</span>

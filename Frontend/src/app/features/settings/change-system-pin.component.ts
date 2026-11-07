@@ -204,7 +204,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
           <!-- Submit Action -->
           <div class="pt-3">
             <app-button
-              variant="primary"
+              variant="success"
               size="lg"
               type="submit"
               [disabled]="pinForm.invalid || isSubmitting()"

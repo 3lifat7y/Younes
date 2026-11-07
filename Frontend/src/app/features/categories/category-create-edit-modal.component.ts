@@ -74,7 +74,7 @@ import { InputComponent } from '../../shared/components/input/input.component';
         </app-button>
 
         <app-button
-          variant="primary"
+          variant="success"
           size="md"
           [loading]="isSubmitting()"
           [disabled]="form.invalid || isSubmitting()"

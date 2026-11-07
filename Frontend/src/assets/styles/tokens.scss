@@ -69,6 +69,36 @@
   --status-info-text: #93C5FD;
   --status-info-border: #3B82F6;
 
+  /* Functional Button Solid Colors (Dark Mode) */
+  --btn-primary-bg: #F2BE45;
+  --btn-primary-hover: #D99B32;
+  --btn-primary-text: #1C1426;
+
+  --btn-success-bg: #16A34A;
+  --btn-success-hover: #15803D;
+  --btn-success-text: #FFFFFF;
+
+  --btn-danger-bg: #DC2626;
+  --btn-danger-hover: #B91C1C;
+  --btn-danger-text: #FFFFFF;
+
+  --btn-edit-bg: #2563EB;
+  --btn-edit-hover: #1D4ED8;
+  --btn-edit-text: #FFFFFF;
+
+  --btn-warning-bg: #EA580C;
+  --btn-warning-hover: #C2410C;
+  --btn-warning-text: #FFFFFF;
+
+  --btn-secondary-bg: #30213D;
+  --btn-secondary-hover: #3C2B4D;
+  --btn-secondary-text: #F4EFF8;
+  --btn-secondary-border: #453157;
+
+  --btn-print-bg: #0D9488;
+  --btn-print-hover: #0F766E;
+  --btn-print-text: #FFFFFF;
+
   /* Legacy Backward-Compatibility Variables */
   --color-deep-plum: #100B18;
   --color-dark-purple: #1C1426;
@@ -147,6 +177,36 @@
   --status-info-bg: #EFF6FF;
   --status-info-text: #1E3A8A;      /* Dark readable blue (> 8:1 contrast) */
   --status-info-border: #93C5FD;
+
+  /* Functional Button Solid Colors (Light Mode) */
+  --btn-primary-bg: #D99B32;
+  --btn-primary-hover: #B45309;
+  --btn-primary-text: #FFFFFF;
+
+  --btn-success-bg: #16A34A;
+  --btn-success-hover: #15803D;
+  --btn-success-text: #FFFFFF;
+
+  --btn-danger-bg: #DC2626;
+  --btn-danger-hover: #B91C1C;
+  --btn-danger-text: #FFFFFF;
+
+  --btn-edit-bg: #2563EB;
+  --btn-edit-hover: #1D4ED8;
+  --btn-edit-text: #FFFFFF;
+
+  --btn-warning-bg: #EA580C;
+  --btn-warning-hover: #C2410C;
+  --btn-warning-text: #FFFFFF;
+
+  --btn-secondary-bg: #EDE4F5;
+  --btn-secondary-hover: #DFD0EE;
+  --btn-secondary-text: #2D0F4E;
+  --btn-secondary-border: #CBB5E2;
+
+  --btn-print-bg: #0F766E;
+  --btn-print-hover: #115E59;
+  --btn-print-text: #FFFFFF;
 
   /* Legacy Backward-Compatibility Variables in Light Mode */
   --color-deep-plum: #F7F5FA;

@@ -187,10 +187,10 @@ import { UserProfileDto } from '../../core/models/settings.models';
               type="button"
               (click)="saveAutoLockDuration()"
               [disabled]="isSaving() || !!validationError()"
-              class="btn-save-duration w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              class="btn-save-duration w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               @if (isSaving()) {
-                <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 <span>جاري الحفظ...</span>
               } @else {
                 <span>حفظ وتفعيل المدة</span>

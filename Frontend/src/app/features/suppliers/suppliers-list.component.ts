@@ -135,7 +135,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
                     <button
                       type="button"
                       (click)="openEditModal(sup)"
-                      class="p-1.5 rounded-lg text-[#F4EFF8] hover:bg-[#30213D] hover:text-[#F2BE45] transition-colors"
+                      class="p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors"
                       title="تعديل المورد"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -147,7 +147,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
                     <button
                       type="button"
                       (click)="confirmDelete(sup)"
-                      class="p-1.5 rounded-lg text-[#EF4444] hover:bg-[#7F1D1D]/30 transition-colors"
+                      class="p-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white transition-colors"
                       title="حذف المورد"
                     >
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -200,7 +200,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
                   <button
                     type="button"
                     (click)="openEditModal(sup)"
-                    class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
+                    class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                     <span>تعديل المورد</span>
@@ -209,7 +209,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
                   <button
                     type="button"
                     (click)="confirmDelete(sup)"
-                    class="min-h-[38px] px-3 py-2 rounded-lg bg-[#7F1D1D]/20 hover:bg-[#7F1D1D]/40 text-[#EF4444] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#EF4444]/30"
+                    class="min-h-[38px] px-3 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1"
                     title="حذف المورد"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>

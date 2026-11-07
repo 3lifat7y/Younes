@@ -85,7 +85,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <button
               type="button"
               (click)="reprintReceipt()"
-              class="px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] border border-[#D99B32]/70 text-[#F2BE45] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
+              class="px-3.5 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] border border-[#14B8A6]/40 text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
               title="إعادة طباعة الإيصال البسيط (9 بنود معتمدة)"
             >
               
@@ -96,7 +96,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             @if ((invoice()?.remainingAmount ?? 0) > 0) {
               <a
                 [routerLink]="['/sales/credit', invoice()?.id, 'pay']"
-                class="px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors flex items-center gap-1.5 cursor-pointer shadow-md"
+                class="px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                 title="تحصيل المبلغ المتبقي على الفاتورة"
               >
                 

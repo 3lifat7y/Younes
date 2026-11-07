@@ -141,7 +141,7 @@ table, th, td {
 /* INVOICE CANCELLATION & STOCK REVERSAL ACTIONS (High Contrast Visibility)  */
 /* ========================================================================= */
 
-/* Cancel Invoice Action Button (Red) */
+/* Cancel Invoice Action Button (Solid Red) */
 .btn-cancel-invoice {
   display: inline-flex;
   align-items: center;
@@ -149,23 +149,22 @@ table, th, td {
   gap: 0.375rem;
   font-weight: 700;
   border-radius: 0.5rem;
-  transition: all 0.2s ease-in-out;
+  transition: all 0.15s ease-in-out;
   cursor: pointer;
-  background-color: rgba(220, 38, 38, 0.18);
-  border: 1px solid rgba(239, 68, 68, 0.55);
-  color: #FCA5A5;
+  background-color: var(--btn-danger-bg, #DC2626) !important;
+  border: 1px solid var(--btn-danger-hover, #B91C1C) !important;
+  color: var(--btn-danger-text, #FFFFFF) !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 
   svg {
-    color: #EF4444;
-    transition: color 0.2s ease-in-out;
+    color: #FFFFFF !important;
+    transition: color 0.15s ease-in-out;
   }
 
   &:hover:not(:disabled) {
-    background-color: #DC2626 !important;
-    border-color: #DC2626 !important;
+    background-color: var(--btn-danger-hover, #B91C1C) !important;
+    border-color: #991B1B !important;
     color: #FFFFFF !important;
-    box-shadow: 0 2px 10px rgba(220, 38, 38, 0.4) !important;
 
     svg {
       color: #FFFFFF !important;
@@ -173,16 +172,17 @@ table, th, td {
   }
 
   &:active:not(:disabled) {
+    background-color: #991B1B !important;
     transform: scale(0.97);
   }
 
   &:disabled {
-    opacity: 0.45;
+    opacity: 0.50;
     cursor: not-allowed;
   }
 }
 
-/* Reverse Stock Action Button (Orange) */
+/* Reverse Stock Action Button (Solid Orange) */
 .btn-reverse-stock {
   display: inline-flex;
   align-items: center;
@@ -190,23 +190,22 @@ table, th, td {
   gap: 0.375rem;
   font-weight: 700;
   border-radius: 0.5rem;
-  transition: all 0.2s ease-in-out;
+  transition: all 0.15s ease-in-out;
   cursor: pointer;
-  background-color: rgba(234, 88, 12, 0.2);
-  border: 1px solid rgba(249, 115, 22, 0.55);
-  color: #FDBA74;
+  background-color: var(--btn-warning-bg, #EA580C) !important;
+  border: 1px solid var(--btn-warning-hover, #C2410C) !important;
+  color: var(--btn-warning-text, #FFFFFF) !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 
   svg {
-    color: #FB923C;
-    transition: color 0.2s ease-in-out;
+    color: #FFFFFF !important;
+    transition: color 0.15s ease-in-out;
   }
 
   &:hover:not(:disabled) {
-    background-color: #EA580C !important;
-    border-color: #EA580C !important;
+    background-color: var(--btn-warning-hover, #C2410C) !important;
+    border-color: #9A3412 !important;
     color: #FFFFFF !important;
-    box-shadow: 0 2px 10px rgba(234, 88, 12, 0.4) !important;
 
     svg {
       color: #FFFFFF !important;
@@ -214,11 +213,12 @@ table, th, td {
   }
 
   &:active:not(:disabled) {
+    background-color: #9A3412 !important;
     transform: scale(0.97);
   }
 
   &:disabled {
-    opacity: 0.45;
+    opacity: 0.50;
     cursor: not-allowed;
   }
 }
@@ -367,33 +367,35 @@ table, th, td {
   }
 
   /* ----------------------------------------------------------------------- */
-  /* 4. Buttons, Hover, Focus, and Interactive States                        */
+  /* 4. Buttons, Hover, Focus, and Interactive States (Solid Colors)         */
   /* ----------------------------------------------------------------------- */
-  /* Primary Golden Buttons */
+  /* Primary Golden Buttons (Solid Brand Color) */
   button.bg-\[\#F2BE45\],
   .bg-\[\#F2BE45\] > button,
   button[variant="primary"],
   .btn-primary {
-    background: linear-gradient(135deg, #F2BE45, #D99B32) !important;
-    color: var(--btn-text) !important; /* #1C1028 */
+    background: #D99B32 !important;
+    background-color: #D99B32 !important;
+    color: #FFFFFF !important;
     font-weight: 700 !important;
-    border: 1px solid #D99B32 !important;
-    box-shadow: 0 2px 8px rgba(217, 155, 50, 0.25) !important;
+    border: 1px solid #B45309 !important;
+    box-shadow: none !important;
   }
 
   button.bg-\[\#F2BE45\]:hover:not(:disabled),
   .hover\:bg-\[\#D99B32\]:hover {
-    background: linear-gradient(135deg, #D99B32, #B45309) !important;
+    background: #B45309 !important;
+    background-color: #B45309 !important;
     color: #FFFFFF !important;
-    border-color: #B45309 !important;
+    border-color: #92400E !important;
   }
 
-  /* Secondary Action Buttons (Polished Luxury Brand Lavender/Plum buttons) */
+  /* Secondary Action Buttons (Solid Lavender/Plum buttons) */
   button.bg-\[\#30213D\],
   a.bg-\[\#30213D\],
   button[variant="secondary"] {
     background-color: #EDE4F5 !important;
-    color: #4A1D6D !important;
+    color: #2D0F4E !important;
     border: 1px solid #CBB5E2 !important;
     font-weight: 600 !important;
   }
@@ -405,13 +407,75 @@ table, th, td {
     border-color: #B89CD8 !important;
   }
 
-  /* Golden Gradients (e.g. F2 Fast Sale shortcut, Login Submit) */
+  /* Solid Replacements for Previous Golden Gradients */
   .from-\[\#D99B32\].to-\[\#F2BE45\],
   .bg-gradient-to-r.from-\[\#D99B32\].to-\[\#F2BE45\],
   .bg-gradient-to-r.from-\[\#F2BE45\].via-\[\#EAB308\].to-\[\#D99B32\] {
-    background-image: linear-gradient(to right, #B45309, #D99B32) !important;
+    background-image: none !important;
+    background-color: #D99B32 !important;
     color: #FFFFFF !important;
     font-weight: 700 !important;
+  }
+
+  /* Functional Solid Button Colors in Light Mode */
+  .btn-action-save,
+  .btn-action-confirm,
+  .btn-action-success,
+  button.bg-\[\#16A34A\],
+  .app-btn-success button {
+    background-color: #16A34A !important;
+    border-color: #15803D !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: #15803D !important;
+      border-color: #166534 !important;
+      color: #FFFFFF !important;
+    }
+  }
+
+  .btn-action-edit,
+  button.bg-\[\#2563EB\],
+  .app-btn-edit button {
+    background-color: #2563EB !important;
+    border-color: #1D4ED8 !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: #1D4ED8 !important;
+      border-color: #1E40AF !important;
+      color: #FFFFFF !important;
+    }
+  }
+
+  .btn-action-print,
+  .btn-action-export,
+  button.bg-\[\#0D9488\],
+  .app-btn-print button {
+    background-color: #0F766E !important;
+    border-color: #115E59 !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+
+    svg {
+      color: #FFFFFF !important;
+    }
+
+    &:hover:not(:disabled) {
+      background-color: #115E59 !important;
+      border-color: #134E4A !important;
+      color: #FFFFFF !important;
+    }
   }
 
   /* Disabled Buttons */
@@ -457,12 +521,13 @@ table, th, td {
     color: var(--text-secondary) !important;
   }
 
-  /* Sidebar Active Navigation Item */
+  /* Sidebar Active Navigation Item (Solid Color) */
   .active-nav-item {
-    background: linear-gradient(135deg, #F2BE45, #D99B32) !important;
+    background: #D99B32 !important;
+    background-color: #D99B32 !important;
     color: #1C1028 !important;
     font-weight: 700 !important;
-    box-shadow: 0 2px 10px rgba(217, 155, 50, 0.35) !important;
+    box-shadow: none !important;
   }
 
   .active-nav-item span {
@@ -521,21 +586,21 @@ table, th, td {
     color: var(--status-danger-text) !important; /* #7F1D1D Dark readable red */
   }
 
-  /* High Contrast Cancel Invoice & Reverse Stock Buttons (Light Mode) */
+  /* Solid Cancel Invoice & Reverse Stock Buttons (Light Mode) */
   .btn-cancel-invoice {
-    background-color: #FEE2E2 !important;
-    border: 1px solid #F87171 !important;
-    color: #B91C1C !important;
+    background-color: #DC2626 !important;
+    border: 1px solid #B91C1C !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
 
     svg {
-      color: #DC2626 !important;
+      color: #FFFFFF !important;
     }
 
     &:hover:not(:disabled) {
-      background-color: #DC2626 !important;
-      border-color: #B91C1C !important;
+      background-color: #B91C1C !important;
+      border-color: #991B1B !important;
       color: #FFFFFF !important;
-      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3) !important;
 
       svg {
         color: #FFFFFF !important;
@@ -544,19 +609,19 @@ table, th, td {
   }
 
   .btn-reverse-stock {
-    background-color: #FFEDD5 !important;
-    border: 1px solid #FB923C !important;
-    color: #C2410C !important;
+    background-color: #EA580C !important;
+    border: 1px solid #C2410C !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
 
     svg {
-      color: #EA580C !important;
+      color: #FFFFFF !important;
     }
 
     &:hover:not(:disabled) {
-      background-color: #EA580C !important;
-      border-color: #C2410C !important;
+      background-color: #C2410C !important;
+      border-color: #9A3412 !important;
       color: #FFFFFF !important;
-      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3) !important;
 
       svg {
         color: #FFFFFF !important;

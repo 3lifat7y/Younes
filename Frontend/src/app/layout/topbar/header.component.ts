@@ -224,7 +224,7 @@ import { ToastService } from '../../core/services/toast.service';
                   @if (pwa.isStandalone()) {
                     <span class="px-1.5 py-0.5 rounded bg-[#22C55E]/15 border border-[#22C55E]/30 text-[10px] font-bold text-[#22C55E] flex-shrink-0">مثبت</span>
                   } @else if (pwa.canInstall() || (pwa.isIos() && !pwa.isStandalone())) {
-                    <span class="px-1.5 py-0.5 rounded bg-gradient-to-r from-[#D99B32] to-[#F2BE45] text-[#1C1426] text-[10px] font-bold flex-shrink-0 animate-pulse">تثبيت</span>
+                    <span class="px-1.5 py-0.5 rounded bg-[#F2BE45] text-[#1C1426] text-[10px] font-bold flex-shrink-0">تثبيت</span>
                   } @else {
                     <span class="px-1.5 py-0.5 rounded bg-[#30213D] border border-[#453157] text-[10px] text-[#B9AFC2] flex-shrink-0">PWA</span>
                   }

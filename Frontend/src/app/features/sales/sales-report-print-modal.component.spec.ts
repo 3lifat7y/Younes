@@ -144,11 +144,10 @@ describe('SalesReportPrintModalComponent', () => {
 
     component.printReport();
     expect(document.body.classList.contains('printing-sales-history-report')).toBeTrue();
-
-    tick(200);
     expect(window.print).toHaveBeenCalled();
 
-    tick(1600);
+    window.dispatchEvent(new Event('afterprint'));
+    tick();
     expect(document.body.classList.contains('printing-sales-history-report')).toBeFalse();
   }));
 

@@ -6,6 +6,7 @@ describe('SessionRestorationService', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [SessionRestorationService]
     });
@@ -14,6 +15,7 @@ describe('SessionRestorationService', () => {
 
   afterEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('should be created', () => {
@@ -55,7 +57,10 @@ describe('SessionRestorationService', () => {
     };
 
     service.saveTemporaryCart(mockCart);
-    expect(service.getTemporaryCart()).toEqual(mockCart);
+    const retrieved = service.getTemporaryCart();
+    expect(retrieved?.cart).toEqual(mockCart.cart);
+    expect(retrieved?.customer).toEqual(mockCart.customer);
+    expect(retrieved?.savedAtUtc).toBeDefined();
 
     service.clearTemporaryCart();
     expect(service.getTemporaryCart()).toBeNull();

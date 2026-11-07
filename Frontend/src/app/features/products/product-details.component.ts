@@ -55,7 +55,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
             @if (product()?.barcodeNumber) {
               <!-- Print Thermal Label -->
               <app-button
-                variant="primary"
+                variant="print"
                 size="md"
                 (btnClick)="openPrintModal()"
               >
@@ -93,7 +93,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
 
             <!-- Edit Product -->
             <app-button
-              variant="secondary"
+              variant="edit"
               size="md"
               [routerLink]="['/products', product()?.id, 'edit']"
             >

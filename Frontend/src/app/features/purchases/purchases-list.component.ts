@@ -241,20 +241,20 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                         type="button"
                         (click)="confirmReceiving(invoice)"
                         [disabled]="confirmingInvoiceId() === invoice.id"
-                        class="p-1.5 rounded-lg bg-[#F2BE45]/10 hover:bg-[#F2BE45]/20 text-[#F2BE45] transition-colors focus:outline-none"
+                        class="p-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white transition-colors focus:outline-none"
                         title="تأكيد الاستلام الفعلي وإدخال البضاعة للمخزن (DEC-11)"
                       >
                         @if (confirmingInvoiceId() === invoice.id) {
-                          <span class="inline-block w-4 h-4 border-2 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></span>
+                          <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                         } @else {
-                          
+                          <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         }
                       </button>
 
                       <!-- Edit Draft Action -->
                       <a
                         [routerLink]="['/purchases', invoice.id, 'edit']"
-                        class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                        class="p-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors"
                         title="تعديل المسودة"
                       >
                         <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -291,7 +291,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                       <!-- Edit Received Invoice (DEC-09 Admin Role) -->
                       <a
                         [routerLink]="['/purchases', invoice.id, 'edit']"
-                        class="p-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                        class="p-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white transition-colors"
                         title="تعديل الفاتورة المستلمة (صلاحية الإدارة)"
                       >
                         <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -415,10 +415,10 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                       type="button"
                       (click)="confirmReceiving(invoice)"
                       [disabled]="confirmingInvoiceId() === invoice.id"
-                      class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors flex items-center justify-center gap-1 shadow-sm"
+                      class="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1"
                     >
                       @if (confirmingInvoiceId() === invoice.id) {
-                        <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                        <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                       } @else {
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                         <span>استلام</span>
@@ -426,7 +426,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                     </button>
                     <a
                       [routerLink]="['/purchases', invoice.id, 'edit']"
-                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1"
                       title="تعديل"
                     >
                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -451,7 +451,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                   @if (invoice.status === 'Received') {
                     <a
                       [routerLink]="['/purchases', invoice.id, 'edit']"
-                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors flex items-center justify-center gap-1 border border-[#453157]"
+                      class="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1"
                       title="تعديل الفاتورة"
                     >
                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>

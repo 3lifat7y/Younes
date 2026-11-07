@@ -43,7 +43,7 @@ export interface NavSection {
         @if (isMobileDrawer() || !collapsed()) {
           <!-- Expanded or Mobile Header: Large Bold Arabic Brand 'يونس' with Icon -->
           <div class="flex items-center gap-2.5 overflow-hidden">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F2BE45] to-[#D99B32] p-0.5 flex items-center justify-center shadow-[0_0_14px_rgba(242,190,69,0.4)] flex-shrink-0">
+            <div class="w-9 h-9 rounded-xl bg-[#F2BE45] p-0.5 flex items-center justify-center flex-shrink-0">
               <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
                 <!-- Perfume Bottle Vector Icon -->
                 <img
@@ -188,7 +188,7 @@ export interface NavSection {
       background-color: #F2BE45 !important;
       color: #1C1426 !important;
       font-weight: 700 !important;
-      box-shadow: 0 2px 10px rgba(242, 190, 69, 0.3) !important;
+      box-shadow: none !important;
     }
     .active-nav-item span {
       color: #1C1426 !important;

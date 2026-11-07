@@ -71,7 +71,7 @@ export function getCairoTodayIso(): string {
             type="button"
             id="print-sales-history-report-btn"
             (click)="openSalesReportModal()"
-            class="px-4 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] hover:text-[#FFD166] border border-[#F2BE45]/40 text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+            class="px-4 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
             title="طباعة تقرير سجل المبيعات والأرباح للفترة المحددة (A4)"
           >
             <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -420,7 +420,7 @@ export function getCairoTodayIso(): string {
                         <button
                           type="button"
                           (click)="reprintReceipt(inv.id)"
-                          class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#D99B32] hover:text-[#F2BE45] transition-colors cursor-pointer"
+                          class="p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors cursor-pointer"
                           title="إعادة طباعة الإيصال البسيط (DEC-07)"
                         >
                           <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
@@ -506,7 +506,7 @@ export function getCairoTodayIso(): string {
                   <button
                     type="button"
                     (click)="reprintReceipt(inv.id)"
-                    class="min-h-[38px] py-2 px-3.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-bold border border-[#F2BE45]/30 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    class="min-h-[38px] py-2 px-3.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-sm"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                     <span>طباعة الإيصال</span>

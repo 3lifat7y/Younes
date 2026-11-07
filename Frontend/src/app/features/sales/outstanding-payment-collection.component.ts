@@ -256,10 +256,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <button
                 type="submit"
                 [disabled]="isSubmitDisabled()"
-                class="w-full py-3.5 rounded-xl font-black text-sm text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
+                class="w-full py-3.5 rounded-xl font-black text-sm text-white bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 @if (isSubmitting()) {
-                  <span class="inline-block w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                  <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                   <span>جاري تسجيل الدفعة وتحديث الفاتورة...</span>
                 } @else {
                   <span>تأكيد تحصيل الدفعة وطباعة الإيصال المحّدث</span>

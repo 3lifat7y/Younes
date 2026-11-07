@@ -205,7 +205,7 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
 
             <app-button
               type="submit"
-              variant="primary"
+              variant="success"
               size="lg"
               class="w-full sm:w-auto"
               [loading]="isSubmitting()"

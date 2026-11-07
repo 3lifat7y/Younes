@@ -83,7 +83,7 @@ export interface LookupProductDisplay {
             <button
               type="button"
               (click)="startNewInvoice()"
-              class="min-h-[40px] px-3.5 sm:px-4 py-2 rounded-lg bg-gradient-to-r from-[#F2BE45] to-[#D99B32] text-[#1C1426] text-xs font-black shadow-md hover:shadow-[0_0_15px_rgba(242,190,69,0.4)] transition-all flex items-center gap-1.5 cursor-pointer"
+              class="min-h-[40px] px-3.5 sm:px-4 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs font-black shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
               title="بدء فاتورة بيع جديدة (F2)"
             >
               <span>بدء فاتورة جديدة [F2]</span>
@@ -214,8 +214,8 @@ export interface LookupProductDisplay {
           <div class="flex-1 flex flex-col items-center justify-center p-4">
             @if (!scannedLookupItem()) {
               <!-- Idle State: Waiting for Scan -->
-              <div class="w-full max-w-xl p-8 rounded-2xl bg-[#1C1426] border border-[#453157] text-center space-y-5 shadow-2xl animate-fade-in">
-                <div class="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-[#30213D] to-[#1C1426] border border-[#F2BE45]/40 flex items-center justify-center text-4xl shadow-[0_0_20px_rgba(242,190,69,0.15)]">
+              <div class="w-full max-w-xl p-8 rounded-2xl bg-[#1C1426] border border-[#453157] text-center space-y-5 shadow-sm animate-fade-in">
+                <div class="w-20 h-20 mx-auto rounded-2xl bg-[#30213D] border border-[#F2BE45]/40 flex items-center justify-center text-4xl shadow-sm">
                   🏷️
                 </div>
                 <div class="space-y-2">
@@ -228,7 +228,7 @@ export interface LookupProductDisplay {
                   <button
                     type="button"
                     (click)="startNewInvoice()"
-                    class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#F2BE45] to-[#D99B32] text-[#1C1426] text-xs font-black shadow-lg hover:shadow-[0_0_15px_rgba(242,190,69,0.4)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs font-black shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>بدء فاتورة جديدة [F2]</span>
                   </button>
@@ -431,7 +431,7 @@ export interface LookupProductDisplay {
                   type="button"
                   (click)="clearCart()"
                   [disabled]="cart().length === 0"
-                  class="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#7F1D1D]/30 hover:bg-[#7F1D1D] text-[#EF4444] hover:text-white text-xs font-semibold transition-colors disabled:opacity-40 cursor-pointer"
+                  class="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer shadow-sm"
                 >
                   إفراغ السلة
                 </button>
@@ -443,7 +443,7 @@ export interface LookupProductDisplay {
                     id="print-pos-receipt-btn"
                     (click)="printCurrentReceipt()"
                     [disabled]="cart().length === 0"
-                    class="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] hover:text-[#FFD166] border border-[#F2BE45]/40 text-xs font-bold transition-all shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+                    class="min-h-[40px] px-3.5 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white border border-[#14B8A6]/40 text-xs font-bold transition-all shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
                     title="طباعة إيصال الفاتورة الحالية (دون إتمام أو إلغاء البيع)"
                   >
                     <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -456,11 +456,11 @@ export interface LookupProductDisplay {
                     type="button"
                     (click)="saveDraft()"
                     [disabled]="cart().length === 0 || isSavingDraft() || isSaleCompleted()"
-                    class="min-h-[40px] px-4 py-2 rounded-lg bg-[#78350F] hover:bg-[#92400E] text-[#FCD34D] text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
+                    class="min-h-[40px] px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-colors shadow-sm disabled:opacity-40 cursor-pointer flex items-center gap-1.5"
                     title="حفظ المسودة في السيرفر دون خصم المخزون (F6)"
                   >
                     @if (isSavingDraft()) {
-                      <span class="inline-block w-3 h-3 border-2 border-[#FCD34D] border-t-transparent rounded-full animate-spin"></span>
+                      <span class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                     } @else {
                       
                     }
@@ -662,12 +662,12 @@ export interface LookupProductDisplay {
                   id="complete-sale-btn"
                   (click)="completeCheckout()"
                   [disabled]="isCheckoutDisabled()"
-                  class="w-full py-4 rounded-xl text-sm font-black text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+                  class="w-full py-4 rounded-xl text-sm font-bold text-white bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
                   @if (!pwaService.isOnline()) {
                     <span>⚠️ غير متصل بالإنترنت - إتمام البيع معطل</span>
                   } @else if (isCompletingSale()) {
-                    <span class="inline-block w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                    <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                     <span>جاري إتمام البيع وخصم المخزون...</span>
                   } @else if (isSaleCompleted()) {
                     <span>✓ تم إتمام البيع - إعادة طباعة الإيصال [F10]</span>

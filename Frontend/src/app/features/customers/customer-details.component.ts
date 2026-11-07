@@ -76,7 +76,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             <button
               type="button"
               (click)="openAdjustModal()"
-              class="px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-md"
+              class="px-3.5 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
               title="تسوية وتعديل الرصيد يدوياً"
             >
               
@@ -87,7 +87,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             <button
               type="button"
               (click)="openEditModal()"
-              class="px-3.5 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold border border-[#453157] transition-colors flex items-center gap-1.5 cursor-pointer"
+              class="px-3.5 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
               title="تعديل بيانات العميل"
             >
               
@@ -136,7 +136,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             <button
               type="button"
               (click)="openAdjustModal()"
-              class="px-4 py-2 rounded-lg bg-[#78350F] hover:bg-[#92400E] text-[#FCD34D] text-xs font-bold border border-[#F59E0B]/50 cursor-pointer"
+              class="px-4 py-2 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold cursor-pointer transition-colors"
             >
               تسجيل تسوية مالية
             </button>

@@ -183,10 +183,10 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
               <button
                 type="submit"
                 [disabled]="isFormInvalid() || isSubmitting()"
-                class="px-5 py-2.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] font-black transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                class="px-5 py-2.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
               >
                 @if (isSubmitting()) {
-                  <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                  <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 }
                 <span>تأكيد وحفظ التسوية المالية</span>
               </button>

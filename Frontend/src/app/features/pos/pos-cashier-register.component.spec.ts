@@ -51,6 +51,7 @@ describe('PosCashierRegisterComponent', () => {
     activeDraftId: ReturnType<typeof signal<number | null>>;
     saveSnapshot: jasmine.Spy;
     saveTemporaryCart: jasmine.Spy;
+    getTemporaryCart: jasmine.Spy;
     clearTemporaryCart: jasmine.Spy;
     clearActiveDraft: jasmine.Spy;
   };
@@ -180,6 +181,7 @@ describe('PosCashierRegisterComponent', () => {
       activeDraftId: signal<number | null>(null),
       saveSnapshot: jasmine.createSpy('saveSnapshot'),
       saveTemporaryCart: jasmine.createSpy('saveTemporaryCart'),
+      getTemporaryCart: jasmine.createSpy('getTemporaryCart').and.returnValue(null),
       clearTemporaryCart: jasmine.createSpy('clearTemporaryCart'),
       clearActiveDraft: jasmine.createSpy('clearActiveDraft')
     };

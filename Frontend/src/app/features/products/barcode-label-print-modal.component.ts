@@ -161,7 +161,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         </app-button>
 
         <app-button
-          variant="primary"
+          variant="print"
           size="md"
           [disabled]="isLoading() || !!error() || !labelData()"
           (btnClick)="printLabels()"

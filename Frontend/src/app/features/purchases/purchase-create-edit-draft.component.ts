@@ -310,10 +310,10 @@ interface LineItemView {
               type="button"
               (click)="saveInvoice(false)"
               [disabled]="isSaveDisabled()"
-              class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl text-xs font-bold text-[#FCD34D] bg-[#78350F] hover:bg-[#92400E] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-md flex items-center gap-2 cursor-pointer"
+              class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#EA580C] hover:bg-[#C2410C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2 cursor-pointer"
             >
               @if (isSubmitting() && !confirmingAfterSave()) {
-                <span class="inline-block w-3.5 h-3.5 border-2 border-[#FCD34D] border-t-transparent rounded-full animate-spin"></span>
+                <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 <span>جاري حفظ المسودة...</span>
               } @else {
                 <span>حفظ كمسودة (Save Draft)</span>
@@ -325,10 +325,10 @@ interface LineItemView {
               type="button"
               (click)="saveInvoice(true)"
               [disabled]="isSaveDisabled()"
-              class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl text-xs font-bold text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-lg flex items-center gap-2 cursor-pointer"
+              class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2 cursor-pointer"
             >
               @if (isSubmitting() && confirmingAfterSave()) {
-                <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 <span>جاري الاستلام وتحديث المخزون...</span>
               } @else {
                 <span>تأكيد الاستلام الفعلي للمخزن (DEC-11)</span>

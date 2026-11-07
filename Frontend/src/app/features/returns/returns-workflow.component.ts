@@ -410,7 +410,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 type="button"
                 (click)="openConfirmationModal()"
                 [disabled]="selectedCount() === 0 || returnsService.isLoading()"
-                class="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg"
+                class="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 @if (returnsService.isLoading()) {
                   <span class="animate-spin inline-block">🔄</span>
@@ -471,7 +471,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 type="button"
                 (click)="executeReturn()"
                 [disabled]="returnsService.isLoading()"
-                class="px-6 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
+                class="px-6 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-all flex items-center gap-1.5"
               >
                 @if (returnsService.isLoading()) {
                   <span class="animate-spin inline-block">🔄</span>
@@ -561,7 +561,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <button
                 type="button"
                 (click)="triggerBrowserPrint()"
-                class="flex-1 py-2 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                class="flex-1 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span>🖨️</span>
                 <span>طباعة الإيصال الحراري</span>

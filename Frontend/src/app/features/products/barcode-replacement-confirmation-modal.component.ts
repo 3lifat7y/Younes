@@ -97,7 +97,7 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         </app-button>
 
         <app-button
-          variant="primary"
+          variant="success"
           size="md"
           [disabled]="!isAcknowledged() || isSubmitting()"
           [loading]="isSubmitting()"

@@ -35,10 +35,10 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
       <!-- Ambient Background Lighting & Subtle Decorative Geometry (Strictly clipped to prevent horizontal scroll) -->
       <div class="absolute inset-0 overflow-hidden pointer-events-none -z-10" aria-hidden="true">
         <!-- Top-Right Ambient Golden Radial Glow -->
-        <div class="absolute -top-24 -right-24 w-72 h-72 sm:w-96 sm:h-96 lg:w-[500px] lg:h-[500px] rounded-full bg-gradient-to-br from-[#F2BE45]/10 via-[#30213D]/20 to-transparent blur-3xl"></div>
+        <div class="absolute -top-24 -right-24 w-72 h-72 sm:w-96 sm:h-96 lg:w-[500px] lg:h-[500px] rounded-full bg-[#30213D]/20 blur-3xl"></div>
 
         <!-- Bottom-Left Ambient Purple Glow -->
-        <div class="absolute -bottom-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 lg:w-[500px] lg:h-[500px] rounded-full bg-gradient-to-tr from-[#30213D]/30 via-[#1C1426]/40 to-transparent blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 lg:w-[500px] lg:h-[500px] rounded-full bg-[#1C1426]/40 blur-3xl"></div>
 
         <!-- Center Ambient Glow -->
         <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 sm:w-[500px] sm:h-[500px] lg:w-[600px] lg:h-[600px] rounded-full bg-[#30213D]/15 blur-3xl"></div>
@@ -197,7 +197,7 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
             <button
               type="submit"
               [disabled]="loginForm.invalid || isLoading() || cooldownSeconds() > 0"
-              class="w-full mt-2 sm:mt-4 lg:mt-6 py-2.5 sm:py-3.5 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm lg:text-base text-[#1C1426] bg-gradient-to-r from-[#F2BE45] via-[#EAB308] to-[#D99B32] hover:brightness-105 active:scale-[0.99] transition-all duration-150 shadow-md sm:shadow-lg shadow-[#F2BE45]/20 flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-sans"
+              class="w-full mt-2 sm:mt-4 lg:mt-6 py-2.5 sm:py-3.5 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm lg:text-base text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] transition-all duration-150 shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-sans"
             >
               @if (isLoading()) {
                 <svg class="animate-spin w-4 h-4 sm:w-5 sm:h-5 text-[#1C1426]" fill="none" viewBox="0 0 24 24">
@@ -240,15 +240,15 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
           </div>
 
           <!-- Master Arabic Typography: "يُونُس" with Diacritics/Tashkeel and Concentric Halo Rings Centered Directly on It -->
-          <h1 class="brand-heading relative flex items-center justify-center text-3xl sm:text-5xl md:text-7xl lg:text-9xl font-black font-sans text-transparent bg-clip-text bg-gradient-to-b from-[#FFF7DE] via-[#F2BE45] to-[#D99B32] select-none py-0.5 px-2 sm:py-1 sm:px-3 lg:py-2 lg:px-4 overflow-visible leading-tight drop-shadow-[0_2px_12px_rgba(242,190,69,0.3)] lg:drop-shadow-[0_4px_24px_rgba(242,190,69,0.35)]">
+          <h1 class="brand-heading relative flex items-center justify-center text-3xl sm:text-5xl md:text-7xl lg:text-9xl font-black font-sans text-[#F2BE45] select-none py-0.5 px-2 sm:py-1 sm:px-3 lg:py-2 lg:px-4 overflow-visible leading-tight">
             <!-- Concentric Golden Halo Rings (Strictly and geometrically centered around Younes brand name) -->
             <div
               aria-hidden="true"
               class="brand-halo-center-container absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[180px] h-[180px] sm:w-[260px] sm:h-[260px] md:w-[380px] md:h-[380px] lg:w-[560px] lg:h-[560px] pointer-events-none -z-10 flex items-center justify-center select-none"
             >
               <!-- Ambient Golden/Plum Radial Glow -->
-              <div class="absolute w-36 h-36 sm:w-56 sm:h-56 lg:w-96 lg:h-96 rounded-full bg-gradient-to-tr from-[#30213D]/40 via-[#F2BE45]/10 to-transparent blur-2xl sm:blur-3xl pointer-events-none brand-ambient-glow"></div>
-              <div class="absolute w-28 h-28 sm:w-56 sm:h-56 lg:w-96 lg:h-96 rounded-full bg-gradient-to-tr from-[#30213D]/40 via-[#F2BE45]/10 to-transparent blur-2xl sm:blur-3xl pointer-events-none brand-ambient-glow"></div>
+              <div class="absolute w-36 h-36 sm:w-56 sm:h-56 lg:w-96 lg:h-96 rounded-full bg-[#30213D]/30 blur-2xl sm:blur-3xl pointer-events-none brand-ambient-glow"></div>
+              <div class="absolute w-28 h-28 sm:w-56 sm:h-56 lg:w-96 lg:h-96 rounded-full bg-[#30213D]/30 blur-2xl sm:blur-3xl pointer-events-none brand-ambient-glow"></div>
 
               <!-- Outer Ring: Smooth clockwise rotation with elegant pause between cycles -->
               <div class="absolute inset-0 rounded-full brand-halo-outer">
@@ -316,11 +316,11 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
 
           <!-- Arabic Subtitle: "للعطور ومستحضرات التجميل" with Golden Accent Lines -->
           <div class="flex items-center justify-center gap-2 sm:gap-3 lg:gap-4 mt-1 sm:mt-2 lg:mt-5 w-full max-w-[260px] sm:max-w-sm lg:max-w-md px-1">
-            <span class="flex-1 h-px bg-gradient-to-r from-transparent to-[#F2BE45]/70"></span>
+            <span class="flex-1 h-px bg-[#F2BE45]/60"></span>
             <h2 class="text-[11px] sm:text-sm md:text-base lg:text-xl font-medium text-[#F4EFF8] tracking-wider sm:tracking-widest font-sans select-none whitespace-nowrap">
               للعطور ومستحضرات التجميل
             </h2>
-            <span class="flex-1 h-px bg-gradient-to-l from-transparent to-[#F2BE45]/70"></span>
+            <span class="flex-1 h-px bg-[#F2BE45]/60"></span>
           </div>
 
           <!-- Subtle Luxury Brand Hallmark -->

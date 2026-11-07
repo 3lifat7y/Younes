@@ -78,11 +78,11 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               type="button"
               (click)="confirmReceiving()"
               [disabled]="isProcessingAction()"
-              class="px-3.5 py-2 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              class="px-3.5 py-2 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title="تأكيد الاستلام الفعلي وإيداع الكميات في المخزن (DEC-11)"
             >
               @if (isProcessingAction()) {
-                <span class="inline-block w-3.5 h-3.5 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               } @else {
                 
               }
@@ -91,7 +91,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
 
             <!-- Edit Draft -->
             <app-button
-              variant="primary"
+              variant="edit"
               size="sm"
               [routerLink]="['/purchases', invoice()?.id, 'edit']"
             >
@@ -114,7 +114,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
           @if (invoice()?.status === 'Received') {
             <!-- Edit Received Invoice (DEC-09 Admin Role) -->
             <app-button
-              variant="secondary"
+              variant="edit"
               size="sm"
               [routerLink]="['/purchases', invoice()?.id, 'edit']"
             >
