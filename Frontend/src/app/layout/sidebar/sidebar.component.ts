@@ -33,7 +33,7 @@ export interface NavSection {
     <aside
       [ngClass]="[
         'h-screen flex flex-col justify-between bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] select-none transition-all duration-300 z-30',
-        isMobileDrawer() ? 'w-full h-full border-l-0' : (collapsed() ? 'w-20' : 'w-64 xl:w-72')
+        isMobileDrawer() ? 'w-full h-full border-l-0' : (collapsed() ? 'w-20' : 'w-56 xl:w-64')
       ]"
     >
       <!-- Top Brand Identity Header & Toggle Button (Strictly h-16 matching Top Navbar) -->

@@ -67,7 +67,7 @@ test.describe('Sidebar Visual & Responsive Verification', () => {
     await submitBtn.click();
 
     await expect(page).toHaveURL(/.*dashboard/);
-    await expect(page.locator('app-dashboard-overview h1')).toContainText('لوحة العمليات اليومية');
+    await expect(page.locator('app-dashboard-overview h1').first()).toContainText('لوحة العمليات اليومية');
   });
 
   test('should completely omit perfume image and let navigation use available vertical space', async ({ page }) => {

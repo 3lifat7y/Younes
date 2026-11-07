@@ -54,7 +54,7 @@ import { PwaService } from '../../core/services/pwa.service';
           aria-label="قائمة التنقل الجانبية"
         >
           <div
-            class="fixed inset-y-0 right-0 w-72 max-w-[85vw] bg-[#1C1426] border-l border-[#453157] z-50 shadow-2xl flex flex-col justify-between"
+            class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#1C1426] border-l border-[#453157] z-50 shadow-2xl flex flex-col justify-between"
             (click)="$event.stopPropagation()"
           >
             <app-sidebar

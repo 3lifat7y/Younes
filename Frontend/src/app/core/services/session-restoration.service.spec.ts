@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SessionRestorationService } from './session-restoration.service';
+import { SessionRestorationService, TemporaryCartPayload } from './session-restoration.service';
 
 describe('SessionRestorationService', () => {
   let service: SessionRestorationService;
@@ -49,9 +49,9 @@ describe('SessionRestorationService', () => {
   });
 
   it('should save, retrieve, and clear temporary cart payload', () => {
-    const mockCart = {
-      items: [{ productId: 10, quantity: 2, unitPrice: 250 }],
-      customerNote: 'Fragrance gift box'
+    const mockCart: TemporaryCartPayload = {
+      cart: [{ productId: 10, quantity: 2, unitPrice: 250 }],
+      customer: { note: 'Fragrance gift box' }
     };
 
     service.saveTemporaryCart(mockCart);
