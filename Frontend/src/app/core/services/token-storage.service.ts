@@ -5,6 +5,8 @@ import { Injectable, signal } from '@angular/core';
  * Provides the token retrieval and persistence contract required by auth.interceptor
  * and auth.guard, without implementing the complete login UI or business workflows.
  * Prepares the foundation for Phase 03 (Authentication & System PIN).
+ * Uses dual-layer persistence (sessionStorage + localStorage) to survive mobile browser
+ * process drops, PWA standalone reloads, and refresh gestures.
  */
 @Injectable({
   providedIn: 'root'
@@ -25,11 +27,12 @@ export class TokenStorageService {
   }
 
   /**
-   * Persist a newly acquired JWT token
+   * Persist a newly acquired JWT token in both sessionStorage and localStorage
    */
   setToken(token: string): void {
     try {
       sessionStorage.setItem(this.storageKey, token);
+      localStorage.setItem(this.storageKey, token);
     } catch {
       // In restricted environments, in-memory signal still holds the token
     }
@@ -42,6 +45,9 @@ export class TokenStorageService {
   clearToken(): void {
     try {
       sessionStorage.removeItem(this.storageKey);
+      localStorage.removeItem(this.storageKey);
+      sessionStorage.removeItem('pos_token');
+      localStorage.removeItem('pos_token');
     } catch {
       // Fallback
     }
@@ -58,7 +64,10 @@ export class TokenStorageService {
 
   private getInitialToken(): string | null {
     try {
-      return sessionStorage.getItem(this.storageKey) || sessionStorage.getItem('pos_token');
+      return sessionStorage.getItem(this.storageKey)
+        || localStorage.getItem(this.storageKey)
+        || sessionStorage.getItem('pos_token')
+        || localStorage.getItem('pos_token');
     } catch {
       return null;
     }

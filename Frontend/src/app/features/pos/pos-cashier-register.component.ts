@@ -5,6 +5,7 @@ import {
   OnDestroy,
   signal,
   computed,
+  effect,
   HostListener,
   ElementRef,
   viewChild
@@ -200,7 +201,7 @@ export interface LookupProductDisplay {
           <div class="p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-3 flex-shrink-0">
             <app-product-search
               #lookupSearch
-              placeholder="امسح باركود العطر بالماسح الضوئي أو اكتب اسمه لمعاينة السعر والمواصفات... (F5)"
+              placeholder="امسح باركود العطر بالماسح الضوئي أو اكتب اسمه لمعاينة السعر والمواصفات..."
               [autoClearOnSelect]="true"
               [priceType]="'selling'"
               [enableGlobalScanner]="posMode() === 'PriceLookup'"
@@ -317,7 +318,7 @@ export interface LookupProductDisplay {
             <div class="p-3 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-2 flex-shrink-0">
               <app-product-search
                 #invoiceSearch
-                placeholder="امسح باركود العطر أو ابحث باسمه (إضافة فورية تلقائية للسلة)... (F5)"
+                placeholder="امسح باركود العطر أو ابحث باسمه (إضافة فورية تلقائية للسلة)..."
                 [autoClearOnSelect]="true"
                 [priceType]="'selling'"
                 [enableGlobalScanner]="posMode() === 'Invoice'"
@@ -834,12 +835,46 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     return false;
   });
 
+  constructor() {
+    effect(() => {
+      const currentCart = this.cart();
+      const currentCustomer = this.selectedCustomer();
+      const draftId = this.currentDraftId();
+      if (currentCart.length > 0) {
+        this.sessionRestoration.saveTemporaryCart({
+          draftId: draftId,
+          cart: currentCart,
+          customer: currentCustomer
+        });
+      } else {
+        if (!this.isCompletingSale()) {
+          this.sessionRestoration.clearTemporaryCart();
+        }
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.posService.getActiveDrafts().subscribe();
     this.setupRouteDraftListener();
     const rawDraftId = this.route.snapshot.paramMap.get('draftId') || this.route.snapshot.queryParamMap.get('draftId');
     if (!rawDraftId) {
-      this.restoreSessionDraftIfAny();
+      const restored = this.restoreTemporaryCartIfAny();
+      if (!restored) {
+        this.restoreSessionDraftIfAny();
+      }
+    }
+  }
+
+  @HostListener('window:beforeunload')
+  @HostListener('window:pagehide')
+  persistCartOnUnload(): void {
+    if (this.cart().length > 0 && !this.isSaleCompleted()) {
+      this.sessionRestoration.saveTemporaryCart({
+        draftId: this.currentDraftId(),
+        cart: this.cart(),
+        customer: this.selectedCustomer()
+      });
     }
   }
 
@@ -857,7 +892,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Global Keyboard Shortcuts (F2: New Invoice/Toggle Mode, F5: Focus Scanner, F6: Save Draft, F7: Toggle Drafts, F10: Checkout)
+  // Global Keyboard Shortcuts (F2: New Invoice/Toggle Mode, F6: Save Draft, F7: Toggle Drafts, F10: Checkout)
   @HostListener('window:keydown', ['$event'])
   handleGlobalShortcuts(event: KeyboardEvent): void {
     if (event.key === 'F2') {
@@ -871,9 +906,6 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       } else {
         this.switchToPriceLookup();
       }
-    } else if (event.key === 'F5') {
-      event.preventDefault();
-      this.focusScannerInput();
     } else if (event.key === 'F6') {
       event.preventDefault();
       this.saveDraft();
@@ -1506,6 +1538,23 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         }
       }
     );
+  }
+
+  private restoreTemporaryCartIfAny(): boolean {
+    const temp = this.sessionRestoration.getTemporaryCart();
+    if (temp && Array.isArray(temp.cart) && temp.cart.length > 0) {
+      this.posMode.set('Invoice');
+      this.cart.set(temp.cart);
+      if (temp.customer) {
+        this.selectedCustomer.set(temp.customer);
+      }
+      if (temp.draftId) {
+        this.currentDraftId.set(temp.draftId);
+      }
+      this.toastService.showInfo('تم استعادة سلة المبيعات تلقائياً بعد التحديث');
+      return true;
+    }
+    return false;
   }
 
   private restoreSessionDraftIfAny(): void {

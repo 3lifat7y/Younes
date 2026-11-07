@@ -9,6 +9,8 @@ import { LoginRequest, LoginResponseDto } from '../models/auth.models';
 /**
  * Core Authentication Service
  * Governs Shared System PIN login, JWT session claims, and single Admin role management.
+ * Persists operator claims across sessionStorage and localStorage so page refreshes and
+ * PWA standalone restarts maintain authentication seamlessly.
  * Reference: Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md
  */
 @Injectable({
@@ -77,6 +79,7 @@ export class AuthService {
     this.tokenStorage.clearToken();
     try {
       sessionStorage.removeItem(this.userStorageKey);
+      localStorage.removeItem(this.userStorageKey);
     } catch {
       // Fallback
     }
@@ -99,15 +102,16 @@ export class AuthService {
     this.username.set(response.username || 'System');
     this.expiresAtUtc.set(response.expiresAtUtc);
 
+    const userInfo = {
+      role: response.role || 'Admin',
+      username: response.username || 'System',
+      expiresAtUtc: response.expiresAtUtc
+    };
+
     try {
-      sessionStorage.setItem(
-        this.userStorageKey,
-        JSON.stringify({
-          role: response.role || 'Admin',
-          username: response.username || 'System',
-          expiresAtUtc: response.expiresAtUtc
-        })
-      );
+      const serialized = JSON.stringify(userInfo);
+      sessionStorage.setItem(this.userStorageKey, serialized);
+      localStorage.setItem(this.userStorageKey, serialized);
     } catch {
       // Memory fallback
     }
@@ -130,7 +134,7 @@ export class AuthService {
 
   private getStoredUserInfo(): { role?: string; username?: string; expiresAtUtc?: string } | null {
     try {
-      const data = sessionStorage.getItem(this.userStorageKey);
+      const data = sessionStorage.getItem(this.userStorageKey) || localStorage.getItem(this.userStorageKey);
       return data ? JSON.parse(data) : null;
     } catch {
       return null;

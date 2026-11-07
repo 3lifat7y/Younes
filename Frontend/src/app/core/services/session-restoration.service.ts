@@ -7,11 +7,18 @@ export interface SessionSnapshot {
   savedAtUtc: string;
 }
 
+export interface TemporaryCartPayload {
+  draftId?: number | null;
+  cart: any[];
+  customer?: any;
+  savedAtUtc?: string;
+}
+
 /**
  * Session Restoration Service
- * Captures non-sensitive navigation state, query filters, and working Sales Draft ID
- * prior to a lock event, and restores them seamlessly upon re-authentication without duplication.
- * Strictly prevents capturing /login routes to avoid circular redirect loops.
+ * Captures non-sensitive navigation state, query filters, working Sales Draft ID,
+ * and unsaved POS cashier cart state across page reloads (F5, browser reload, mobile pull-to-refresh).
+ * Mirrors storage across sessionStorage and localStorage so state survives browser refreshes and PWA restarts.
  * Reference: Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md
  */
 @Injectable({
@@ -40,7 +47,9 @@ export class SessionRestorationService {
     }
 
     try {
-      sessionStorage.setItem(this.snapshotStorageKey, JSON.stringify(snapshot));
+      const serialized = JSON.stringify(snapshot);
+      sessionStorage.setItem(this.snapshotStorageKey, serialized);
+      localStorage.setItem(this.snapshotStorageKey, serialized);
     } catch {
       // Memory fallback
     }
@@ -48,7 +57,7 @@ export class SessionRestorationService {
 
   getSnapshot(): SessionSnapshot | null {
     try {
-      const data = sessionStorage.getItem(this.snapshotStorageKey);
+      const data = sessionStorage.getItem(this.snapshotStorageKey) || localStorage.getItem(this.snapshotStorageKey);
       if (!data) return null;
       const parsed: SessionSnapshot = JSON.parse(data);
       if (parsed.previousRoute && parsed.previousRoute.startsWith('/login')) {
@@ -65,6 +74,7 @@ export class SessionRestorationService {
     this.activeDraftId.set(null);
     try {
       sessionStorage.removeItem(this.snapshotStorageKey);
+      localStorage.removeItem(this.snapshotStorageKey);
     } catch {
       // Fallback
     }
@@ -75,18 +85,25 @@ export class SessionRestorationService {
     this.clearSnapshot();
   }
 
-  saveTemporaryCart(cartPayload: unknown): void {
+  saveTemporaryCart(cartPayload: TemporaryCartPayload): void {
     try {
-      sessionStorage.setItem(this.cartRecoveryStorageKey, JSON.stringify(cartPayload));
+      const payloadWithTimestamp = {
+        ...cartPayload,
+        savedAtUtc: new Date().toISOString()
+      };
+      const serialized = JSON.stringify(payloadWithTimestamp);
+      sessionStorage.setItem(this.cartRecoveryStorageKey, serialized);
+      localStorage.setItem(this.cartRecoveryStorageKey, serialized);
     } catch {
       // Fallback
     }
   }
 
-  getTemporaryCart(): unknown | null {
+  getTemporaryCart(): TemporaryCartPayload | null {
     try {
-      const data = sessionStorage.getItem(this.cartRecoveryStorageKey);
-      return data ? JSON.parse(data) : null;
+      const data = sessionStorage.getItem(this.cartRecoveryStorageKey) || localStorage.getItem(this.cartRecoveryStorageKey);
+      if (!data) return null;
+      return JSON.parse(data);
     } catch {
       return null;
     }
@@ -95,6 +112,7 @@ export class SessionRestorationService {
   clearTemporaryCart(): void {
     try {
       sessionStorage.removeItem(this.cartRecoveryStorageKey);
+      localStorage.removeItem(this.cartRecoveryStorageKey);
     } catch {
       // Fallback
     }

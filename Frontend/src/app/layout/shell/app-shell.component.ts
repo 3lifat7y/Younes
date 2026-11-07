@@ -1,4 +1,4 @@
-import { Component, signal, HostListener, inject, effect } from '@angular/core';
+import { Component, signal, HostListener, inject, effect, AfterViewInit, OnDestroy, ElementRef, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -8,6 +8,8 @@ import { HeaderComponent } from '../topbar/header.component';
 import { ToastContainerComponent } from '../../shared/components/toast/toast-container.component';
 import { ActiveDraftsDrawerComponent } from '../../features/pos/active-drafts-drawer.component';
 import { IosInstallModalComponent } from '../../shared/components/pwa/ios-install-modal.component';
+import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to-refresh/pull-to-refresh-indicator.component';
+import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
 import { PwaService } from '../../core/services/pwa.service';
 
 /**
@@ -29,7 +31,8 @@ import { PwaService } from '../../core/services/pwa.service';
     HeaderComponent,
     ToastContainerComponent,
     ActiveDraftsDrawerComponent,
-    IosInstallModalComponent
+    IosInstallModalComponent,
+    PullToRefreshIndicatorComponent
   ],
   template: `
     <div class="h-full min-h-screen h-[100dvh] w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
@@ -105,7 +108,10 @@ import { PwaService } from '../../core/services/pwa.service';
         }
 
         <!-- Main Viewport Canvas (Deep Plum #100B18 with fluid touch scrolling and hidden scrollbars on mobile) -->
-        <main class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-[#100B18] focus:outline-none touch-scroll hide-scrollbar safe-bottom">
+        <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-[#100B18] focus:outline-none touch-scroll hide-scrollbar safe-bottom relative">
+          <!-- Mobile & PWA Pull-to-Refresh Indicator -->
+          <app-pull-to-refresh-indicator />
+
           <router-outlet />
         </main>
       </div>
@@ -126,13 +132,16 @@ import { PwaService } from '../../core/services/pwa.service';
     </div>
   `
 })
-export class AppShellComponent {
+export class AppShellComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   readonly pwa = inject(PwaService);
+  private readonly ptr = inject(PullToRefreshService);
 
   readonly sidebarCollapsed = signal<boolean>(false);
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly draftsDrawerOpen = signal<boolean>(false);
+  readonly mainViewportRef = viewChild<ElementRef<HTMLElement>>('mainViewport');
+  private ptrTeardown?: () => void;
 
   constructor() {
     // Automatically close mobile navigation drawer when route changes
@@ -146,6 +155,19 @@ export class AppShellComponent {
           this.closeMobileMenu();
         }
       });
+  }
+
+  ngAfterViewInit(): void {
+    const el = this.mainViewportRef()?.nativeElement;
+    if (el) {
+      this.ptrTeardown = this.ptr.attach(el);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.ptrTeardown) {
+      this.ptrTeardown();
+    }
   }
 
   toggleSidebar(): void {

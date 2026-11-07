@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, NgZone, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, signal, OnInit, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,6 +7,8 @@ import { LockService } from '../../core/services/lock.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { ToastService } from '../../core/services/toast.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
+import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to-refresh/pull-to-refresh-indicator.component';
+import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
 
 /**
  * System PIN Login & Terminal Unlock Component
@@ -21,10 +23,15 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
   standalone: true,
   imports: [
     CommonModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    PullToRefreshIndicatorComponent
   ],
   template: `
-    <div class="min-h-[100dvh] w-full max-w-full bg-[#100B18] text-[#F4EFF8] flex flex-col lg:flex-row justify-center lg:justify-start items-center relative overflow-x-hidden overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar select-none py-3 sm:py-6 lg:py-0" dir="rtl">
+    <div #loginContainer id="loginContainer" class="min-h-[100dvh] w-full max-w-full bg-[#100B18] text-[#F4EFF8] flex flex-col lg:flex-row justify-center lg:justify-start items-center relative overflow-x-hidden overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar select-none py-3 sm:py-6 lg:py-0" dir="rtl">
+      <!-- Mobile & PWA Pull-to-Refresh Indicator -->
+      <div class="w-full absolute top-2 inset-x-0 z-50 flex justify-center pointer-events-none">
+        <app-pull-to-refresh-indicator />
+      </div>
       <!-- Ambient Background Lighting & Subtle Decorative Geometry (Strictly clipped to prevent horizontal scroll) -->
       <div class="absolute inset-0 overflow-hidden pointer-events-none -z-10" aria-hidden="true">
         <!-- Top-Right Ambient Golden Radial Glow -->
@@ -488,7 +495,7 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
     }
   `]
 })
-export class SystemPinLoginComponent implements OnInit {
+export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -499,6 +506,10 @@ export class SystemPinLoginComponent implements OnInit {
   private readonly ngZone = inject(NgZone);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly inactivityLock = inject(InactivityLockService, { optional: true });
+  private readonly ptr = inject(PullToRefreshService);
+
+  readonly loginContainerRef = viewChild<ElementRef<HTMLElement>>('loginContainer');
+  private ptrTeardown?: () => void;
 
   readonly loginForm: FormGroup = this.fb.group({
     pin: ['', [Validators.required, Validators.pattern(/^[0-9]{6,8}$/)]]
@@ -521,6 +532,22 @@ export class SystemPinLoginComponent implements OnInit {
     }
 
     this.lockParam = this.route.snapshot.queryParamMap.get('locked');
+  }
+
+  ngAfterViewInit(): void {
+    const el = this.loginContainerRef()?.nativeElement;
+    if (el) {
+      this.ptrTeardown = this.ptr.attach(el);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.ptrTeardown) {
+      this.ptrTeardown();
+    }
+    if (this.cooldownTimer) {
+      clearInterval(this.cooldownTimer);
+    }
   }
 
   get pinValue(): string {
