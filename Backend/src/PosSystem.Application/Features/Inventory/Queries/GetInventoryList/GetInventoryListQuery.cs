@@ -65,9 +65,9 @@ public class GetInventoryListQueryHandler : IRequestHandler<GetInventoryListQuer
                 i.Product!.Name,
                 i.Product.Barcode != null ? i.Product.Barcode.BarcodeNumber : null,
                 i.Product.CategoryId,
-                i.Product.Category != null ? i.Product.Category.Name : string.Empty,
+                i.Product.Category != null ? i.Product.Category.Name : null,
                 i.Product.SupplierId,
-                i.Product.Supplier != null ? i.Product.Supplier.Name : string.Empty,
+                i.Product.Supplier != null ? i.Product.Supplier.Name : null,
                 i.Product.SellingPrice,
                 i.AvailableQuantity,
                 i.LastUpdatedUtc))

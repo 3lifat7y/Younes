@@ -6,10 +6,10 @@
 export interface ProductDto {
   id: number;
   name: string;
-  categoryId: number;
-  categoryName: string;
-  supplierId: number;
-  supplierName: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  supplierId: number | null;
+  supplierName: string | null;
   defaultPurchasePrice: number;
   sellingPrice: number;
   barcodeNumber: string | null;
@@ -19,16 +19,16 @@ export interface ProductDto {
 
 export interface CreateProductRequest {
   name: string;
-  categoryId: number;
-  supplierId: number;
+  categoryId: number | null;
+  supplierId: number | null;
   defaultPurchasePrice: number;
   sellingPrice: number;
 }
 
 export interface UpdateProductRequest {
   name: string;
-  categoryId: number;
-  supplierId: number;
+  categoryId: number | null;
+  supplierId: number | null;
   defaultPurchasePrice: number;
   sellingPrice: number;
 }

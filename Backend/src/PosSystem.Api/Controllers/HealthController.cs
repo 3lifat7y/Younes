@@ -10,6 +10,8 @@ namespace PosSystem.Api.Controllers;
 public class HealthController : ControllerBase
 {
     [HttpGet("/api/health")]
+    [HttpGet("/api/v1/health")]
+    [HttpGet("/health")]
     [AllowAnonymous]
     public IActionResult GetHealth()
     {

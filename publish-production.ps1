@@ -1,0 +1,111 @@
+# ==============================================================================
+# Younes POS – Automated Production Publish & Verification Script
+# Target Production URLs:
+#   Frontend:    https://younespos.runasp.net/
+#   Backend API: https://nabilbackend.runasp.net/
+# ==============================================================================
+
+$ErrorActionPreference = "Stop"
+
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host " Younes POS - Production Publish & Verification Pipeline" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
+
+# 1. Stop any running instances
+Write-Host "`n[1/5] Checking for running backend instances..." -ForegroundColor Yellow
+Get-Process PosSystem.Api -ErrorAction SilentlyContinue | Stop-Process -Force
+Write-Host "  Backend processes clear." -ForegroundColor Green
+
+# 2. Build & Publish Backend (.NET 10 LTS)
+Write-Host "`n[2/5] Publishing Backend (Release mode)..." -ForegroundColor Yellow
+$backendPublishDir = "Backend/publish"
+if (Test-Path $backendPublishDir) {
+    Remove-Item $backendPublishDir -Recurse -Force
+}
+dotnet publish Backend/src/PosSystem.Api/PosSystem.Api.csproj -c Release -o $backendPublishDir
+if ($LASTEXITCODE -ne 0) {
+    throw "Backend publish failed!"
+}
+Write-Host "  Backend published successfully to $backendPublishDir" -ForegroundColor Green
+
+# 3. Generate Idempotent Database Migrations SQL Script
+Write-Host "`n[3/5] Generating database migrations SQL script..." -ForegroundColor Yellow
+dotnet ef migrations script -i -p Backend/src/PosSystem.Infrastructure -s Backend/src/PosSystem.Api -o "$backendPublishDir/migrations.sql"
+if ($LASTEXITCODE -ne 0) {
+    throw "Migrations script generation failed!"
+}
+Write-Host "  Generated $backendPublishDir/migrations.sql" -ForegroundColor Green
+
+# 4. Build Frontend (Angular 19 Production)
+Write-Host "`n[4/5] Building Frontend for Production..." -ForegroundColor Yellow
+Push-Location Frontend
+try {
+    npm run build:prod
+    if ($LASTEXITCODE -ne 0) {
+        throw "Frontend production build failed!"
+    }
+}
+finally {
+    Pop-Location
+}
+Write-Host "  Frontend built successfully to Frontend/dist/frontend/browser" -ForegroundColor Green
+
+# 5. Production Artifacts Verification
+Write-Host "`n[5/5] Verifying Production Artifacts & Security..." -ForegroundColor Yellow
+
+# Verify Backend web.config
+$backendWebConfig = "$backendPublishDir/web.config"
+if (-not (Test-Path $backendWebConfig)) {
+    throw "Verification FAILED: $backendWebConfig is missing!"
+}
+Write-Host "  [OK] Backend web.config exists (AspNetCoreModuleV2 in-process hosting)." -ForegroundColor Green
+
+# Verify Backend appsettings.Production.json
+$backendAppsettings = "$backendPublishDir/appsettings.Production.json"
+if (-not (Test-Path $backendAppsettings)) {
+    throw "Verification FAILED: $backendAppsettings is missing!"
+}
+$appsettingsContent = Get-Content $backendAppsettings -Raw
+if (-not $appsettingsContent.Contains("https://younespos.runasp.net")) {
+    throw "Verification FAILED: $backendAppsettings does not contain https://younespos.runasp.net CORS origin!"
+}
+Write-Host "  [OK] Backend appsettings.Production.json contains CORS origin https://younespos.runasp.net." -ForegroundColor Green
+
+# Verify Frontend web.config
+$frontendWebConfig = "Frontend/dist/frontend/browser/web.config"
+if (-not (Test-Path $frontendWebConfig)) {
+    throw "Verification FAILED: $frontendWebConfig is missing!"
+}
+Write-Host "  [OK] Frontend web.config exists (IIS URL Rewrite SPA routing)." -ForegroundColor Green
+
+# Verify Frontend production API base URL
+$frontendJsFiles = Get-ChildItem -Path "Frontend/dist/frontend/browser" -Filter "*.js"
+$backendUrlFound = $false
+$localhostFound = $false
+
+foreach ($file in $frontendJsFiles) {
+    $content = Get-Content $file.FullName -Raw
+    if ($content.Contains("https://nabilbackend.runasp.net/api/v1")) {
+        $backendUrlFound = $true
+    }
+    if ($content.Contains("localhost:5072") -or $content.Contains("localhost:7101") -or $content.Contains("localhost:4200")) {
+        $localhostFound = $true
+    }
+}
+
+if (-not $backendUrlFound) {
+    throw "Verification FAILED: Production bundles do not contain 'https://nabilbackend.runasp.net/api/v1'!"
+}
+Write-Host "  [OK] Production API URL 'https://nabilbackend.runasp.net/api/v1' bundled in frontend." -ForegroundColor Green
+
+if ($localhostFound) {
+    throw "Verification FAILED: Hardcoded localhost API references detected in frontend bundles!"
+}
+Write-Host "  [OK] Zero localhost API references in production bundles." -ForegroundColor Green
+
+Write-Host "`n============================================================" -ForegroundColor Cyan
+Write-Host " SUCCESS: Production Deployment Files are Ready!" -ForegroundColor Cyan
+Write-Host " - Backend Upload Folder:  Backend/publish/" -ForegroundColor Cyan
+Write-Host " - Frontend Upload Folder: Frontend/dist/frontend/browser/" -ForegroundColor Cyan
+Write-Host " - SQL Migration Script:   Backend/publish/migrations.sql" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan

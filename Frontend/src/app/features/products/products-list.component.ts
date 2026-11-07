@@ -166,12 +166,12 @@ import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.com
 
                 <!-- Category -->
                 <td class="px-4 py-3.5 text-xs text-[#B9AFC2]">
-                  {{ prod.categoryName }}
+                  {{ prod.categoryName || '—' }}
                 </td>
 
                 <!-- Supplier -->
                 <td class="px-4 py-3.5 text-xs text-[#B9AFC2]">
-                  {{ prod.supplierName }}
+                  {{ prod.supplierName || '—' }}
                 </td>
 
                 <!-- Default Purchase Price -->

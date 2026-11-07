@@ -109,4 +109,49 @@ public class CreateProductCommandValidatorTests
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateProductCommand.SupplierId));
     }
+
+    [Fact]
+    public void Validate_WhenCategoryIdAndSupplierIdAreNull_ShouldPass()
+    {
+        var command = new CreateProductCommand(
+            "Standalone Perfume",
+            CategoryId: null,
+            SupplierId: null,
+            DefaultPurchasePrice: 100m,
+            SellingPrice: 200m);
+
+        var result = _validator.Validate(command);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Validate_WhenCategoryIdIsNullAndSupplierIdIsValid_ShouldPass()
+    {
+        var command = new CreateProductCommand(
+            "Supplier Only Perfume",
+            CategoryId: null,
+            SupplierId: 1,
+            DefaultPurchasePrice: 100m,
+            SellingPrice: 200m);
+
+        var result = _validator.Validate(command);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Validate_WhenCategoryIdIsValidAndSupplierIdIsNull_ShouldPass()
+    {
+        var command = new CreateProductCommand(
+            "Category Only Perfume",
+            CategoryId: 1,
+            SupplierId: null,
+            DefaultPurchasePrice: 100m,
+            SellingPrice: 200m);
+
+        var result = _validator.Validate(command);
+
+        result.IsValid.Should().BeTrue();
+    }
 }

@@ -128,8 +128,8 @@ public class ProductsController : ApiControllerBase
 
 public record UpdateProductRequest(
     string Name,
-    int CategoryId,
-    int SupplierId,
+    int? CategoryId,
+    int? SupplierId,
     decimal DefaultPurchasePrice,
     decimal SellingPrice);
 

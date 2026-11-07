@@ -68,13 +68,15 @@ builder.Services.AddCors(options =>
     options.AddPolicy("DefaultCorsPolicy", policy =>
     {
         var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
-        var defaultOrigins = new[]
-        {
-            "http://localhost:4200",
-            "https://localhost:4200",
-            "http://localhost:3000",
-            "http://localhost:5173"
-        };
+        var defaultOrigins = builder.Environment.IsProduction()
+            ? new[] { "https://younespos.runasp.net" }
+            : new[]
+            {
+                "http://localhost:4200",
+                "https://localhost:4200",
+                "http://localhost:3000",
+                "http://localhost:5173"
+            };
 
         var origins = (configuredOrigins != null && configuredOrigins.Length > 0)
             ? configuredOrigins
@@ -108,14 +110,23 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+// Forwarded Headers for IIS / Reverse Proxy (enables proper client IP for rate limiting and HTTPS detection)
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto
+});
+
 // Global Exception Handling RFC 7807 ProblemDetails
 app.UseMiddleware<GlobalExceptionHandlerMiddleware>();
 
 // Serilog Request Logging
 app.UseSerilogRequestLogging();
 
-// Swagger configuration (Development & Testing)
-if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+// Swagger configuration (Development, Testing, or explicitly enabled in Production via configuration)
+var enableSwagger = builder.Configuration.GetValue<bool?>("Swagger:Enabled")
+    ?? (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"));
+
+if (enableSwagger)
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
@@ -137,6 +148,17 @@ app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Root endpoint confirming backend online status
+app.MapGet("/", () => Results.Ok(new
+{
+    name = "Younes Perfumes & Cosmetics POS API",
+    status = "Online",
+    environment = app.Environment.EnvironmentName,
+    timestamp = DateTime.UtcNow,
+    documentation = "/swagger",
+    health = "/api/health"
+}));
 
 app.MapControllers();
 

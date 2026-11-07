@@ -37,9 +37,9 @@ public class LookupBarcodeQueryHandler : IRequestHandler<LookupBarcodeQuery, Bar
                 p.Id,
                 p.Name,
                 p.CategoryId,
-                p.Category?.Name ?? string.Empty,
+                p.Category?.Name,
                 p.SupplierId,
-                p.Supplier?.Name ?? string.Empty,
+                p.Supplier?.Name,
                 p.SellingPrice,
                 p.DefaultPurchasePrice,
                 barcode.BarcodeNumber);

@@ -11,10 +11,10 @@ export interface InventoryItemDto {
   productId: number;
   productName: string;
   barcodeNumber: string | null;
-  categoryId: number;
-  categoryName: string;
-  supplierId: number;
-  supplierName: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  supplierId: number | null;
+  supplierName: string | null;
   sellingPrice: number;
   availableQuantity: number;
   lastUpdatedUtc: string;

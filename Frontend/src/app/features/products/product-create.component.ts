@@ -86,7 +86,7 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <label class="text-xs font-medium text-[#B9AFC2]">
-                  التصنيف الرئيسي <span class="text-[#EF4444]">*</span>
+                  التصنيف الرئيسي <span class="text-[10px] text-[#8E829B] font-normal">(اختياري)</span>
                 </label>
                 <button
                   type="button"
@@ -99,23 +99,19 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
               <select
                 formControlName="categoryId"
                 class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
-                [ngClass]="{ 'border-[#EF4444]': isFieldInvalid('categoryId') }"
               >
-                <option [ngValue]="null" disabled>اختر التصنيف...</option>
+                <option [ngValue]="null">بدون تصنيف (اختياري)</option>
                 @for (cat of categoriesLookup(); track cat.id) {
                   <option [ngValue]="cat.id">{{ cat.name }}</option>
                 }
               </select>
-              @if (isFieldInvalid('categoryId')) {
-                <p class="mt-1 text-xs text-[#EF4444]">يرجى اختيار تصنيف المنتج.</p>
-              }
             </div>
 
             <!-- Supplier Selector -->
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <label class="text-xs font-medium text-[#B9AFC2]">
-                  المورد / جهة التوريد <span class="text-[#EF4444]">*</span>
+                  المورد / جهة التوريد <span class="text-[10px] text-[#8E829B] font-normal">(اختياري)</span>
                 </label>
                 <button
                   type="button"
@@ -128,16 +124,12 @@ import { SupplierCreateEditModalComponent } from '../suppliers/supplier-create-e
               <select
                 formControlName="supplierId"
                 class="w-full rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
-                [ngClass]="{ 'border-[#EF4444]': isFieldInvalid('supplierId') }"
               >
-                <option [ngValue]="null" disabled>اختر المورد...</option>
+                <option [ngValue]="null">بدون مورد (اختياري)</option>
                 @for (sup of suppliersLookup(); track sup.id) {
                   <option [ngValue]="sup.id">{{ sup.name }}</option>
                 }
               </select>
-              @if (isFieldInvalid('supplierId')) {
-                <p class="mt-1 text-xs text-[#EF4444]">يرجى تحديد المورد.</p>
-              }
             </div>
           </div>
 
@@ -252,8 +244,8 @@ export class ProductCreateComponent implements OnInit {
 
   readonly form: FormGroup = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(200)]],
-    categoryId: [null, [Validators.required]],
-    supplierId: [null, [Validators.required]],
+    categoryId: [null],
+    supplierId: [null],
     defaultPurchasePrice: [null, [Validators.min(0)]],
     sellingPrice: [null, [Validators.required, Validators.min(0.01)]]
   });
@@ -321,8 +313,8 @@ export class ProductCreateComponent implements OnInit {
     const val = this.form.value;
     const request = {
       name: val.name.trim(),
-      categoryId: Number(val.categoryId),
-      supplierId: Number(val.supplierId),
+      categoryId: val.categoryId != null && val.categoryId !== '' ? Number(val.categoryId) : null,
+      supplierId: val.supplierId != null && val.supplierId !== '' ? Number(val.supplierId) : null,
       defaultPurchasePrice: Number(val.defaultPurchasePrice),
       sellingPrice: Number(val.sellingPrice)
     };

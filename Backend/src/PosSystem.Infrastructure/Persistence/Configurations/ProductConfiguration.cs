@@ -21,10 +21,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             .IsRequired();
 
         builder.Property(p => p.CategoryId)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(p => p.SupplierId)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(p => p.DefaultPurchasePrice)
             .HasPrecision(18, 4)
@@ -69,11 +69,13 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasOne(p => p.Category)
             .WithMany()
             .HasForeignKey(p => p.CategoryId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(p => p.Supplier)
             .WithMany()
             .HasForeignKey(p => p.SupplierId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(p => p.Barcode)

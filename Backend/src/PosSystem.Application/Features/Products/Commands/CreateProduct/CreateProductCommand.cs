@@ -10,8 +10,8 @@ namespace PosSystem.Application.Features.Products.Commands.CreateProduct;
 
 public record CreateProductCommand(
     string Name,
-    int CategoryId,
-    int SupplierId,
+    int? CategoryId,
+    int? SupplierId,
     decimal DefaultPurchasePrice,
     decimal SellingPrice) : IRequest<ProductDto>;
 
@@ -25,10 +25,10 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
             .MaximumLength(200).WithMessage("Product name cannot exceed 200 characters.");
 
         RuleFor(x => x.CategoryId)
-            .GreaterThan(0).WithMessage("Valid category ID is required.");
+            .GreaterThan(0).When(x => x.CategoryId.HasValue).WithMessage("Valid category ID is required.");
 
         RuleFor(x => x.SupplierId)
-            .GreaterThan(0).WithMessage("Valid supplier ID is required.");
+            .GreaterThan(0).When(x => x.SupplierId.HasValue).WithMessage("Valid supplier ID is required.");
 
         RuleFor(x => x.DefaultPurchasePrice)
             .GreaterThanOrEqualTo(0).WithMessage("Default purchase price cannot be negative.");
@@ -49,18 +49,26 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
 
     public async Task<ProductDto> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
-        var category = await _context.Categories
-            .FirstOrDefaultAsync(c => c.Id == request.CategoryId, cancellationToken);
-        if (category == null)
+        Category? category = null;
+        if (request.CategoryId.HasValue)
         {
-            throw new EntityNotFoundException(nameof(Category), request.CategoryId);
+            category = await _context.Categories
+                .FirstOrDefaultAsync(c => c.Id == request.CategoryId.Value, cancellationToken);
+            if (category == null)
+            {
+                throw new EntityNotFoundException(nameof(Category), request.CategoryId.Value);
+            }
         }
 
-        var supplier = await _context.Suppliers
-            .FirstOrDefaultAsync(s => s.Id == request.SupplierId, cancellationToken);
-        if (supplier == null)
+        Supplier? supplier = null;
+        if (request.SupplierId.HasValue)
         {
-            throw new EntityNotFoundException(nameof(Supplier), request.SupplierId);
+            supplier = await _context.Suppliers
+                .FirstOrDefaultAsync(s => s.Id == request.SupplierId.Value, cancellationToken);
+            if (supplier == null)
+            {
+                throw new EntityNotFoundException(nameof(Supplier), request.SupplierId.Value);
+            }
         }
 
         var trimmedName = request.Name.Trim();
@@ -87,9 +95,9 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
             product.Id,
             product.Name,
             product.CategoryId,
-            category.Name,
+            category?.Name,
             product.SupplierId,
-            supplier.Name,
+            supplier?.Name,
             product.DefaultPurchasePrice,
             product.SellingPrice,
             null,

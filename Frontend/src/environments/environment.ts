@@ -12,6 +12,10 @@ export const environment = {
    */
   apiBaseUrl: 'http://localhost:5072/api/v1',
   /**
+   * Local development backend host URL
+   */
+  backendUrl: 'http://localhost:5072',
+  /**
    * Timezone pinned for all retail calendar and reporting intervals
    */
   timeZone: 'Africa/Cairo',

@@ -6,10 +6,10 @@ namespace PosSystem.Application.Features.Barcodes.DTOs;
 public record BarcodeLookupDto(
     int ProductId,
     string ProductName,
-    int CategoryId,
-    string CategoryName,
-    int SupplierId,
-    string SupplierName,
+    int? CategoryId,
+    string? CategoryName,
+    int? SupplierId,
+    string? SupplierName,
     decimal SellingPrice,
     decimal DefaultPurchasePrice,
     string BarcodeNumber);

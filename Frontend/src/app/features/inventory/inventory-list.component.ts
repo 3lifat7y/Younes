@@ -332,7 +332,7 @@ import { ProductDto } from '../../core/models/product.models';
                       {{ item.productName }}
                     </a>
                     <span class="text-[11px] text-[#B9AFC2] block truncate">
-                      {{ item.categoryName }} • {{ item.supplierName }}
+                      {{ item.categoryName || 'بدون تصنيف' }} • {{ item.supplierName || 'بدون مورد' }}
                     </span>
                   </div>
                   <div>

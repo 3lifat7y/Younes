@@ -61,6 +61,131 @@ public class ProductsEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task CreateProduct_WithCategoryOnly_ShouldReturn_201Created()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var categoryId = await CreateCategoryAsync(token);
+        var productName = $"CatOnly_{Guid.NewGuid():N}"[..22];
+
+        var command = new CreateProductCommand(
+            productName,
+            categoryId,
+            SupplierId: null,
+            DefaultPurchasePrice: 120m,
+            SellingPrice: 280m);
+
+        var request = CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/products", token, command);
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await response.Content.ReadFromJsonAsync<ProductDto>();
+        created.Should().NotBeNull();
+        created!.CategoryId.Should().Be(categoryId);
+        created.CategoryName.Should().NotBeNullOrWhiteSpace();
+        created.SupplierId.Should().BeNull();
+        created.SupplierName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task CreateProduct_WithSupplierOnly_ShouldReturn_201Created()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var supplierId = await CreateSupplierAsync(token);
+        var productName = $"SupOnly_{Guid.NewGuid():N}"[..22];
+
+        var command = new CreateProductCommand(
+            productName,
+            CategoryId: null,
+            supplierId,
+            DefaultPurchasePrice: 110m,
+            SellingPrice: 250m);
+
+        var request = CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/products", token, command);
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await response.Content.ReadFromJsonAsync<ProductDto>();
+        created.Should().NotBeNull();
+        created!.CategoryId.Should().BeNull();
+        created.CategoryName.Should().BeNull();
+        created.SupplierId.Should().Be(supplierId);
+        created.SupplierName.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public async Task CreateProduct_WithoutCategoryOrSupplier_ShouldReturn_201Created()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var productName = $"Standalone_{Guid.NewGuid():N}"[..22];
+
+        var command = new CreateProductCommand(
+            productName,
+            CategoryId: null,
+            SupplierId: null,
+            DefaultPurchasePrice: 90m,
+            SellingPrice: 190m);
+
+        var request = CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/products", token, command);
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await response.Content.ReadFromJsonAsync<ProductDto>();
+        created.Should().NotBeNull();
+        created!.CategoryId.Should().BeNull();
+        created.CategoryName.Should().BeNull();
+        created.SupplierId.Should().BeNull();
+        created.SupplierName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UpdateProduct_TransitionsBetweenAllCombinations_ShouldSucceed()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var categoryId = await CreateCategoryAsync(token);
+        var supplierId = await CreateSupplierAsync(token);
+        var initialName = $"Transition_{Guid.NewGuid():N}"[..22];
+
+        // 1. Create with Both
+        var createCmd = new CreateProductCommand(initialName, categoryId, supplierId, 100m, 200m);
+        var createReq = CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/products", token, createCmd);
+        var createRes = await _client.SendAsync(createReq);
+        var product = await createRes.Content.ReadFromJsonAsync<ProductDto>();
+
+        // 2. Transition to Neither (null Category, null Supplier)
+        var update1 = new UpdateProductRequest(product!.Name, null, null, 105m, 210m);
+        var updateReq1 = CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/products/{product.Id}", token, update1);
+        var updateRes1 = await _client.SendAsync(updateReq1);
+        updateRes1.StatusCode.Should().Be(HttpStatusCode.OK);
+        var resDto1 = await updateRes1.Content.ReadFromJsonAsync<ProductDto>();
+        resDto1!.CategoryId.Should().BeNull();
+        resDto1.CategoryName.Should().BeNull();
+        resDto1.SupplierId.Should().BeNull();
+        resDto1.SupplierName.Should().BeNull();
+
+        // 3. Transition to Category Only
+        var update2 = new UpdateProductRequest(product.Name, categoryId, null, 110m, 220m);
+        var updateReq2 = CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/products/{product.Id}", token, update2);
+        var updateRes2 = await _client.SendAsync(updateReq2);
+        updateRes2.StatusCode.Should().Be(HttpStatusCode.OK);
+        var resDto2 = await updateRes2.Content.ReadFromJsonAsync<ProductDto>();
+        resDto2!.CategoryId.Should().Be(categoryId);
+        resDto2.CategoryName.Should().NotBeNullOrWhiteSpace();
+        resDto2.SupplierId.Should().BeNull();
+        resDto2.SupplierName.Should().BeNull();
+
+        // 4. Transition to Supplier Only
+        var update3 = new UpdateProductRequest(product.Name, null, supplierId, 115m, 230m);
+        var updateReq3 = CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/products/{product.Id}", token, update3);
+        var updateRes3 = await _client.SendAsync(updateReq3);
+        updateRes3.StatusCode.Should().Be(HttpStatusCode.OK);
+        var resDto3 = await updateRes3.Content.ReadFromJsonAsync<ProductDto>();
+        resDto3!.CategoryId.Should().BeNull();
+        resDto3.CategoryName.Should().BeNull();
+        resDto3.SupplierId.Should().Be(supplierId);
+        resDto3.SupplierName.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
     public async Task CreateProduct_WithDuplicateName_ShouldReturn_409Conflict()
     {
         var token = await AuthenticateAsync("admin", "Admin@123456");

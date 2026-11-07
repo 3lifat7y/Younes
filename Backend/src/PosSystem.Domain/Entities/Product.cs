@@ -10,8 +10,8 @@ namespace PosSystem.Domain.Entities;
 public class Product : AuditableEntity<int>, IAggregateRoot
 {
     public string Name { get; private set; } = string.Empty;
-    public int CategoryId { get; private set; }
-    public int SupplierId { get; private set; }
+    public int? CategoryId { get; private set; }
+    public int? SupplierId { get; private set; }
     public decimal DefaultPurchasePrice { get; private set; }
     public decimal SellingPrice { get; private set; }
 
@@ -29,8 +29,8 @@ public class Product : AuditableEntity<int>, IAggregateRoot
 
     public Product(
         string name,
-        int categoryId,
-        int supplierId,
+        int? categoryId,
+        int? supplierId,
         decimal defaultPurchasePrice,
         decimal sellingPrice)
     {
@@ -41,8 +41,8 @@ public class Product : AuditableEntity<int>, IAggregateRoot
 
     public void UpdateDetails(
         string name,
-        int categoryId,
-        int supplierId,
+        int? categoryId,
+        int? supplierId,
         decimal defaultPurchasePrice,
         decimal sellingPrice)
     {
@@ -67,14 +67,14 @@ public class Product : AuditableEntity<int>, IAggregateRoot
         Name = trimmed;
     }
 
-    private void SetCategoryAndSupplier(int categoryId, int supplierId)
+    private void SetCategoryAndSupplier(int? categoryId, int? supplierId)
     {
-        if (categoryId <= 0)
+        if (categoryId.HasValue && categoryId.Value <= 0)
         {
             throw new BusinessRuleValidationException("INVALID_CATEGORY_ID", "A valid category ID must be specified.");
         }
 
-        if (supplierId <= 0)
+        if (supplierId.HasValue && supplierId.Value <= 0)
         {
             throw new BusinessRuleValidationException("INVALID_SUPPLIER_ID", "A valid supplier ID must be specified.");
         }

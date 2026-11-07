@@ -45,8 +45,8 @@ export interface LookupProductDisplay {
   productName: string;
   barcodeNumber?: string | null;
   sellingPrice: number;
-  categoryName?: string;
-  supplierName?: string;
+  categoryName?: string | null;
+  supplierName?: string | null;
 }
 
 @Component({

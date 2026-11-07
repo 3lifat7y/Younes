@@ -1,15 +1,19 @@
 /**
  * Production environment configuration for Younes Perfumes & Cosmetics POS System
- * Reference: BACKEND-MINIMAL-ENVIRONMENT-VARIABLES.md & Implementation Plans
+ * Hosted separately on RunASP.NET:
+ * - Frontend: https://younespos.runasp.net/
+ * - Backend API: https://nabilbackend.runasp.net/
  */
 export const environment = {
   production: true,
   /**
-   * Production API endpoint placeholder.
-   * In containerized / reverse-proxy deployments, relative path '/api/v1' is used,
-   * or fully qualified production domain (e.g. 'https://pos.younes.com/api/v1').
+   * Production REST API v1 Base URL pointing to the deployed .NET backend.
    */
-  apiBaseUrl: '/api/v1',
+  apiBaseUrl: 'https://nabilbackend.runasp.net/api/v1',
+  /**
+   * Production Backend Host root URL (without API version prefix).
+   */
+  backendUrl: 'https://nabilbackend.runasp.net',
   /**
    * Timezone pinned for all retail calendar and reporting intervals
    */

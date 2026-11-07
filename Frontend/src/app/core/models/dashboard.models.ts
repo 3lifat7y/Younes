@@ -36,8 +36,8 @@ export interface LowStockAlertItemDto {
   productId: number;
   productName: string;
   availableQuantity: number;
-  categoryName: string;
-  supplierName?: string;
+  categoryName?: string | null;
+  supplierName?: string | null;
   sellingPrice: number;
 }
 

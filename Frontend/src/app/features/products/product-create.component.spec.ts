@@ -63,7 +63,7 @@ describe('ProductCreateComponent', () => {
     expect(component.form.contains('barcodeNumber')).toBeFalse();
   });
 
-  it('should validate required fields and commercial price rules', () => {
+  it('should validate required fields and commercial price rules while keeping category and supplier optional', () => {
     component.form.patchValue({
       name: '',
       categoryId: null,
@@ -74,6 +74,18 @@ describe('ProductCreateComponent', () => {
 
     expect(component.form.valid).toBeFalse();
 
+    // Valid without category or supplier
+    component.form.patchValue({
+      name: 'عطر بدون مورد وتصنيف',
+      categoryId: null,
+      supplierId: null,
+      defaultPurchasePrice: 150,
+      sellingPrice: 250
+    });
+
+    expect(component.form.valid).toBeTrue();
+
+    // Valid with both
     component.form.patchValue({
       name: 'عطر لافندر 100مل',
       categoryId: 1,
@@ -83,6 +95,44 @@ describe('ProductCreateComponent', () => {
     });
 
     expect(component.form.valid).toBeTrue();
+  });
+
+  it('should submit product without category or supplier', () => {
+    const mockCreated: ProductDto = {
+      id: 100,
+      name: 'عطر مستقل',
+      categoryId: null,
+      categoryName: null,
+      supplierId: null,
+      supplierName: null,
+      defaultPurchasePrice: 100,
+      sellingPrice: 200,
+      barcodeNumber: null,
+      createdAtUtc: '2026-11-05T12:00:00Z',
+      lastModifiedAtUtc: null
+    };
+
+    productsServiceSpy.createProduct.and.returnValue(of(mockCreated));
+
+    component.form.setValue({
+      name: 'عطر مستقل',
+      categoryId: null,
+      supplierId: null,
+      defaultPurchasePrice: 100,
+      sellingPrice: 200
+    });
+
+    component.onSubmit();
+
+    expect(productsServiceSpy.createProduct).toHaveBeenCalledWith({
+      name: 'عطر مستقل',
+      categoryId: null,
+      supplierId: null,
+      defaultPurchasePrice: 100,
+      sellingPrice: 200
+    });
+    expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/products', 100]);
   });
 
   it('should submit valid product and navigate to product details', () => {

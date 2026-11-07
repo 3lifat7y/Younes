@@ -43,7 +43,7 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                 ← العودة إلى دليل المنتجات
               </a>
               <span class="text-xs text-[#453157]">/</span>
-              <span class="text-xs text-[#D99B32] font-semibold">{{ product()?.categoryName }}</span>
+              <span class="text-xs text-[#D99B32] font-semibold">{{ product()?.categoryName || 'بدون تصنيف' }}</span>
             </div>
             <h1 class="text-xl md:text-2xl font-bold text-[#F4EFF8] tracking-wide mt-1">
               {{ product()?.name }}
@@ -124,12 +124,12 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#453157]/60">
                   <span class="text-[#B9AFC2]">التصنيف الرئيسي:</span>
-                  <p class="text-sm font-semibold text-[#F4EFF8] mt-0.5">{{ product()?.categoryName }}</p>
+                  <p class="text-sm font-semibold text-[#F4EFF8] mt-0.5">{{ product()?.categoryName || 'غير محدد (بدون تصنيف)' }}</p>
                 </div>
 
                 <div class="p-3 rounded-xl bg-[#1C1426]/60 border border-[#453157]/60">
                   <span class="text-[#B9AFC2]">المورد المعتمد:</span>
-                  <p class="text-sm font-semibold text-[#F4EFF8] mt-0.5">{{ product()?.supplierName }}</p>
+                  <p class="text-sm font-semibold text-[#F4EFF8] mt-0.5">{{ product()?.supplierName || 'غير محدد (بدون مورد)' }}</p>
                 </div>
 
                 <!-- Selling Price -->

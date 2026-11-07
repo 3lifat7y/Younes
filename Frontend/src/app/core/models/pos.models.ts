@@ -86,10 +86,10 @@ export interface SimpleSalesReceiptDto {
 export interface BarcodeLookupDto {
   productId: number;
   productName: string;
-  categoryId: number;
-  categoryName: string;
-  supplierId: number;
-  supplierName: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  supplierId: number | null;
+  supplierName: string | null;
   sellingPrice: number;
   defaultPurchasePrice: number;
   barcodeNumber: string;

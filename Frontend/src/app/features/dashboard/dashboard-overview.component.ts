@@ -613,7 +613,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         {{ item.productName }}
                       </div>
                       <div class="text-[10px] text-[#A69AA8]">
-                        {{ item.categoryName }}
+                        {{ item.categoryName || 'بدون تصنيف' }}
                       </div>
                     </div>
                     <div class="flex items-center gap-2">

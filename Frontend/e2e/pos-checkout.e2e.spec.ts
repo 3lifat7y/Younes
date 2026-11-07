@@ -12,6 +12,22 @@ import { test, expect } from '@playwright/test';
 test.describe('Cashier POS Checkout Lifecycle (DEC-04, DEC-05, DEC-07)', () => {
   test.beforeEach(async ({ page }) => {
     // Mock authentication
+    await page.route('**/api/v1/auth/login', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ token: 'mock-jwt-token', role: 'Admin', userId: 1 })
+      });
+    });
+
+    await page.route('**/api/v1/auth/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: 1, username: 'admin', role: 'Admin' })
+      });
+    });
+
     await page.goto('/login');
     await page.locator('#pinInput, input[type="password"]').first().fill('123456');
     await page.locator('button[type="submit"]').click();

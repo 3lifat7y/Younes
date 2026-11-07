@@ -101,4 +101,22 @@ describe('ProductEditComponent', () => {
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
     expect(router.navigate).toHaveBeenCalledWith(['/products', 1]);
   });
+
+  it('should submit updated product with cleared category and supplier', () => {
+    component.form.patchValue({
+      categoryId: null,
+      supplierId: null
+    });
+
+    component.onSubmit();
+
+    expect(productsServiceSpy.updateProduct).toHaveBeenCalledWith(1, {
+      name: 'عطر رويال عود 100مل',
+      categoryId: null,
+      supplierId: null,
+      defaultPurchasePrice: 550,
+      sellingPrice: 850
+    });
+    expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
+  });
 });
