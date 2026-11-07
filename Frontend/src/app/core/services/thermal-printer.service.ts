@@ -284,8 +284,8 @@ export class ThermalPrinterService {
                   var h = Math.ceil(content.offsetHeight * 25.4 / 96) + 4;
                   var style = document.createElement('style');
                   style.innerHTML = isLabel 
-                    ? '@page { size: 38mm 25mm !important; margin: 0 !important; }'
-                    : '@page { size: 80mm ' + h + 'mm !important; margin: 0 !important; }';
+                    ? '@page { size: 38mm 25mm; margin: 0; }'
+                    : '@page { size: 80mm ' + h + 'mm; margin: 0; }';
                   document.head.appendChild(style);
                 }
                 window.focus();
@@ -310,8 +310,8 @@ export class ThermalPrinterService {
         // Fallback for restricted iframe access
       }
 
-      // Safe fallback timer (10s) ensuring iframe is never removed while user is interacting with print dialog
-      setTimeout(cleanupIframe, 10000);
+      // Safe fallback timer (120s) ensuring iframe is never removed prematurely while user interacts with print dialog
+      setTimeout(cleanupIframe, 120000);
 
       return true;
     } catch (err) {

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ReturnsService } from '../../core/services/returns.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PrintManagerService } from '../../core/services/print-manager.service';
 import { ReturnableInvoiceItemDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto } from '../../core/models/returns.models';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
@@ -484,9 +485,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         </div>
       }
 
-      <!-- PRINTABLE THERMAL RECEIPT (Rendered in Modal or Offscreen for Print) -->
+      <!-- PRINTABLE THERMAL RECEIPT (Rendered in Modal on Screen) -->
       @if (showReceiptModal && returnsService.lastReceipt(); as receipt) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/75 backdrop-blur-sm animate-fade-in">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/75 backdrop-blur-sm animate-fade-in screen-only">
           <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll hide-scrollbar rounded-2xl bg-white text-black p-5 sm:p-6 space-y-4 font-mono shadow-2xl text-right my-auto">
             <div class="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
               <h2 class="text-base font-bold text-gray-900">{{ receipt.storeName }}</h2>
@@ -560,15 +561,15 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <button
                 type="button"
                 (click)="triggerBrowserPrint()"
-                class="flex-1 py-2 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                class="flex-1 py-2 rounded-lg bg-gray-900 hover:bg-black text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                
-                <span>طباعة</span>
+                <span>🖨️</span>
+                <span>طباعة الإيصال الحراري</span>
               </button>
               <button
                 type="button"
                 (click)="showReceiptModal = false"
-                class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-colors"
+                class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-colors cursor-pointer"
               >
                 إغلاق
               </button>
@@ -576,13 +577,267 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           </div>
         </div>
       }
+
+      <!-- DEDICATED ISOLATED 80mm RETURNS RECEIPT CONTAINER (PRINT ONLY) -->
+      @if (returnsService.lastReceipt(); as receipt) {
+        <div id="returns-receipt-isolated-container" class="returns-receipt-isolated-print" dir="rtl">
+          <div class="isolated-header">
+            <h1 class="store-brand-name">{{ receipt.storeName }}</h1>
+            <div class="receipt-badge-title">{{ receipt.receiptTitle }}</div>
+          </div>
+
+          <div class="isolated-divider-dashed"></div>
+
+          <div class="isolated-meta-block">
+            <div class="meta-row">
+              <span class="meta-label">رقم المرتجع:</span>
+              <span class="meta-value font-mono">{{ receipt.returnNumber }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">الفاتورة الأصلية:</span>
+              <span class="meta-value font-mono">{{ receipt.originalInvoiceNumber }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">التاريخ والوقت:</span>
+              <span class="meta-value font-mono">{{ receipt.returnDateTimeCairo }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">الكاشير:</span>
+              <span class="meta-value">{{ receipt.cashierName }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">طريقة الرد:</span>
+              <span class="meta-value">{{ receipt.refundPaymentMethod === 'Cash' ? 'نقداً' : 'محفظة إلكترونية' }}</span>
+            </div>
+            @if (receipt.reason) {
+              <div class="meta-row">
+                <span class="meta-label">السبب:</span>
+                <span class="meta-value">{{ receipt.reason }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="isolated-divider-dashed"></div>
+
+          <table class="isolated-items-table">
+            <thead>
+              <tr>
+                <th class="th-name">الصنف</th>
+                <th class="th-qty">الكمية</th>
+                <th class="th-price">السعر</th>
+                <th class="th-total">المسترد</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of receipt.items; track item.productName) {
+                <tr class="item-row">
+                  <td class="td-name">{{ item.productName }}</td>
+                  <td class="td-qty font-mono">{{ item.quantityReturned }}</td>
+                  <td class="td-price font-mono">{{ item.unitRefundPrice | number:'1.2-2' }}</td>
+                  <td class="td-total font-mono">{{ item.lineTotalRefund | number:'1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          <div class="isolated-divider-solid"></div>
+
+          <div class="isolated-totals-block">
+            <div class="total-line grand-total">
+              <span>إجمالي المسترد:</span>
+              <span class="font-mono font-black">{{ receipt.totalRefundAmount | number:'1.2-2' }} ج.م</span>
+            </div>
+            @if (receipt.remainingInvoiceBalance > 0) {
+              <div class="total-line remaining-total">
+                <span>المتبقي على الفاتورة:</span>
+                <span class="font-mono">{{ receipt.remainingInvoiceBalance | number:'1.2-2' }} ج.م</span>
+              </div>
+            }
+          </div>
+
+          <div class="isolated-divider-dashed"></div>
+
+          <div class="isolated-footer">
+            <p>شكراً لاختياركم • يونس للعطور ومستحضرات التجميل</p>
+          </div>
+        </div>
+      }
     </div>
-  `
+  `,
+  styles: [`
+    #returns-receipt-isolated-container {
+      display: none;
+    }
+
+    @media print {
+      #returns-receipt-isolated-container {
+        display: block !important;
+        position: static !important;
+        width: 76mm !important;
+        max-width: 76mm !important;
+        box-sizing: border-box !important;
+        padding: 2mm 3mm !important;
+        margin: 0 auto !important;
+        font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        color: #000000 !important;
+        background: #ffffff !important;
+        line-height: 1.35 !important;
+        direction: rtl !important;
+      }
+
+      .isolated-header {
+        text-align: center;
+        padding-bottom: 3px;
+      }
+
+      .store-brand-name {
+        margin: 0 0 2px 0;
+        font-size: 14px;
+        font-weight: 900;
+        line-height: 1.25;
+        color: #000000;
+      }
+
+      .receipt-badge-title {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: #000000;
+      }
+
+      .isolated-divider-dashed {
+        border-top: 1px dashed #000000;
+        margin: 4px 0;
+        height: 0;
+      }
+
+      .isolated-divider-solid {
+        border-top: 1.5px solid #000000;
+        margin: 4px 0;
+        height: 0;
+      }
+
+      .isolated-meta-block {
+        font-size: 9px;
+        line-height: 1.4;
+      }
+
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .meta-label {
+        font-weight: 600;
+      }
+
+      .meta-value {
+        font-weight: 700;
+      }
+
+      .isolated-items-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9px;
+        margin: 2px 0;
+      }
+
+      .isolated-items-table thead tr {
+        border-bottom: 1px solid #000000;
+      }
+
+      .th-name {
+        text-align: right;
+        padding: 2px 0;
+        font-weight: 800;
+      }
+
+      .th-qty {
+        text-align: center;
+        padding: 2px 0;
+        width: 32px;
+        font-weight: 800;
+      }
+
+      .th-price {
+        text-align: left;
+        padding: 2px 0;
+        width: 44px;
+        font-weight: 800;
+      }
+
+      .th-total {
+        text-align: left;
+        padding: 2px 0;
+        width: 50px;
+        font-weight: 800;
+      }
+
+      .item-row {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .td-name {
+        padding: 2px 0;
+        font-weight: 700;
+      }
+
+      .td-qty {
+        text-align: center;
+        padding: 2px 0;
+        font-weight: 700;
+      }
+
+      .td-price {
+        text-align: left;
+        padding: 2px 0;
+        font-weight: 700;
+      }
+
+      .td-total {
+        text-align: left;
+        padding: 2px 0;
+        font-weight: 700;
+      }
+
+      .isolated-totals-block {
+        font-size: 9.5px;
+        line-height: 1.45;
+        padding-top: 2px;
+      }
+
+      .total-line {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .grand-total {
+        font-size: 12px;
+        font-weight: 900;
+        margin-bottom: 2px;
+      }
+
+      .remaining-total {
+        font-weight: 700;
+      }
+
+      .isolated-footer {
+        text-align: center;
+        font-size: 8.5px;
+        font-weight: 700;
+        padding-top: 3px;
+        margin-top: 4px;
+      }
+    }
+  `]
 })
 export class ReturnsWorkflowComponent {
   readonly returnsService = inject(ReturnsService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly printManager = inject(PrintManagerService);
 
   searchInvoiceQuery: string = '';
   refundMethod: 'Cash' | 'ElectronicWallet' = 'Cash';
@@ -757,7 +1012,7 @@ export class ReturnsWorkflowComponent {
   }
 
   triggerBrowserPrint(): void {
-    window.print();
+    this.printManager.printReturnsReceipt('returns-receipt-isolated-container');
   }
 
   resetWorkflow(): void {

@@ -18,6 +18,8 @@ publish/
 
 ## Test Results
 [Tt]est[Rr]esults/
+test-results/
+playwright-report/
 *.trx
 *.coverage
 *.coveragexml

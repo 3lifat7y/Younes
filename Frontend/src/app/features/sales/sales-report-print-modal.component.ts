@@ -1,6 +1,7 @@
-import { Component, input, output, ViewEncapsulation } from '@angular/core';
+import { Component, inject, input, output, ViewEncapsulation } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { SalesReportDto } from '../../core/models/sales.models';
+import { PrintManagerService } from '../../core/services/print-manager.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 
@@ -571,6 +572,8 @@ import { ButtonComponent } from '../../shared/components/button/button.component
   `]
 })
 export class SalesReportPrintModalComponent {
+  private readonly printManager = inject(PrintManagerService);
+
   readonly isOpen = input<boolean>(false);
   readonly report = input<SalesReportDto | null>(null);
   readonly isLoading = input<boolean>(false);
@@ -584,21 +587,6 @@ export class SalesReportPrintModalComponent {
 
   printReport(): void {
     if (!this.report()) return;
-
-    document.body.classList.add('printing-sales-history-report');
-
-    const cleanup = () => {
-      document.body.classList.remove('printing-sales-history-report');
-      window.removeEventListener('afterprint', cleanup);
-    };
-
-    window.addEventListener('afterprint', cleanup);
-
-    // Give browser brief tick to apply isolation styles and layout table headers
-    setTimeout(() => {
-      window.print();
-      // Fallback cleanup if afterprint does not fire
-      setTimeout(cleanup, 1500);
-    }, 150);
+    this.printManager.printA4SalesReport();
   }
 }

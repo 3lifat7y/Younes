@@ -661,17 +661,23 @@ table, th, td {
 }
 
 /* ========================================================================== */
-/* Universal Thermal Printing Standards (80mm Continuous Roll & Labels)       */
+/* Universal Printing Standards (80mm Continuous Roll, Barcode Labels & A4)  */
 /* ========================================================================== */
 @media print {
-  /* Default fallback page dimensions */
+  /* Neutral default margin; active page sizes are dynamically managed per job */
   @page {
-    size: 80mm 297mm;
     margin: 0;
   }
 
   /* Universal reset during print jobs */
-  html, body {
+  html,
+  body {
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -680,91 +686,147 @@ table, th, td {
     print-color-adjust: exact !important;
   }
 
+  body[class*="printing-"],
+  body[class*="printing-"].dark,
+  html[data-theme="light"] body[class*="printing-"] {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Reset layout shells and containers to allow natural document flow and pagination */
+  app-root,
+  app-shell,
+  app-shell > div,
+  app-shell > div > div,
+  main,
+  .safe-bottom {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    float: none !important;
+  }
+
+  body[class*="printing-"] app-root,
+  body[class*="printing-"] app-shell,
+  body[class*="printing-"] app-shell div,
+  body[class*="printing-"] main,
+  body[class*="printing-"] app-product-details,
+  body[class*="printing-"] app-products-list,
+  body[class*="printing-"] app-dashboard-overview,
+  body[class*="printing-"] app-sales-history-list,
+  body[class*="printing-"] app-pos-cashier-register,
+  body[class*="printing-"] app-returns-workflow,
+  body[class*="printing-"] app-barcode-label-print-modal,
+  body[class*="printing-"] .safe-bottom,
+  body[class*="printing-"] .bg-\[\#100B18\],
+  body[class*="printing-"] .bg-\[\#120B1A\],
+  body[class*="printing-"] .bg-\[\#1C1426\],
+  body[class*="printing-"] .bg-\[\#30213D\],
+  html[data-theme="light"] body[class*="printing-"] app-shell div,
+  html[data-theme="light"] body[class*="printing-"] main,
+  html[data-theme="light"] body[class*="printing-"] .bg-\[\#100B18\],
+  html[data-theme="light"] body[class*="printing-"] .bg-\[\#120B1A\],
+  html[data-theme="light"] body[class*="printing-"] .bg-\[\#1C1426\],
+  html[data-theme="light"] body[class*="printing-"] .bg-\[\#30213D\] {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+
+  /* Suppress all screen-only application chrome when any print mode is active */
+  body[class*="printing-"] {
+    app-header,
+    app-sidebar,
+    app-toast-container,
+    app-active-drafts-drawer,
+    app-ios-install-modal,
+    .modal-backdrop,
+    .modal-content-panel,
+    .no-print,
+    .screen-only {
+      display: none !important;
+    }
+
+    /* Suppress screen page contents behind modals to keep print canvas clean and in-flow */
+    app-pos-cashier-register > div > *:not(app-simple-receipt-modal),
+    app-sales-history-list > div > *:not(app-sales-report-print-modal):not(app-simple-receipt-modal),
+    app-sales-invoice-details > div > *:not(app-simple-receipt-modal),
+    app-dashboard-overview > *:not(app-daily-sales-report-modal):not(app-simple-receipt-modal),
+    app-dashboard-overview > div,
+    app-products-list > *:not(app-barcode-label-print-modal),
+    app-products-list > div,
+    app-product-details > *:not(app-barcode-label-print-modal),
+    app-product-details > div,
+    app-returns-workflow > div > *:not(#returns-receipt-isolated-container) {
+      display: none !important;
+    }
+  }
+
   /* 1. Barcode Labels Print Isolation */
-  body.printing-barcode-labels * {
-    visibility: hidden !important;
-  }
-  body.printing-barcode-labels #barcode-isolated-print-container,
-  body.printing-barcode-labels #barcode-isolated-print-container * {
-    visibility: visible !important;
-  }
   body.printing-barcode-labels #barcode-isolated-print-container {
     display: block !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+    position: static !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
   }
 
   /* 2. 80mm Sales Thermal Receipt Print Isolation (DEC-07) */
-  body.printing-thermal-receipt * {
-    visibility: hidden !important;
-  }
-  body.printing-thermal-receipt #thermal-receipt-isolated-container,
-  body.printing-thermal-receipt #thermal-receipt-isolated-container * {
-    visibility: visible !important;
-  }
   body.printing-thermal-receipt #thermal-receipt-isolated-container {
     display: block !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
-    margin: 0 !important;
-    padding: 4mm 3mm !important;
+    position: static !important;
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 3mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
     font-family: var(--font-family-base) !important;
     direction: rtl !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   /* 3. 80mm Daily Sales Report Print Isolation (Workflow A) */
-  body.printing-daily-report * {
-    visibility: hidden !important;
-  }
-  body.printing-daily-report #daily-report-isolated-container,
-  body.printing-daily-report #daily-report-isolated-container * {
-    visibility: visible !important;
-  }
   body.printing-daily-report #daily-report-isolated-container {
     display: block !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
-    margin: 0 !important;
-    padding: 4mm 3mm !important;
+    position: static !important;
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 3mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
     font-family: var(--font-family-base) !important;
     direction: rtl !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   /* 4. A4 Multi-Page Sales History & Profit Financial Report */
-  body.printing-sales-history-report {
-    @page {
-      size: A4 portrait;
-      margin: 12mm 15mm 15mm 15mm;
-    }
-  }
-  body.printing-sales-history-report * {
-    visibility: hidden !important;
-  }
-  body.printing-sales-history-report #sales-history-report-isolated-container,
-  body.printing-sales-history-report #sales-history-report-isolated-container * {
-    visibility: visible !important;
-  }
   body.printing-sales-history-report #sales-history-report-isolated-container {
     display: block !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+    position: static !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -773,6 +835,24 @@ table, th, td {
     color: #000000 !important;
     font-family: var(--font-family-base) !important;
     direction: rtl !important;
+    line-height: 1.4 !important;
+  }
+
+  /* 5. 80mm Returns Thermal Receipt Print Isolation */
+  body.printing-returns-receipt #returns-receipt-isolated-container {
+    display: block !important;
+    position: static !important;
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 auto !important;
+    padding: 2mm 3mm !important;
+    box-sizing: border-box !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-family-base) !important;
+    direction: rtl !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }
 

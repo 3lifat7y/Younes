@@ -1,6 +1,7 @@
-import { Component, input, output, ViewEncapsulation } from '@angular/core';
+import { Component, inject, input, output, ViewEncapsulation } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { DailySalesSummaryDto, TodaySalesInvoiceSummaryDto } from '../../core/models/dashboard.models';
+import { PrintManagerService } from '../../core/services/print-manager.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 
@@ -227,15 +228,17 @@ import { ButtonComponent } from '../../shared/components/button/button.component
     @media print {
       #daily-report-isolated-container {
         display: block !important;
-        width: 80mm !important;
-        max-width: 80mm !important;
+        position: static !important;
+        width: 76mm !important;
+        max-width: 76mm !important;
         box-sizing: border-box !important;
-        padding: 4mm 3mm !important;
-        margin: 0 !important;
+        padding: 2mm 3mm !important;
+        margin: 0 auto !important;
         font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
         color: #000000 !important;
         background: #ffffff !important;
         line-height: 1.35 !important;
+        direction: rtl !important;
       }
 
       .isolated-header {
@@ -375,6 +378,8 @@ import { ButtonComponent } from '../../shared/components/button/button.component
   `]
 })
 export class DailySalesReportModalComponent {
+  private readonly printManager = inject(PrintManagerService);
+
   readonly isOpen = input<boolean>(false);
   readonly summary = input<DailySalesSummaryDto | null>(null);
   readonly invoices = input<TodaySalesInvoiceSummaryDto[]>([]);
@@ -386,54 +391,6 @@ export class DailySalesReportModalComponent {
   }
 
   printDailyReport(): void {
-    const el = document.getElementById('daily-report-isolated-container');
-    if (!el) {
-      window.print();
-      return;
-    }
-
-    // 1. Temporarily measure rendered height at 80mm width
-    el.style.display = 'block';
-    el.style.position = 'absolute';
-    el.style.visibility = 'hidden';
-    el.style.width = '80mm';
-    const heightPx = el.scrollHeight || el.offsetHeight || 400;
-    const heightMm = Math.ceil(heightPx * 25.4 / 96) + 4;
-    el.style.display = '';
-    el.style.position = '';
-    el.style.visibility = '';
-    el.style.width = '';
-
-    // 2. Inject dynamic @page rule with exact height
-    let styleEl = document.getElementById('daily-report-dynamic-page-style') as HTMLStyleElement;
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = 'daily-report-dynamic-page-style';
-      document.head.appendChild(styleEl);
-    }
-    styleEl.textContent = `
-      @media print {
-        @page {
-          size: 80mm ${heightMm}mm !important;
-          margin: 0 !important;
-        }
-      }
-    `;
-
-    // 3. Mark body for print isolation
-    document.body.classList.add('printing-daily-report');
-
-    const cleanup = () => {
-      document.body.classList.remove('printing-daily-report');
-      if (styleEl && document.head.contains(styleEl)) {
-        document.head.removeChild(styleEl);
-      }
-      window.removeEventListener('afterprint', cleanup);
-    };
-
-    window.addEventListener('afterprint', cleanup);
-
-    window.print();
-    setTimeout(cleanup, 1000);
+    this.printManager.printDailyReport('daily-report-isolated-container');
   }
 }

@@ -3,6 +3,7 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PrintManagerService } from '../../core/services/print-manager.service';
 import { BarcodeLabelDto, formatBarcodeImageSrc } from '../../core/models/product.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
@@ -239,36 +240,24 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         print-color-adjust: exact !important;
       }
 
-      /* Hide entire application shell, product details, sidebar, navbar, and modals */
-      body.printing-barcode-labels * {
-        visibility: hidden !important;
-      }
-
-      /* Exclusively show the isolated barcode print container and its direct children */
-      body.printing-barcode-labels #barcode-isolated-print-container,
-      body.printing-barcode-labels #barcode-isolated-print-container * {
-        visibility: visible !important;
-      }
-
       body.printing-barcode-labels #barcode-isolated-print-container {
         display: block !important;
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
+        position: static !important;
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
         background: #ffffff !important;
-        z-index: 9999999 !important;
+        font-size: 0 !important;
+        line-height: 0 !important;
       }
 
       /* 38mm x 25mm Standard Roll Layout */
       .print-roll-38x25 .thermal-label-page {
         width: 38mm !important;
-        height: 25mm !important;
+        height: 24.5mm !important;
         max-width: 38mm !important;
-        max-height: 25mm !important;
-        padding: 1.2mm 1.5mm !important;
+        max-height: 24.5mm !important;
+        padding: 1mm 1.5mm !important;
         box-sizing: border-box !important;
         margin: 0 auto !important;
         display: flex !important;
@@ -279,6 +268,8 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         background: #ffffff !important;
         color: #000000 !important;
         overflow: hidden !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
 
       .print-roll-38x25 .label-print-name {
@@ -347,10 +338,10 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
       /* 50mm x 30mm Wide Roll Layout */
       .print-roll-50x30 .thermal-label-page {
         width: 50mm !important;
-        height: 30mm !important;
+        height: 29.5mm !important;
         max-width: 50mm !important;
-        max-height: 30mm !important;
-        padding: 1.8mm 2mm !important;
+        max-height: 29.5mm !important;
+        padding: 1.5mm 2mm !important;
         box-sizing: border-box !important;
         margin: 0 auto !important;
         display: flex !important;
@@ -361,6 +352,8 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         background: #ffffff !important;
         color: #000000 !important;
         overflow: hidden !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
 
       .print-roll-50x30 .label-print-name {
@@ -430,12 +423,18 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         page-break-after: always !important;
         break-after: page !important;
       }
+
+      .thermal-label-page:last-child {
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
     }
   `]
 })
 export class BarcodeLabelPrintModalComponent {
   private readonly productsService = inject(ProductsService);
   private readonly toast = inject(ToastService);
+  private readonly printManager = inject(PrintManagerService);
 
   readonly isOpen = input<boolean>(false);
   readonly productId = input<number | null>(null);
@@ -515,27 +514,6 @@ export class BarcodeLabelPrintModalComponent {
     this.closed.emit();
   }
 
-  updateDynamicPageStyle(rollSize: string): void {
-    const is38 = rollSize === '38x25';
-    const w = is38 ? 38 : 50;
-    const h = is38 ? 25 : 30;
-
-    let styleEl = document.getElementById('thermal-label-dynamic-page-style') as HTMLStyleElement;
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = 'thermal-label-dynamic-page-style';
-      document.head.appendChild(styleEl);
-    }
-    styleEl.textContent = `
-      @media print {
-        @page {
-          size: ${w}mm ${h}mm !important;
-          margin: 0 !important;
-        }
-      }
-    `;
-  }
-
   printLabels(): void {
     const data = this.labelData();
     if (!data) return;
@@ -543,25 +521,10 @@ export class BarcodeLabelPrintModalComponent {
     const count = this.copies();
     this.toast.showSuccess(`تم إرسال أمر طباعة ${count} ملصق حراري بنجاح`);
 
-    // Configure page dimensions
-    this.updateDynamicPageStyle(this.selectedRollSize);
-
-    // Apply print isolation class to body
-    document.body.classList.add('printing-barcode-labels');
-
-    const cleanUp = () => {
-      document.body.classList.remove('printing-barcode-labels');
-      this.onClose();
-    };
-
     const executePrint = () => {
-      try {
-        window.print();
-      } catch {
-        // Non-blocking fallback
-      } finally {
-        setTimeout(cleanUp, 100);
-      }
+      this.printManager.printBarcodeLabels(this.selectedRollSize, () => {
+        // Returned cleanly from print preview
+      });
     };
 
     const imgSrc = this.formatBarcodeSrc(data.barcodeImageBase64);

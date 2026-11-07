@@ -1,6 +1,7 @@
-import { Component, input, output, ViewEncapsulation } from '@angular/core';
+import { Component, inject, input, output, ViewEncapsulation } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
+import { PrintManagerService } from '../../core/services/print-manager.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
@@ -254,15 +255,17 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     @media print {
       #thermal-receipt-isolated-container {
         display: block !important;
-        width: 80mm !important;
-        max-width: 80mm !important;
+        position: static !important;
+        width: 76mm !important;
+        max-width: 76mm !important;
         box-sizing: border-box !important;
-        padding: 4mm 3mm !important;
-        margin: 0 !important;
+        padding: 2mm 3mm !important;
+        margin: 0 auto !important;
         font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
         color: #000000 !important;
         background: #ffffff !important;
         line-height: 1.35 !important;
+        direction: rtl !important;
       }
 
       .isolated-header {
@@ -407,6 +410,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
   `]
 })
 export class SimpleReceiptModalComponent {
+  private readonly printManager = inject(PrintManagerService);
+
   readonly isOpen = input<boolean>(false);
   readonly receipt = input<SimpleSalesReceiptDto | null>(null);
   readonly isCompletedSale = input<boolean>(false);
@@ -423,57 +428,6 @@ export class SimpleReceiptModalComponent {
   }
 
   printReceipt(): void {
-    const el = document.getElementById('thermal-receipt-isolated-container');
-    if (!el) {
-      window.print();
-      return;
-    }
-
-    // 1. Temporarily measure natural rendered height at 80mm width
-    el.style.display = 'block';
-    el.style.position = 'absolute';
-    el.style.visibility = 'hidden';
-    el.style.width = '80mm';
-    const heightPx = el.scrollHeight || el.offsetHeight || 300;
-    const heightMm = Math.ceil(heightPx * 25.4 / 96) + 4;
-    el.style.display = '';
-    el.style.position = '';
-    el.style.visibility = '';
-    el.style.width = '';
-
-    // 2. Inject dynamic @page rule with exact height (preventing A4 fallback)
-    let styleEl = document.getElementById('thermal-receipt-dynamic-page-style') as HTMLStyleElement;
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = 'thermal-receipt-dynamic-page-style';
-      document.head.appendChild(styleEl);
-    }
-    styleEl.textContent = `
-      @media print {
-        @page {
-          size: 80mm ${heightMm}mm !important;
-          margin: 0 !important;
-        }
-      }
-    `;
-
-    // 3. Mark body for print isolation
-    document.body.classList.add('printing-thermal-receipt');
-
-    const cleanup = () => {
-      document.body.classList.remove('printing-thermal-receipt');
-      if (styleEl && document.head.contains(styleEl)) {
-        document.head.removeChild(styleEl);
-      }
-      window.removeEventListener('afterprint', cleanup);
-    };
-
-    window.addEventListener('afterprint', cleanup, { once: true });
-
-    // 4. Trigger print
-    window.print();
-
-    // Generous fallback timeout (5s) ensuring styles are never removed prematurely while print dialog is open
-    setTimeout(cleanup, 5000);
+    this.printManager.printThermalReceipt('thermal-receipt-isolated-container');
   }
 }
