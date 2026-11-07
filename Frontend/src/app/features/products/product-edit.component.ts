@@ -58,7 +58,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
           <app-loading-spinner size="lg" message="جاري جلب تفاصيل المنتج..." />
         </div>
       } @else if (product()) {
-        <div class="p-6 md:p-8 rounded-2xl bg-[#30213D] border border-[#453157] shadow-2xl">
+        <div class="p-4 sm:p-6 md:p-8 rounded-2xl bg-[#30213D] border border-[#453157] shadow-2xl">
           <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
             <!-- Product Name -->
             <app-input
@@ -160,11 +160,12 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
             }
 
             <!-- Action Buttons -->
-            <div class="flex items-center justify-end gap-3 pt-4 border-t border-[#453157]">
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-4 border-t border-[#453157]">
               <app-button
                 type="button"
                 variant="secondary"
                 size="md"
+                class="w-full sm:w-auto"
                 [routerLink]="['/products', product()?.id]"
               >
                 إلغاء التعديل
@@ -174,6 +175,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                 type="submit"
                 variant="primary"
                 size="lg"
+                class="w-full sm:w-auto"
                 [loading]="isSubmitting()"
                 [disabled]="form.invalid || isSubmitting()"
               >

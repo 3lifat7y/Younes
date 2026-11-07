@@ -25,11 +25,11 @@ import { CustomerDto } from '../../core/models/customer.models';
   template: `
     @if (isOpen()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-fade-in"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 backdrop-blur-xs animate-fade-in"
         dir="rtl"
       >
         <div
-          class="w-full max-w-md rounded-2xl bg-[#1C1426] border border-[#453157] shadow-2xl p-6 space-y-5 animate-scale-up"
+          class="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll hide-scrollbar rounded-2xl bg-[#1C1426] border border-[#453157] shadow-2xl p-5 sm:p-6 space-y-5 animate-scale-up my-auto"
           (click)="$event.stopPropagation()"
         >
           <!-- Modal Header -->

@@ -62,7 +62,7 @@ export interface LookupProductDisplay {
     CopyInvoiceButtonComponent
   ],
   template: `
-    <div class="min-h-full flex flex-col gap-3 select-none overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar" dir="rtl">
+    <div class="min-h-full flex flex-col gap-3 select-none lg:overflow-hidden" dir="rtl">
       <!-- POS Top Status & Control Bar -->
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex-shrink-0">
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -472,7 +472,7 @@ export interface LookupProductDisplay {
 
           <!-- RIGHT PANEL (Col 9-12): Totals, Payment Tender Splitting & Complete Sale -->
           <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
-            <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-xl p-5 flex flex-col justify-between overflow-y-auto">
+            <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-xl p-4 sm:p-5 flex flex-col justify-between lg:overflow-y-auto">
               <!-- Financial Summary Header -->
               <div class="space-y-4">
                 <div class="border-b border-[#453157] pb-3">

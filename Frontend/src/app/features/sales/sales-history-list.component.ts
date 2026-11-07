@@ -65,7 +65,7 @@ export function getCairoTodayIso(): string {
           </p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center flex-wrap gap-2.5 sm:gap-3">
           <!-- Printable Sales & Profit Report Button -->
           <button
             type="button"
@@ -191,7 +191,7 @@ export function getCairoTodayIso(): string {
 
           <!-- Monthly Controls -->
           @if (activePeriod() === 'monthly') {
-            <div class="flex items-center gap-3">
+            <div class="flex items-center flex-wrap gap-2.5 sm:gap-3">
               <div class="flex items-center gap-2">
                 <label for="monthlyMonth" class="text-[#B9AFC2] font-medium">الشهر:</label>
                 <select

@@ -30,7 +30,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
       <!-- Breadcrumb Header -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-lg">
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center flex-wrap gap-2">
             <a routerLink="/inventory" class="text-xs text-[#B9AFC2] hover:text-[#F2BE45] transition-colors">
               إدارة المخزون الفعلي
             </a>
@@ -42,7 +42,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
           </h1>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center flex-wrap gap-2">
           <app-button
             variant="secondary"
             size="sm"

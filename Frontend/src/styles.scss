@@ -18,6 +18,7 @@
 
 html, body {
   height: 100%;
+  min-height: 100dvh;
   margin: 0;
   padding: 0;
   background-color: var(--app-background);
@@ -122,6 +123,17 @@ table, th, td {
 /* Mobile smooth momentum scrolling utility */
 .touch-scroll {
   -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile-first bottom scroll clearance ensuring action buttons and forms are never clipped */
+.safe-bottom {
+  padding-bottom: max(6rem, calc(4.5rem + env(safe-area-inset-bottom, 0px)));
+}
+
+@media (min-width: 640px) {
+  .safe-bottom {
+    padding-bottom: 2rem !important;
+  }
 }
 
 /* ========================================================================= */

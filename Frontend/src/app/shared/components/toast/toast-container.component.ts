@@ -13,11 +13,11 @@ import { ToastService, ToastMessage } from '../../../core/services/toast.service
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="fixed top-4 left-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none select-none">
+    <div class="fixed top-4 left-1/2 -translate-x-1/2 sm:left-4 sm:translate-x-0 z-50 flex flex-col items-center sm:items-start gap-2.5 w-[calc(100%-2rem)] max-w-md sm:max-w-sm pointer-events-none select-none">
       @for (toast of toastService.toasts(); track toast.id) {
         <div
           [ngClass]="getToastClasses(toast.type)"
-          class="pointer-events-auto flex items-center justify-between p-3.5 rounded-xl border shadow-2xl backdrop-blur-md transition-all duration-300 animate-slide-in toast-card"
+          class="pointer-events-auto w-full flex items-center justify-between p-3.5 rounded-xl border shadow-2xl backdrop-blur-md transition-all duration-300 animate-slide-in toast-card"
         >
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" [ngClass]="getDotClasses(toast.type)"></span>

@@ -32,6 +32,24 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'keypad';
     </button>
   `,
   styles: [`
+    :host {
+      display: inline-block;
+    }
+    :host(.w-full) {
+      display: block;
+      width: 100%;
+    }
+    :host(.w-full) button {
+      width: 100%;
+    }
+    :host(.flex-1) {
+      flex: 1 1 0%;
+      display: flex;
+    }
+    :host(.flex-1) button {
+      width: 100%;
+    }
+
     :host-context([data-theme="light"]) {
       .app-btn-primary {
         background-color: var(--accent-gold, #D99B32) !important;

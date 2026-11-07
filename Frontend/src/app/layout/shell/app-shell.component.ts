@@ -32,7 +32,7 @@ import { PwaService } from '../../core/services/pwa.service';
     IosInstallModalComponent
   ],
   template: `
-    <div class="h-screen w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
+    <div class="h-full min-h-screen h-[100dvh] w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
       <!-- Toast Notifications Host -->
       <app-toast-container />
 
@@ -65,7 +65,7 @@ import { PwaService } from '../../core/services/pwa.service';
       }
 
       <!-- Main Operational Area (Header + Main Viewport Canvas - Adjusts automatically to sidebar width) -->
-      <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+      <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <!-- Persistent Topbar Header with Centered Date/Time & Mobile Hamburger -->
         <app-header
           (menuToggle)="toggleMobileMenu()"
@@ -105,7 +105,7 @@ import { PwaService } from '../../core/services/pwa.service';
         }
 
         <!-- Main Viewport Canvas (Deep Plum #100B18 with fluid touch scrolling and hidden scrollbars on mobile) -->
-        <main class="flex-1 overflow-y-auto p-2.5 sm:p-4 md:p-6 lg:p-8 bg-[#100B18] focus:outline-none touch-scroll hide-scrollbar">
+        <main class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-[#100B18] focus:outline-none touch-scroll hide-scrollbar safe-bottom">
           <router-outlet />
         </main>
       </div>

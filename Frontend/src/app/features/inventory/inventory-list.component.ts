@@ -54,7 +54,7 @@ import { ProductDto } from '../../core/models/product.models';
           </p>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center flex-wrap gap-2">
           <!-- Refresh Button -->
           <app-button
             variant="secondary"

@@ -52,7 +52,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
         <!-- Header & Action Controls Bar -->
         <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center flex-wrap gap-2">
               <a
                 routerLink="/customers"
                 class="text-xs text-[#B9AFC2] hover:text-[#F2BE45] transition-colors flex items-center gap-1"
@@ -71,7 +71,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
             </h1>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center flex-wrap gap-2">
             <!-- Adjust Balance Modal Button (DEC-08) -->
             <button
               type="button"
