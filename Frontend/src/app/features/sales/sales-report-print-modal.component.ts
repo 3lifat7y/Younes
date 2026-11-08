@@ -349,12 +349,15 @@ import { ButtonComponent } from '../../shared/components/button/button.component
   styles: [`
     #sales-history-report-isolated-container {
       display: none;
+      writing-mode: horizontal-tb;
+      transform: none;
     }
 
     @media print {
       body.printing-sales-history-report {
         background: #ffffff !important;
         color: #000000 !important;
+        width: 100% !important;
       }
 
       body.printing-sales-history-report #sales-history-report-isolated-container {
@@ -363,6 +366,9 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         box-sizing: border-box !important;
         padding: 0 !important;
         margin: 0 !important;
+        direction: rtl !important;
+        writing-mode: horizontal-tb !important;
+        transform: none !important;
         font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
         color: #000000 !important;
         background: #ffffff !important;

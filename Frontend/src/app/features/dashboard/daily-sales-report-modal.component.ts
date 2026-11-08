@@ -231,6 +231,8 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       background: #ffffff;
       line-height: 1.35;
       direction: rtl;
+      writing-mode: horizontal-tb;
+      transform: none;
     }
 
     #daily-report-isolated-container .isolated-header {
@@ -335,11 +337,16 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       body.printing-daily-report #daily-report-isolated-container {
         display: block !important;
         position: static !important;
-        width: 100% !important;
+        width: 80mm !important;
         max-width: 80mm !important;
+        min-width: 80mm !important;
         box-sizing: border-box !important;
         padding: 3mm 4mm !important;
-        margin: 0 auto !important;
+        margin: 0 !important;
+        direction: rtl !important;
+        text-align: right !important;
+        writing-mode: horizontal-tb !important;
+        transform: none !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
         page-break-after: avoid !important;

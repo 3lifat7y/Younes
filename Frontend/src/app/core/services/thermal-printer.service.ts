@@ -285,7 +285,7 @@ export class ThermalPrinterService {
                   var style = document.createElement('style');
                   style.innerHTML = isLabel 
                     ? '@page { size: 38mm 25mm; margin: 0; }'
-                    : '@page { size: 80mm ' + h + 'mm; margin: 0; }';
+                    : '@page { size: 80mm ' + Math.max(h, 85) + 'mm; margin: 0; }';
                   document.head.appendChild(style);
                 }
                 window.focus();

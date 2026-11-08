@@ -750,6 +750,21 @@ table, th, td {
     color: #000000 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
+  }
+
+  /* ==========================================================================
+     0. UNCONDITIONAL GLOBAL SCREEN CHROME & NAVIGATION SUPPRESSION
+     Suppresses persistent top bar, sidebar with logo, toasts, and draft drawers.
+     ========================================================================== */
+  app-header,
+  app-sidebar,
+  app-toast-container,
+  app-active-drafts-drawer,
+  app-ios-install-modal,
+  .no-print {
+    display: none !important;
   }
 
   body[class*="printing-"],
@@ -818,7 +833,7 @@ table, th, td {
   }
 
   /* ==========================================================================
-     0. PRINT ISOLATION MASTER RULES & TOTAL CROSS-MODAL SUPPRESSION
+     1. PRINT ISOLATION MASTER RULES & TOTAL CROSS-MODAL SUPPRESSION
      ========================================================================== */
 
   /* Default: HIDE all isolated print containers so none ever bleed into unselected print jobs */
@@ -830,17 +845,11 @@ table, th, td {
     display: none !important;
   }
 
-  /* Suppress all screen-only application chrome when any print mode is active */
+  /* Suppress screen-only modal dialogs and on-screen previews when any print job is activated */
   body[class*="printing-"] {
-    app-header,
-    app-sidebar,
-    app-toast-container,
-    app-active-drafts-drawer,
-    app-ios-install-modal,
     .modal-backdrop,
     .modal-content-panel,
     app-modal,
-    .no-print,
     .screen-only,
     .receipt-screen-preview,
     #printable-thermal-receipt,
@@ -861,44 +870,68 @@ table, th, td {
     }
   }
 
-  /* Mutual modal suppression during specialized print jobs */
+  /* Mutual document & modal suppression during specialized print jobs */
   body.printing-thermal-receipt {
+    #sales-history-report-isolated-container,
+    #daily-report-isolated-container,
+    #returns-receipt-isolated-container,
+    #barcode-isolated-print-container,
     app-sales-report-print-modal,
     app-daily-sales-report-modal,
-    app-barcode-label-print-modal {
+    app-barcode-label-print-modal,
+    app-returns-workflow {
       display: none !important;
     }
   }
 
   body.printing-sales-history-report {
+    #thermal-receipt-isolated-container,
+    #daily-report-isolated-container,
+    #returns-receipt-isolated-container,
+    #barcode-isolated-print-container,
     app-simple-receipt-modal,
     app-daily-sales-report-modal,
-    app-barcode-label-print-modal {
+    app-barcode-label-print-modal,
+    app-returns-workflow {
       display: none !important;
     }
   }
 
   body.printing-daily-report {
-    app-sales-report-print-modal,
+    #thermal-receipt-isolated-container,
+    #sales-history-report-isolated-container,
+    #returns-receipt-isolated-container,
+    #barcode-isolated-print-container,
     app-simple-receipt-modal,
-    app-barcode-label-print-modal {
+    app-sales-report-print-modal,
+    app-barcode-label-print-modal,
+    app-returns-workflow {
       display: none !important;
     }
   }
 
   body.printing-returns-receipt {
+    #thermal-receipt-isolated-container,
+    #sales-history-report-isolated-container,
+    #daily-report-isolated-container,
+    #barcode-isolated-print-container,
+    app-simple-receipt-modal,
     app-sales-report-print-modal,
     app-daily-sales-report-modal,
-    app-simple-receipt-modal,
     app-barcode-label-print-modal {
       display: none !important;
     }
   }
 
   body.printing-barcode-labels {
+    #thermal-receipt-isolated-container,
+    #sales-history-report-isolated-container,
+    #daily-report-isolated-container,
+    #returns-receipt-isolated-container,
+    app-simple-receipt-modal,
     app-sales-report-print-modal,
     app-daily-sales-report-modal,
-    app-simple-receipt-modal {
+    app-returns-workflow {
       display: none !important;
     }
   }
@@ -913,18 +946,29 @@ table, th, td {
   }
 
   /* 2. 80mm Sales Thermal Receipt Print Isolation (DEC-07) */
+  body.printing-thermal-receipt {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   body.printing-thermal-receipt #thermal-receipt-isolated-container {
     display: block !important;
     position: static !important;
-    width: 100% !important;
+    width: 80mm !important;
     max-width: 80mm !important;
-    margin: 0 auto !important;
+    min-width: 80mm !important;
+    margin: 0 !important;
     padding: 3mm 4mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
     font-family: var(--font-family-base) !important;
     direction: rtl !important;
+    text-align: right !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
     page-break-after: avoid !important;
@@ -932,18 +976,29 @@ table, th, td {
   }
 
   /* 3. 80mm Daily Sales Report Print Isolation (Workflow A) */
+  body.printing-daily-report {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   body.printing-daily-report #daily-report-isolated-container {
     display: block !important;
     position: static !important;
-    width: 100% !important;
+    width: 80mm !important;
     max-width: 80mm !important;
-    margin: 0 auto !important;
+    min-width: 80mm !important;
+    margin: 0 !important;
     padding: 3mm 4mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
     font-family: var(--font-family-base) !important;
     direction: rtl !important;
+    text-align: right !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
     page-break-after: avoid !important;
@@ -951,6 +1006,13 @@ table, th, td {
   }
 
   /* 4. A4 Multi-Page Sales History & Profit Financial Report */
+  body.printing-sales-history-report {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   body.printing-sales-history-report #sales-history-report-isolated-container {
     display: block !important;
     position: static !important;
@@ -962,22 +1024,36 @@ table, th, td {
     color: #000000 !important;
     font-family: var(--font-family-base) !important;
     direction: rtl !important;
+    text-align: right !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
     line-height: 1.4 !important;
   }
 
   /* 5. 80mm Returns Thermal Receipt Print Isolation */
+  body.printing-returns-receipt {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   body.printing-returns-receipt #returns-receipt-isolated-container {
     display: block !important;
     position: static !important;
-    width: 100% !important;
+    width: 80mm !important;
     max-width: 80mm !important;
-    margin: 0 auto !important;
+    min-width: 80mm !important;
+    margin: 0 !important;
     padding: 3mm 4mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
     font-family: var(--font-family-base) !important;
     direction: rtl !important;
+    text-align: right !important;
+    writing-mode: horizontal-tb !important;
+    transform: none !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
     page-break-after: avoid !important;

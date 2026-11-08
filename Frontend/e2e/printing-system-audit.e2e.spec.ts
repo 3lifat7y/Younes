@@ -50,6 +50,36 @@ test.describe('Complete Printing System Audit & Verification', () => {
       };
     });
 
+    // Mock authentication and dashboard endpoints for standalone E2E print testing
+    await page.route('**/api/v1/auth/login', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          token: 'mock-valid-jwt-token-admin',
+          username: 'System',
+          role: 'Admin',
+          expiresAtUtc: '2026-11-09T00:00:00Z'
+        })
+      });
+    });
+
+    await page.route('**/api/v1/dashboard/daily-summary', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          dateLocal: '2026-11-08',
+          totalSalesAmount: 1500.0,
+          totalInvoicesCount: 2,
+          cashPaymentsTotal: 1000.0,
+          electronicWalletPaymentsTotal: 500.0,
+          totalPaidAmount: 1500.0,
+          totalRemainingAmount: 0.0
+        })
+      });
+    });
+
     // Authenticate with default PIN 123456
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');

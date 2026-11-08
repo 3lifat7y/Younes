@@ -92,7 +92,9 @@ export class PrintManagerService {
       el.style.removeProperty('width');
     }
 
-    return Math.max(heightMm, 50);
+    // Ensure height is always >= targetWidthMm (80mm) so the page aspect ratio is strictly portrait.
+    // When height < width (e.g. 60mm < 80mm), browsers detect LANDSCAPE orientation and rotate the receipt 90 degrees.
+    return Math.max(heightMm, targetWidthMm + 5, 85);
   }
 
   /**
@@ -104,6 +106,10 @@ export class PrintManagerService {
     }
 
     const bodyClass = `printing-${options.documentType}`;
+
+    // Suppress unwanted browser headers that print the HTML page title (prevents duplicate store logo/title)
+    const originalTitle = document.title;
+    document.title = '';
 
     // 1. Inject or update the dynamic @page stylesheet in document.head
     this.injectPrintStyle(options.pageCss);
@@ -124,6 +130,7 @@ export class PrintManagerService {
 
       document.body.classList.remove(bodyClass);
       this.removePrintStyle();
+      document.title = originalTitle;
 
       window.removeEventListener('afterprint', cleanup);
 
@@ -134,20 +141,6 @@ export class PrintManagerService {
 
     // Primary cleanup event: afterprint fires when print dialog closes (printed or cancelled)
     window.addEventListener('afterprint', cleanup, { once: true });
-
-    // Secondary cleanup: matchMedia listener for engines that toggle media
-    try {
-      const mediaQueryList = window.matchMedia('print');
-      const mediaListener = (mql: MediaQueryListEvent) => {
-        if (!mql.matches) {
-          cleanup();
-          mediaQueryList.removeEventListener('change', mediaListener);
-        }
-      };
-      mediaQueryList.addEventListener('change', mediaListener);
-    } catch {
-      // Safe fallback if matchMedia is unavailable
-    }
 
     // Generous non-destructive fallback timer (120s) ensuring styles are never stripped
     // while the user is actively previewing or adjusting printer settings

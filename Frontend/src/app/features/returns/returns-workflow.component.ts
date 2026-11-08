@@ -658,7 +658,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           <div class="isolated-divider-dashed"></div>
 
           <div class="isolated-footer">
-            <p>شكراً لاختياركم • يونس للعطور ومستحضرات التجميل</p>
+            <p>شكراً لاختياركم • نسعد بخدمتكم دائماً</p>
           </div>
         </div>
       }
@@ -667,22 +667,32 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
   styles: [`
     #returns-receipt-isolated-container {
       display: none;
+      writing-mode: horizontal-tb;
+      transform: none;
     }
 
     @media print {
       body.printing-returns-receipt #returns-receipt-isolated-container {
         display: block !important;
         position: static !important;
-        width: 100% !important;
+        width: 80mm !important;
         max-width: 80mm !important;
+        min-width: 80mm !important;
         box-sizing: border-box !important;
         padding: 3mm 4mm !important;
-        margin: 0 auto !important;
+        margin: 0 !important;
         font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
         color: #000000 !important;
         background: #ffffff !important;
         line-height: 1.35 !important;
         direction: rtl !important;
+        text-align: right !important;
+        writing-mode: horizontal-tb !important;
+        transform: none !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
       }
 
       .isolated-header {
