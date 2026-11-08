@@ -144,235 +144,206 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       </div>
     </app-modal>
 
-    <!-- DEDICATED ISOLATED 80mm DAILY SALES REPORT CONTAINER (PRINT ONLY) -->
-    <div id="daily-report-isolated-container" class="daily-report-isolated-print" dir="rtl">
-      <!-- Store Header -->
-      <div class="isolated-header">
-        <h1 class="store-brand-name">يونس للعطور ومستحضرات التجميل</h1>
-        <div class="report-badge-title">تقرير العمليات والمبيعات اليومية</div>
-        <div class="report-meta-date">تاريخ التقرير: {{ summary()?.dateLocal }} • توقيت القاهرة</div>
-      </div>
+    @if (summary()) {
+      <!-- DEDICATED ISOLATED 80mm DAILY SALES REPORT CONTAINER (PRINT ONLY) -->
+      <div id="daily-report-isolated-container" class="daily-report-isolated-print" dir="rtl">
+        <!-- Store Header -->
+        <div class="isolated-header">
+          <h1 class="store-brand-name">يونس للعطور ومستحضرات التجميل</h1>
+          <div class="report-badge-title">تقرير العمليات والمبيعات اليومية</div>
+          <div class="report-meta-date">تاريخ التقرير: {{ summary()?.dateLocal }} • توقيت القاهرة</div>
+        </div>
 
-      <div class="isolated-divider-dashed"></div>
+        <div class="isolated-divider-dashed"></div>
 
-      <!-- Financial Aggregate Summary -->
-      <div class="isolated-summary-box">
-        <div class="summary-line highlight-line">
-          <span>إجمالي المبيعات:</span>
-          <span class="font-mono font-black">{{ summary()?.totalSalesAmount || 0 | number:'1.2-2' }} ج.م</span>
+        <!-- Financial Aggregate Summary -->
+        <div class="isolated-summary-box">
+          <div class="summary-line highlight-line">
+            <span>إجمالي المبيعات:</span>
+            <span class="font-mono font-black">{{ summary()?.totalSalesAmount || 0 | number:'1.2-2' }} ج.م</span>
+          </div>
+          <div class="summary-line">
+            <span>عدد الفواتير:</span>
+            <span class="font-mono font-bold">{{ summary()?.totalInvoicesCount || 0 }} فاتورة</span>
+          </div>
+          <div class="summary-line">
+            <span>سداد نقدي (كاش):</span>
+            <span class="font-mono">{{ summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }} ج.م</span>
+          </div>
+          <div class="summary-line">
+            <span>سداد إلكتروني (محفظة):</span>
+            <span class="font-mono">{{ summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }} ج.م</span>
+          </div>
+          <div class="summary-line">
+            <span>إجمالي المحصل:</span>
+            <span class="font-mono font-bold">{{ summary()?.totalPaidAmount || 0 | number:'1.2-2' }} ج.م</span>
+          </div>
+          <div class="summary-line">
+            <span>المتبقي الآجل:</span>
+            <span class="font-mono font-bold">{{ summary()?.totalRemainingAmount || 0 | number:'1.2-2' }} ج.م</span>
+          </div>
         </div>
-        <div class="summary-line">
-          <span>عدد الفواتير:</span>
-          <span class="font-mono font-bold">{{ summary()?.totalInvoicesCount || 0 }} فاتورة</span>
-        </div>
-        <div class="summary-line">
-          <span>سداد نقدي (كاش):</span>
-          <span class="font-mono">{{ summary()?.cashPaymentsTotal || 0 | number:'1.2-2' }} ج.م</span>
-        </div>
-        <div class="summary-line">
-          <span>سداد إلكتروني (محفظة):</span>
-          <span class="font-mono">{{ summary()?.electronicWalletPaymentsTotal || 0 | number:'1.2-2' }} ج.م</span>
-        </div>
-        <div class="summary-line">
-          <span>إجمالي المحصل:</span>
-          <span class="font-mono font-bold">{{ summary()?.totalPaidAmount || 0 | number:'1.2-2' }} ج.م</span>
-        </div>
-        <div class="summary-line">
-          <span>المتبقي الآجل:</span>
-          <span class="font-mono font-bold">{{ summary()?.totalRemainingAmount || 0 | number:'1.2-2' }} ج.م</span>
-        </div>
-      </div>
 
-      <div class="isolated-divider-solid"></div>
+        <div class="isolated-divider-solid"></div>
 
-      <!-- Invoices Breakdown Header -->
-      <div class="invoices-section-title">
-        <span>بيان الفواتير المكتملة ({{ invoices().length }})</span>
-      </div>
+        <!-- Invoices Breakdown Header -->
+        <div class="invoices-section-title">
+          <span>بيان الفواتير المكتملة ({{ invoices().length }})</span>
+        </div>
 
-      <table class="isolated-invoices-table">
-        <thead>
-          <tr>
-            <th class="th-inv">الفاتورة</th>
-            <th class="th-time">الوقت</th>
-            <th class="th-total">الإجمالي</th>
-            <th class="th-paid">المدفوع</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (inv of invoices(); track inv.id) {
-            <tr class="inv-row">
-              <td class="td-inv font-mono font-bold">{{ inv.invoiceNumber }}</td>
-              <td class="td-time font-mono">{{ inv.dateTimeLocal.slice(-8) }}</td>
-              <td class="td-total font-mono font-bold">{{ inv.totalAmount | number:'1.2-2' }}</td>
-              <td class="td-paid font-mono">{{ inv.paidAmount | number:'1.2-2' }}</td>
+        <table class="isolated-invoices-table">
+          <thead>
+            <tr>
+              <th class="th-inv">الفاتورة</th>
+              <th class="th-time">الوقت</th>
+              <th class="th-total">الإجمالي</th>
+              <th class="th-paid">المدفوع</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (inv of invoices(); track inv.id) {
+              <tr class="inv-row">
+                <td class="td-inv font-mono font-bold">{{ inv.invoiceNumber }}</td>
+                <td class="td-time font-mono">{{ inv.dateTimeLocal.slice(-8) }}</td>
+                <td class="td-total font-mono font-bold">{{ inv.totalAmount | number:'1.2-2' }}</td>
+                <td class="td-paid font-mono">{{ inv.paidAmount | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
 
-      <div class="isolated-divider-dashed"></div>
+        <div class="isolated-divider-dashed"></div>
 
-      <!-- Report Footer -->
-      <div class="isolated-footer">
-        <p>نظام يونس لإدارة نقاط البيع • تقرير إداري معتمد</p>
+        <!-- Report Footer -->
+        <div class="isolated-footer">
+          <p>نظام يونس لإدارة نقاط البيع • تقرير إداري معتمد</p>
+        </div>
       </div>
-    </div>
+    }
   `,
   styles: [`
     /* Hidden on standard screen view; activated strictly during print isolation */
     #daily-report-isolated-container {
       display: none;
+      box-sizing: border-box;
+      font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #000000;
+      background: #ffffff;
+      line-height: 1.35;
+      direction: rtl;
+    }
+
+    #daily-report-isolated-container .isolated-header {
+      text-align: center;
+      padding-bottom: 3px;
+    }
+
+    #daily-report-isolated-container .store-brand-name {
+      margin: 0 0 2px 0;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: #000000;
+    }
+
+    #daily-report-isolated-container .report-badge-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #000000;
+    }
+
+    #daily-report-isolated-container .report-meta-date {
+      font-size: 9.5px;
+      color: #000000;
+      margin-top: 1px;
+    }
+
+    #daily-report-isolated-container .isolated-divider-dashed {
+      border-top: 1px dashed #000000;
+      margin: 4px 0;
+      height: 0;
+    }
+
+    #daily-report-isolated-container .isolated-divider-solid {
+      border-top: 1.5px solid #000000;
+      margin: 4px 0;
+      height: 0;
+    }
+
+    #daily-report-isolated-container .isolated-summary-box {
+      font-size: 10px;
+      line-height: 1.45;
+      padding: 2px 0;
+    }
+
+    #daily-report-isolated-container .summary-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #daily-report-isolated-container .highlight-line {
+      font-size: 11.5px;
+      font-weight: 900;
+      border-bottom: 1px dashed #000000;
+      padding-bottom: 2px;
+      margin-bottom: 3px;
+    }
+
+    #daily-report-isolated-container .invoices-section-title {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 0;
+    }
+
+    #daily-report-isolated-container .isolated-invoices-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5px;
+      margin: 2px 0;
+    }
+
+    #daily-report-isolated-container .isolated-invoices-table thead tr {
+      border-bottom: 1px solid #000000;
+    }
+
+    #daily-report-isolated-container .th-inv { text-align: right; padding: 2px 0; font-weight: 800; }
+    #daily-report-isolated-container .th-time { text-align: center; padding: 2px 0; width: 44px; font-weight: 800; }
+    #daily-report-isolated-container .th-total { text-align: left; padding: 2px 0; width: 52px; font-weight: 800; }
+    #daily-report-isolated-container .th-paid { text-align: left; padding: 2px 0; width: 48px; font-weight: 800; }
+
+    #daily-report-isolated-container .inv-row {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    #daily-report-isolated-container .td-inv { padding: 2px 0; }
+    #daily-report-isolated-container .td-time { text-align: center; padding: 2px 0; }
+    #daily-report-isolated-container .td-total { text-align: left; padding: 2px 0; }
+    #daily-report-isolated-container .td-paid { text-align: left; padding: 2px 0; }
+
+    #daily-report-isolated-container .isolated-footer {
+      text-align: center;
+      font-size: 9px;
+      font-weight: 700;
+      padding-top: 3px;
+      margin-top: 4px;
     }
 
     @media print {
-      #daily-report-isolated-container {
+      body.printing-daily-report #daily-report-isolated-container {
         display: block !important;
         position: static !important;
-        width: 76mm !important;
-        max-width: 76mm !important;
+        width: 100% !important;
+        max-width: 80mm !important;
         box-sizing: border-box !important;
-        padding: 2mm 3mm !important;
+        padding: 3mm 4mm !important;
         margin: 0 auto !important;
-        font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-        color: #000000 !important;
-        background: #ffffff !important;
-        line-height: 1.35 !important;
-        direction: rtl !important;
-      }
-
-      .isolated-header {
-        text-align: center;
-        padding-bottom: 3px;
-      }
-
-      .store-brand-name {
-        margin: 0 0 2px 0;
-        font-size: 14px;
-        font-weight: 900;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #000000;
-      }
-
-      .report-badge-title {
-        font-size: 10px;
-        font-weight: 800;
-        color: #000000;
-      }
-
-      .report-meta-date {
-        font-size: 8.5px;
-        color: #000000;
-        margin-top: 1px;
-      }
-
-      .isolated-divider-dashed {
-        border-top: 1px dashed #000000;
-        margin: 4px 0;
-        height: 0;
-      }
-
-      .isolated-divider-solid {
-        border-top: 1.5px solid #000000;
-        margin: 4px 0;
-        height: 0;
-      }
-
-      .isolated-summary-box {
-        font-size: 9.5px;
-        line-height: 1.45;
-        padding: 2px 0;
-      }
-
-      .summary-line {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-
-      .highlight-line {
-        font-size: 11.5px;
-        font-weight: 900;
-        border-bottom: 1px dashed #000000;
-        padding-bottom: 2px;
-        margin-bottom: 3px;
-      }
-
-      .invoices-section-title {
-        font-size: 9.5px;
-        font-weight: 800;
-        padding: 2px 0;
-      }
-
-      .isolated-invoices-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 9px;
-        margin: 2px 0;
-      }
-
-      .isolated-invoices-table thead tr {
-        border-bottom: 1px solid #000000;
-      }
-
-      .th-inv {
-        text-align: right;
-        padding: 2px 0;
-        font-weight: 800;
-      }
-
-      .th-time {
-        text-align: center;
-        padding: 2px 0;
-        width: 44px;
-        font-weight: 800;
-      }
-
-      .th-total {
-        text-align: left;
-        padding: 2px 0;
-        width: 52px;
-        font-weight: 800;
-      }
-
-      .th-paid {
-        text-align: left;
-        padding: 2px 0;
-        width: 48px;
-        font-weight: 800;
-      }
-
-      .inv-row {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-
-      .td-inv {
-        padding: 2px 0;
-      }
-
-      .td-time {
-        text-align: center;
-        padding: 2px 0;
-      }
-
-      .td-total {
-        text-align: left;
-        padding: 2px 0;
-      }
-
-      .td-paid {
-        text-align: left;
-        padding: 2px 0;
-      }
-
-      .isolated-footer {
-        text-align: center;
-        font-size: 8.5px;
-        font-weight: 700;
-        padding-top: 3px;
-        margin-top: 4px;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
       }
     }
   `]

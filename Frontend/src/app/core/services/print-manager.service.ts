@@ -51,28 +51,48 @@ export class PrintManagerService {
       return 200;
     }
 
-    // Save previous inline styles
-    const prevDisplay = el.style.display;
-    const prevPosition = el.style.position;
-    const prevVisibility = el.style.visibility;
-    const prevWidth = el.style.width;
+    // Save previous inline styles and priorities
+    const prevDisplay = el.style.getPropertyValue('display');
+    const prevDisplayPri = el.style.getPropertyPriority('display');
+    const prevPosition = el.style.getPropertyValue('position');
+    const prevPositionPri = el.style.getPropertyPriority('position');
+    const prevVisibility = el.style.getPropertyValue('visibility');
+    const prevVisibilityPri = el.style.getPropertyPriority('visibility');
+    const prevWidth = el.style.getPropertyValue('width');
+    const prevWidthPri = el.style.getPropertyPriority('width');
 
-    // Temporarily position offscreen to measure natural layout height
-    el.style.display = 'block';
-    el.style.position = 'absolute';
-    el.style.visibility = 'hidden';
-    el.style.width = `${targetWidthMm}mm`;
+    // Temporarily position offscreen with !important so stylesheet display:none !important is overridden during measurement
+    el.style.setProperty('display', 'block', 'important');
+    el.style.setProperty('position', 'absolute', 'important');
+    el.style.setProperty('visibility', 'hidden', 'important');
+    el.style.setProperty('width', `${targetWidthMm}mm`, 'important');
 
-    const heightPx = Math.max(el.scrollHeight, el.offsetHeight, 200);
-    const heightMm = Math.ceil((heightPx * 25.4) / 96) + 12; // 12mm breathing room for print font metrics & margins
+    const heightPx = Math.max(el.scrollHeight, el.offsetHeight);
+    const heightMm = Math.ceil((heightPx * 25.4) / 96) + 4; // 4mm safety breathing room to prevent rounding line-clamp page breaks
 
     // Restore original inline styles
-    el.style.display = prevDisplay;
-    el.style.position = prevPosition;
-    el.style.visibility = prevVisibility;
-    el.style.width = prevWidth;
+    if (prevDisplay) {
+      el.style.setProperty('display', prevDisplay, prevDisplayPri);
+    } else {
+      el.style.removeProperty('display');
+    }
+    if (prevPosition) {
+      el.style.setProperty('position', prevPosition, prevPositionPri);
+    } else {
+      el.style.removeProperty('position');
+    }
+    if (prevVisibility) {
+      el.style.setProperty('visibility', prevVisibility, prevVisibilityPri);
+    } else {
+      el.style.removeProperty('visibility');
+    }
+    if (prevWidth) {
+      el.style.setProperty('width', prevWidth, prevWidthPri);
+    } else {
+      el.style.removeProperty('width');
+    }
 
-    return heightMm;
+    return Math.max(heightMm, 50);
   }
 
   /**
@@ -146,7 +166,7 @@ export class PrintManagerService {
    * Helper to print 80mm continuous thermal receipts.
    */
   printThermalReceipt(containerId: string, onAfterPrint?: () => void): void {
-    const heightMm = this.measureElementHeightMm(containerId, 76);
+    const heightMm = this.measureElementHeightMm(containerId, 80);
     const pageCss = `
       @page {
         size: 80mm ${heightMm}mm;
@@ -165,7 +185,7 @@ export class PrintManagerService {
    * Helper to print 80mm daily operations reports.
    */
   printDailyReport(containerId: string, onAfterPrint?: () => void): void {
-    const heightMm = this.measureElementHeightMm(containerId, 76);
+    const heightMm = this.measureElementHeightMm(containerId, 80);
     const pageCss = `
       @page {
         size: 80mm ${heightMm}mm;
@@ -224,7 +244,7 @@ export class PrintManagerService {
    * Helper to print 80mm returns receipts.
    */
   printReturnsReceipt(containerId: string, onAfterPrint?: () => void): void {
-    const heightMm = this.measureElementHeightMm(containerId, 76);
+    const heightMm = this.measureElementHeightMm(containerId, 80);
     const pageCss = `
       @page {
         size: 80mm ${heightMm}mm;

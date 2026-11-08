@@ -670,13 +670,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     }
 
     @media print {
-      #returns-receipt-isolated-container {
+      body.printing-returns-receipt #returns-receipt-isolated-container {
         display: block !important;
         position: static !important;
-        width: 76mm !important;
-        max-width: 76mm !important;
+        width: 100% !important;
+        max-width: 80mm !important;
         box-sizing: border-box !important;
-        padding: 2mm 3mm !important;
+        padding: 3mm 4mm !important;
         margin: 0 auto !important;
         font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
         color: #000000 !important;

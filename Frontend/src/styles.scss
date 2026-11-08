@@ -817,6 +817,19 @@ table, th, td {
     height: auto !important;
   }
 
+  /* ==========================================================================
+     0. PRINT ISOLATION MASTER RULES & TOTAL CROSS-MODAL SUPPRESSION
+     ========================================================================== */
+
+  /* Default: HIDE all isolated print containers so none ever bleed into unselected print jobs */
+  #thermal-receipt-isolated-container,
+  #daily-report-isolated-container,
+  #sales-history-report-isolated-container,
+  #returns-receipt-isolated-container,
+  #barcode-isolated-print-container {
+    display: none !important;
+  }
+
   /* Suppress all screen-only application chrome when any print mode is active */
   body[class*="printing-"] {
     app-header,
@@ -826,22 +839,66 @@ table, th, td {
     app-ios-install-modal,
     .modal-backdrop,
     .modal-content-panel,
+    app-modal,
     .no-print,
-    .screen-only {
+    .screen-only,
+    .receipt-screen-preview,
+    #printable-thermal-receipt,
+    #daily-report-screen-preview,
+    .report-screen-preview {
       display: none !important;
     }
 
     /* Suppress screen page contents behind modals to keep print canvas clean and in-flow */
-    app-pos-cashier-register > div > *:not(app-simple-receipt-modal),
-    app-sales-history-list > div > *:not(app-sales-report-print-modal):not(app-simple-receipt-modal),
-    app-sales-invoice-details > div > *:not(app-simple-receipt-modal),
-    app-dashboard-overview > *:not(app-daily-sales-report-modal):not(app-simple-receipt-modal),
+    app-pos-cashier-register > div > div,
+    app-sales-history-list > div > div,
+    app-sales-invoice-details > div > div,
     app-dashboard-overview > div,
-    app-products-list > *:not(app-barcode-label-print-modal),
     app-products-list > div,
-    app-product-details > *:not(app-barcode-label-print-modal),
     app-product-details > div,
     app-returns-workflow > div > *:not(#returns-receipt-isolated-container) {
+      display: none !important;
+    }
+  }
+
+  /* Mutual modal suppression during specialized print jobs */
+  body.printing-thermal-receipt {
+    app-sales-report-print-modal,
+    app-daily-sales-report-modal,
+    app-barcode-label-print-modal {
+      display: none !important;
+    }
+  }
+
+  body.printing-sales-history-report {
+    app-simple-receipt-modal,
+    app-daily-sales-report-modal,
+    app-barcode-label-print-modal {
+      display: none !important;
+    }
+  }
+
+  body.printing-daily-report {
+    app-sales-report-print-modal,
+    app-simple-receipt-modal,
+    app-barcode-label-print-modal {
+      display: none !important;
+    }
+  }
+
+  body.printing-returns-receipt {
+    app-sales-report-print-modal,
+    app-daily-sales-report-modal,
+    app-simple-receipt-modal,
+    app-barcode-label-print-modal {
+      display: none !important;
+    }
+  }
+
+  body.printing-barcode-labels {
+    app-sales-report-print-modal,
+    app-daily-sales-report-modal,
+    app-simple-receipt-modal {
       display: none !important;
     }
   }
@@ -859,10 +916,10 @@ table, th, td {
   body.printing-thermal-receipt #thermal-receipt-isolated-container {
     display: block !important;
     position: static !important;
-    width: 76mm !important;
-    max-width: 76mm !important;
+    width: 100% !important;
+    max-width: 80mm !important;
     margin: 0 auto !important;
-    padding: 2mm 3mm !important;
+    padding: 3mm 4mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
@@ -870,16 +927,18 @@ table, th, td {
     direction: rtl !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
   }
 
   /* 3. 80mm Daily Sales Report Print Isolation (Workflow A) */
   body.printing-daily-report #daily-report-isolated-container {
     display: block !important;
     position: static !important;
-    width: 76mm !important;
-    max-width: 76mm !important;
+    width: 100% !important;
+    max-width: 80mm !important;
     margin: 0 auto !important;
-    padding: 2mm 3mm !important;
+    padding: 3mm 4mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
@@ -887,6 +946,8 @@ table, th, td {
     direction: rtl !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
   }
 
   /* 4. A4 Multi-Page Sales History & Profit Financial Report */
@@ -908,10 +969,10 @@ table, th, td {
   body.printing-returns-receipt #returns-receipt-isolated-container {
     display: block !important;
     position: static !important;
-    width: 76mm !important;
-    max-width: 76mm !important;
+    width: 100% !important;
+    max-width: 80mm !important;
     margin: 0 auto !important;
-    padding: 2mm 3mm !important;
+    padding: 3mm 4mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
@@ -919,6 +980,8 @@ table, th, td {
     direction: rtl !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
   }
 }
 

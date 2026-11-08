@@ -219,11 +219,12 @@ import { ButtonComponent } from '../../shared/components/button/button.component
       </div>
     </app-modal>
 
-    <!-- =================================================================================== -->
-    <!-- DEDICATED ISOLATED MULTI-PAGE A4 PRINT CONTAINER (PRINT ONLY - NEVER ON SCREEN)     -->
-    <!-- Strictly prints the official report with recurring thead and zero application chrome -->
-    <!-- =================================================================================== -->
-    <div id="sales-history-report-isolated-container" class="sales-history-isolated-print" dir="rtl">
+    @if (report()) {
+      <!-- =================================================================================== -->
+      <!-- DEDICATED ISOLATED MULTI-PAGE A4 PRINT CONTAINER (PRINT ONLY - NEVER ON SCREEN)     -->
+      <!-- Strictly prints the official report with recurring thead and zero application chrome -->
+      <!-- =================================================================================== -->
+      <div id="sales-history-report-isolated-container" class="sales-history-isolated-print" dir="rtl">
       <!-- Printable Page Header -->
       <div class="print-header-block">
         <div class="print-brand-row">
@@ -343,7 +344,8 @@ import { ButtonComponent } from '../../shared/components/button/button.component
         </div>
       </div>
     </div>
-  `,
+  }
+`,
   styles: [`
     #sales-history-report-isolated-container {
       display: none;

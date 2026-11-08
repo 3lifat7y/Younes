@@ -175,236 +175,243 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       </div>
     </app-modal>
 
-    <!-- DEDICATED ISOLATED 80mm THERMAL RECEIPT CONTAINER (PRINT ONLY) -->
-    <!-- Renders strictly the 9 approved fields per DEC-07 without any application chrome -->
-    <div id="thermal-receipt-isolated-container" class="thermal-receipt-isolated-print" dir="rtl">
-      <!-- 1. Store Name -->
-      <div class="isolated-header">
-        <h1 class="store-brand-name">{{ receipt()?.storeName || 'يونس للعطور ومستحضرات التجميل' }}</h1>
-        <div class="receipt-badge-title">إيصال مبيعات معتمد</div>
-      </div>
-
-      <div class="isolated-divider-dashed"></div>
-
-      <!-- 2. Invoice Number & 3. Cairo Date/Time -->
-      <div class="isolated-meta-block">
-        <div class="meta-row">
-          <span class="meta-label">رقم الفاتورة:</span>
-          <span class="meta-value font-mono">{{ receipt()?.invoiceNumber }}</span>
+    @if (receipt()) {
+      <!-- DEDICATED ISOLATED 80mm THERMAL RECEIPT CONTAINER (PRINT ONLY) -->
+      <!-- Renders strictly the 9 approved fields per DEC-07 without any application chrome -->
+      <div id="thermal-receipt-isolated-container" class="thermal-receipt-isolated-print" dir="rtl">
+        <!-- 1. Store Name -->
+        <div class="isolated-header">
+          <h1 class="store-brand-name">{{ receipt()?.storeName || 'يونس للعطور ومستحضرات التجميل' }}</h1>
+          <div class="receipt-badge-title">إيصال مبيعات معتمد</div>
         </div>
-        <div class="meta-row">
-          <span class="meta-label">التاريخ والوقت:</span>
-          <span class="meta-value font-mono">{{ receipt()?.dateTimeLocal }}</span>
+
+        <div class="isolated-divider-dashed"></div>
+
+        <!-- 2. Invoice Number & 3. Cairo Date/Time -->
+        <div class="isolated-meta-block">
+          <div class="meta-row">
+            <span class="meta-label">رقم الفاتورة:</span>
+            <span class="meta-value font-mono">{{ receipt()?.invoiceNumber }}</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">التاريخ والوقت:</span>
+            <span class="meta-value font-mono">{{ receipt()?.dateTimeLocal }}</span>
+          </div>
         </div>
-      </div>
 
-      <div class="isolated-divider-dashed"></div>
+        <div class="isolated-divider-dashed"></div>
 
-      <!-- 4. Products, 5. Quantities, 6. Unit Selling Prices -->
-      <table class="isolated-items-table">
-        <thead>
-          <tr>
-            <th class="th-name">الصنف</th>
-            <th class="th-qty">الكمية</th>
-            <th class="th-price">السعر</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of receipt()?.items; track item.productName) {
-            <tr class="item-row">
-              <td class="td-name">{{ item.productName }}</td>
-              <td class="td-qty font-mono">{{ item.quantity }}</td>
-              <td class="td-price font-mono">{{ item.unitSellingPrice | number:'1.2-2' }}</td>
+        <!-- 4. Products, 5. Quantities, 6. Unit Selling Prices -->
+        <table class="isolated-items-table">
+          <thead>
+            <tr>
+              <th class="th-name">الصنف</th>
+              <th class="th-qty">الكمية</th>
+              <th class="th-price">السعر</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (item of receipt()?.items; track item.productName) {
+              <tr class="item-row">
+                <td class="td-name">{{ item.productName }}</td>
+                <td class="td-qty font-mono">{{ item.quantity }}</td>
+                <td class="td-price font-mono">{{ item.unitSellingPrice | number:'1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
 
-      <div class="isolated-divider-solid"></div>
+        <div class="isolated-divider-solid"></div>
 
-      <!-- 7. Total Amount, 8. Paid Amount, 9. Remaining Amount -->
-      <div class="isolated-totals-block">
-        <div class="total-line grand-total">
-          <span>إجمالي الفاتورة:</span>
-          <span class="font-mono font-black">{{ receipt()?.totalAmount | number:'1.2-2' }} ج.م</span>
+        <!-- 7. Total Amount, 8. Paid Amount, 9. Remaining Amount -->
+        <div class="isolated-totals-block">
+          <div class="total-line grand-total">
+            <span>إجمالي الفاتورة:</span>
+            <span class="font-mono font-black">{{ receipt()?.totalAmount | number:'1.2-2' }} ج.م</span>
+          </div>
+          <div class="total-line paid-total">
+            <span>المدفوع:</span>
+            <span class="font-mono">{{ receipt()?.paidAmount | number:'1.2-2' }} ج.م</span>
+          </div>
+          <div class="total-line remaining-total">
+            <span>المتبقي:</span>
+            <span class="font-mono">{{ receipt()?.remainingAmount | number:'1.2-2' }} ج.م</span>
+          </div>
         </div>
-        <div class="total-line paid-total">
-          <span>المدفوع:</span>
-          <span class="font-mono">{{ receipt()?.paidAmount | number:'1.2-2' }} ج.م</span>
-        </div>
-        <div class="total-line remaining-total">
-          <span>المتبقي:</span>
-          <span class="font-mono">{{ receipt()?.remainingAmount | number:'1.2-2' }} ج.م</span>
+
+        <div class="isolated-divider-dashed"></div>
+
+        <!-- Professional Arabic Brand Footer -->
+        <div class="isolated-footer">
+          <p>شكراً لزيارتكم • يونس للعطور ومستحضرات التجميل</p>
         </div>
       </div>
-
-      <div class="isolated-divider-dashed"></div>
-
-      <!-- Professional Arabic Brand Footer -->
-      <div class="isolated-footer">
-        <p>شكراً لزيارتكم • يونس للعطور ومستحضرات التجميل</p>
-      </div>
-    </div>
+    }
   `,
   styles: [`
     /* Hidden on standard screen view; activated strictly during print isolation */
     #thermal-receipt-isolated-container {
       display: none;
+      box-sizing: border-box;
+      font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #000000;
+      background: #ffffff;
+      line-height: 1.35;
+      direction: rtl;
+    }
+
+    #thermal-receipt-isolated-container .isolated-header {
+      text-align: center;
+      padding-bottom: 3px;
+    }
+
+    #thermal-receipt-isolated-container .store-brand-name {
+      margin: 0 0 2px 0;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: #000000;
+    }
+
+    #thermal-receipt-isolated-container .receipt-badge-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    #thermal-receipt-isolated-container .isolated-divider-dashed {
+      border-top: 1.5px dashed #000000;
+      margin: 5px 0;
+      height: 0;
+    }
+
+    #thermal-receipt-isolated-container .isolated-divider-solid {
+      border-top: 2px solid #000000;
+      margin: 5px 0;
+      height: 0;
+    }
+
+    #thermal-receipt-isolated-container .isolated-meta-block {
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    #thermal-receipt-isolated-container .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #thermal-receipt-isolated-container .meta-label {
+      font-weight: 600;
+    }
+
+    #thermal-receipt-isolated-container .meta-value {
+      font-weight: 700;
+    }
+
+    #thermal-receipt-isolated-container .isolated-items-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      margin: 3px 0;
+    }
+
+    #thermal-receipt-isolated-container .isolated-items-table thead tr {
+      border-bottom: 1.5px solid #000000;
+    }
+
+    #thermal-receipt-isolated-container .th-name {
+      text-align: right;
+      padding: 3px 0;
+      font-weight: 800;
+    }
+
+    #thermal-receipt-isolated-container .th-qty {
+      text-align: center;
+      padding: 3px 0;
+      width: 42px;
+      font-weight: 800;
+    }
+
+    #thermal-receipt-isolated-container .th-price {
+      text-align: left;
+      padding: 3px 0;
+      width: 65px;
+      font-weight: 800;
+    }
+
+    #thermal-receipt-isolated-container .item-row {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    #thermal-receipt-isolated-container .td-name {
+      padding: 3px 0;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    #thermal-receipt-isolated-container .td-qty {
+      text-align: center;
+      padding: 3px 0;
+      font-weight: 700;
+    }
+
+    #thermal-receipt-isolated-container .td-price {
+      text-align: left;
+      padding: 3px 0;
+      font-weight: 700;
+    }
+
+    #thermal-receipt-isolated-container .isolated-totals-block {
+      font-size: 12px;
+      line-height: 1.55;
+      padding-top: 3px;
+    }
+
+    #thermal-receipt-isolated-container .total-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #thermal-receipt-isolated-container .grand-total {
+      font-size: 14px;
+      font-weight: 900;
+      margin-bottom: 2px;
+    }
+
+    #thermal-receipt-isolated-container .paid-total {
+      font-weight: 700;
+    }
+
+    #thermal-receipt-isolated-container .remaining-total {
+      font-weight: 800;
+    }
+
+    #thermal-receipt-isolated-container .isolated-footer {
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding-top: 4px;
+      margin-top: 5px;
     }
 
     @media print {
-      #thermal-receipt-isolated-container {
+      body.printing-thermal-receipt #thermal-receipt-isolated-container {
         display: block !important;
         position: static !important;
-        width: 76mm !important;
-        max-width: 76mm !important;
+        width: 100% !important;
+        max-width: 80mm !important;
         box-sizing: border-box !important;
-        padding: 2mm 3mm !important;
+        padding: 3mm 4mm !important;
         margin: 0 auto !important;
-        font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-        color: #000000 !important;
-        background: #ffffff !important;
-        line-height: 1.35 !important;
-        direction: rtl !important;
-      }
-
-      .isolated-header {
-        text-align: center;
-        padding-bottom: 3px;
-      }
-
-      .store-brand-name {
-        margin: 0 0 2px 0;
-        font-size: 14px;
-        font-weight: 900;
-        letter-spacing: -0.02em;
-        line-height: 1.25;
-        color: #000000;
-      }
-
-      .receipt-badge-title {
-        font-size: 9.5px;
-        font-weight: 700;
-        color: #000000;
-      }
-
-      .isolated-divider-dashed {
-        border-top: 1px dashed #000000;
-        margin: 4px 0;
-        height: 0;
-      }
-
-      .isolated-divider-solid {
-        border-top: 1.5px solid #000000;
-        margin: 4px 0;
-        height: 0;
-      }
-
-      .isolated-meta-block {
-        font-size: 9.5px;
-        line-height: 1.4;
-      }
-
-      .meta-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-
-      .meta-label {
-        font-weight: 600;
-      }
-
-      .meta-value {
-        font-weight: 700;
-      }
-
-      .isolated-items-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 9.5px;
-        margin: 2px 0;
-      }
-
-      .isolated-items-table thead tr {
-        border-bottom: 1px solid #000000;
-      }
-
-      .th-name {
-        text-align: right;
-        padding: 2px 0;
-        font-weight: 800;
-      }
-
-      .th-qty {
-        text-align: center;
-        padding: 2px 0;
-        width: 38px;
-        font-weight: 800;
-      }
-
-      .th-price {
-        text-align: left;
-        padding: 2px 0;
-        width: 58px;
-        font-weight: 800;
-      }
-
-      .item-row {
-        break-inside: avoid;
-        page-break-inside: avoid;
-      }
-
-      .td-name {
-        padding: 2.5px 0;
-        font-weight: 700;
-        line-height: 1.2;
-      }
-
-      .td-qty {
-        text-align: center;
-        padding: 2.5px 0;
-        font-weight: 700;
-      }
-
-      .td-price {
-        text-align: left;
-        padding: 2.5px 0;
-        font-weight: 700;
-      }
-
-      .isolated-totals-block {
-        font-size: 10px;
-        line-height: 1.5;
-        padding-top: 2px;
-      }
-
-      .total-line {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-
-      .grand-total {
-        font-size: 12.5px;
-        font-weight: 900;
-        margin-bottom: 2px;
-      }
-
-      .paid-total {
-        font-weight: 600;
-      }
-
-      .remaining-total {
-        font-weight: 700;
-      }
-
-      .isolated-footer {
-        text-align: center;
-        font-size: 8.5px;
-        font-weight: 700;
-        padding-top: 3px;
-        margin-top: 4px;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
       }
     }
   `]
