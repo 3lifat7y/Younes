@@ -205,6 +205,196 @@ public class PosEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task Checkout_WithThreeDifferentProducts_ShouldRetainAllItemsInReceiptAndDetails()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (prod1Id, price1) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 100m);
+        var (prod2Id, price2) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 200m);
+        var (prod3Id, price3) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 300m);
+
+        // 1. Create draft with 3 distinct products
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput>
+        {
+            new DraftItemInput(prod1Id, 1),
+            new DraftItemInput(prod2Id, 1),
+            new DraftItemInput(prod3Id, 1)
+        });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        createRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+        draft!.Items.Should().HaveCount(3);
+        draft.TotalAmount.Should().Be(600m);
+
+        // 2. Complete sale with full payment
+        var completeReq = new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(600m, PaymentMethod.Cash) });
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft.Id}/complete", token, completeReq));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var completed = await completeRes.Content.ReadFromJsonAsync<CompleteSaleResultDto>();
+        completed!.TotalAmount.Should().Be(600m);
+
+        // 3. Simple Receipt
+        var receiptRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/pos/invoices/{draft.Id}/receipt", token));
+        receiptRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
+        receipt!.Items.Should().HaveCount(3);
+        receipt.TotalAmount.Should().Be(600m);
+
+        // 4. Sales Details
+        var detailsRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{draft.Id}/details", token));
+        detailsRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var details = await detailsRes.Content.ReadFromJsonAsync<PosSystem.Application.Features.Sales.DTOs.SalesInvoiceDetailsDto>();
+        details!.Items.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public async Task UpdateDraft_FromOneProductToThreeProducts_ShouldRetainAllThreeItemsInReceipt()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (prod1Id, price1) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 150m);
+        var (prod2Id, price2) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 250m);
+        var (prod3Id, price3) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 350m);
+
+        // 1. Create draft with 1 product
+        var draftReq1 = new SaveSalesDraftRequest(null, new List<DraftItemInput>
+        {
+            new DraftItemInput(prod1Id, 1)
+        });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq1));
+        var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+        draft!.Items.Should().HaveCount(1);
+
+        // 2. Update draft to 3 products
+        var draftReq2 = new SaveSalesDraftRequest(null, new List<DraftItemInput>
+        {
+            new DraftItemInput(prod1Id, 1),
+            new DraftItemInput(prod2Id, 1),
+            new DraftItemInput(prod3Id, 1)
+        });
+        var updateRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/pos/drafts/{draft.Id}", token, draftReq2));
+        updateRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updatedDraft = await updateRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+        updatedDraft!.Items.Should().HaveCount(3);
+        updatedDraft.TotalAmount.Should().Be(750m);
+
+        // 3. Complete sale
+        var completeReq = new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(750m, PaymentMethod.Cash) });
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft.Id}/complete", token, completeReq));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 4. Simple Receipt
+        var receiptRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/pos/invoices/{draft.Id}/receipt", token));
+        receiptRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
+        receipt!.Items.Should().HaveCount(3);
+        receipt.TotalAmount.Should().Be(750m);
+    }
+
+    [Fact]
+    public async Task Checkout_WithTwoDifferentProducts_ShouldRetainBothItemsInReceiptAndDetails()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (prod1Id, _) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 250m);
+        var (prod2Id, _) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 450m);
+
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput>
+        {
+            new DraftItemInput(prod1Id, 1),
+            new DraftItemInput(prod2Id, 1)
+        });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        createRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+        draft!.Items.Should().HaveCount(2);
+        draft.TotalAmount.Should().Be(700m);
+
+        var completeReq = new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(700m, PaymentMethod.Cash) });
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft.Id}/complete", token, completeReq));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var receiptRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/pos/invoices/{draft.Id}/receipt", token));
+        receiptRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
+        receipt!.Items.Should().HaveCount(2);
+        receipt.TotalAmount.Should().Be(700m);
+    }
+
+    [Fact]
+    public async Task Checkout_WithRepeatedScansOfSameProduct_ShouldAggregateQuantityAndRetainCorrectLineTotal()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (prodId, _) = await CreateProductWithStockAsync(token, initialStock: 20, sellingPrice: 350m);
+
+        // POS aggregates repeated scans of same product into quantity = 4
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput>
+        {
+            new DraftItemInput(prodId, 4)
+        });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        createRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+        draft!.Items.Should().HaveCount(1);
+        draft.Items[0].QuantitySold.Should().Be(4);
+        draft.Items[0].SellingPricePerUnit.Should().Be(350m);
+        draft.Items[0].LineTotal.Should().Be(1400m);
+        draft.TotalAmount.Should().Be(1400m);
+
+        var completeReq = new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(1400m, PaymentMethod.Cash) });
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft.Id}/complete", token, completeReq));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var receiptRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/pos/invoices/{draft.Id}/receipt", token));
+        receiptRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
+        receipt!.Items.Should().HaveCount(1);
+        receipt.Items[0].Quantity.Should().Be(4);
+        receipt.Items[0].UnitSellingPrice.Should().Be(350m);
+        receipt.TotalAmount.Should().Be(1400m);
+    }
+
+    [Fact]
+    public async Task Checkout_WithDifferentQuantitiesAndPrices_ShouldCalculateAccurateTotalsAndMatchAllViews()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (prod1Id, _) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 850m);
+        var (prod2Id, _) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 750m);
+        var (prod3Id, _) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 280m);
+
+        // Product 1: 3 units @ 850 = 2550
+        // Product 2: 1 unit  @ 750 = 750
+        // Product 3: 2 units @ 280 = 560
+        // Total = 3860
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput>
+        {
+            new DraftItemInput(prod1Id, 3),
+            new DraftItemInput(prod2Id, 1),
+            new DraftItemInput(prod3Id, 2)
+        });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        createRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+        draft!.Items.Should().HaveCount(3);
+        draft.TotalAmount.Should().Be(3860m);
+
+        var completeReq = new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(3860m, PaymentMethod.Cash) });
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft.Id}/complete", token, completeReq));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var receiptRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/pos/invoices/{draft.Id}/receipt", token));
+        receiptRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var receipt = await receiptRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
+        receipt!.Items.Should().HaveCount(3);
+        receipt.TotalAmount.Should().Be(3860m);
+        receipt.PaidAmount.Should().Be(3860m);
+        receipt.RemainingAmount.Should().Be(0m);
+
+        var detailsRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{draft.Id}/details", token));
+        detailsRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var details = await detailsRes.Content.ReadFromJsonAsync<PosSystem.Application.Features.Sales.DTOs.SalesInvoiceDetailsDto>();
+        details!.Items.Should().HaveCount(3);
+        details.TotalAmount.Should().Be(3860m);
+    }
+
+    [Fact]
     public async Task SubsequentPayments_FullLifecycle_ReducesRemainingAmount_AndCompletesInvoice()
     {
         // Correction 1 & Phase 09 scenario verification:

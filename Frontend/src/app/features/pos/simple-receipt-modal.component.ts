@@ -108,7 +108,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
-              @for (item of receipt()?.items; track item.productName) {
+              @for (item of receipt()?.items; track $index) {
                 <tr>
                   <td class="py-1.5 font-semibold text-gray-900 leading-tight">{{ item.productName }}</td>
                   <td class="py-1.5 text-center font-bold font-mono text-gray-800">{{ item.quantity }}</td>
@@ -211,7 +211,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </tr>
           </thead>
           <tbody>
-            @for (item of receipt()?.items; track item.productName) {
+            @for (item of receipt()?.items; track $index) {
               <tr class="item-row">
                 <td class="td-name">{{ item.productName }}</td>
                 <td class="td-qty font-mono">{{ item.quantity }}</td>

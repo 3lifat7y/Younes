@@ -1109,7 +1109,36 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.productSearchResults.set([]);
   }
 
+  private clearCompletedSaleStateIfAny(): void {
+    if (this.isSaleCompleted()) {
+      this.isSaleCompleted.set(false);
+      this.lastCompletedInvoiceId.set(null);
+      this.lastCompletedInvoiceNumber.set(null);
+      this.completedReceipt.set(null);
+      this.currentDraftId.set(null);
+      this.currentDraftInvoiceNumber.set(null);
+      this.sessionRestoration.clearActiveDraft();
+      this.sessionRestoration.clearTemporaryCart();
+    }
+  }
+
   private addProductDetails(id: number, name: string, barcode: string | null, price: number): void {
+    if (this.isSaleCompleted()) {
+      // Prior sale was completed; starting a new sale transaction automatically
+      this.isSaleCompleted.set(false);
+      this.lastCompletedInvoiceId.set(null);
+      this.lastCompletedInvoiceNumber.set(null);
+      this.completedReceipt.set(null);
+      this.currentDraftId.set(null);
+      this.currentDraftInvoiceNumber.set(null);
+      this.cart.set([]);
+      this.selectedCustomer.set(null);
+      this.setFullCash();
+      this.sessionRestoration.clearActiveDraft();
+      this.sessionRestoration.clearTemporaryCart();
+      this.router.navigate(['/pos'], { replaceUrl: true });
+    }
+
     const existingIndex = this.cart().findIndex((i) => i.productId === id);
 
     if (existingIndex >= 0) {
@@ -1145,6 +1174,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   incrementItemQuantity(index: number): void {
+    this.clearCompletedSaleStateIfAny();
     this.cart.update((items) => {
       const copy = [...items];
       const item = copy[index];
@@ -1155,6 +1185,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   decrementItemQuantity(index: number): void {
+    this.clearCompletedSaleStateIfAny();
     const item = this.cart()[index];
     if (item.quantity <= 1) {
       this.removeCartItem(index);
@@ -1169,6 +1200,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   onQuantityInputChange(index: number, event: Event): void {
+    this.clearCompletedSaleStateIfAny();
     const input = event.target as HTMLInputElement;
     const qty = parseInt(input.value, 10);
     if (isNaN(qty) || qty <= 0) {
@@ -1184,6 +1216,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   }
 
   removeCartItem(index: number): void {
+    this.clearCompletedSaleStateIfAny();
     this.cart.update((items) => items.filter((_, i) => i !== index));
   }
 
@@ -1191,8 +1224,11 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.cart.set([]);
     this.currentDraftId.set(null);
     this.currentDraftInvoiceNumber.set(null);
+    this.isSaleCompleted.set(false);
+    this.lastCompletedInvoiceId.set(null);
+    this.lastCompletedInvoiceNumber.set(null);
+    this.completedReceipt.set(null);
     this.router.navigate(['/pos'], { replaceUrl: true });
-    this.currentDraftInvoiceNumber.set(null);
     this.paymentMode.set('Cash');
     this.splitCashInput.set('');
     this.splitWalletInput.set('');
@@ -1200,6 +1236,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.sessionRestoration.clearActiveDraft();
     this.sessionRestoration.clearTemporaryCart();
     this.toastService.showInfo('تم تفريغ سلة المبيعات');
+    this.focusScannerInput();
   }
 
   // Payment Mode & Tender Splitting Controls
@@ -1441,7 +1478,10 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     } else {
       // Create draft first then complete
       this.posService.createDraft({ customerId: this.selectedCustomer()?.id, items: draftItems }).subscribe({
-        next: (created) => this.executeSaleCompletion(created.id, payments),
+        next: (created) => {
+          this.currentDraftId.set(created.id);
+          this.executeSaleCompletion(created.id, payments);
+        },
         error: (err) => this.toastService.showError(err.parsedError?.detail || 'فشل في تسجيل عملية البيع')
       });
     }
@@ -1454,12 +1494,18 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         this.lastCompletedInvoiceId.set(completed.id);
         this.lastCompletedInvoiceNumber.set(completed.invoiceNumber);
 
+        // Draft is completed into an official sales invoice; clear active draft references
+        this.currentDraftId.set(null);
+        this.currentDraftInvoiceNumber.set(null);
+        this.sessionRestoration.clearActiveDraft();
+        this.sessionRestoration.clearTemporaryCart();
+
         // Fetch 9-field simple receipt (DEC-07)
         this.posService.getSimpleReceipt(completed.id).subscribe({
           next: (receipt) => {
             this.completedReceipt.set(receipt);
             this.receiptModalOpen.set(true);
-            // Preserves completed invoice details until user explicitly clicks "معاملة بيع جديدة"
+            // Preserves completed invoice details until user explicitly clicks "معاملة بيع جديدة" or starts scanning next sale
           },
           error: () => {
             this.toastService.showSuccess(`تمت عملية البيع بنجاح (رقم الفاتورة: ${completed.invoiceNumber})`);

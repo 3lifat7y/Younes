@@ -82,6 +82,34 @@ describe('PosCashierRegisterComponent', () => {
     lastModifiedAtUtc: null
   };
 
+  const sampleProduct2: ProductDto = {
+    id: 103,
+    name: 'Rose Damascena 100ml',
+    categoryId: 1,
+    categoryName: 'Parfum',
+    supplierId: 1,
+    supplierName: 'Al-Rehab Scents',
+    defaultPurchasePrice: 200.00,
+    sellingPrice: 500.00,
+    barcodeNumber: '6221000555666',
+    createdAtUtc: '2026-03-01T10:00:00Z',
+    lastModifiedAtUtc: null
+  };
+
+  const sampleProduct3: ProductDto = {
+    id: 104,
+    name: 'Velvet Vanilla 250ml',
+    categoryId: 2,
+    categoryName: 'Splash',
+    supplierId: 1,
+    supplierName: 'Al-Rehab Scents',
+    defaultPurchasePrice: 100.00,
+    sellingPrice: 250.00,
+    barcodeNumber: '6221000777888',
+    createdAtUtc: '2026-03-01T10:00:00Z',
+    lastModifiedAtUtc: null
+  };
+
   const sampleCustomer: CustomerLookupDto = {
     id: 42,
     name: 'Ahmed Hassan',
@@ -452,6 +480,177 @@ describe('PosCashierRegisterComponent', () => {
       component.completeCheckout();
       expect(mockPosService.completeSale).toHaveBeenCalledTimes(1); // Still 1, guarded against duplication
       expect(component.receiptModalOpen()).toBeTrue();
+    });
+
+    it('should checkout with 3 different products and retain all items in draft and receipt', () => {
+      component.addProductToCart(sampleProduct);
+      component.addProductToCart(sampleProduct2);
+      component.addProductToCart(sampleProduct3);
+
+      expect(component.cart().length).toBe(3);
+      expect(component.grandTotal()).toBe(300 + 500 + 250);
+
+      const threeItemsReceipt: SimpleSalesReceiptDto = {
+        storeName: 'يونس للعطور ومستحضرات التجميل',
+        invoiceNumber: 'INV-20261110-0031',
+        dateTimeLocal: '10/11/2026, 06:00:00 AM',
+        items: [
+          { productName: sampleProduct.name, quantity: 1, unitSellingPrice: 300 },
+          { productName: sampleProduct2.name, quantity: 1, unitSellingPrice: 500 },
+          { productName: sampleProduct3.name, quantity: 1, unitSellingPrice: 250 }
+        ],
+        totalAmount: 1050,
+        paidAmount: 1050,
+        remainingAmount: 0
+      };
+
+      mockPosService.getSimpleReceipt.and.returnValue(of(threeItemsReceipt));
+      component.setFullCash();
+      component.completeCheckout();
+
+      expect(mockPosService.createDraft).toHaveBeenCalledWith(jasmine.objectContaining({
+        items: jasmine.arrayContaining([
+          { productId: 102, quantitySold: 1 },
+          { productId: 103, quantitySold: 1 },
+          { productId: 104, quantitySold: 1 }
+        ])
+      }));
+      expect(mockPosService.completeSale).toHaveBeenCalled();
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(component.completedReceipt()?.items.length).toBe(3);
+      expect(component.completedReceipt()?.totalAmount).toBe(1050);
+      expect(component.receiptModalOpen()).toBeTrue();
+    });
+
+    it('should aggregate repeated scans of the same product with increased quantity and checkout correctly', () => {
+      component.addProductToCart(sampleProduct);
+      component.addProductToCart(sampleProduct);
+      component.addProductToCart(sampleProduct);
+
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(3);
+      expect(component.cart()[0].lineTotal).toBe(900);
+      expect(component.grandTotal()).toBe(900);
+
+      const aggregatedReceipt: SimpleSalesReceiptDto = {
+        storeName: 'يونس للعطور ومستحضرات التجميل',
+        invoiceNumber: 'INV-20261110-0032',
+        dateTimeLocal: '10/11/2026, 06:00:00 AM',
+        items: [
+          { productName: sampleProduct.name, quantity: 3, unitSellingPrice: 300 }
+        ],
+        totalAmount: 900,
+        paidAmount: 900,
+        remainingAmount: 0
+      };
+
+      mockPosService.getSimpleReceipt.and.returnValue(of(aggregatedReceipt));
+      component.setFullCash();
+      component.completeCheckout();
+
+      expect(mockPosService.createDraft).toHaveBeenCalledWith(jasmine.objectContaining({
+        items: [{ productId: 102, quantitySold: 3 }]
+      }));
+      expect(component.completedReceipt()?.items[0].quantity).toBe(3);
+      expect(component.completedReceipt()?.totalAmount).toBe(900);
+    });
+
+    it('should checkout with different quantities and prices and verify line totals and grand total match', () => {
+      component.addProductToCart(sampleProduct);
+      component.incrementItemQuantity(0);
+      component.addProductToCart(sampleProduct2);
+
+      expect(component.cart().length).toBe(2);
+      const item102 = component.cart().find((i) => i.productId === sampleProduct.id)!;
+      const item103 = component.cart().find((i) => i.productId === sampleProduct2.id)!;
+      expect(item102.quantity).toBe(2);
+      expect(item102.lineTotal).toBe(600);
+      expect(item103.quantity).toBe(1);
+      expect(item103.lineTotal).toBe(500);
+      expect(component.grandTotal()).toBe(1100);
+
+      const multiQtyReceipt: SimpleSalesReceiptDto = {
+        storeName: 'يونس للعطور ومستحضرات التجميل',
+        invoiceNumber: 'INV-20261110-0033',
+        dateTimeLocal: '10/11/2026, 06:00:00 AM',
+        items: [
+          { productName: sampleProduct.name, quantity: 2, unitSellingPrice: 300 },
+          { productName: sampleProduct2.name, quantity: 1, unitSellingPrice: 500 }
+        ],
+        totalAmount: 1100,
+        paidAmount: 1100,
+        remainingAmount: 0
+      };
+
+      mockPosService.getSimpleReceipt.and.returnValue(of(multiQtyReceipt));
+      component.setFullCash();
+      component.completeCheckout();
+
+      expect(mockPosService.createDraft).toHaveBeenCalledWith(jasmine.objectContaining({
+        items: jasmine.arrayContaining([
+          { productId: 102, quantitySold: 2 },
+          { productId: 103, quantitySold: 1 }
+        ])
+      }));
+      expect(component.completedReceipt()?.totalAmount).toBe(1100);
+    });
+
+    it('should automatically start new sale transaction when scanning product after previous sale completed', () => {
+      // 1. Complete first sale with sampleProduct
+      component.addProductToCart(sampleProduct);
+      component.completeCheckout();
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(component.cart().length).toBe(1);
+
+      // 2. Scan a new product for the next customer
+      component.addProductToCart(sampleProduct2);
+
+      // Verify old completed sale state was wiped clean and new sale has only the new product
+      expect(component.isSaleCompleted()).toBeFalse();
+      expect(component.completedReceipt()).toBeNull();
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].productId).toBe(103);
+      expect(component.cart()[0].productName).toBe('Rose Damascena 100ml');
+
+      // 3. Complete checkout for the new sale
+      const nextReceipt: SimpleSalesReceiptDto = {
+        storeName: 'يونس للعطور ومستحضرات التجميل',
+        invoiceNumber: 'INV-20261110-0034',
+        dateTimeLocal: '10/11/2026, 06:05:00 AM',
+        items: [
+          { productName: sampleProduct2.name, quantity: 1, unitSellingPrice: 500 }
+        ],
+        totalAmount: 500,
+        paidAmount: 500,
+        remainingAmount: 0
+      };
+      mockPosService.getSimpleReceipt.and.returnValue(of(nextReceipt));
+      component.setFullCash();
+      component.completeCheckout();
+
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(component.completedReceipt()?.invoiceNumber).toBe('INV-20261110-0034');
+      expect(component.completedReceipt()?.items[0].productName).toBe('Rose Damascena 100ml');
+    });
+
+    it('should clear completed sale state and allow new checkout when clearCart is clicked', () => {
+      // 1. Complete sale
+      component.addProductToCart(sampleProduct);
+      component.completeCheckout();
+      expect(component.isSaleCompleted()).toBeTrue();
+
+      // 2. Clear cart
+      component.clearCart();
+      expect(component.isSaleCompleted()).toBeFalse();
+      expect(component.completedReceipt()).toBeNull();
+      expect(component.cart().length).toBe(0);
+
+      // 3. Add 3 different products
+      component.addProductToCart(sampleProduct);
+      component.addProductToCart(sampleProduct2);
+      component.addProductToCart(sampleProduct3);
+      expect(component.cart().length).toBe(3);
+      expect(component.isSaleCompleted()).toBeFalse();
     });
   });
 

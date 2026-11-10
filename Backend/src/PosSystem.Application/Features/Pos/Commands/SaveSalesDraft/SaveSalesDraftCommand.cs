@@ -61,6 +61,7 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
         // Fetch products for line snapshots
         var productIds = request.Items.Select(i => i.ProductId).Distinct().ToList();
         var products = await _context.Products
+            .Include(p => p.Barcode)
             .Where(p => productIds.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, cancellationToken);
 
@@ -135,7 +136,8 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
                 i.ProductNameSnapshot,
                 i.QuantitySold,
                 i.SellingPricePerUnit,
-                i.LineTotal)).ToList(),
+                i.LineTotal,
+                products.TryGetValue(i.ProductId, out var pr) ? pr.Barcode?.BarcodeNumber : null)).ToList(),
             invoice.CreatedAtUtc);
     }
 }
