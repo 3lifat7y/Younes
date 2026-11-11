@@ -8,4 +8,6 @@ public record BarcodeLabelDto(
     string ProductName,
     decimal SellingPrice,
     string BarcodeImageBase64,
-    string BarcodeNumber);
+    string BarcodeNumber,
+    string BarcodeFormat = "CODE_128",
+    string BarcodeSource = "Generated");

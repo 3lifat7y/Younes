@@ -208,4 +208,31 @@ describe('ProductsService', () => {
     expect(req.request.method).toBe('GET');
     req.flush(mockStock);
   });
+
+  it('should register manual barcode and update local product signals', () => {
+    const p1: ProductDto = { id: 1, name: 'P1', categoryId: 1, categoryName: '', supplierId: 1, supplierName: '', defaultPurchasePrice: 0, sellingPrice: 10, barcodeNumber: null, createdAtUtc: '', lastModifiedAtUtc: null };
+    service.products.set([p1]);
+
+    const mockManualBarcode: BarcodeDto = {
+      productId: 1,
+      barcodeNumber: '012345678905',
+      barcodeFormat: 'UPC_A',
+      barcodeImageBase64: 'base64str',
+      isNewlyAssigned: true,
+      barcodeSource: 'Manual'
+    };
+
+    service.registerManualBarcode(1, { barcodeNumber: '012345678905', replacementReason: 'باركود مصنع' }).subscribe((res) => {
+      expect(res).toEqual(mockManualBarcode);
+    });
+
+    const postReq = httpMock.expectOne(`${endpoint}/1/barcode/manual`);
+    expect(postReq.request.method).toBe('POST');
+    expect(postReq.request.body).toEqual({ barcodeNumber: '012345678905', replacementReason: 'باركود مصنع' });
+    postReq.flush(mockManualBarcode);
+
+    expect(service.products()[0].barcodeNumber).toBe('012345678905');
+    expect(service.products()[0].barcodeFormat).toBe('UPC_A');
+    expect(service.products()[0].barcodeSource).toBe('Manual');
+  });
 });

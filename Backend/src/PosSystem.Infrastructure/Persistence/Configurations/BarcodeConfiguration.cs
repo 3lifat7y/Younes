@@ -26,6 +26,12 @@ public class BarcodeConfiguration : IEntityTypeConfiguration<Barcode>
             .IsRequired()
             .HasDefaultValue(Barcode.FormatCode128);
 
+        builder.Property(b => b.Source)
+            .HasMaxLength(20)
+            .IsUnicode(false)
+            .IsRequired()
+            .HasDefaultValue(Barcode.SourceGenerated);
+
         builder.Property(b => b.GeneratedAtUtc)
             .IsRequired()
             .HasDefaultValueSql("GETUTCDATE()");

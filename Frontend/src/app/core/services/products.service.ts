@@ -10,7 +10,8 @@ import {
   BarcodeDto,
   BarcodeLabelDto,
   GenerateBarcodeRequest,
-  ProductStockDto
+  ProductStockDto,
+  RegisterManualBarcodeRequest
 } from '../models/product.models';
 
 /**
@@ -117,6 +118,24 @@ export class ProductsService {
         // Update local product barcode number if present in list
         this.products.update((prev) =>
           prev.map((p) => (p.id === id ? { ...p, barcodeNumber: barcode.barcodeNumber } : p))
+        );
+      })
+    );
+  }
+
+  /**
+   * Register a manufacturer/external barcode manually to a product
+   */
+  registerManualBarcode(id: number, request: RegisterManualBarcodeRequest): Observable<BarcodeDto> {
+    return this.http.post<BarcodeDto>(`${this.endpoint}/${id}/barcode/manual`, request).pipe(
+      tap((barcode) => {
+        this.products.update((prev) =>
+          prev.map((p) => (p.id === id ? {
+            ...p,
+            barcodeNumber: barcode.barcodeNumber,
+            barcodeFormat: barcode.barcodeFormat,
+            barcodeSource: barcode.barcodeSource
+          } : p))
         );
       })
     );

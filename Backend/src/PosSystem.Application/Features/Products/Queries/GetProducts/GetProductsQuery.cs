@@ -58,7 +58,9 @@ public class GetProductsQueryHandler : IRequestHandler<GetProductsQuery, IReadOn
                 p.SellingPrice,
                 p.Barcode != null ? p.Barcode.BarcodeNumber : null,
                 p.CreatedAtUtc,
-                p.LastModifiedAtUtc))
+                p.LastModifiedAtUtc,
+                p.Barcode != null ? p.Barcode.BarcodeFormat : null,
+                p.Barcode != null ? p.Barcode.Source : null))
             .ToListAsync(cancellationToken);
     }
 }

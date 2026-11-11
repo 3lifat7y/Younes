@@ -55,4 +55,36 @@ public class BarcodeServiceTests
         result!.Text.Should().Be(barcodeNumber);
         result.BarcodeFormat.Should().Be(ZXing.BarcodeFormat.CODE_128);
     }
+
+    [Theory]
+    [InlineData("4006381333931", "EAN_13")]
+    [InlineData("012345678905", "UPC_A")]
+    [InlineData("96385074", "EAN_8")]
+    [InlineData("100001", "CODE_128")]
+    [InlineData("ABC-12345", "CODE_128")]
+    [InlineData("00012345", "CODE_128")] // Invalid EAN-8 checksum falls back to CODE_128
+    public void DetectSymbology_ShouldIdentifyCorrectSymbology(string code, string expectedFormat)
+    {
+        var detected = _barcodeService.DetectSymbology(code);
+        detected.Should().Be(expectedFormat);
+    }
+
+    [Fact]
+    public void GenerateBarcodeImage_WithLeadingZeros_ShouldPreserveAndRenderValidDataUri()
+    {
+        var codeWithZeros = "012345678905";
+        var base64 = _barcodeService.GenerateBarcodeImagePngBase64(codeWithZeros);
+
+        base64.Should().StartWith("data:image/png;base64,");
+        base64.Length.Should().BeGreaterThan(100);
+    }
+
+    [Fact]
+    public void GenerateBarcodeImage_Ean13_ShouldRenderValidPng()
+    {
+        var ean13 = "4006381333931";
+        var base64 = _barcodeService.GenerateBarcodeImagePngBase64(ean13, "EAN_13");
+
+        base64.Should().StartWith("data:image/png;base64,");
+    }
 }

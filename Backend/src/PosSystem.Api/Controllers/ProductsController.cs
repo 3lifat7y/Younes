@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PosSystem.Application.Features.Barcodes.Commands.GenerateProductBarcode;
+using PosSystem.Application.Features.Barcodes.Commands.RegisterManualProductBarcode;
 using PosSystem.Application.Features.Barcodes.DTOs;
 using PosSystem.Application.Features.Barcodes.Queries.GetProductBarcodeLabel;
 using PosSystem.Application.Features.Products.Commands.CreateProduct;
@@ -112,6 +113,27 @@ public class ProductsController : ApiControllerBase
     }
 
     /// <summary>
+    /// Register an existing manufacturer barcode manually to the specified product.
+    /// </summary>
+    [HttpPost("{id:int}/barcode/manual")]
+    [ProducesResponseType(typeof(BarcodeDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<BarcodeDto>> RegisterManualBarcode(
+        int id,
+        [FromBody] RegisterManualBarcodeRequest request)
+    {
+        var command = new RegisterManualProductBarcodeCommand(
+            id,
+            request.BarcodeNumber,
+            request.ReplacementReason);
+
+        var result = await Mediator.Send(command);
+        return Ok(result);
+    }
+
+    /// <summary>
     /// Retrieve printable barcode label payload displaying Selling Price (Decision 01),
     /// Product Name, Barcode Image, and Barcode Number.
     /// </summary>
@@ -135,4 +157,8 @@ public record UpdateProductRequest(
 
 public record GenerateBarcodeRequest(
     bool ConfirmReplacement = false,
+    string? ReplacementReason = null);
+
+public record RegisterManualBarcodeRequest(
+    string BarcodeNumber,
     string? ReplacementReason = null);

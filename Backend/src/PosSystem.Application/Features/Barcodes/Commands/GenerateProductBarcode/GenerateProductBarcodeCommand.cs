@@ -61,14 +61,15 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
         if (product.Barcode != null && !request.ConfirmReplacement)
         {
             var existingNumber = product.Barcode.BarcodeNumber;
-            var existingImage = _barcodeService.GenerateCode128PngBase64(existingNumber);
+            var existingImage = _barcodeService.GenerateBarcodeImagePngBase64(existingNumber, product.Barcode.BarcodeFormat);
 
             return new BarcodeDto(
                 product.Id,
                 existingNumber,
                 product.Barcode.BarcodeFormat,
                 existingImage,
-                IsNewlyAssigned: false);
+                IsNewlyAssigned: false,
+                BarcodeSource: product.Barcode.Source);
         }
 
         // Case 2: Explicit replacement of existing active barcode (ConfirmReplacement = true)
@@ -102,16 +103,21 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
             _context.BarcodeHistories.Add(history);
 
             // 5. Update active barcode
-            product.Barcode.UpdateBarcodeNumber(nextBarcodeNumber, DateTime.UtcNow);
+            product.Barcode.UpdateBarcodeNumber(
+                nextBarcodeNumber,
+                Barcode.FormatCode128,
+                Barcode.SourceGenerated,
+                DateTime.UtcNow);
             await _context.SaveChangesAsync(cancellationToken);
 
-            var newImage = _barcodeService.GenerateCode128PngBase64(nextBarcodeNumber);
+            var newImage = _barcodeService.GenerateBarcodeImagePngBase64(nextBarcodeNumber, Barcode.FormatCode128);
             return new BarcodeDto(
                 product.Id,
                 nextBarcodeNumber,
                 product.Barcode.BarcodeFormat,
                 newImage,
-                IsNewlyAssigned: true);
+                IsNewlyAssigned: true,
+                BarcodeSource: Barcode.SourceGenerated);
         }
 
         // Case 3: Initial barcode generation for product
@@ -127,18 +133,19 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
             _context.BarcodeReservations.Add(reservation);
 
             // 2. Create active barcode record (1-to-1 with Product)
-            var barcode = new Barcode(product.Id, nextBarcodeNumber, Barcode.FormatCode128);
+            var barcode = new Barcode(product.Id, nextBarcodeNumber, Barcode.FormatCode128, Barcode.SourceGenerated);
             _context.Barcodes.Add(barcode);
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            var barcodeImage = _barcodeService.GenerateCode128PngBase64(nextBarcodeNumber);
+            var barcodeImage = _barcodeService.GenerateBarcodeImagePngBase64(nextBarcodeNumber, Barcode.FormatCode128);
             return new BarcodeDto(
                 product.Id,
                 nextBarcodeNumber,
                 barcode.BarcodeFormat,
                 barcodeImage,
-                IsNewlyAssigned: true);
+                IsNewlyAssigned: true,
+                BarcodeSource: Barcode.SourceGenerated);
         }
     }
 }

@@ -14,4 +14,6 @@ public record ProductDto(
     decimal SellingPrice,
     string? BarcodeNumber,
     DateTime CreatedAtUtc,
-    DateTime? LastModifiedAtUtc);
+    DateTime? LastModifiedAtUtc,
+    string? BarcodeFormat = null,
+    string? BarcodeSource = null);

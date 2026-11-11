@@ -41,13 +41,17 @@ public class GetProductBarcodeLabelQueryHandler : IRequestHandler<GetProductBarc
                 $"Product '{product.Name}' does not have an assigned barcode. Generate a barcode first.");
         }
 
-        var imageBase64 = _barcodeService.GenerateCode128PngBase64(product.Barcode.BarcodeNumber);
+        var imageBase64 = _barcodeService.GenerateBarcodeImagePngBase64(
+            product.Barcode.BarcodeNumber,
+            product.Barcode.BarcodeFormat);
 
         // Strict Decision 01: Display Selling Price strictly; Purchase Price and Supplier Name omitted
         return new BarcodeLabelDto(
             product.Name,
             product.SellingPrice,
             imageBase64,
-            product.Barcode.BarcodeNumber);
+            product.Barcode.BarcodeNumber,
+            product.Barcode.BarcodeFormat,
+            product.Barcode.Source);
     }
 }

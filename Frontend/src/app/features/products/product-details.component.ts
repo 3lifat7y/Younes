@@ -8,10 +8,11 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.component';
 import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacement-confirmation-modal.component';
+import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
 
 /**
  * Product Details Component
- * Comprehensive product profile, physical stock status, and Code 128 barcode showcase.
+ * Comprehensive product profile, physical stock status, and Code 128 / manual manufacturer barcode showcase.
  * Strictly adheres to DEC-01 (Selling Price on labels), DEC-03, DEC-10, and DEC-11.
  * Reference: Implementation-Plans/Frontend/10-PRODUCTS/SCREENS/PRODUCT-DETAILS-SCREEN.md
  */
@@ -26,7 +27,8 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
     ButtonComponent,
     LoadingSpinnerComponent,
     BarcodeLabelPrintModalComponent,
-    BarcodeReplacementConfirmationModalComponent
+    BarcodeReplacementConfirmationModalComponent,
+    ManualBarcodeModalComponent
   ],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
@@ -60,7 +62,6 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                 (btnClick)="openPrintModal()"
               >
                 <div class="flex items-center gap-2">
-                  
                   <span>طباعة ملصق الباركود</span>
                 </div>
               </app-button>
@@ -72,8 +73,18 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                 (btnClick)="openReplacementModal()"
               >
                 <div class="flex items-center gap-1.5 text-xs">
-                  
                   <span>استبدال الباركود</span>
+                </div>
+              </app-button>
+
+              <!-- Register / Replace with Manual Barcode -->
+              <app-button
+                variant="secondary"
+                size="md"
+                (btnClick)="openManualBarcodeModal()"
+              >
+                <div class="flex items-center gap-1.5 text-xs">
+                  <span>إضافة باركود يدوي</span>
                 </div>
               </app-button>
             } @else {
@@ -85,8 +96,18 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                 (btnClick)="generateInitialBarcode()"
               >
                 <div class="flex items-center gap-2">
-                  
                   <span>توليد باركود كود 128 تسلسلي</span>
+                </div>
+              </app-button>
+
+              <!-- Register Manual Barcode -->
+              <app-button
+                variant="secondary"
+                size="md"
+                (btnClick)="openManualBarcodeModal()"
+              >
+                <div class="flex items-center gap-1.5 text-xs">
+                  <span>إضافة باركود يدوي</span>
                 </div>
               </app-button>
             }
@@ -275,7 +296,15 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                     </div>
                     <div class="flex justify-between">
                       <span>المعيار البصري:</span>
-                      <strong class="text-[#F4EFF8]">Code 128</strong>
+                      <strong class="text-[#F4EFF8]">{{ product()?.barcodeFormat || 'Code 128' }}</strong>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span>مصدر الباركود:</span>
+                      @if (product()?.barcodeSource === 'Manual') {
+                        <span class="px-2 py-0.5 rounded text-[10px] bg-[#065F46]/50 border border-[#10B981] text-[#6EE7B7] font-bold">باركود مصنعي يدوي</span>
+                      } @else {
+                        <span class="px-2 py-0.5 rounded text-[10px] bg-[#1C1426] border border-[#D99B32] text-[#F2BE45] font-bold">توليد آلي كود 128</span>
+                      }
                     </div>
                     <div class="flex justify-between text-[11px] text-[#D99B32] pt-1 border-t border-[#453157]/40">
                       <span>السعر المطبوع على الملصق:</span>
@@ -287,18 +316,27 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
                     <div class="w-16 h-16 rounded-2xl bg-[#30213D] border border-[#453157] flex items-center justify-center text-3xl">
                       🏷️
                     </div>
-                    <h3 class="text-sm font-bold text-[#F4EFF8]">لم يتم توليد باركود لهذا المنتج</h3>
+                    <h3 class="text-sm font-bold text-[#F4EFF8]">لم يتم تعيين باركود لهذا المنتج</h3>
                     <p class="text-xs text-[#B9AFC2] max-w-xs leading-relaxed">
-                      الباركود لا يتم إدخاله يدوياً؛ اضغط على الزر أدناه لتوليد رقم باركود كود 128 تسلسلي وحجزه بصورة دائمة للمنتج (DEC-03).
+                      يمكنك توليد باركود كود 128 تسلسلي تلقائياً أو مسح وتسجيل الباركود المطبوع على عبوة المصنع يدوياً.
                     </p>
-                    <app-button
-                      variant="primary"
-                      size="md"
-                      [loading]="isGeneratingBarcode()"
-                      (btnClick)="generateInitialBarcode()"
-                    >
-                      + توليد باركود كود 128 الآن
-                    </app-button>
+                    <div class="flex flex-col sm:flex-row items-center gap-2 pt-1">
+                      <app-button
+                        variant="primary"
+                        size="md"
+                        [loading]="isGeneratingBarcode()"
+                        (btnClick)="generateInitialBarcode()"
+                      >
+                        + توليد باركود كود 128 الآن
+                      </app-button>
+                      <app-button
+                        variant="secondary"
+                        size="md"
+                        (btnClick)="openManualBarcodeModal()"
+                      >
+                        إضافة باركود يدوي
+                      </app-button>
+                    </div>
                   </div>
                 }
               </div>
@@ -340,6 +378,16 @@ import { BarcodeReplacementConfirmationModalComponent } from './barcode-replacem
       (closed)="isReplacementModalOpen.set(false)"
       (barcodeReplaced)="onBarcodeReplaced($event)"
     />
+
+    <!-- Manual Barcode Registration Modal -->
+    <app-manual-barcode-modal
+      [isOpen]="isManualBarcodeModalOpen()"
+      [productId]="product()?.id || null"
+      [productName]="product()?.name || ''"
+      [currentBarcode]="product()?.barcodeNumber || null"
+      (closed)="isManualBarcodeModalOpen.set(false)"
+      (barcodeRegistered)="onBarcodeRegistered($event)"
+    />
   `
 })
 export class ProductDetailsComponent implements OnInit {
@@ -361,6 +409,7 @@ export class ProductDetailsComponent implements OnInit {
 
   readonly isPrintModalOpen = signal<boolean>(false);
   readonly isReplacementModalOpen = signal<boolean>(false);
+  readonly isManualBarcodeModalOpen = signal<boolean>(false);
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -434,7 +483,18 @@ export class ProductDetailsComponent implements OnInit {
     this.isReplacementModalOpen.set(true);
   }
 
+  openManualBarcodeModal(): void {
+    this.isManualBarcodeModalOpen.set(true);
+  }
+
   onBarcodeReplaced(newBarcode: BarcodeDto): void {
+    const prod = this.product();
+    if (prod) {
+      this.loadProductDetails(prod.id);
+    }
+  }
+
+  onBarcodeRegistered(newBarcode: BarcodeDto): void {
     const prod = this.product();
     if (prod) {
       this.loadProductDetails(prod.id);

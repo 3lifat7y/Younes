@@ -13,6 +13,8 @@ export interface ProductDto {
   defaultPurchasePrice: number;
   sellingPrice: number;
   barcodeNumber: string | null;
+  barcodeFormat?: string | null;
+  barcodeSource?: string | null;
   createdAtUtc: string;
   lastModifiedAtUtc: string | null;
 }
@@ -39,6 +41,7 @@ export interface BarcodeDto {
   barcodeFormat: string;
   barcodeImageBase64: string;
   isNewlyAssigned: boolean;
+  barcodeSource?: string | null;
 }
 
 export interface BarcodeLabelDto {
@@ -46,10 +49,17 @@ export interface BarcodeLabelDto {
   sellingPrice: number;
   barcodeImageBase64: string;
   barcodeNumber: string;
+  barcodeFormat?: string | null;
+  barcodeSource?: string | null;
 }
 
 export interface GenerateBarcodeRequest {
   confirmReplacement?: boolean;
+  replacementReason?: string | null;
+}
+
+export interface RegisterManualBarcodeRequest {
+  barcodeNumber: string;
   replacementReason?: string | null;
 }
 

@@ -123,11 +123,29 @@ describe('ProductDetailsComponent', () => {
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
   });
 
-  it('should manage print modal and replacement modal opening', () => {
+  it('should manage print modal, replacement modal, and manual barcode modal opening', () => {
     component.openPrintModal();
     expect(component.isPrintModalOpen()).toBeTrue();
 
     component.openReplacementModal();
     expect(component.isReplacementModalOpen()).toBeTrue();
+
+    component.openManualBarcodeModal();
+    expect(component.isManualBarcodeModalOpen()).toBeTrue();
+  });
+
+  it('should reload product details when onBarcodeRegistered is called', () => {
+    const mockManualBarcode: BarcodeDto = {
+      productId: 1,
+      barcodeNumber: '012345678905',
+      barcodeFormat: 'UPC_A',
+      barcodeImageBase64: 'b64',
+      isNewlyAssigned: true,
+      barcodeSource: 'Manual'
+    };
+
+    component.onBarcodeRegistered(mockManualBarcode);
+
+    expect(productsServiceSpy.getProductById).toHaveBeenCalledWith(1);
   });
 });
