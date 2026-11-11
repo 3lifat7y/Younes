@@ -61,28 +61,34 @@ describe('ThermalPrinterService (Peripherals: 80mm Receipt & 38x25mm Label)', ()
     expect(html).not.toContain('VAT');
   });
 
-  it('should generate 38x25mm adhesive label HTML strictly conforming to Decision 01 (Selling Price)', () => {
+  it('should generate 38x25mm adhesive label HTML strictly conforming to Decision 01 (Selling Price) and Redesigned Readability', () => {
     const labelPayload = {
       productName: 'عطر يونس روز',
       barcodeNumber: '622000000001',
       sellingPrice: 850.0
     };
 
-    const html = service.generateLabelHtml(labelPayload);
+    const htmlDouble = service.generateLabelHtml(labelPayload, 'double');
 
-    // 1. Store Name
-    expect(html).toContain('يونس للعطور');
-    // 2. Product Name
-    expect(html).toContain('عطر يونس روز');
-    // 3. Barcode Number
-    expect(html).toContain('*622000000001*');
-    // 4. Selling Price strictly displayed
-    expect(html).toContain('850.00 ج.م');
+    // 1. Barcode Number
+    expect(htmlDouble).toContain('*622000000001*');
+    expect(htmlDouble).toContain('622000000001');
+    // 2. Selling Price strictly displayed
+    expect(htmlDouble).toContain('850.00 ج.م');
 
-    // Forbidden fields (MUST NOT exist per DEC-01)
-    expect(html).not.toContain('سعر الشراء');
-    expect(html).not.toContain('المورد');
-    expect(html).not.toContain('تكلفة');
+    // Forbidden fields (MUST NOT exist: Product Name, Store Name, Supplier, Purchase Price)
+    expect(htmlDouble).not.toContain('عطر يونس روز');
+    expect(htmlDouble).not.toContain('يونس للعطور');
+    expect(htmlDouble).not.toContain('سعر الشراء');
+    expect(htmlDouble).not.toContain('المورد');
+    expect(htmlDouble).not.toContain('تكلفة');
+
+    // Single label layout verification
+    const htmlSingle = service.generateLabelHtml(labelPayload, 'single');
+    expect(htmlSingle).toContain('*622000000001*');
+    expect(htmlSingle).toContain('622000000001');
+    expect(htmlSingle).toContain('850.00 ج.م');
+    expect(htmlSingle).not.toContain('عطر يونس روز');
   });
 
   it('should safely execute print job with isolated iframe', () => {

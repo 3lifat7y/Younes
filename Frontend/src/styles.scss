@@ -954,10 +954,10 @@ table, th, td {
     background: #ffffff !important;
   }
 
-  /* 2. 80mm Sales Thermal Receipt Print Isolation (DEC-07) */
+  /* 2. 72mm Printable Width Sales Thermal Receipt Print Isolation (DEC-07 / Xprinter XP-80) */
   body.printing-thermal-receipt {
-    width: 80mm !important;
-    max-width: 80mm !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -965,11 +965,11 @@ table, th, td {
   body.printing-thermal-receipt #thermal-receipt-isolated-container {
     display: block !important;
     position: static !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
-    min-width: 80mm !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    min-width: 72mm !important;
     margin: 0 !important;
-    padding: 3mm 4mm !important;
+    padding: 2mm 2.5mm 3mm 2.5mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;

@@ -243,7 +243,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
         <!-- Professional Arabic Brand Footer -->
         <div class="isolated-footer">
-          <p>شكراً لزيارتكم • نسعد بخدمتكم دائماً</p>
+          <p>شكراً لزيارتكم</p>
         </div>
       </div>
     }
@@ -253,6 +253,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     #thermal-receipt-isolated-container {
       display: none;
       box-sizing: border-box;
+      width: 72mm;
+      max-width: 72mm;
+      padding: 2mm 2.5mm 3mm 2.5mm;
       font-family: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       color: #000000;
       background: #ffffff;
@@ -405,11 +408,11 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       body.printing-thermal-receipt #thermal-receipt-isolated-container {
         display: block !important;
         position: static !important;
-        width: 80mm !important;
-        max-width: 80mm !important;
-        min-width: 80mm !important;
+        width: 72mm !important;
+        max-width: 72mm !important;
+        min-width: 72mm !important;
         box-sizing: border-box !important;
-        padding: 3mm 4mm !important;
+        padding: 2mm 2.5mm 3mm 2.5mm !important;
         margin: 0 !important;
         direction: rtl !important;
         text-align: right !important;

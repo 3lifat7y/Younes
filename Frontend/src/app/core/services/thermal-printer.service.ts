@@ -126,33 +126,57 @@ export class ThermalPrinterService {
         </div>
 
         <!-- 7. Approved Arabic Footer Note -->
-        <div style="text-align: center; font-size: 9px; margin-top: 10px; padding-top: 4px; border-top: 1px dashed black;">
-          شكراً لزيارتكم — يونس للعطور ومستحضرات التجميل
+        <div style="text-align: center; font-size: 10px; font-weight: bold; margin-top: 8px; padding-top: 4px; border-top: 1px dashed black;">
+          شكراً لزيارتكم
         </div>
       </div>
     `;
   }
 
   /**
-   * Generate 38x25mm adhesive label HTML conforming strictly to DEC-01.
+   * Generate 38x25mm adhesive label HTML conforming strictly to DEC-01 and MZ-Z5808 Redesigned Barcode Specification.
+   * Product name, brand name, store name, and decorative borders are 100% removed.
+   * Strictly contains ONLY: 1) Barcode, 2) Barcode number, 3) Selling price.
+   * Supports both 'double' (two 38x12.5mm sections stacked vertically) and 'single' (one full 38x25mm label).
    */
-  generateLabelHtml(label: BarcodeLabelPrintPayload): string {
-    return `
-      <div class="adhesive-label" style="width: 38mm; height: 25mm; padding: 1mm; box-sizing: border-box; font-family: sans-serif; text-align: center; direction: rtl; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; color: black;">
-        <div style="font-size: 8px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-          يونس للعطور
+  generateLabelHtml(label: BarcodeLabelPrintPayload, layout: 'double' | 'single' = 'double'): string {
+    if (layout === 'single') {
+      return `
+        <div class="adhesive-label" style="width: 38mm; height: 25mm; max-height: 25mm; box-sizing: border-box; padding: 1mm 1.5mm; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; direction: rtl; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; color: black; background: white;">
+          <div style="font-family: monospace; font-size: 14pt; font-weight: 800; letter-spacing: 2px; color: #000000; line-height: 1; margin-bottom: 1mm;">
+            *${label.barcodeNumber}*
+          </div>
+          <div style="font-family: monospace; font-size: 8.5pt; font-weight: 800; letter-spacing: 1.2px; color: #000000; line-height: 1; margin-bottom: 0.8mm;">
+            ${label.barcodeNumber}
+          </div>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 7.5pt; font-weight: 700; color: #000000; line-height: 1;">
+            <span>السعر:</span>
+            <span style="font-size: 8.5pt; font-weight: 900;">${label.sellingPrice.toFixed(2)} ج.م</span>
+          </div>
         </div>
-        <div style="font-size: 8.5px; font-weight: bold; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-          ${label.productName}
-        </div>
-        <!-- Barcode Number Display -->
-        <div style="font-family: monospace; font-size: 9px; font-weight: bold; letter-spacing: 1px;">
+      `;
+    }
+
+    const renderHalf = () => `
+      <div style="width: 38mm; height: 12.2mm; max-height: 12.2mm; box-sizing: border-box; padding: 0.4mm 1.5mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;">
+        <div style="font-family: monospace; font-size: 9pt; font-weight: 800; letter-spacing: 1.5px; color: #000000; line-height: 1; margin-bottom: 0.5mm;">
           *${label.barcodeNumber}*
         </div>
-        <!-- Selling Price Strictly (DEC-01) -->
-        <div style="font-size: 10px; font-weight: 900; border-top: 0.5px solid black; padding-top: 1px;">
-          ${label.sellingPrice.toFixed(2)} ج.م
+        <div style="font-family: monospace; font-size: 6pt; font-weight: 800; letter-spacing: 0.8px; color: #000000; line-height: 1; margin-bottom: 0.3mm;">
+          ${label.barcodeNumber}
         </div>
+        <div style="display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 5.2pt; font-weight: 700; color: #000000; line-height: 1;">
+          <span>السعر:</span>
+          <span style="font-size: 6pt; font-weight: 900;">${label.sellingPrice.toFixed(2)} ج.م</span>
+        </div>
+      </div>
+    `;
+
+    return `
+      <div class="adhesive-label" style="width: 38mm; height: 25mm; max-height: 25mm; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; direction: rtl; display: flex; flex-direction: column; justify-content: space-between; align-items: center; overflow: hidden; color: black; background: white;">
+        ${renderHalf()}
+        <div style="width: 90%; height: 0; border-bottom: 0.3pt dashed #777777; margin: 0 auto;"></div>
+        ${renderHalf()}
       </div>
     `;
   }
@@ -281,11 +305,11 @@ export class ThermalPrinterService {
                 var content = document.querySelector('.thermal-receipt, .adhesive-label, .daily-report');
                 if (content) {
                   var isLabel = content.classList.contains('adhesive-label');
-                  var h = Math.ceil(content.offsetHeight * 25.4 / 96) + 4;
+                  var h = Math.ceil(content.offsetHeight * 25.4 / 96) + 2;
                   var style = document.createElement('style');
                   style.innerHTML = isLabel 
                     ? '@page { size: 38mm 25mm; margin: 0; }'
-                    : '@page { size: 80mm ' + Math.max(h, 85) + 'mm; margin: 0; }';
+                    : '@page { size: 72mm ' + Math.max(h, 25) + 'mm; margin: 0; }';
                   document.head.appendChild(style);
                 }
                 window.focus();

@@ -31,3 +31,5 @@ desktop.ini
 
 ## Temporary Scratch & Test Outputs
 scratch/
+Frontend/e2e/artifacts/
+e2e/artifacts/

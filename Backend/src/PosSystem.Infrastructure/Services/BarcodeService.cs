@@ -11,7 +11,7 @@ namespace PosSystem.Infrastructure.Services;
 /// </summary>
 public class BarcodeService : IBarcodeService
 {
-    public string GenerateCode128PngBase64(string barcodeNumber, int width = 300, int height = 100)
+    public string GenerateCode128PngBase64(string barcodeNumber, int width = 360, int height = 90)
     {
         return GenerateBarcodeImagePngBase64(barcodeNumber, "CODE_128", width, height);
     }
@@ -34,7 +34,7 @@ public class BarcodeService : IBarcodeService
         return "CODE_128";
     }
 
-    public string GenerateBarcodeImagePngBase64(string barcodeNumber, string? format = null, int width = 300, int height = 100)
+    public string GenerateBarcodeImagePngBase64(string barcodeNumber, string? format = null, int width = 360, int height = 90)
     {
         var targetFormat = string.IsNullOrWhiteSpace(format) ? DetectSymbology(barcodeNumber) : format.Trim();
 
@@ -66,7 +66,7 @@ public class BarcodeService : IBarcodeService
             {
                 Width = width,
                 Height = height,
-                Margin = 10
+                Margin = 5
             }
         };
 

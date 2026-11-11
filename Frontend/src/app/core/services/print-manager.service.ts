@@ -66,9 +66,12 @@ export class PrintManagerService {
     el.style.setProperty('position', 'absolute', 'important');
     el.style.setProperty('visibility', 'hidden', 'important');
     el.style.setProperty('width', `${targetWidthMm}mm`, 'important');
+    el.style.setProperty('box-sizing', 'border-box', 'important');
 
-    const heightPx = Math.max(el.scrollHeight, el.offsetHeight);
-    const heightMm = Math.ceil((heightPx * 25.4) / 96) + 4; // 4mm safety breathing room to prevent rounding line-clamp page breaks
+    const rect = el.getBoundingClientRect();
+    const heightPx = Math.max(el.scrollHeight, el.offsetHeight, rect.height);
+    // Convert to millimeters with a small 5mm bottom breathing margin after the final receipt line to prevent page overflows
+    const heightMm = Math.ceil((heightPx * 25.4) / 96) + 5;
 
     // Restore original inline styles
     if (prevDisplay) {
@@ -92,9 +95,8 @@ export class PrintManagerService {
       el.style.removeProperty('width');
     }
 
-    // Ensure height is always >= targetWidthMm (80mm) so the page aspect ratio is strictly portrait.
-    // When height < width (e.g. 60mm < 80mm), browsers detect LANDSCAPE orientation and rotate the receipt 90 degrees.
-    return Math.max(heightMm, targetWidthMm + 5, 85);
+    // Minimum safety floor of 25mm to ensure valid printer motor feeding
+    return Math.max(heightMm, 25);
   }
 
   /**
@@ -156,13 +158,14 @@ export class PrintManagerService {
   }
 
   /**
-   * Helper to print 80mm continuous thermal receipts.
+   * Helper to print dynamic sales thermal receipts (72mm printable width for 80mm rolls on Xprinter XP-80).
+   * Fully adapts page height dynamically to rendered content with zero page margins.
    */
   printThermalReceipt(containerId: string, onAfterPrint?: () => void): void {
-    const heightMm = this.measureElementHeightMm(containerId, 80);
+    const heightMm = this.measureElementHeightMm(containerId, 72);
     const pageCss = `
       @page {
-        size: 80mm ${heightMm}mm;
+        size: 72mm ${heightMm}mm;
         margin: 0;
       }
     `;
@@ -214,8 +217,8 @@ export class PrintManagerService {
   /**
    * Helper to print adhesive barcode labels rolls.
    */
-  printBarcodeLabels(rollSize: '38x25' | '50x30' | string, onAfterPrint?: () => void): void {
-    const is38 = rollSize === '38x25';
+  printBarcodeLabels(rollSize: '38x25' | '38x25-double' | '38x25-single' | '50x30' | string, onAfterPrint?: () => void): void {
+    const is38 = rollSize.startsWith('38x25') || rollSize === '38x25';
     const widthMm = is38 ? 38 : 50;
     const heightMm = is38 ? 25 : 30;
 

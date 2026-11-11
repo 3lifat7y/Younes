@@ -37,10 +37,10 @@ describe('BarcodeLabelPrintModalComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create the component', () => {
+  it('should create the component with 10 default copies and 38x25-double layout', () => {
     expect(component).toBeTruthy();
     expect(component.copies()).toBe(10);
-    expect(component.selectedRollSize).toBe('38x25');
+    expect(component.selectedRollSize).toBe('38x25-double');
   });
 
   it('should fetch and display label data when isOpen is true and productId is provided', () => {
@@ -82,7 +82,7 @@ describe('BarcodeLabelPrintModalComponent', () => {
     expect(img?.src).not.toContain('data:image/png;base64,data:image/png;base64,');
   });
 
-  it('should strictly enforce DEC-01 on rendered thermal label: Selling Price only, NO purchase price or supplier', () => {
+  it('should strictly exclude product name, brand, supplier, and purchase price from label content', () => {
     fixture.componentRef.setInput('isOpen', true);
     fixture.componentRef.setInput('productId', 1);
     fixture.detectChanges();
@@ -93,10 +93,12 @@ describe('BarcodeLabelPrintModalComponent', () => {
 
     const textContent = previewBox?.textContent || '';
 
-    // Must contain Selling Price, Product Name, and Barcode Number (DEC-01)
-    expect(textContent).toContain('عطر رويال عود فاخر 100مل');
+    // Must contain Selling Price and Barcode Number ONLY
     expect(textContent).toContain('850.00');
     expect(textContent).toContain('100001');
+
+    // Product Name must be 100% REMOVED
+    expect(textContent).not.toContain('عطر رويال عود فاخر 100مل');
 
     // Purchase price and supplier name must be 100% absent (DEC-01 invariant)
     expect(textContent).not.toContain('سعر الشراء');
@@ -105,28 +107,130 @@ describe('BarcodeLabelPrintModalComponent', () => {
     expect(textContent).not.toContain('شركة الأمل');
   });
 
-  it('should populate isolated print container with the exact number of requested copies', () => {
+  it('should render two identical vertically stacked sections in 38x25-double preview (MZ-Z5808 approved layout)', () => {
+    fixture.componentRef.setInput('isOpen', true);
+    fixture.componentRef.setInput('productId', 1);
+    component.selectedRollSize = '38x25-double';
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const preview = element.querySelector('#thermal-label-preview');
+    expect(preview).toBeTruthy();
+
+    const halves = preview?.querySelectorAll('.label-preview-half');
+    expect(halves?.length).toBe(2);
+
+    const topHalf = halves?.[0];
+    const bottomHalf = halves?.[1];
+
+    // Both halves contain identical barcode number and selling price (no product name)
+    expect(topHalf?.textContent).toContain('100001');
+    expect(topHalf?.textContent).toContain('850.00');
+    expect(topHalf?.textContent).not.toContain('عطر رويال عود فاخر 100مل');
+
+    expect(bottomHalf?.textContent).toContain('100001');
+    expect(bottomHalf?.textContent).toContain('850.00');
+    expect(bottomHalf?.textContent).not.toContain('عطر رويال عود فاخر 100مل');
+
+    // Both halves contain identical barcode image
+    const topImg = topHalf?.querySelector('img');
+    const bottomImg = bottomHalf?.querySelector('img');
+    expect(topImg).toBeTruthy();
+    expect(bottomImg).toBeTruthy();
+    expect(topImg?.src).toBe(bottomImg?.src);
+
+    // Subtle divider line exists between halves
+    const divider = preview?.querySelector('.border-dashed');
+    expect(divider).toBeTruthy();
+  });
+
+  it('should render single large barcode in 38x25-single preview', () => {
+    fixture.componentRef.setInput('isOpen', true);
+    fixture.componentRef.setInput('productId', 1);
+    component.selectedRollSize = '38x25-single';
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const preview = element.querySelector('#thermal-label-preview');
+    expect(preview).toBeTruthy();
+
+    // Single section: no halves and no divider
+    const halves = preview?.querySelectorAll('.label-preview-half');
+    expect(halves?.length).toBe(0);
+
+    const img = preview?.querySelector('img');
+    expect(img).toBeTruthy();
+    expect(preview?.textContent).toContain('100001');
+    expect(preview?.textContent).toContain('850.00');
+    expect(preview?.textContent).not.toContain('عطر رويال عود فاخر 100مل');
+  });
+
+  it('should populate isolated print container with the exact number of requested copies for double layout', () => {
     component.labelData.set(mockLabel);
     component.copies.set(3);
-    component.selectedRollSize = '38x25';
+    component.selectedRollSize = '38x25-double';
     fixture.detectChanges();
 
     const element: HTMLElement = fixture.nativeElement;
     const printContainer = element.querySelector('#barcode-isolated-print-container');
     expect(printContainer).toBeTruthy();
-    expect(printContainer?.classList.contains('print-roll-38x25')).toBeTrue();
+    expect(printContainer?.classList.contains('print-roll-38x25-double')).toBeTrue();
 
-    const labels = printContainer?.querySelectorAll('.thermal-label-page');
-    expect(labels?.length).toBe(3);
+    const pages = printContainer?.querySelectorAll('.thermal-label-page');
+    expect(pages?.length).toBe(3);
 
-    // Each label contains the required fields
-    labels?.forEach((lbl) => {
-      expect(lbl.textContent).toContain('عطر رويال عود فاخر 100مل');
-      expect(lbl.textContent).toContain('100001');
-      expect(lbl.textContent).toContain('850.00');
-      const img = lbl.querySelector('img');
-      expect(img).toBeTruthy();
-      expect(img?.src).toContain('data:image/png;base64,');
+    // Each physical page contains 2 identical stacked sections
+    pages?.forEach((page) => {
+      const halves = page.querySelectorAll('.label-half');
+      expect(halves.length).toBe(2);
+
+      const topHalf = page.querySelector('.top-half');
+      const bottomHalf = page.querySelector('.bottom-half');
+      const divider = page.querySelector('.label-divider');
+
+      expect(topHalf).toBeTruthy();
+      expect(bottomHalf).toBeTruthy();
+      expect(divider).toBeTruthy();
+
+      // Content verification: NO product name, YES barcode & price
+      expect(topHalf?.querySelector('.label-print-barcode-num')?.textContent).toContain('100001');
+      expect(topHalf?.querySelector('.label-print-price-val')?.textContent).toContain('850.00');
+      expect(topHalf?.querySelector('.label-print-name')).toBeNull();
+
+      expect(bottomHalf?.querySelector('.label-print-barcode-num')?.textContent).toContain('100001');
+      expect(bottomHalf?.querySelector('.label-print-price-val')?.textContent).toContain('850.00');
+      expect(bottomHalf?.querySelector('.label-print-name')).toBeNull();
+
+      // Images identical
+      const topImg = topHalf?.querySelector('img');
+      const bottomImg = bottomHalf?.querySelector('img');
+      expect(topImg?.src).toBe(bottomImg?.src);
+    });
+  });
+
+  it('should populate isolated print container for single layout (38x25-single)', () => {
+    component.labelData.set(mockLabel);
+    component.copies.set(2);
+    component.selectedRollSize = '38x25-single';
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const printContainer = element.querySelector('#barcode-isolated-print-container');
+    expect(printContainer).toBeTruthy();
+    expect(printContainer?.classList.contains('print-roll-38x25-single')).toBeTrue();
+
+    const pages = printContainer?.querySelectorAll('.thermal-label-page');
+    expect(pages?.length).toBe(2);
+
+    pages?.forEach((page) => {
+      expect(page.classList.contains('label-single')).toBeTrue();
+      expect(page.querySelector('.label-half')).toBeNull();
+      expect(page.querySelector('.label-divider')).toBeNull();
+
+      expect(page.querySelector('.label-print-barcode-num')?.textContent).toContain('100001');
+      expect(page.querySelector('.label-print-price-val')?.textContent).toContain('850.00');
+      expect(page.querySelector('.label-print-name')).toBeNull();
+      expect(page.querySelector('img')).toBeTruthy();
     });
   });
 
@@ -161,11 +265,9 @@ describe('BarcodeLabelPrintModalComponent', () => {
     expect(component.copies()).toBe(1);
   });
 
-  it('should trigger print, show confirmation toast, and close modal', () => {
+  it('should trigger print, show confirmation toast, and execute print manager', () => {
     component.labelData.set(mockLabel);
     component.copies.set(25);
-    spyOn(component.closed, 'emit');
-
     component.printLabels();
 
     expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('تم إرسال أمر طباعة 25 ملصق حراري بنجاح');

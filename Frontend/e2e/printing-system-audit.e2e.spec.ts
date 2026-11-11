@@ -52,16 +52,7 @@ test.describe('Complete Printing System Audit & Verification', () => {
 
     // Mock authentication and dashboard endpoints for standalone E2E print testing
     await page.route('**/api/v1/auth/login', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          token: 'mock-valid-jwt-token-admin',
-          username: 'System',
-          role: 'Admin',
-          expiresAtUtc: '2026-11-09T00:00:00Z'
-        })
-      });
+      await route.continue();
     });
 
     await page.route('**/api/v1/dashboard/daily-summary', async (route) => {
@@ -83,8 +74,12 @@ test.describe('Complete Printing System Audit & Verification', () => {
     // Authenticate with default PIN 123456
     await page.goto('/login');
     await page.waitForLoadState('domcontentloaded');
-    await page.locator('#pinInput, input[type="password"]').first().fill('123456');
-    await page.locator('button[type="submit"]').click();
+    const pinInput = page.locator('#pinInput');
+    await expect(pinInput).toBeVisible();
+    await pinInput.fill('123456');
+    const submitBtn = page.locator('button[type="submit"]');
+    await expect(submitBtn).toBeEnabled();
+    await submitBtn.click();
     await expect(page).toHaveURL(/.*dashboard/);
   });
 
@@ -113,7 +108,7 @@ test.describe('Complete Printing System Audit & Verification', () => {
   // =========================================================================
   // 1. 80mm Sales Thermal Receipt (DEC-07)
   // =========================================================================
-  test('1. Sales Receipt: prints at exact 80mm thermal width with auto-height and zero A4 scaling', async ({ page }) => {
+  test('1. Sales Receipt: prints at exact 72mm printable width with dynamic auto-height and zero A4 scaling', async ({ page }) => {
     const mockProduct = {
       productId: 205,
       productName: 'عطر يونس مسك الختام 100مل',
@@ -287,13 +282,13 @@ test.describe('Complete Printing System Audit & Verification', () => {
     expect(fs.existsSync(pdfPath)).toBe(true);
     const meta = parsePdfMetadata(pdfPath);
 
-    // 80mm in PostScript points = 80 * 72 / 25.4 = 226.77 pt.
-    // Must be between 224 pt and 228 pt (NOT 595.28 pt A4!).
-    expect(meta.widthPt).toBeGreaterThanOrEqual(224);
-    expect(meta.widthPt).toBeLessThanOrEqual(228);
+    // 72mm in PostScript points = 72 * 72 / 25.4 = 204.09 pt.
+    // Must be between 202 pt and 206 pt (NOT 595.28 pt A4 and NOT 80mm/226.8 pt!).
+    expect(meta.widthPt).toBeGreaterThanOrEqual(202);
+    expect(meta.widthPt).toBeLessThanOrEqual(206);
 
-    // Height must be natural content height, NOT 841.89 pt A4
-    expect(meta.heightPt).toBeLessThan(840);
+    // Height must be natural dynamic content height (< 100mm = 283.46 pt for 1 item), NOT fixed 100mm/297mm/A4
+    expect(meta.heightPt).toBeLessThan(280);
     expect(meta.pageCount).toBe(1);
 
     // Dispatch afterprint to verify clean return and style hygiene
@@ -389,13 +384,33 @@ test.describe('Complete Printing System Audit & Verification', () => {
     const labelPages = labelContainer.locator('.thermal-label-page');
     await expect(labelPages).toHaveCount(5);
 
-    // Verify strictly Selling Price is rendered; purchase price & supplier are absent
-    const firstLabel = labelPages.first();
-    await expect(firstLabel).toContainText('عطر رجالي - رويال بلو 100مل');
-    await expect(firstLabel).toContainText('100026');
-    await expect(firstLabel).toContainText('850.00');
-    await expect(firstLabel).not.toContainText('سعر الشراء');
-    await expect(firstLabel).not.toContainText('المورد');
+    // Verify each physical label contains exactly TWO identical stacked sections (MZ-Z5808 approved double barcode)
+    for (let i = 0; i < 5; i++) {
+      const pageEl = labelPages.nth(i);
+      const halves = pageEl.locator('.label-half');
+      await expect(halves).toHaveCount(2);
+
+      const topHalf = pageEl.locator('.top-half');
+      const bottomHalf = pageEl.locator('.bottom-half');
+      const divider = pageEl.locator('.label-divider');
+
+      await expect(topHalf).toBeVisible();
+      await expect(bottomHalf).toBeVisible();
+      await expect(divider).toBeVisible();
+
+      // Both halves strictly display Selling Price & Barcode Number; Product name, purchase price, and supplier are 100% absent
+      await expect(topHalf).not.toContainText('عطر رجالي - رويال بلو 100مل');
+      await expect(topHalf).toContainText('100026');
+      await expect(topHalf).toContainText('850.00');
+      await expect(topHalf).not.toContainText('سعر الشراء');
+      await expect(topHalf).not.toContainText('المورد');
+
+      await expect(bottomHalf).not.toContainText('عطر رجالي - رويال بلو 100مل');
+      await expect(bottomHalf).toContainText('100026');
+      await expect(bottomHalf).toContainText('850.00');
+      await expect(bottomHalf).not.toContainText('سعر الشراء');
+      await expect(bottomHalf).not.toContainText('المورد');
+    }
 
     // Generate PDF with preferCSSPageSize: true
     const pdfPath = path.join(artifactsDir, '02-barcode-labels-38x25mm.pdf');
@@ -426,6 +441,122 @@ test.describe('Complete Printing System Audit & Verification', () => {
 
     // Verify modal state is intact
     await expect(labelPreview).toBeVisible();
+    await page.locator('button:has-text("إلغاء")').click({ force: true });
+  });
+
+  test('2b. Barcode Labels Single: prints physical 38x25mm single large barcode label layout', async ({ page }) => {
+    const mockBarcodeImage = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASwAAACWAQMAAAC13zCHAAAABlBMVEX///8AAABVwtN+AAAAAXRSTlMAQObYZgAAAFRJREFUeF7twTEBAAAAwqD1T20ND6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC4GS2AAAHs5bXmAAAAAElFTkSuQmCC';
+
+    await page.route('**/api/v1/products/42', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 42,
+          name: 'عطر رجالي - رويال بلو 100مل',
+          categoryId: 1,
+          categoryName: 'عطور رجالية',
+          supplierId: 2,
+          supplierName: 'شركة الزيوت الفرنسية الفاخرة',
+          defaultPurchasePrice: 500.0,
+          sellingPrice: 850.0,
+          barcodeNumber: '100026',
+          createdAtUtc: '2026-11-06T10:00:00Z',
+          lastModifiedAtUtc: null
+        })
+      });
+    });
+
+    await page.route('**/api/v1/products/42/barcode/label', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          productName: 'عطر رجالي - رويال بلو 100مل',
+          sellingPrice: 850.0,
+          barcodeImageBase64: mockBarcodeImage,
+          barcodeNumber: '100026'
+        })
+      });
+    });
+
+    await page.route('**/api/v1/inventory/by-product/42', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          productId: 42,
+          productName: 'عطر رجالي - رويال بلو 100مل',
+          availableQuantity: 48,
+          lastUpdatedUtc: '2026-11-06T12:00:00Z'
+        })
+      });
+    });
+
+    await page.goto('/products/42');
+    await page.waitForLoadState('domcontentloaded');
+
+    // Open Barcode Label Print Modal
+    const printBarcodeBtn = page.locator('#print-barcode-btn, button:has-text("طباعة ملصق الباركود")').first();
+    await expect(printBarcodeBtn).toBeVisible();
+    await printBarcodeBtn.click();
+
+    const labelPreview = page.locator('#thermal-label-preview');
+    await expect(labelPreview).toBeVisible({ timeout: 6000 });
+
+    // Select Single Label layout
+    const rollSelect = page.locator('select').first();
+    await rollSelect.selectOption('38x25-single');
+
+    // Set copies count to 3
+    const copiesInput = page.locator('input[type="number"]').first();
+    await copiesInput.fill('3');
+
+    // Trigger print
+    await page.emulateMedia({ media: 'print' });
+
+    const confirmPrintBtn = page.locator('button:has-text("تأكيد الطباعة")').first();
+    await expect(confirmPrintBtn).toBeVisible();
+    await confirmPrintBtn.click();
+
+    const labelContainer = page.locator('#barcode-isolated-print-container');
+    await expect(labelContainer).toBeVisible();
+    await expect(labelContainer).toHaveClass(/print-roll-38x25-single/);
+
+    const labelPages = labelContainer.locator('.thermal-label-page');
+    await expect(labelPages).toHaveCount(3);
+
+    // Each page in single mode has .label-single, no .label-half
+    for (let i = 0; i < 3; i++) {
+      const pageEl = labelPages.nth(i);
+      await expect(pageEl).toHaveClass(/label-single/);
+      await expect(pageEl.locator('.label-half')).toHaveCount(0);
+      await expect(pageEl.locator('.label-divider')).toHaveCount(0);
+
+      // Barcode number and price present; product name absent
+      await expect(pageEl).not.toContainText('عطر رجالي - رويال بلو 100مل');
+      await expect(pageEl).toContainText('100026');
+      await expect(pageEl).toContainText('850.00');
+    }
+
+    // Generate PDF to verify 38x25mm page size
+    const pdfPath = path.join(artifactsDir, '02b-barcode-single-38x25mm.pdf');
+    await page.pdf({
+      path: pdfPath,
+      preferCSSPageSize: true,
+      printBackground: true
+    });
+
+    expect(fs.existsSync(pdfPath)).toBe(true);
+    const meta = parsePdfMetadata(pdfPath);
+    expect(meta.widthPt).toBeGreaterThanOrEqual(106);
+    expect(meta.widthPt).toBeLessThanOrEqual(110);
+    expect(meta.heightPt).toBeGreaterThanOrEqual(69);
+    expect(meta.heightPt).toBeLessThanOrEqual(73);
+    expect(meta.pageCount).toBe(3);
+
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await page.emulateMedia({ media: 'screen' });
     await page.locator('button:has-text("إلغاء")').click({ force: true });
   });
 
