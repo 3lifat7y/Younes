@@ -43,7 +43,7 @@ import { CommonModule } from '@angular/common';
             </div>
 
             <!-- Content Area -->
-            <div class="flex-1 overflow-y-auto p-4 sm:p-6 touch-scroll hide-scrollbar drawer-content">
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 touch-scroll drawer-content">
               <ng-content></ng-content>
             </div>
 

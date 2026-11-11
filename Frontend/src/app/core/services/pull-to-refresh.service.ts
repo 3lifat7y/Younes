@@ -82,7 +82,7 @@ export class PullToRefreshService {
     if (e.touches.length !== 1) return;
 
     // Do not track if element is already scrolled down
-    if (element.scrollTop > 2) {
+    if (element.scrollTop > 1) {
       this.isTracking = false;
       return;
     }
@@ -103,7 +103,7 @@ export class PullToRefreshService {
     if (e.touches.length !== 1) return;
 
     // If container scrolled down during gesture, abort tracking immediately
-    if (element.scrollTop > 2) {
+    if (element.scrollTop > 1) {
       this.reset();
       this.isTracking = false;
       return;
@@ -128,9 +128,9 @@ export class PullToRefreshService {
       return;
     }
 
-    // Downward pull at top of container: apply damped calculation
-    if (deltaY > 6) {
-      // Prevent native rubber-banding or duplicate handling
+    // Downward pull strictly at top of container: apply damped calculation
+    if (deltaY > 15 && element.scrollTop <= 0) {
+      // Prevent native rubber-banding or duplicate handling only when actively pulling
       if (e.cancelable) {
         e.preventDefault();
       }

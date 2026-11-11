@@ -428,7 +428,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <!-- CONFIRMATION MODAL -->
       @if (showConfirmModal) {
         <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/75 backdrop-blur-sm animate-fade-in">
-          <div class="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll hide-scrollbar rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45] shadow-2xl p-5 sm:p-6 space-y-5 text-right my-auto">
+          <div class="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45] shadow-2xl p-5 sm:p-6 space-y-5 text-right my-auto">
             <div class="flex items-center gap-2.5 pb-3 border-b border-[#453157]">
               <span class="text-2xl">⚠️</span>
               <h3 class="text-base font-bold text-[#F4EFF8]">تأكيد عملية إرجاع المبيعات</h3>
@@ -488,7 +488,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <!-- PRINTABLE THERMAL RECEIPT (Rendered in Modal on Screen) -->
       @if (showReceiptModal && returnsService.lastReceipt(); as receipt) {
         <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/75 backdrop-blur-sm animate-fade-in screen-only">
-          <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll hide-scrollbar rounded-2xl bg-white text-black p-5 sm:p-6 space-y-4 font-mono shadow-2xl text-right my-auto">
+          <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-white text-black p-5 sm:p-6 space-y-4 font-mono shadow-2xl text-right my-auto">
             <div class="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
               <h2 class="text-base font-bold text-gray-900">{{ receipt.storeName }}</h2>
               <p class="text-[11px] text-gray-600">{{ receipt.storeSubtitle }}</p>

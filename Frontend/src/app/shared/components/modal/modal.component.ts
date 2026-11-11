@@ -41,7 +41,7 @@ import { CommonModule } from '@angular/common';
           </div>
 
           <!-- Body -->
-          <div class="px-4 sm:px-6 py-4 sm:py-5 max-h-[calc(100dvh-140px)] overflow-y-auto touch-scroll hide-scrollbar modal-body">
+          <div class="px-4 sm:px-6 py-4 sm:py-5 max-h-[calc(100dvh-140px)] overflow-y-auto touch-scroll modal-body">
             <ng-content></ng-content>
           </div>
 

@@ -27,7 +27,7 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
     PullToRefreshIndicatorComponent
   ],
   template: `
-    <div #loginContainer id="loginContainer" class="min-h-[100dvh] w-full max-w-full bg-[#100B18] text-[#F4EFF8] flex flex-col lg:flex-row justify-center lg:justify-start items-center relative overflow-x-hidden overflow-y-auto lg:overflow-hidden touch-scroll hide-scrollbar select-none py-3 sm:py-6 lg:py-0" dir="rtl">
+    <div #loginContainer id="loginContainer" class="min-h-[100dvh] w-full max-w-full bg-[#100B18] text-[#F4EFF8] flex flex-col lg:flex-row justify-center lg:justify-start items-center relative overflow-x-hidden overflow-y-auto touch-scroll select-none py-3 sm:py-6 lg:py-0" dir="rtl">
       <!-- Mobile & PWA Pull-to-Refresh Indicator -->
       <div class="w-full absolute top-2 inset-x-0 z-50 flex justify-center pointer-events-none">
         <app-pull-to-refresh-indicator />

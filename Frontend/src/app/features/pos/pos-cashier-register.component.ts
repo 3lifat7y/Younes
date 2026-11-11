@@ -63,7 +63,7 @@ export interface LookupProductDisplay {
     CopyInvoiceButtonComponent
   ],
   template: `
-    <div class="min-h-full flex flex-col gap-3 select-none lg:overflow-hidden" dir="rtl">
+    <div class="min-h-full flex flex-col gap-3 select-none" dir="rtl">
       <!-- POS Top Status & Control Bar -->
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 p-3 sm:p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex-shrink-0">
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -311,7 +311,7 @@ export interface LookupProductDisplay {
         <!-- ============================================== -->
         <!-- 2. INVOICE MODE VIEW (Split 65% / 35%)         -->
         <!-- ============================================== -->
-        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0 lg:overflow-hidden">
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0">
           <!-- LEFT PANEL (Col 1-8): Barcode Input & Cart Line Items Table -->
           <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
             <!-- Unified Barcode Scanner & Product Search (Invoice Mode: Automatic Product Addition) -->

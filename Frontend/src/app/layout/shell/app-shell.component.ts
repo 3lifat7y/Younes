@@ -107,8 +107,8 @@ import { PwaService } from '../../core/services/pwa.service';
           </div>
         }
 
-        <!-- Main Viewport Canvas (Deep Plum #100B18 with fluid touch scrolling and hidden scrollbars on mobile) -->
-        <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-[#100B18] focus:outline-none touch-scroll hide-scrollbar safe-bottom relative">
+        <!-- Main Viewport Canvas (Deep Plum #100B18 with fluid touch scrolling and luxury desktop scrollbars) -->
+        <main #mainViewport class="flex-1 overflow-y-auto px-2.5 pt-2.5 pb-24 sm:p-4 md:p-6 lg:p-8 bg-[#100B18] focus:outline-none touch-scroll safe-bottom relative">
           <!-- Mobile & PWA Pull-to-Refresh Indicator -->
           <app-pull-to-refresh-indicator />
 
@@ -215,5 +215,82 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
         return;
       }
     }
+  }
+
+  /**
+   * Global wheel listener ensuring fixed headers, sidebars, and banners
+   * never block normal vertical scrolling of the main operational viewport.
+   */
+  @HostListener('wheel', ['$event'])
+  handleGlobalWheel(event: WheelEvent): void {
+    if (this.isModalOrDrawerOpen()) return;
+
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+
+    // If wheel event occurs inside the main scroll viewport, allow native scroll
+    if (target.closest('main')) {
+      return;
+    }
+
+    // If wheel event occurs over the sidebar
+    const sidebarEl = target.closest('app-sidebar');
+    if (sidebarEl) {
+      const navEl = target.closest('nav');
+      if (navEl) {
+        const canScrollDown = event.deltaY > 0 && navEl.scrollTop + navEl.clientHeight < navEl.scrollHeight - 1;
+        const canScrollUp = event.deltaY < 0 && navEl.scrollTop > 1;
+        if (canScrollDown || canScrollUp) {
+          // Allow internal sidebar navigation to scroll
+          return;
+        }
+      }
+    }
+
+    // Fixed header, top banners, or non-scrollable sidebar regions: delegate scroll to main viewport
+    const mainEl = this.mainViewportRef()?.nativeElement;
+    if (mainEl) {
+      mainEl.scrollBy({ top: event.deltaY, left: event.deltaX, behavior: 'auto' });
+    }
+  }
+
+  private headerTouchStartY = 0;
+
+  /**
+   * Touch start on fixed header to enable natural touch-drag scrolling of page on mobile.
+   */
+  @HostListener('touchstart', ['$event'])
+  handleHeaderTouchStart(event: TouchEvent): void {
+    if (this.isModalOrDrawerOpen()) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('app-header') && event.touches.length === 1) {
+      this.headerTouchStartY = event.touches[0].clientY;
+    }
+  }
+
+  /**
+   * Touch move on fixed header: smoothly scrolls main viewport so fixed header never blocks touch scrolling.
+   */
+  @HostListener('touchmove', ['$event'])
+  handleHeaderTouchMove(event: TouchEvent): void {
+    if (this.isModalOrDrawerOpen()) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('app-header') && event.touches.length === 1) {
+      const currentY = event.touches[0].clientY;
+      const deltaY = this.headerTouchStartY - currentY;
+      this.headerTouchStartY = currentY;
+      const mainEl = this.mainViewportRef()?.nativeElement;
+      if (mainEl) {
+        mainEl.scrollBy({ top: deltaY, behavior: 'auto' });
+      }
+    }
+  }
+
+  private isModalOrDrawerOpen(): boolean {
+    if (typeof document === 'undefined') return false;
+    const activeModal = document.querySelector(
+      '[role="dialog"]:not([aria-hidden="true"]), .modal-backdrop, .modal-content-panel, .drawer-backdrop'
+    );
+    return !!activeModal;
   }
 }
