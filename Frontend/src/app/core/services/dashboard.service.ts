@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, forkJoin, map, tap, catchError, throwError, finalize } from 'rxjs';
+import { Observable, forkJoin, map, tap, catchError, throwError, finalize, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   DailySalesSummaryDto,
@@ -11,6 +11,7 @@ import {
 import { SalesInvoiceDraftSummaryDto } from '../models/pos.models';
 import { PosService } from './pos.service';
 import { InventoryService } from './inventory.service';
+import { AuthService } from './auth.service';
 
 /**
  * Operational Dashboard Service
@@ -26,6 +27,7 @@ export class DashboardService {
   private readonly http = inject(HttpClient);
   private readonly posService = inject(PosService);
   private readonly inventoryService = inject(InventoryService);
+  private readonly authService = inject(AuthService);
 
   private readonly dashboardEndpoint = `${environment.apiBaseUrl}/dashboard`;
   private readonly posEndpoint = `${environment.apiBaseUrl}/pos`;
@@ -56,10 +58,13 @@ export class DashboardService {
 
   /**
    * Load or refresh all dashboard data concurrently:
-   * - Daily Cairo summary metrics
-   * - Today's completed sales feed
-   * - Active open drafts
-   * - Physical inventory low-stock items (availableQuantity <= 5)
+   * - Daily Cairo summary metrics (always loaded — Section.Dashboard)
+   * - Today's completed sales feed (only if user has Section.Sales)
+   * - Active open drafts (only if user has Section.Sales)
+   * - Physical inventory low-stock items (only if user has Section.Inventory)
+   *
+   * APIs for sections the user is not assigned to are skipped entirely,
+   * preventing 403 responses and suppressing unnecessary authorization errors.
    *
    * @param isSilent When true, refreshes in the background without clearing or blocking UI.
    */
@@ -71,6 +76,9 @@ export class DashboardService {
       this.error.set(null);
     }
 
+    const hasSales = this.authService.hasSection('Sales');
+    const hasInventory = this.authService.hasSection('Inventory');
+
     return forkJoin({
       summary: this.getDailySummary().pipe(
         catchError((err) => {
@@ -78,24 +86,30 @@ export class DashboardService {
           return throwError(() => err);
         })
       ),
-      todayInvoices: this.getTodayInvoices().pipe(
-        catchError((err) => {
-          console.error('Failed to load today invoices:', err);
-          return throwError(() => err);
-        })
-      ),
-      drafts: this.posService.getActiveDrafts().pipe(
-        catchError((err) => {
-          console.warn('Failed to load active drafts:', err);
-          return [[] as SalesInvoiceDraftSummaryDto[]];
-        })
-      ),
-      inventory: this.inventoryService.getInventory().pipe(
-        catchError((err) => {
-          console.warn('Failed to load inventory for low stock check:', err);
-          return [[]];
-        })
-      )
+      todayInvoices: hasSales
+        ? this.getTodayInvoices().pipe(
+            catchError((err) => {
+              console.warn('Failed to load today invoices:', err);
+              return of([] as TodaySalesInvoiceSummaryDto[]);
+            })
+          )
+        : of([] as TodaySalesInvoiceSummaryDto[]),
+      drafts: hasSales
+        ? this.posService.getActiveDrafts().pipe(
+            catchError((err) => {
+              console.warn('Failed to load active drafts:', err);
+              return of([] as SalesInvoiceDraftSummaryDto[]);
+            })
+          )
+        : of([] as SalesInvoiceDraftSummaryDto[]),
+      inventory: hasInventory
+        ? this.inventoryService.getInventory().pipe(
+            catchError((err) => {
+              console.warn('Failed to load inventory for low stock check:', err);
+              return of([] as any[]);
+            })
+          )
+        : of([] as any[])
     }).pipe(
       map(({ summary, todayInvoices, drafts, inventory }): DashboardData => {
         const lowStock: LowStockAlertItemDto[] = inventory

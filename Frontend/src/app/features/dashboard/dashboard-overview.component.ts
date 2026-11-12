@@ -6,6 +6,7 @@ import { interval, Subscription } from 'rxjs';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { PosService } from '../../core/services/pos.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 import { TodaySalesInvoiceSummaryDto, LowStockAlertItemDto } from '../../core/models/dashboard.models';
 import { SalesInvoiceDraftSummaryDto, SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
@@ -89,35 +90,41 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             }
           </button>
 
-          <!-- Primary Shortcut: New Sale (F2) -->
-          <button
-            type="button"
-            (click)="navigateTo('/pos')"
-            class="px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer"
-          >
-            
-            <span>عملية بيع سريعة (F2)</span>
-          </button>
+          <!-- Primary Shortcut: New Sale (F2) — visible only when Sales section is assigned -->
+          @if (authService.hasSection('Sales')) {
+            <button
+              type="button"
+              (click)="navigateTo('/pos')"
+              class="px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer"
+            >
+              
+              <span>عملية بيع سريعة (F2)</span>
+            </button>
+          }
 
-          <!-- Secondary Shortcut: Intake Purchase -->
-          <button
-            type="button"
-            (click)="navigateTo('/purchases/create')"
-            class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
-          >
-            
-            <span>فاتورة مشتريات</span>
-          </button>
+          <!-- Secondary Shortcut: Intake Purchase — visible only when Purchases section is assigned -->
+          @if (authService.hasSection('Purchases')) {
+            <button
+              type="button"
+              (click)="navigateTo('/purchases/create')"
+              class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
+            >
+              
+              <span>فاتورة مشتريات</span>
+            </button>
+          }
 
-          <!-- Tertiary Shortcut: Stock Check -->
-          <button
-            type="button"
-            (click)="navigateTo('/inventory')"
-            class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
-          >
-            
-            <span>فحص المخزون</span>
-          </button>
+          <!-- Tertiary Shortcut: Stock Check — visible only when Inventory section is assigned -->
+          @if (authService.hasSection('Inventory')) {
+            <button
+              type="button"
+              (click)="navigateTo('/inventory')"
+              class="px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:bg-[#453157] text-xs font-semibold text-[#F4EFF8] transition-all flex items-center gap-1.5"
+            >
+              
+              <span>فحص المخزون</span>
+            </button>
+          }
         </div>
       </div>
 
@@ -252,8 +259,11 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       }
 
       <!-- Main Split Viewport (70% Primary Feed / 30% Secondary Alerts & Drafts) -->
+      <!-- Only rendered when the user has at least Sales or Inventory access -->
+      @if (authService.hasSection('Sales') || authService.hasSection('Inventory')) {
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- PRIMARY (70% - 8 Columns): Today's Invoices Feed -->
+        <!-- PRIMARY (70% - 8 Columns): Today's Invoices Feed — Sales section only -->
+        @if (authService.hasSection('Sales')) {
         <div class="lg:col-span-8 space-y-4">
           <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
             <!-- Table Header Bar -->
@@ -519,10 +529,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             }
           </div>
         </div>
+        } <!-- end @if Sales -->
 
         <!-- SECONDARY (30% - 4 Columns): Open Drafts & Low Stock Warnings -->
         <div class="lg:col-span-4 space-y-6">
-          <!-- Card 1: Active Terminal Drafts (DEC-04) -->
+          <!-- Card 1: Active Terminal Drafts (DEC-04) — Sales section only -->
+          @if (authService.hasSection('Sales')) {
           <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3">
             <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
               <div class="flex items-center gap-2">
@@ -576,8 +588,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               إدارة جميع المسودات المفتوحة
             </button>
           </div>
+          } <!-- end @if Sales drafts -->
 
-          <!-- Card 2: Low Stock Warnings Alert -->
+          <!-- Card 2: Low Stock Warnings Alert — Inventory section only -->
+          @if (authService.hasSection('Inventory')) {
           <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3">
             <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
               <div class="flex items-center gap-2">
@@ -648,8 +662,11 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               عرض سجل المخزون الشامل
             </button>
           </div>
+          } <!-- end @if Inventory -->
+
         </div>
       </div>
+      } <!-- end @if Sales || Inventory -->
     </div>
 
     <!-- Active Drafts Drawer Modal -->
@@ -677,6 +694,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 })
 export class DashboardOverviewComponent implements OnInit, OnDestroy {
   readonly dashboardService = inject(DashboardService);
+  readonly authService = inject(AuthService);
   private readonly ngZone = inject(NgZone);
   private readonly posService = inject(PosService);
   private readonly router = inject(Router);
@@ -706,7 +724,7 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   handleKeyboardEvent(event: KeyboardEvent): void {
-    if (event.key === 'F2') {
+    if (event.key === 'F2' && this.authService.hasSection('Sales')) {
       event.preventDefault();
       this.navigateTo('/pos');
     }
