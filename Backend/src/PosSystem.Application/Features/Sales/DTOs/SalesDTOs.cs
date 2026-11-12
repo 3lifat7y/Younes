@@ -39,7 +39,9 @@ public record SalesInvoiceDetailsDto(
     int? CreatedByUserId = null,
     string? RecordedByUserName = null,
     int? CompletedByUserId = null,
-    string? CompletedByUserName = null);
+    string? CompletedByUserName = null,
+    int? LastModifiedByUserId = null,
+    string? LastModifiedByUserName = null);
 
 public record SalesReportInvoiceItemDto(
     int ProductId,

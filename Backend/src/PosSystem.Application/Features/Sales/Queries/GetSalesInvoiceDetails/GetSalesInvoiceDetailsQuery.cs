@@ -47,7 +47,18 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             i.LineTotal)).ToList();
 
         var cashierName = invoice.CashierUser?.FullName
-            ?? (!string.IsNullOrWhiteSpace(invoice.CashierUser?.Username) ? invoice.CashierUser.Username : "المدير العام (سجل موروث)");
+            ?? (!string.IsNullOrWhiteSpace(invoice.CashierUser?.Username) ? invoice.CashierUser.Username : null);
+
+        if (cashierName == null && invoice.CashierUserId > 0)
+        {
+            var cashier = await _context.AppUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == invoice.CashierUserId, cancellationToken);
+            cashierName = cashier?.FullName ?? cashier?.Username ?? "غير معروف";
+        }
+        else
+        {
+            cashierName ??= "غير معروف";
+        }
 
         string recordedByUserName;
         if (invoice.CreatedByUser != null && !string.IsNullOrWhiteSpace(invoice.CreatedByUser.FullName))
@@ -56,13 +67,34 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
         }
         else if (invoice.CreatedByUserId.HasValue)
         {
-            var creator = await _context.AppUsers.FirstOrDefaultAsync(u => u.Id == invoice.CreatedByUserId.Value, cancellationToken);
-            recordedByUserName = creator?.FullName ?? "غير معروف";
+            var creator = await _context.AppUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == invoice.CreatedByUserId.Value, cancellationToken);
+            recordedByUserName = creator?.FullName ?? (!string.IsNullOrWhiteSpace(creator?.Username) ? creator.Username : "غير معروف");
         }
         else
         {
             // Historical invoice with no reliable creator
             recordedByUserName = "غير معروف";
+        }
+
+        string? completedByName = null;
+        if (invoice.CompletedByUser != null && !string.IsNullOrWhiteSpace(invoice.CompletedByUser.FullName))
+        {
+            completedByName = invoice.CompletedByUser.FullName;
+        }
+        else if (invoice.CompletedByUserId.HasValue)
+        {
+            var completedUser = await _context.AppUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == invoice.CompletedByUserId.Value, cancellationToken);
+            completedByName = completedUser?.FullName ?? completedUser?.Username;
+        }
+
+        string? modifiedByName = null;
+        if (invoice.LastModifiedByUserId.HasValue)
+        {
+            var modifier = await _context.AppUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == invoice.LastModifiedByUserId.Value, cancellationToken);
+            modifiedByName = modifier?.FullName ?? modifier?.Username;
         }
 
         return new SalesInvoiceDetailsDto(
@@ -81,6 +113,8 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             invoice.CreatedByUserId,
             recordedByUserName,
             invoice.CompletedByUserId,
-            invoice.CompletedByUser?.FullName);
+            completedByName,
+            invoice.LastModifiedByUserId,
+            modifiedByName);
     }
 }

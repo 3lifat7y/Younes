@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PosSystem.Application.Common.Interfaces;
 using PosSystem.Application.Features.Auth.DTOs;
@@ -516,6 +517,221 @@ public class UserManagementEndpointTests : IClassFixture<CustomWebApplicationFac
         });
         var hackRes = await _client.SendAsync(hackReq);
         hackRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task AdminUser_DeleteUser_ShouldSoftDelete_RevokeActiveToken_AndBlockSubsequentLogin()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // 1. Create a user to delete
+        string userPhone = "01155443322";
+        string userPass = "TargetPass@123";
+        using var createReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        createReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        createReq.Content = JsonContent.Create(new
+        {
+            fullName = "مشغل مراد حذفه",
+            phoneNumber = userPhone,
+            password = userPass,
+            assignedSections = new[] { Sections.Sales }
+        });
+        var createRes = await _client.SendAsync(createReq);
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await createRes.Content.ReadFromJsonAsync<UserSummaryDto>();
+
+        // 2. Generate an active token for this user BEFORE deletion
+        var userActiveToken = await GetUserTokenAsync(userPhone, userPass);
+
+        // 3. User can currently make authenticated requests
+        using var testReqBefore = new HttpRequestMessage(HttpMethod.Get, "/api/v1/pos/invoices/today");
+        testReqBefore.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userActiveToken);
+        var testResBefore = await _client.SendAsync(testReqBefore);
+        testResBefore.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 4. Admin performs soft deletion via DELETE /api/v1/users/{id}
+        using var deleteReq = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/users/{created!.Id}");
+        deleteReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var deleteRes = await _client.SendAsync(deleteReq);
+        deleteRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // 5. Subsequent request with the previously active token is immediately rejected (revoked)
+        using var testReqAfter = new HttpRequestMessage(HttpMethod.Get, "/api/v1/pos/invoices/today");
+        testReqAfter.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userActiveToken);
+        var testResAfter = await _client.SendAsync(testReqAfter);
+        testResAfter.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // 6. Attempt to log in again is rejected with 401 Unauthorized
+        var loginRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new
+        {
+            phoneNumber = userPhone,
+            password = userPass
+        });
+        loginRes.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // 7. Verify user is removed from active users list
+        using var listReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users");
+        listReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var listRes = await _client.SendAsync(listReq);
+        var userList = await listRes.Content.ReadFromJsonAsync<UserListResponseDto>();
+        userList!.Items.Should().NotContain(u => u.Id == created.Id);
+    }
+
+    [Fact]
+    public async Task AdminUser_AttemptingToDeleteSelf_ShouldReturn_400BadRequest()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // Admin User ID 1 attempts to delete User ID 1
+        using var deleteReq = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/users/1");
+        deleteReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var deleteRes = await _client.SendAsync(deleteReq);
+        deleteRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var problem = await deleteRes.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
+        problem!.Detail.Should().Contain("لا يمكنك حذف حسابك الشخصي");
+    }
+
+    [Fact]
+    public async Task AdminUser_AttemptingToDeleteLastAdmin_ShouldReturn_400BadRequest()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        // Ensure seed admin (ID 1) is active and not deleted
+        var admin = await context.AppUsers.IgnoreQueryFilters().FirstAsync(u => u.Id == 1);
+        admin.Activate();
+        admin.IsDeleted = false;
+
+        // Ensure no other active admins exist
+        var otherAdmins = await context.AppUsers.Where(u => u.Id != 1 && u.Role == Roles.Admin).ToListAsync();
+        foreach (var oa in otherAdmins)
+        {
+            oa.Deactivate();
+        }
+        await context.SaveChangesAsync();
+
+        // External actor (ID 9999) attempts to delete the last active admin
+        var stubService = new StubCurrentUserService(9999);
+        var handler = new PosSystem.Application.Features.Users.Commands.DeleteUser.DeleteUserCommandHandler(context, stubService);
+
+        var act = () => handler.Handle(new PosSystem.Application.Features.Users.Commands.DeleteUser.DeleteUserCommand(1), CancellationToken.None);
+        await act.Should().ThrowAsync<PosSystem.Domain.Exceptions.BusinessRuleValidationException>()
+            .WithMessage("*لا يمكن حذف المشرف العام الأخير النشط*");
+    }
+
+    private class StubCurrentUserService : ICurrentUserService
+    {
+        public StubCurrentUserService(int userId) => UserId = userId;
+        public int? UserId { get; }
+        public string? Username => "testadmin";
+        public string? Role => Roles.Admin;
+        public bool IsAuthenticated => true;
+    }
+
+    [Fact]
+    public async Task RegularUser_WithProductsPermission_CanLoadCategoriesAndSuppliersLookup()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // Create user with ONLY Products section
+        string prodUserPhone = "01033441122";
+        string prodUserPass = "ProductsOnly@123";
+        using var createReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        createReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        createReq.Content = JsonContent.Create(new
+        {
+            fullName = "مسؤول كتالوج المنتجات",
+            phoneNumber = prodUserPhone,
+            password = prodUserPass,
+            assignedSections = new[] { Sections.Products }
+        });
+        var createRes = await _client.SendAsync(createReq);
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var token = await GetUserTokenAsync(prodUserPhone, prodUserPass);
+
+        // 1. Should successfully load categories lookup
+        using var catLookupReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/categories/lookup");
+        catLookupReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var catLookupRes = await _client.SendAsync(catLookupReq);
+        catLookupRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 2. Should successfully load suppliers lookup
+        using var supLookupReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/suppliers/lookup");
+        supLookupReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var supLookupRes = await _client.SendAsync(supLookupReq);
+        supLookupRes.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task RegularUser_WithInventoryPermission_CanLoadCategoriesAndSuppliersLookup()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // Create user with ONLY Inventory section
+        string invUserPhone = "01044552233";
+        string invUserPass = "InventoryOnly@123";
+        using var createReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        createReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        createReq.Content = JsonContent.Create(new
+        {
+            fullName = "مراقب المخزون",
+            phoneNumber = invUserPhone,
+            password = invUserPass,
+            assignedSections = new[] { Sections.Inventory }
+        });
+        var createRes = await _client.SendAsync(createReq);
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var token = await GetUserTokenAsync(invUserPhone, invUserPass);
+
+        // 1. Should successfully load categories lookup
+        using var catLookupReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/categories/lookup");
+        catLookupReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var catLookupRes = await _client.SendAsync(catLookupReq);
+        catLookupRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 2. Should successfully load suppliers lookup
+        using var supLookupReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/suppliers/lookup");
+        supLookupReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var supLookupRes = await _client.SendAsync(supLookupReq);
+        supLookupRes.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task RegularUser_WithPurchasesPermission_CanLoadProductsAndSuppliersLookup()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // Create user with ONLY Purchases section
+        string purUserPhone = "01066773344";
+        string purUserPass = "PurchasesOnly@123";
+        using var createReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        createReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        createReq.Content = JsonContent.Create(new
+        {
+            fullName = "مسؤول المشتريات والتوريد",
+            phoneNumber = purUserPhone,
+            password = purUserPass,
+            assignedSections = new[] { Sections.Purchases }
+        });
+        var createRes = await _client.SendAsync(createReq);
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var token = await GetUserTokenAsync(purUserPhone, purUserPass);
+
+        // 1. Should successfully load products query for adding items to purchase invoices
+        using var prodReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/products");
+        prodReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var prodRes = await _client.SendAsync(prodReq);
+        prodRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 2. Should successfully load suppliers lookup
+        using var supLookupReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/suppliers/lookup");
+        supLookupReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var supLookupRes = await _client.SendAsync(supLookupReq);
+        supLookupRes.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private async Task<string> GetUserTokenAsync(string phone, string password)

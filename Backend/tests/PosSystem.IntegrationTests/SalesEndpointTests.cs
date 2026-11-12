@@ -17,7 +17,10 @@ using PosSystem.Application.Features.Sales.DTOs;
 using PosSystem.Application.Features.Suppliers.Commands.CreateSupplier;
 using PosSystem.Application.Features.Suppliers.DTOs;
 using PosSystem.Application.Features.Users.DTOs;
+using Microsoft.Extensions.DependencyInjection;
 using PosSystem.Domain.Constants;
+using PosSystem.Domain.Entities;
+using PosSystem.Infrastructure.Persistence;
 using Xunit;
 
 namespace PosSystem.IntegrationTests;
@@ -25,9 +28,11 @@ namespace PosSystem.IntegrationTests;
 public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
 {
     private readonly HttpClient _client;
+    private readonly CustomWebApplicationFactory _factory;
 
     public SalesEndpointTests(CustomWebApplicationFactory factory)
     {
+        _factory = factory;
         _client = factory.CreateClient();
     }
 
@@ -190,6 +195,123 @@ public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
         afterDeactDetails.Should().NotBeNull();
         afterDeactDetails!.RecordedByUserName.Should().Be("الكاشير الأول أحمد");
         afterDeactDetails.CreatedByUserId.Should().Be(userA.Id);
+    }
+
+    [Fact]
+    public async Task InvoiceAttribution_DraftCreatedByUserA_ModifiedByUserB_CompletedByUserB_TracksCreatorAndModifierSeparately()
+    {
+        var adminToken = await AuthenticateAsync();
+
+        // 1. Create User A
+        string phoneA = "01033221199";
+        string passA = "PassA@999888";
+        var createARes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/users", adminToken, new
+        {
+            fullName = "المنشئ الأصلي كريم",
+            phoneNumber = phoneA,
+            password = passA,
+            assignedSections = new[] { Sections.Sales }
+        }));
+        createARes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var userA = await createARes.Content.ReadFromJsonAsync<UserSummaryDto>();
+
+        // 2. Create User B
+        string phoneB = "01033221188";
+        string passB = "PassB@999888";
+        var createBRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/users", adminToken, new
+        {
+            fullName = "المعدل والمنفذ ماجد",
+            phoneNumber = phoneB,
+            password = passB,
+            assignedSections = new[] { Sections.Sales }
+        }));
+        createBRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var userB = await createBRes.Content.ReadFromJsonAsync<UserSummaryDto>();
+
+        var tokenA = await GetUserTokenAsync(phoneA, passA);
+        var tokenB = await GetUserTokenAsync(phoneB, passB);
+
+        var (productId1, price1) = await CreateProductWithStockAsync(adminToken, 20, 100m);
+        var (productId2, price2) = await CreateProductWithStockAsync(adminToken, 20, 150m);
+
+        // 3. User A creates a draft invoice
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(productId1, 1) });
+        var draftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", tokenA, draftReq));
+        draftRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var draft = await draftRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        // 4. User B modifies the existing draft invoice
+        var updateDraftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput>
+        {
+            new DraftItemInput(productId1, 1),
+            new DraftItemInput(productId2, 2)
+        });
+        var updateDraftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/pos/drafts/{draft!.Id}", tokenB, updateDraftReq));
+        updateDraftRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 5. User B completes the invoice
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft.Id}/complete", tokenB,
+            new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(400m, PaymentMethod.Cash) })));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 6. Verify invoice details displays User A as creator, User B as modifier, User B as completedBy
+        var detailsRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{draft.Id}/details", adminToken));
+        detailsRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var details = await detailsRes.Content.ReadFromJsonAsync<SalesInvoiceDetailsDto>();
+
+        details.Should().NotBeNull();
+        details!.CreatedByUserId.Should().Be(userA!.Id);
+        details.RecordedByUserName.Should().Be("المنشئ الأصلي كريم");
+        details.LastModifiedByUserId.Should().Be(userB!.Id);
+        details.LastModifiedByUserName.Should().Be("المعدل والمنفذ ماجد");
+        details.CompletedByUserId.Should().Be(userB.Id);
+        details.CompletedByUserName.Should().Be("المعدل والمنفذ ماجد");
+    }
+
+    [Fact]
+    public async Task InvoiceAttribution_HistoricalInvoiceWithUnknownCreator_DisplaysUnknown()
+    {
+        var adminToken = await AuthenticateAsync();
+
+        int legacyInvoiceId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            var invoice = new SalesInvoice(
+                $"LEGACY-{Guid.NewGuid():N}".Substring(0, 16),
+                1,
+                DateTime.UtcNow);
+
+            var category = context.Categories.FirstOrDefault() ?? new Category("عطور موروثة");
+            if (category.Id == 0) { context.Categories.Add(category); await context.SaveChangesAsync(); }
+
+            var supplier = context.Suppliers.FirstOrDefault() ?? new Supplier("مورد موروث");
+            if (supplier.Id == 0) { context.Suppliers.Add(supplier); await context.SaveChangesAsync(); }
+
+            var product = new Product("عطر تاريخي قديم", category.Id, supplier.Id, 50m, 100m);
+            context.Products.Add(product);
+            await context.SaveChangesAsync();
+
+            invoice.AddItem(product.Id, product.Name, 1, 100m);
+            invoice.Complete(DateTime.UtcNow);
+            invoice.AddPayment(100m, PaymentMethod.Cash, 1, DateTime.UtcNow);
+
+            // Explicitly set CreatedByUserId to null to emulate historical untracked creator
+            invoice.CreatedByUserId = null;
+
+            context.SalesInvoices.Add(invoice);
+            await context.SaveChangesAsync();
+            legacyInvoiceId = invoice.Id;
+        }
+
+        var detailsRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{legacyInvoiceId}/details", adminToken));
+        detailsRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var details = await detailsRes.Content.ReadFromJsonAsync<SalesInvoiceDetailsDto>();
+
+        details.Should().NotBeNull();
+        details!.RecordedByUserName.Should().Be("غير معروف");
+        details.CreatedByUserId.Should().BeNull();
     }
 
     [Fact]

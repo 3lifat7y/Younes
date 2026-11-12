@@ -35,15 +35,15 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
       </nav>
 
       <!-- Screen Header Card -->
-      <div class="flex flex-wrap items-center justify-between gap-4 p-6 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
         <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-[#F2BE45]/15 border border-[#F2BE45]/30 flex items-center justify-center text-[#F2BE45]">
+          <div class="w-12 h-12 rounded-2xl bg-[#F2BE45]/15 border border-[#F2BE45]/30 flex items-center justify-center text-[#F2BE45] shrink-0">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
           </div>
           <div>
-            <h1 class="text-xl font-bold text-[#F4EFF8] font-sans flex items-center gap-2.5">
+            <h1 class="text-xl font-bold text-[#F4EFF8] font-sans flex items-center gap-2.5 flex-wrap">
               <span>إدارة المستخدمين وصلاحيات الأقسام</span>
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] border border-[#F2BE45]/30 font-medium">
                 {{ totalCount() }} مستخدم
@@ -57,7 +57,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
 
         <a
           routerLink="/settings/users/create"
-          class="px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-sm font-bold transition-all shadow-lg hover:shadow-[#F2BE45]/20 flex items-center gap-2 cursor-pointer active:scale-95"
+          class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-sm font-bold transition-all shadow-lg hover:shadow-[#F2BE45]/20 flex items-center gap-2 cursor-pointer active:scale-95"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -69,7 +69,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
       <!-- Filters & Search Toolbar -->
       <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex flex-wrap items-center justify-between gap-3">
         <!-- Search Input -->
-        <div class="relative flex-1 min-w-[260px] max-w-md">
+        <div class="relative flex-1 min-w-[240px] max-w-md">
           <input
             type="text"
             [ngModel]="searchQuery()"
@@ -113,7 +113,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
         </div>
       </div>
 
-      <!-- Users Table Card -->
+      <!-- Users Container Card -->
       <div class="bg-[#1C1426] border border-[#453157] rounded-2xl shadow-xl overflow-hidden">
         @if (isLoading()) {
           <div class="p-12 text-center text-[#B9AFC2] flex flex-col items-center justify-center gap-3">
@@ -129,7 +129,8 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
             <p class="text-xs text-[#6E5D7E]">جرّب تغيير عبارة البحث أو الفلتر أعلاه</p>
           </div>
         } @else {
-          <div class="overflow-x-auto">
+          <!-- Desktop Table Presentation (Visible on md screens and larger: >= 768px) -->
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-right text-xs">
               <thead class="bg-[#231A30] border-b border-[#453157] text-[#B9AFC2] uppercase tracking-wider font-semibold">
                 <tr>
@@ -302,12 +303,214 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                             </svg>
                           }
                         </button>
+
+                        <!-- Delete User Button -->
+                        <button
+                          type="button"
+                          (click)="confirmDeleteUser(user)"
+                          [disabled]="isCurrentLoggedInUser(user.id)"
+                          title="حذف حساب المستخدم"
+                          [ngClass]="[
+                            isCurrentLoggedInUser(user.id) ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer hover:bg-[#EF4444]/10 text-[#B9AFC2] hover:text-[#EF4444]'
+                          ]"
+                          class="p-2 rounded-lg transition-colors inline-flex items-center justify-center"
+                        >
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
                       </div>
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
+          </div>
+
+          <!-- Mobile Cards Presentation (Strictly visible on mobile viewports < 768px: 320px, 375px, 390px, 430px) -->
+          <div class="block md:hidden p-3.5 space-y-3.5" data-testid="mobile-user-cards">
+            @for (user of users(); track user.id) {
+              <div class="bg-[#120B1A] border border-[#453157] rounded-2xl p-4 space-y-3 shadow-md overflow-hidden">
+                <!-- Card Header: Avatar, Name, ID, Badges -->
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div
+                      [ngClass]="user.role === 'Admin' ? 'bg-[#F2BE45]/20 text-[#F2BE45] border-[#F2BE45]/40' : 'bg-[#453157]/40 text-[#F4EFF8] border-[#453157]'"
+                      class="w-11 h-11 rounded-2xl border flex items-center justify-center font-bold text-sm shrink-0"
+                    >
+                      {{ user.fullName.charAt(0) || 'م' }}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="font-bold text-sm text-[#F4EFF8] flex items-center gap-1.5 flex-wrap">
+                        <span class="truncate">{{ user.fullName }}</span>
+                        @if (isCurrentLoggedInUser(user.id)) {
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#F2BE45]/20 text-[#F2BE45] font-normal shrink-0">
+                            أنت
+                          </span>
+                        }
+                      </div>
+                      <div class="text-[11px] text-[#6E5D7E] mt-0.5">
+                        #{{ user.id }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Status Pill -->
+                  <div class="shrink-0">
+                    @if (user.isActive) {
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse"></span>
+                        <span>نشط</span>
+                      </span>
+                    } @else {
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#EF4444]"></span>
+                        <span>معطل</span>
+                      </span>
+                    }
+                  </div>
+                </div>
+
+                <!-- Role & Metadata Row -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#453157]/40 text-xs text-[#B9AFC2]">
+                  <!-- Role Badge -->
+                  <div>
+                    @if (user.role === 'Admin') {
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F2BE45]/15 text-[#F2BE45] border border-[#F2BE45]/30">
+                        <span>⭐</span>
+                        <span>مشرف عام</span>
+                      </span>
+                    } @else {
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#3b2d4c] text-[#F4EFF8] border border-[#453157]">
+                        <span>👤</span>
+                        <span>مشغل / كاشير</span>
+                      </span>
+                    }
+                  </div>
+
+                  <!-- Creation Date -->
+                  <div class="flex items-center gap-1 text-[11px] text-[#B9AFC2]">
+                    <svg class="w-3.5 h-3.5 text-[#6E5D7E]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>{{ user.createdAtUtc | date:'yyyy/MM/dd' }}</span>
+                  </div>
+                </div>
+
+                <!-- Phone Identifier -->
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#1C1426] border border-[#453157]/60 text-xs">
+                  <div class="flex items-center gap-2">
+                    <svg class="w-4 h-4 text-[#F2BE45] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
+                    <span class="text-[#B9AFC2] text-[11px]">رقم الدخول:</span>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-[#F4EFF8]" dir="ltr">{{ user.phoneNumber }}</span>
+                </div>
+
+                <!-- Assigned Sections Badges -->
+                <div class="space-y-1.5 pt-0.5">
+                  <div class="text-[11px] text-[#B9AFC2] font-semibold">الأقسام المصرح بها:</div>
+                  @if (user.role === 'Admin') {
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                      <span>✓</span>
+                      <span>وصول كامل لكافة الأقسام</span>
+                    </span>
+                  } @else if (user.assignedSections && user.assignedSections.length > 0) {
+                    <div class="flex flex-wrap gap-1">
+                      @for (sec of user.assignedSections; track sec) {
+                        <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-[#30213D] text-[#F2BE45] border border-[#F2BE45]/30">
+                          {{ getSectionLabel(sec) }}
+                        </span>
+                      }
+                    </div>
+                  } @else {
+                    <span class="text-[11px] text-[#EF4444] italic">
+                      لا توجد أقسام مصرح بها
+                    </span>
+                  }
+                </div>
+
+                <!-- Card Actions Toolbar (Touch-friendly 40px+ buttons) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[#453157]/40">
+                  <!-- Edit Profile Link -->
+                  <a
+                    [routerLink]="['/settings/users', user.id, 'edit']"
+                    class="min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span>تعديل</span>
+                  </a>
+
+                  <!-- Permissions Link -->
+                  @if (user.role !== 'Admin') {
+                    <a
+                      [routerLink]="['/settings/users', user.id, 'permissions']"
+                      class="min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                      </svg>
+                      <span>الصلاحيات</span>
+                    </a>
+                  }
+
+                  <!-- Password Reset Button -->
+                  <button
+                    type="button"
+                    (click)="openResetPasswordModal(user)"
+                    class="min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] hover:bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F2BE45] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                    <span>كلمة المرور</span>
+                  </button>
+
+                  <!-- Status Toggle Button -->
+                  <button
+                    type="button"
+                    (click)="confirmToggleStatus(user)"
+                    [disabled]="isCurrentLoggedInUser(user.id)"
+                    [ngClass]="[
+                      isCurrentLoggedInUser(user.id) ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer',
+                      user.isActive ? 'text-[#EF4444] hover:bg-[#EF4444]/10' : 'text-[#10B981] hover:bg-[#10B981]/10'
+                    ]"
+                    class="min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    @if (user.isActive) {
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                      </svg>
+                      <span>تعطيل</span>
+                    } @else {
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>تفعيل</span>
+                    }
+                  </button>
+
+                  <!-- Delete User Button (Mobile) -->
+                  <button
+                    type="button"
+                    (click)="confirmDeleteUser(user)"
+                    [disabled]="isCurrentLoggedInUser(user.id)"
+                    [ngClass]="[
+                      isCurrentLoggedInUser(user.id) ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer hover:bg-[#EF4444]/15 text-[#EF4444] border-[#EF4444]/30'
+                    ]"
+                    class="col-span-2 sm:col-span-1 min-h-[38px] px-2.5 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <svg class="w-3.5 h-3.5 shrink-0 text-[#EF4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    <span>حذف الحساب</span>
+                  </button>
+                </div>
+              </div>
+            }
           </div>
         }
       </div>
@@ -368,6 +571,64 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
           </div>
         </div>
       }
+
+      <!-- Delete User Confirmation Modal -->
+      @if (isConfirmDeleteOpen() && userToDelete()) {
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in" data-testid="delete-user-modal">
+          <div class="w-full max-w-md bg-[#1C1426] border border-[#EF4444]/40 shadow-2xl rounded-2xl overflow-hidden p-6 space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444] flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </div>
+
+            <div class="text-center space-y-1.5">
+              <h3 class="text-lg font-bold text-[#F4EFF8]">
+                تأكيد حذف حساب المستخدم
+              </h3>
+              <p class="text-xs text-[#B9AFC2] leading-relaxed">
+                هل أنت متأكد من حذف هذا الحساب نهائياً من النظام؟ لن يتمكن المستخدم من تسجيل الدخول بعد الآن، مع الحفاظ الكامل على فواتيره وسجلاته السابقة لأغراض التدقيق.
+              </p>
+              <div class="p-3 rounded-xl bg-[#120B1A] border border-[#453157] text-xs space-y-0.5 mt-2">
+                <div class="font-bold text-sm text-[#F2BE45]">
+                  {{ userToDelete()!.fullName }}
+                </div>
+                <div class="text-[#B9AFC2] font-mono text-[11px]" dir="ltr">
+                  {{ userToDelete()!.phoneNumber }}
+                </div>
+                <div class="text-[10px] text-[#6E5D7E]">
+                  معرف الحساب: #{{ userToDelete()!.id }}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                (click)="cancelDeleteUser()"
+                [disabled]="isDeleting()"
+                class="px-4 py-2 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                (click)="executeDeleteUser()"
+                [disabled]="isDeleting()"
+                class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#EF4444] hover:bg-[#DC2626] transition-all shadow-md flex items-center gap-2 cursor-pointer"
+                data-testid="confirm-delete-user-btn"
+              >
+                @if (isDeleting()) {
+                  <span class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                  <span>جاري الحذف...</span>
+                } @else {
+                  <span>نعم، حذف المستخدم</span>
+                }
+              </button>
+            </div>
+          </div>
+        </div>
+      }
     </div>
   `
 })
@@ -390,6 +651,10 @@ export class UsersManagementComponent implements OnInit {
   readonly isConfirmDeactivateOpen = signal(false);
   readonly userToToggle = signal<UserSummaryDto | null>(null);
 
+  readonly isConfirmDeleteOpen = signal(false);
+  readonly userToDelete = signal<UserSummaryDto | null>(null);
+  readonly isDeleting = signal(false);
+
   private searchTimeout: any;
 
   private readonly sectionArabicMap: Record<string, string> = {
@@ -398,6 +663,7 @@ export class UsersManagementComponent implements OnInit {
     'Products': 'المنتجات',
     'Inventory': 'المخزون',
     'Purchases': 'المشتريات',
+    'Suppliers': 'الموردين',
     'Categories': 'التصنيفات',
     'Customers': 'العملاء',
     'Settings': 'الإعدادات'
@@ -493,6 +759,41 @@ export class UsersManagementComponent implements OnInit {
         const msg = err.error?.detail || err.error?.message || 'حدث خطأ أثناء تعديل حالة المستخدم';
         this.toast.showError(msg);
         this.cancelToggleStatus();
+      }
+    });
+  }
+
+  // Delete User
+  confirmDeleteUser(user: UserSummaryDto): void {
+    if (this.isCurrentLoggedInUser(user.id)) {
+      this.toast.showError('لا يمكنك حذف الحساب الخاص بك المسجل به حالياً');
+      return;
+    }
+    this.userToDelete.set(user);
+    this.isConfirmDeleteOpen.set(true);
+  }
+
+  cancelDeleteUser(): void {
+    this.isConfirmDeleteOpen.set(false);
+    this.userToDelete.set(null);
+    this.isDeleting.set(false);
+  }
+
+  executeDeleteUser(): void {
+    const user = this.userToDelete();
+    if (!user) return;
+
+    this.isDeleting.set(true);
+    this.usersService.deleteUser(user.id).subscribe({
+      next: () => {
+        this.toast.showSuccess(`تم حذف حساب المستخدم "${user.fullName}" بنجاح`);
+        this.cancelDeleteUser();
+        this.loadUsers();
+      },
+      error: (err) => {
+        this.isDeleting.set(false);
+        const msg = err.error?.detail || err.parsedError?.detail || err.error?.message || 'حدث خطأ أثناء حذف حساب المستخدم';
+        this.toast.showError(msg);
       }
     });
   }

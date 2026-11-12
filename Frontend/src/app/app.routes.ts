@@ -200,7 +200,7 @@ export const routes: Routes = [
       {
         path: 'suppliers',
         component: SuppliersListComponent,
-        canActivate: [sectionGuard('Purchases')]
+        canActivate: [sectionGuard('Suppliers', 'Purchases')]
       },
 
       // Sales Returns & Refunds

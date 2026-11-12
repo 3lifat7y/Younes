@@ -208,37 +208,36 @@ import { SectionMetadataDto } from '../../core/models/users.models';
                 <p class="text-xs">جاري تحميل أقسام النظام المتاحة...</p>
               </div>
             } @else {
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 @for (sec of sections(); track sec.key) {
-                  <div
-                    (click)="toggleSection(sec.key)"
+                  <label
+                    [for]="'section-checkbox-' + sec.key"
                     [ngClass]="isSectionSelected(sec.key)
-                      ? 'border-[#F2BE45] bg-[#F2BE45]/10 shadow-sm'
+                      ? 'border-[#F2BE45] bg-[#F2BE45]/15 ring-1 ring-[#F2BE45]/40 shadow-md'
                       : 'border-[#453157] bg-[#120B1A] hover:border-[#F2BE45]/40'"
                     class="p-4 rounded-xl border cursor-pointer transition-all flex items-start gap-3.5 select-none"
                   >
-                    <div class="pt-0.5">
-                      <div
-                        [ngClass]="isSectionSelected(sec.key) ? 'bg-[#F2BE45] border-[#F2BE45] text-[#1C1426]' : 'border-[#453157] bg-[#1C1426]'"
-                        class="w-5 h-5 rounded-md border flex items-center justify-center transition-colors"
-                      >
-                        @if (isSectionSelected(sec.key)) {
-                          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                          </svg>
-                        }
-                      </div>
-                    </div>
+                    <input
+                      type="checkbox"
+                      [id]="'section-checkbox-' + sec.key"
+                      [name]="'section_' + sec.key"
+                      [checked]="isSectionSelected(sec.key)"
+                      (change)="toggleSection(sec.key)"
+                      class="w-5 h-5 mt-0.5 accent-[#F2BE45] rounded cursor-pointer shrink-0"
+                    />
                     <div class="flex-1">
                       <div class="flex items-center justify-between">
                         <span class="text-sm font-bold text-[#F4EFF8]">{{ sec.title }}</span>
                         @if (isSectionSelected(sec.key)) {
-                          <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-bold">مُفعل</span>
+                          <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-bold flex items-center gap-1">
+                            <span>✓</span>
+                            <span>مُفعل</span>
+                          </span>
                         }
                       </div>
                       <p class="text-xs text-[#B9AFC2] mt-1 leading-relaxed">{{ sec.description }}</p>
                     </div>
-                  </div>
+                  </label>
                 }
               </div>
 
@@ -338,7 +337,8 @@ export class UserCreateComponent implements OnInit {
       { key: 'Sales', title: 'المبيعات ونقاط البيع', description: 'نقطة البيع (الكاشير)، سجل المبيعات، فواتير الأجل، والمرتجعات.' },
       { key: 'Products', title: 'دليل المنتجات والباركود', description: 'قائمة المنتجات والأسعار، توليد وطباعة الباركود، وبطاقات الأصناف.' },
       { key: 'Inventory', title: 'مراقبة المخزون والتنبيهات', description: 'تتبع كميات المخزون، تنبيهات النواقص، وجرد المستودع.' },
-      { key: 'Purchases', title: 'المشتريات والتوريد', description: 'أوامر التوريد، فواتير الشراء، وإدارة سجل الموردين.' },
+      { key: 'Purchases', title: 'المشتريات والتوريد', description: 'أوامر التوريد، فواتير الشراء، ومتابعة التوريدات للمستودع.' },
+      { key: 'Suppliers', title: 'سجل الموردين', description: 'دليل الموردين المعتمدين، بيانات الاتصال، والعناوين.' },
       { key: 'Categories', title: 'التصنيفات والماركات', description: 'هيكلة أصناف العطور ومستحضرات التجميل والماركات.' },
       { key: 'Customers', title: 'سجل العملاء والأرصدة', description: 'بيانات العملاء، متابعة المديونيات، وسجل الحركات المالية.' },
       { key: 'Settings', title: 'إعدادات النظام', description: 'تكوينات النظام العامة، إدارة المستخدمين، وتغيير رمز PIN.' }

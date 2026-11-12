@@ -16,13 +16,14 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Product catalog management and barcode generation for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize(Policy = "Section.Products")]
+[Authorize]
 public class ProductsController : ApiControllerBase
 {
     /// <summary>
     /// Retrieve products with optional filtering by search term, category, or supplier.
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = "Query.Products")]
     [ProducesResponseType(typeof(IReadOnlyList<ProductDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetProducts(
         [FromQuery] string? searchTerm,
@@ -37,6 +38,7 @@ public class ProductsController : ApiControllerBase
     /// Retrieve a single product by unique ID.
     /// </summary>
     [HttpGet("{id:int}")]
+    [Authorize(Policy = "Query.Products")]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProductDto>> GetProductById(int id)
@@ -49,6 +51,7 @@ public class ProductsController : ApiControllerBase
     /// Create a new product in the catalog (isolated creation: no auto-inventory, no auto-barcode).
     /// </summary>
     [HttpPost]
+    [Authorize(Policy = "Section.Products")]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -62,6 +65,7 @@ public class ProductsController : ApiControllerBase
     /// Update commercial attributes and reference pricing of an existing product.
     /// </summary>
     [HttpPut("{id:int}")]
+    [Authorize(Policy = "Section.Products")]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -84,6 +88,7 @@ public class ProductsController : ApiControllerBase
     /// Soft-delete a product.
     /// </summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = "Section.Products")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteProduct(int id)
@@ -96,6 +101,7 @@ public class ProductsController : ApiControllerBase
     /// Generate or replace a sequential Code 128 barcode for the product.
     /// </summary>
     [HttpPost("{id:int}/barcode")]
+    [Authorize(Policy = "Section.Products")]
     [ProducesResponseType(typeof(BarcodeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -116,6 +122,7 @@ public class ProductsController : ApiControllerBase
     /// Register an existing manufacturer barcode manually to the specified product.
     /// </summary>
     [HttpPost("{id:int}/barcode/manual")]
+    [Authorize(Policy = "Section.Products")]
     [ProducesResponseType(typeof(BarcodeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -138,6 +145,7 @@ public class ProductsController : ApiControllerBase
     /// Product Name, Barcode Image, and Barcode Number.
     /// </summary>
     [HttpGet("{id:int}/barcode/label")]
+    [Authorize(Policy = "Section.Products")]
     [ProducesResponseType(typeof(BarcodeLabelDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

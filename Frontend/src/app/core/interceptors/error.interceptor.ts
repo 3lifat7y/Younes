@@ -10,9 +10,9 @@ import { ProblemDetails, ParsedApiError } from '../models/problem-details.model'
  * from an HttpErrorResponse. Normalizes field keys for frontend form binding.
  */
 export function parseProblemDetails(error: HttpErrorResponse): ParsedApiError {
-  const status = error.status || 500;
+  const status = error.status || 0;
 
-  if (error.error && typeof error.error === 'object') {
+  if (error.error && typeof error.error === 'object' && !(error.error instanceof Event) && !(error.error instanceof ProgressEvent)) {
     const raw = error.error as ProblemDetails;
     const fieldErrors: Record<string, string> = {};
 
@@ -29,7 +29,7 @@ export function parseProblemDetails(error: HttpErrorResponse): ParsedApiError {
     return {
       status,
       title: raw.title || getFallbackTitleForStatus(status),
-      detail: raw.detail || 'يرجى مراجعة البيانات المدخلة والمحاولة مجدداً.',
+      detail: raw.detail || getFallbackDetailForStatus(status),
       fieldErrors,
       raw
     };
@@ -40,36 +40,61 @@ export function parseProblemDetails(error: HttpErrorResponse): ParsedApiError {
     title: getFallbackTitleForStatus(status),
     detail: typeof error.error === 'string' && error.error.length > 0
       ? error.error
-      : 'تعذر الاتصال بخادم المتجر. يرجى التحقق من اتصال الشبكة.',
+      : getFallbackDetailForStatus(status),
     fieldErrors: {},
     raw: null
   };
 }
 
-function getFallbackTitleForStatus(status: number): string {
+export function getFallbackTitleForStatus(status: number): string {
   switch (status) {
     case 400:
       return 'بيانات الطلب غير صالحة (Bad Request)';
     case 401:
       return 'انتهت صلاحية الجلسة أو غير مصرح (Unauthorized)';
+    case 403:
+      return 'غير مصرح بالوصول (Forbidden)';
     case 404:
       return 'العنصر المطلوب غير موجود (Not Found)';
     case 409:
       return 'تعارض في بيانات النظام (Conflict)';
+    case 422:
+      return 'خطأ في معالجة البيانات (Unprocessable Entity)';
     case 429:
       return 'تم تجاوز معدل المحاولات المسموح بها (Too Many Requests)';
     case 500:
       return 'خطأ داخلي في خادم النظام (Internal Server Error)';
+    case 0:
+      return 'تعذر الاتصال بالخادم (Network Error)';
     default:
       return `خطأ في معالجة الطلب (${status})`;
   }
 }
 
+export function getFallbackDetailForStatus(status: number): string {
+  switch (status) {
+    case 401:
+      return 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجددًا';
+    case 403:
+      return 'ليس لديك صلاحية للوصول إلى هذا المورد أو العملية';
+    case 404:
+      return 'المورد المطلوب غير موجود';
+    case 500:
+      return 'حدث خطأ غير متوقع في الخادم، يرجى المحاولة لاحقًا';
+    case 0:
+      return 'تعذر الاتصال بالخادم، يرجى التحقق من الشبكة';
+    case 400:
+    case 422:
+      return 'يرجى مراجعة البيانات المدخلة والمحاولة مجدداً.';
+    default:
+      return 'تعذر إتمام العملية المطلوبة، يرجى المحاولة لاحقاً.';
+  }
+}
+
 /**
  * Functional HTTP Error Interceptor for Angular 19.
- * Parses RFC 7807 problem details and routes or notifies based on HTTP status codes.
- * Excludes /auth/login from 401 redirect logic to preserve user-friendly form error animations.
- * Reference: Implementation-Plans/Frontend/19-VALIDATION-AND-ERROR-HANDLING.md
+ * Parses RFC 7807 problem details, routes on 401 auth expiration,
+ * ignores benign aborted/cancelled requests, and emits contextual developer console diagnostics.
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
@@ -77,13 +102,35 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
+      const isCancelled = error.status === 0 && (
+        (error as any).name === 'AbortError' ||
+        (error.error instanceof Event && (error.error.type === 'abort' || (error.error as any).type === 'cancel')) ||
+        (typeof error.message === 'string' && error.message.toLowerCase().includes('abort'))
+      );
+
       const parsed = parseProblemDetails(error);
 
-      switch (error.status) {
-        case 400:
-          // Bad Request - Handled by reactive forms or callers using parsed.fieldErrors
-          break;
+      // Contextual developer console diagnostics for debugging while suppressing noisy cancelled requests
+      if (!isCancelled) {
+        if (error.status === 403) {
+          console.warn(`[HTTP 403 Forbidden] Access denied for ${req.method} ${req.url}:`, {
+            parsed,
+            error
+          });
+        } else if (error.status >= 500 || error.status === 0) {
+          console.error(`[HTTP ${error.status}] Request failed for ${req.method} ${req.url}:`, {
+            parsed,
+            error
+          });
+        } else {
+          console.warn(`[HTTP ${error.status}] Handled error for ${req.method} ${req.url}:`, {
+            parsed,
+            error
+          });
+        }
+      }
 
+      switch (error.status) {
         case 401:
           // Unauthorized - Session expired or invalid token
           // Do not redirect if the request was to the login endpoint itself
@@ -97,28 +144,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           }
           break;
 
-        case 404:
-          // Not Found - DEC-11 unreceived stock or missing entity
-          break;
-
-        case 409:
-          // Conflict - Duplicate purchase invoice number (DEC-05), category, or phone
-          break;
-
-        case 429:
-          // Too Many Requests - Auth rate limit triggered on IP address
-          break;
-
-        case 500:
-          // Internal Server Error
+        case 403:
+          // Forbidden - Handled by UI components or route guards
           break;
 
         default:
           break;
       }
 
-      // Re-throw with parsed error metadata attached
-      return throwError(() => Object.assign(error, { parsedError: parsed }));
+      // Re-throw with parsed error metadata and cancellation status attached
+      return throwError(() => Object.assign(error, { parsedError: parsed, isCancelled }));
     })
   );
 };

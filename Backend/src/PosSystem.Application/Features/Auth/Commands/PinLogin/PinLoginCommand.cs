@@ -54,12 +54,17 @@ public class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, LoginResp
             throw new UnauthorizedAccessException("Invalid PIN.");
         }
 
-        var (token, expiresAtUtc) = _jwtTokenService.GenerateSystemToken();
+        var adminUser = await _context.AppUsers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Role == Roles.Admin && u.IsActive, cancellationToken);
+
+        var (token, expiresAtUtc) = _jwtTokenService.GenerateSystemToken(adminUser);
+
         return new LoginResponseDto(
             token,
-            1,
-            "المدير العام",
-            "01004799796",
+            adminUser?.Id ?? 1,
+            adminUser?.FullName ?? "المدير العام",
+            adminUser?.PhoneNumber ?? "01004799796",
             Roles.Admin,
             Sections.All.ToList(),
             expiresAtUtc,

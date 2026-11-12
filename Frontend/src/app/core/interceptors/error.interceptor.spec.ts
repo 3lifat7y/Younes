@@ -113,5 +113,30 @@ describe('errorInterceptor & parseProblemDetails', () => {
     const parsed = parseProblemDetails(serverError);
     expect(parsed.status).toBe(500);
     expect(parsed.title).toContain('Internal Server Error');
+    expect(parsed.detail).toContain('حدث خطأ غير متوقع في الخادم');
+  });
+
+  it('should parse 403 Forbidden with appropriate Arabic message', () => {
+    const forbiddenError = new HttpErrorResponse({
+      status: 403,
+      statusText: 'Forbidden',
+      error: null
+    });
+
+    const parsed = parseProblemDetails(forbiddenError);
+    expect(parsed.status).toBe(403);
+    expect(parsed.detail).toBe('ليس لديك صلاحية للوصول إلى هذا المورد أو العملية');
+  });
+
+  it('should parse status 0 Network Error with clear Arabic message', () => {
+    const networkError = new HttpErrorResponse({
+      status: 0,
+      statusText: 'Unknown Error',
+      error: null
+    });
+
+    const parsed = parseProblemDetails(networkError);
+    expect(parsed.status).toBe(0);
+    expect(parsed.detail).toContain('تعذر الاتصال بالخادم');
   });
 });

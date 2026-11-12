@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -102,17 +103,87 @@ public static class DependencyInjection
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
                 ClockSkew = TimeSpan.Zero
             };
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async context =>
+                {
+                    var dbContext = context.HttpContext.RequestServices.GetRequiredService<IApplicationDbContext>();
+                    var userIdClaim = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                        ?? context.Principal?.FindFirst("sub")?.Value;
+
+                    if (int.TryParse(userIdClaim, out var userId))
+                    {
+                        var user = await dbContext.AppUsers
+                            .IgnoreQueryFilters()
+                            .AsNoTracking()
+                            .FirstOrDefaultAsync(u => u.Id == userId);
+
+                        if (user == null || user.IsDeleted || !user.IsActive)
+                        {
+                            context.Fail("تم تعطيل أو حذف هذا الحساب. يرجى التواصل مع إدارة النظام.");
+                        }
+                    }
+                }
+            };
         });
 
         services.AddAuthorization(options =>
         {
+            // Standard section-based authorization
             foreach (var section in Sections.All)
             {
                 options.AddPolicy($"Section.{section}", policy =>
                     policy.RequireAssertion(context =>
                         context.User.IsInRole(Roles.Admin) ||
-                        context.User.HasClaim(c => c.Type == "section" && c.Value == section)));
+                        context.User.HasClaim(c => c.Type == "section" && (c.Value == section ||
+                            (section == Sections.Purchases && c.Value == Sections.Suppliers) ||
+                            (section == Sections.Suppliers && c.Value == Sections.Purchases)))));
             }
+
+            // Cross-section lookup and query policies for authorized workflows
+            options.AddPolicy("Lookup.Categories", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Categories ||
+                        c.Value == Sections.Products ||
+                        c.Value == Sections.Inventory ||
+                        c.Value == Sections.Purchases ||
+                        c.Value == Sections.Suppliers ||
+                        c.Value == Sections.Sales))));
+
+            options.AddPolicy("Lookup.Suppliers", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Suppliers ||
+                        c.Value == Sections.Purchases ||
+                        c.Value == Sections.Products ||
+                        c.Value == Sections.Inventory ||
+                        c.Value == Sections.Sales))));
+
+            options.AddPolicy("Query.Products", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Products ||
+                        c.Value == Sections.Purchases ||
+                        c.Value == Sections.Suppliers))));
+
+            options.AddPolicy("Manage.Categories", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Categories ||
+                        c.Value == Sections.Products))));
+
+            options.AddPolicy("Manage.Suppliers", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Suppliers ||
+                        c.Value == Sections.Purchases ||
+                        c.Value == Sections.Products))));
         });
 
         return services;

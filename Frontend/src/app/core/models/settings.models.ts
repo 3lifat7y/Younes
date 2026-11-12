@@ -13,6 +13,8 @@ export interface ChangePinRequest {
 export interface UserProfileDto {
   id: number;
   username: string;
+  fullName?: string;
+  phoneNumber?: string;
   role: string;
   isActive: boolean;
   createdAtUtc: string;

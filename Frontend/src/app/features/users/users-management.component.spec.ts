@@ -52,7 +52,7 @@ describe('UsersManagementComponent', () => {
   };
 
   beforeEach(async () => {
-    usersServiceSpy = jasmine.createSpyObj('UsersService', ['getUsers', 'toggleUserStatus']);
+    usersServiceSpy = jasmine.createSpyObj('UsersService', ['getUsers', 'toggleUserStatus', 'deleteUser']);
     usersServiceSpy.getUsers.and.returnValue(of(mockResponse));
 
     authServiceSpy = jasmine.createSpyObj('AuthService', ['userId', 'isAdmin']);
@@ -135,5 +135,31 @@ describe('UsersManagementComponent', () => {
     // Permissions link for User #2
     const permLink = compiled.querySelector('a[href="/settings/users/2/permissions"]');
     expect(permLink).toBeTruthy();
+  });
+
+  it('should prevent current user from deleting their own account', () => {
+    component.confirmDeleteUser(mockUsers[0]); // User ID 1 (current logged-in user)
+    expect(toastSpy.showError).toHaveBeenCalledWith('لا يمكنك حذف الحساب الخاص بك المسجل به حالياً');
+    expect(component.isConfirmDeleteOpen()).toBeFalse();
+  });
+
+  it('should soft-delete other users after confirmation modal and refresh list', () => {
+    usersServiceSpy.deleteUser.and.returnValue(of(void 0));
+
+    component.confirmDeleteUser(mockUsers[1]); // User ID 2
+    expect(component.isConfirmDeleteOpen()).toBeTrue();
+    expect(component.userToDelete()?.id).toBe(2);
+
+    component.executeDeleteUser();
+    expect(usersServiceSpy.deleteUser).toHaveBeenCalledWith(2);
+    expect(toastSpy.showSuccess).toHaveBeenCalledWith('تم حذف حساب المستخدم "كاشير الصباح" بنجاح');
+    expect(component.isConfirmDeleteOpen()).toBeFalse();
+  });
+
+  it('should render mobile user cards container with responsive class block md:hidden', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const mobileContainer = compiled.querySelector('[data-testid="mobile-user-cards"]');
+    expect(mobileContainer).toBeTruthy();
+    expect(mobileContainer?.classList.contains('md:hidden')).toBeTrue();
   });
 });

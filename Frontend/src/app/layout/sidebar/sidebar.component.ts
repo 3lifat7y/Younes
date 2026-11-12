@@ -1,7 +1,9 @@
-import { Component, input, output, inject, computed } from '@angular/core';
+import { Component, input, output, inject, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, Router, NavigationEnd } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { filter } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PwaService } from '../../core/services/pwa.service';
 import { AuthService } from '../../core/services/auth.service';
 
@@ -31,7 +33,7 @@ export interface NavSection {
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink],
   template: `
     <aside
       [ngClass]="[
@@ -117,8 +119,8 @@ export interface NavSection {
             @for (item of section.items; track item.route) {
               <a
                 [routerLink]="item.route"
-                routerLinkActive="active-nav-item"
-                [routerLinkActiveOptions]="getRouterLinkActiveOptions(item.route)"
+                [class.active-nav-item]="isRouteActive(item.route)"
+                [attr.aria-current]="isRouteActive(item.route) ? 'page' : null"
                 (click)="onNavItemClick(item)"
                 [title]="item.label"
                 [attr.title]="item.label"
@@ -196,6 +198,7 @@ export interface NavSection {
 })
 export class SidebarComponent {
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly router = inject(Router);
   readonly pwa = inject(PwaService);
   readonly authService = inject(AuthService);
 
@@ -203,6 +206,43 @@ export class SidebarComponent {
   readonly isMobileDrawer = input<boolean>(false);
   readonly toggleCollapse = output<void>();
   readonly navItemClick = output<NavItem>();
+
+  readonly currentUrl = signal<string>(this.router.url || '');
+
+  readonly activeRoute = computed(() => {
+    const rawUrl = this.currentUrl();
+    const url = rawUrl.split('?')[0].split('#')[0];
+    const items = this.allNavSections.flatMap(s => s.items);
+
+    // 1. Direct exact match
+    const exact = items.find(i => i.route === url);
+    if (exact) {
+      return exact.route;
+    }
+
+    // 2. Longest prefix match
+    let bestMatch: NavItem | null = null;
+    let maxMatchLen = -1;
+
+    for (const item of items) {
+      if (item.route !== '/' && (url.startsWith(item.route + '/') || url.startsWith(item.route + '?'))) {
+        if (item.route.length > maxMatchLen) {
+          maxMatchLen = item.route.length;
+          bestMatch = item;
+        }
+      }
+    }
+
+    if (bestMatch) {
+      return bestMatch.route;
+    }
+
+    return url === '/' || url === '' ? '/dashboard' : '';
+  });
+
+  isRouteActive(route: string): boolean {
+    return this.activeRoute() === route;
+  }
 
   readonly allNavSections: NavSection[] = [
     {
@@ -325,6 +365,9 @@ export class SidebarComponent {
             return isAdmin;
           }
           if (item.section) {
+            if (item.route === '/suppliers') {
+              return this.authService.hasSection('Suppliers') || this.authService.hasSection('Purchases');
+            }
             return this.authService.hasSection(item.section);
           }
           return true;
@@ -337,6 +380,15 @@ export class SidebarComponent {
   private readonly defaultMatchOptions = Object.freeze({ exact: false });
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter(event => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe((event: any) => {
+        this.currentUrl.set(event.urlAfterRedirects || event.url);
+      });
+
     for (const section of this.allNavSections) {
       for (const item of section.items) {
         item.safeIconSvg = this.sanitizer.bypassSecurityTrustHtml(item.iconSvg);

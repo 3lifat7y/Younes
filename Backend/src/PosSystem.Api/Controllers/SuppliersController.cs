@@ -14,13 +14,14 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Management of suppliers/vendors for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize(Policy = "Section.Purchases")]
+[Authorize]
 public class SuppliersController : ApiControllerBase
 {
     /// <summary>
     /// Retrieve all active suppliers with optional search filtering.
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = "Section.Suppliers")]
     [ProducesResponseType(typeof(IReadOnlyList<SupplierDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<SupplierDto>>> GetSuppliers([FromQuery] string? searchTerm)
     {
@@ -32,6 +33,7 @@ public class SuppliersController : ApiControllerBase
     /// Retrieve a single supplier by unique ID.
     /// </summary>
     [HttpGet("{id:int}")]
+    [Authorize(Policy = "Section.Suppliers")]
     [ProducesResponseType(typeof(SupplierDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SupplierDto>> GetSupplierById(int id)
@@ -42,8 +44,10 @@ public class SuppliersController : ApiControllerBase
 
     /// <summary>
     /// Lightweight lookup for dropdowns returning strictly active supplier IDs and Names.
+    /// Accessible to purchases, suppliers, products, inventory, and sales.
     /// </summary>
     [HttpGet("lookup")]
+    [Authorize(Policy = "Lookup.Suppliers")]
     [ProducesResponseType(typeof(IReadOnlyList<LookupDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<LookupDto>>> GetLookup()
     {
@@ -55,6 +59,7 @@ public class SuppliersController : ApiControllerBase
     /// Create a new supplier.
     /// </summary>
     [HttpPost]
+    [Authorize(Policy = "Manage.Suppliers")]
     [ProducesResponseType(typeof(SupplierDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -68,6 +73,7 @@ public class SuppliersController : ApiControllerBase
     /// Update details of an existing supplier.
     /// </summary>
     [HttpPut("{id:int}")]
+    [Authorize(Policy = "Section.Suppliers")]
     [ProducesResponseType(typeof(SupplierDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -83,6 +89,7 @@ public class SuppliersController : ApiControllerBase
     /// Soft-delete a supplier.
     /// </summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = "Section.Suppliers")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteSupplier(int id)

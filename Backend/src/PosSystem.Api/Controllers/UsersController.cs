@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PosSystem.Application.Features.Users.Commands.CreateUser;
+using PosSystem.Application.Features.Users.Commands.DeleteUser;
 using PosSystem.Application.Features.Users.Commands.ResetUserPassword;
 using PosSystem.Application.Features.Users.Commands.ToggleUserStatus;
 using PosSystem.Application.Features.Users.Commands.UpdateUser;
@@ -135,6 +136,19 @@ public class UsersController : ApiControllerBase
     {
         var result = await Mediator.Send(new UpdateUserSectionsCommand(id, request.Sections));
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Soft-delete an operator user account (retaining historical invoice creator references).
+    /// </summary>
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteUser(int id)
+    {
+        await Mediator.Send(new DeleteUserCommand(id));
+        return NoContent();
     }
 }
 

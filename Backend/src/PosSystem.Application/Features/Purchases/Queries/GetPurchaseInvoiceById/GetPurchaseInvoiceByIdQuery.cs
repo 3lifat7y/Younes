@@ -35,19 +35,34 @@ public class GetPurchaseInvoiceByIdQueryHandler : IRequestHandler<GetPurchaseInv
         }
 
         var recordedByName = invoice.CreatedByUser?.FullName
-            ?? (!string.IsNullOrWhiteSpace(invoice.CreatedByUser?.Username)
-                ? invoice.CreatedByUser.Username
-                : (invoice.CreatedByUserId == 1 ? "المدير العام" : null));
+            ?? (!string.IsNullOrWhiteSpace(invoice.CreatedByUser?.Username) ? invoice.CreatedByUser.Username : null);
+
+        if (recordedByName == null && invoice.CreatedByUserId.HasValue)
+        {
+            var creator = await _context.AppUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == invoice.CreatedByUserId.Value, cancellationToken);
+            recordedByName = creator?.FullName ?? creator?.Username;
+        }
 
         var receivedByName = invoice.ReceivedByUser?.FullName
-            ?? (!string.IsNullOrWhiteSpace(invoice.ReceivedByUser?.Username)
-                ? invoice.ReceivedByUser.Username
-                : null);
+            ?? (!string.IsNullOrWhiteSpace(invoice.ReceivedByUser?.Username) ? invoice.ReceivedByUser.Username : null);
+
+        if (receivedByName == null && invoice.ReceivedByUserId.HasValue)
+        {
+            var receiver = await _context.AppUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == invoice.ReceivedByUserId.Value, cancellationToken);
+            receivedByName = receiver?.FullName ?? receiver?.Username;
+        }
 
         var cancelledByName = invoice.CancelledByUser?.FullName
-            ?? (!string.IsNullOrWhiteSpace(invoice.CancelledByUser?.Username)
-                ? invoice.CancelledByUser.Username
-                : null);
+            ?? (!string.IsNullOrWhiteSpace(invoice.CancelledByUser?.Username) ? invoice.CancelledByUser.Username : null);
+
+        if (cancelledByName == null && invoice.CancelledByUserId.HasValue)
+        {
+            var canceller = await _context.AppUsers.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == invoice.CancelledByUserId.Value, cancellationToken);
+            cancelledByName = canceller?.FullName ?? canceller?.Username;
+        }
 
         return new PurchaseInvoiceDto(
             invoice.Id,

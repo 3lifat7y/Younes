@@ -47,6 +47,10 @@ export interface SalesInvoiceDetailsDto {
   cashierPhoneNumber?: string | null;
   createdByUserId?: number | null;
   recordedByUserName?: string | null;
+  completedByUserId?: number | null;
+  completedByUserName?: string | null;
+  lastModifiedByUserId?: number | null;
+  lastModifiedByUserName?: string | null;
 }
 
 export type SalesPeriodFilter = 'daily' | 'weekly' | 'monthly' | 'custom';

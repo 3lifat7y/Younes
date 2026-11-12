@@ -137,7 +137,12 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
             }
         }
 
-        if (request.AssignedSections != null && user.Role != Roles.Admin)
+        List<string> assignedSections;
+        if (user.Role == Roles.Admin)
+        {
+            assignedSections = Sections.All.ToList();
+        }
+        else if (request.AssignedSections != null)
         {
             _context.UserSectionPermissions.RemoveRange(user.SectionPermissions);
 
@@ -152,13 +157,15 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
                 var perm = new UserSectionPermission(user.Id, sectionKey, now, adminId);
                 _context.UserSectionPermissions.Add(perm);
             }
+
+            assignedSections = validSections;
+        }
+        else
+        {
+            assignedSections = user.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
         }
 
         await _context.SaveChangesAsync(cancellationToken);
-
-        var assignedSections = user.Role == Roles.Admin
-            ? Sections.All.ToList()
-            : user.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
 
         return new UserSummaryDto(
             user.Id,

@@ -14,13 +14,14 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Management of product categories for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize(Policy = "Section.Categories")]
+[Authorize]
 public class CategoriesController : ApiControllerBase
 {
     /// <summary>
     /// Retrieve all active categories with optional search filtering.
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = "Section.Categories")]
     [ProducesResponseType(typeof(IReadOnlyList<CategoryDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<CategoryDto>>> GetCategories([FromQuery] string? searchTerm)
     {
@@ -32,6 +33,7 @@ public class CategoriesController : ApiControllerBase
     /// Retrieve a single category by unique ID.
     /// </summary>
     [HttpGet("{id:int}")]
+    [Authorize(Policy = "Section.Categories")]
     [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CategoryDto>> GetCategoryById(int id)
@@ -42,8 +44,10 @@ public class CategoriesController : ApiControllerBase
 
     /// <summary>
     /// Lightweight lookup for dropdowns returning strictly active category IDs and Names.
+    /// Accessible to categories, products, inventory, purchases, and sales.
     /// </summary>
     [HttpGet("lookup")]
+    [Authorize(Policy = "Lookup.Categories")]
     [ProducesResponseType(typeof(IReadOnlyList<LookupDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<LookupDto>>> GetLookup()
     {
@@ -55,6 +59,7 @@ public class CategoriesController : ApiControllerBase
     /// Create a new category.
     /// </summary>
     [HttpPost]
+    [Authorize(Policy = "Manage.Categories")]
     [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -68,6 +73,7 @@ public class CategoriesController : ApiControllerBase
     /// Update details of an existing category.
     /// </summary>
     [HttpPut("{id:int}")]
+    [Authorize(Policy = "Section.Categories")]
     [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -83,6 +89,7 @@ public class CategoriesController : ApiControllerBase
     /// Soft-delete a category.
     /// </summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = "Section.Categories")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteCategory(int id)

@@ -217,7 +217,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               <span class="text-[#B9AFC2] text-[11px]">مسجل المسودة:</span>
               <p class="font-bold text-[#F4EFF8] text-sm truncate flex items-center gap-1">
                 <span>📝</span>
-                <span>{{ invoice()?.recordedByUserName || 'المدير العام' }}</span>
+                <span>{{ invoice()?.recordedByUserName || 'غير معروف' }}</span>
               </p>
             </div>
 
@@ -226,7 +226,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
               <span class="text-[#B9AFC2] text-[11px]">مستلم المخزن:</span>
               <p class="font-bold text-[#4ADE80] text-sm truncate flex items-center gap-1">
                 <span>📦</span>
-                <span>{{ invoice()?.receivedByUserName || (invoice()?.receivedAtUtc ? 'المدير العام' : 'في انتظار الاستلام') }}</span>
+                <span>{{ invoice()?.receivedByUserName || (invoice()?.receivedAtUtc ? 'غير معروف' : 'في انتظار الاستلام') }}</span>
               </p>
             </div>
 

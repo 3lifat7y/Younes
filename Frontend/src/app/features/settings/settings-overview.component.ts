@@ -45,9 +45,19 @@ import { UserProfileDto } from '../../core/models/settings.models';
             </div>
             <div>
               <span class="text-[#B9AFC2] text-[11px]">جلسة العمل الحالية:</span>
-              <p class="text-base font-bold text-[#F4EFF8]">
-                {{ currentUser()?.username || 'مشغل النظام (System Operator)' }}
-              </p>
+              <div class="flex items-center gap-2 mt-0.5">
+                <p class="text-base font-bold text-[#F4EFF8]">
+                  {{ currentUser()?.fullName || currentUser()?.username || 'مشغل النظام (System Operator)' }}
+                </p>
+                <a
+                  [routerLink]="['/settings/users', currentUser()?.id || 1, 'edit']"
+                  class="px-2.5 py-1 rounded-lg bg-[#F2BE45]/15 text-[#F2BE45] hover:bg-[#F2BE45]/25 border border-[#F2BE45]/30 text-[11px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                  title="تعديل اسم وبيانات المدير العام"
+                >
+                  <span>✏️</span>
+                  <span>تعديل الاسم والبيانات</span>
+                </a>
+              </div>
             </div>
           </div>
 
@@ -79,7 +89,7 @@ import { UserProfileDto } from '../../core/models/settings.models';
       </div>
 
       <!-- Settings Navigation Cards Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         <!-- Card 1: Shared System PIN Mutation (DEC-13) -->
         <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4">
           <div class="space-y-3">
@@ -101,6 +111,32 @@ import { UserProfileDto } from '../../core/models/settings.models';
               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-md cursor-pointer"
             >
               <span>إدارة رمز PIN المشترك</span>
+              <span>←</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Card 2: Super Admin / General Manager Profile -->
+        <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl p-2 rounded-xl bg-[#30213D] text-[#F2BE45]">👤</span>
+              <div>
+                <h2 class="text-base font-bold text-[#F4EFF8]">بيانات المدير العام</h2>
+                <span class="text-[11px] text-[#D99B32] font-semibold">تعديل الاسم المعروض والحساب</span>
+              </div>
+            </div>
+            <p class="text-xs text-[#B9AFC2] leading-relaxed">
+              تعديل الاسم المعروض للمدير العام (Super Admin) ورقم هاتف الدخول وكلمة المرور من خلال صفحة إدارة مخصصة ومحمية.
+            </p>
+          </div>
+
+          <div class="pt-2">
+            <a
+              [routerLink]="['/settings/users', currentUser()?.id || 1, 'edit']"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-md cursor-pointer"
+            >
+              <span>تعديل بيانات المدير العام</span>
               <span>←</span>
             </a>
           </div>

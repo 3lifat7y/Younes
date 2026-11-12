@@ -8,7 +8,7 @@ import { ToastService } from '../services/toast.service';
  * Checks whether the active authenticated user has permission for the specified section key
  * (or holds the Admin role which grants universal bypass).
  */
-export function sectionGuard(sectionKey: string): CanActivateFn {
+export function sectionGuard(...sectionKeys: string[]): CanActivateFn {
   return (route, state) => {
     const authService = inject(AuthService);
     const toast = inject(ToastService);
@@ -18,7 +18,7 @@ export function sectionGuard(sectionKey: string): CanActivateFn {
       return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
     }
 
-    if (authService.hasSection(sectionKey)) {
+    if (sectionKeys.some(key => authService.hasSection(key))) {
       return true;
     }
 
@@ -31,7 +31,7 @@ export function sectionGuard(sectionKey: string): CanActivateFn {
       return router.createUrlTree(['/dashboard']);
     } else if (authService.hasSection('Products')) {
       return router.createUrlTree(['/products']);
-    } else if (authService.hasSection('Purchases')) {
+    } else if (authService.hasSection('Purchases') || authService.hasSection('Suppliers')) {
       return router.createUrlTree(['/purchases']);
     }
 

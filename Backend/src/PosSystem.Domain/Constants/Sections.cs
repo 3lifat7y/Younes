@@ -11,6 +11,7 @@ public static class Sections
     public const string Products = "Products";
     public const string Inventory = "Inventory";
     public const string Purchases = "Purchases";
+    public const string Suppliers = "Suppliers";
     public const string Categories = "Categories";
     public const string Customers = "Customers";
     public const string Settings = "Settings";
@@ -22,6 +23,7 @@ public static class Sections
         Products,
         Inventory,
         Purchases,
+        Suppliers,
         Categories,
         Customers,
         Settings

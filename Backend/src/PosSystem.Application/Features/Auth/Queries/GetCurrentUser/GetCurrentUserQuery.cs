@@ -34,15 +34,12 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
 
         if (user == null)
         {
-            return new UserProfileDto(
-                currentUserId.Value,
-                "المدير العام",
-                "01004799796",
-                Roles.Admin,
-                true,
-                Sections.All.ToList(),
-                DateTime.UtcNow,
-                "System");
+            throw new UnauthorizedAccessException("المستخدم غير موجود أو تم حذفه.");
+        }
+
+        if (!user.IsActive)
+        {
+            throw new UnauthorizedAccessException("تم تعطيل هذا الحساب. يرجى التواصل مع إدارة النظام.");
         }
 
         var assignedSections = user.Role == Roles.Admin

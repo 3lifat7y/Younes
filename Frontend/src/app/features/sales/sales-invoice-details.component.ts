@@ -145,7 +145,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <span class="text-[#B9AFC2] font-medium">مسؤول البيع (الكاشير):</span>
             <p class="font-bold text-[#F4EFF8] text-sm flex items-center gap-1.5">
               <span>👤</span>
-              <span>{{ invoice()?.cashierUserName || 'غير معروف' }}</span>
+              <span>{{ invoice()?.completedByUserName || invoice()?.cashierUserName || 'غير معروف' }}</span>
             </p>
             @if (invoice()?.cashierPhoneNumber) {
               <p class="text-[10px] text-[#B9AFC2] font-mono" dir="ltr">
@@ -155,6 +155,18 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <p class="text-[10px] text-[#B9AFC2]">حساب تشغيل</p>
             }
           </div>
+
+          <!-- Modifier Attribution (if modified during draft lifecycle) -->
+          @if (invoice()?.lastModifiedByUserName) {
+            <div class="space-y-1">
+              <span class="text-[#B9AFC2] font-medium">آخر تعديل بواسطة:</span>
+              <p class="font-bold text-[#E2D9EC] text-sm flex items-center gap-1.5">
+                <span>🔄</span>
+                <span>{{ invoice()?.lastModifiedByUserName }}</span>
+              </p>
+              <p class="text-[10px] text-[#B9AFC2]">تحديث بيانات المسودة</p>
+            </div>
+          }
 
           <!-- Payment Status -->
           <div class="space-y-1">

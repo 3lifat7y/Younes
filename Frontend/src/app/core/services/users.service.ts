@@ -60,4 +60,8 @@ export class UsersService {
   updateSections(id: number, sections: string[]): Observable<UserSummaryDto> {
     return this.http.put<UserSummaryDto>(`${this.baseUrl}/${id}/sections`, { sections });
   }
+
+  deleteUser(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
 }
