@@ -26,8 +26,9 @@ When deploying to a brand-new database or bootstrapping the administrator creden
 | Exact Variable Name | Purpose | Safe Placeholder Example | Default if Omitted |
 |---|---|---|---|
 | `ADMIN_PHONE_NUMBER` | Initial Admin login phone number. (Aliases: `ADMIN_INITIAL_PHONE`, `AdminProvisioning__PhoneNumber`) | `01004799796` | `01004799796` |
-| `ADMIN_INITIAL_PASSWORD` | Initial Admin login password. (Aliases: `ADMIN_PASSWORD`, `AdminProvisioning__Password`) | `123456` | Required in Production; `123456` in Development |
+| `ADMIN_PASSWORD` | Initial Admin login password. (Aliases: `ADMIN_INITIAL_PASSWORD`, `AdminProvisioning__Password`) | `123456` | `123456` |
 | `ADMIN_RESET_PASSWORD_ON_STARTUP` | Force reset the Admin password to the configured value on startup. (Alias: `AdminProvisioning__ResetOnStartup`) | `false` | `false` |
+| `ADMIN_RESET_PHONE_ON_STARTUP` | Force reset the Admin phone number to the configured value on startup. | `false` | `false` |
 | `SYSTEM_PIN` | Legacy shared POS System PIN (6–8 numeric digits). (Alias: `DEFAULT_SYSTEM_PIN`) | `123456` | `123456` |
 
 #### Provisioning Rules:

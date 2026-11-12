@@ -110,10 +110,9 @@ public class ApplicationDbContextInitializer
             ?? "01004799796";
 
         var adminPassword = _configuration["ADMIN_INITIAL_PASSWORD"]
-            ?? _configuration["AdminProvisioning:Password"]
             ?? _configuration["ADMIN_PASSWORD"]
             ?? _configuration["SEED_ADMIN_PASSWORD"]
-            ?? (_environment.IsProduction() ? null : (_environment.IsEnvironment("Testing") ? "Admin@123456" : "123456"));
+            ?? (_environment.IsProduction() ? null : (_environment.IsEnvironment("Testing") ? "Admin@123456" : (_configuration["AdminProvisioning:Password"] ?? "123456")));
 
         var existingAdmin = await _context.AppUsers
             .IgnoreQueryFilters()
@@ -131,8 +130,20 @@ public class ApplicationDbContextInitializer
                 _logger.LogInformation("Administrator profile reconciled with phone {Phone}.", existingAdmin.PhoneNumber);
             }
 
+            var resetPhone = _configuration.GetValue<bool?>("ADMIN_RESET_PHONE_ON_STARTUP")
+                ?? _configuration.GetValue<bool?>("ADMIN_RESET_CREDENTIALS_ON_STARTUP")
+                ?? false;
+
+            if (resetPhone && !string.IsNullOrWhiteSpace(initialAdminPhone) && existingAdmin.PhoneNumber != initialAdminPhone)
+            {
+                existingAdmin.UpdateProfile(existingAdmin.FullName, initialAdminPhone);
+                hasChanges = true;
+                _logger.LogInformation("Administrator phone updated to {Phone} via reset flag.", initialAdminPhone);
+            }
+
             var resetPassword = _configuration.GetValue<bool?>("ADMIN_RESET_PASSWORD_ON_STARTUP")
                 ?? _configuration.GetValue<bool?>("AdminProvisioning:ResetOnStartup")
+                ?? _configuration.GetValue<bool?>("ADMIN_RESET_CREDENTIALS_ON_STARTUP")
                 ?? false;
 
             // In Development (or if reset flag is set), sync password if it does not match configured adminPassword
