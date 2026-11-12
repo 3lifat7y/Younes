@@ -119,12 +119,6 @@ export class PrintManagerService {
     // 2. Add print isolation class to body
     document.body.classList.add(bodyClass);
 
-    // Force layout flush so the browser style engine parses dynamic @page rules
-    // and binds body isolation styles before print preview initialization
-    if (document.body) {
-      void document.body.offsetHeight;
-    }
-
     if (options.onBeforePrint) {
       options.onBeforePrint();
     }
@@ -174,15 +168,6 @@ export class PrintManagerService {
         size: 72mm ${heightMm}mm;
         margin: 0;
       }
-      @page :first {
-        margin: 0;
-      }
-      @page :left {
-        margin: 0;
-      }
-      @page :right {
-        margin: 0;
-      }
     `;
 
     this.printDocument({
@@ -202,15 +187,6 @@ export class PrintManagerService {
         size: 80mm ${heightMm}mm;
         margin: 0;
       }
-      @page :first {
-        margin: 0;
-      }
-      @page :left {
-        margin: 0;
-      }
-      @page :right {
-        margin: 0;
-      }
     `;
 
     this.printDocument({
@@ -227,16 +203,7 @@ export class PrintManagerService {
     const pageCss = `
       @page {
         size: A4 portrait;
-        margin: 0;
-      }
-      @page :first {
-        margin: 0;
-      }
-      @page :left {
-        margin: 0;
-      }
-      @page :right {
-        margin: 0;
+        margin: 12mm 15mm 15mm 15mm;
       }
     `;
 
@@ -260,15 +227,6 @@ export class PrintManagerService {
         size: ${widthMm}mm ${heightMm}mm;
         margin: 0;
       }
-      @page :first {
-        margin: 0;
-      }
-      @page :left {
-        margin: 0;
-      }
-      @page :right {
-        margin: 0;
-      }
     `;
 
     this.printDocument({
@@ -286,15 +244,6 @@ export class PrintManagerService {
     const pageCss = `
       @page {
         size: 80mm ${heightMm}mm;
-        margin: 0;
-      }
-      @page :first {
-        margin: 0;
-      }
-      @page :left {
-        margin: 0;
-      }
-      @page :right {
         margin: 0;
       }
     `;

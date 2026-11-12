@@ -736,46 +736,11 @@ table, th, td {
 }
 
 /* ========================================================================== */
-/* Top-Level CSS @page Specification Standards                                */
-/* Guarantees zero margins globally on print media across all browsers.       */
-/* In Chromium (Chrome & Edge), a zero page margin collapses margin boxes and */
-/* suppresses browser-generated headers (title, date/time) and footers        */
-/* (URL, page numbers) without clipping printed content.                     */
-/* ========================================================================== */
-@page {
-  margin: 0;
-}
-
-@page :first {
-  margin: 0;
-}
-
-@page :left {
-  margin: 0;
-}
-
-@page :right {
-  margin: 0;
-}
-
-/* ========================================================================== */
 /* Universal Printing Standards (80mm Continuous Roll, Barcode Labels & A4)  */
 /* ========================================================================== */
 @media print {
   /* Neutral default margin; active page sizes are dynamically managed per job */
   @page {
-    margin: 0;
-  }
-
-  @page :first {
-    margin: 0;
-  }
-
-  @page :left {
-    margin: 0;
-  }
-
-  @page :right {
     margin: 0;
   }
 
@@ -1062,7 +1027,7 @@ table, th, td {
     position: static !important;
     width: 100% !important;
     margin: 0 !important;
-    padding: 12mm 15mm 15mm 15mm !important;
+    padding: 0 !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
