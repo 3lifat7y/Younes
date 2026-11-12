@@ -103,8 +103,18 @@ public class ApplicationDbContextInitializer
             }
         }
 
-        // 2. Provision Initial Admin Account (01004799796)
-        const string initialAdminPhone = "01004799796";
+        // 2. Provision Initial Admin Account
+        var initialAdminPhone = _configuration["ADMIN_PHONE_NUMBER"]
+            ?? _configuration["ADMIN_INITIAL_PHONE"]
+            ?? _configuration["AdminProvisioning:PhoneNumber"]
+            ?? "01004799796";
+
+        var adminPassword = _configuration["ADMIN_INITIAL_PASSWORD"]
+            ?? _configuration["AdminProvisioning:Password"]
+            ?? _configuration["ADMIN_PASSWORD"]
+            ?? _configuration["SEED_ADMIN_PASSWORD"]
+            ?? (_environment.IsProduction() ? null : (_environment.IsEnvironment("Testing") ? "Admin@123456" : "123456"));
+
         var existingAdmin = await _context.AppUsers
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(u => u.PhoneNumber == initialAdminPhone || u.Role == Roles.Admin);
@@ -112,13 +122,25 @@ public class ApplicationDbContextInitializer
         if (existingAdmin != null)
         {
             // Ensure phone and name are populated if legacy user 1 was created prior to Phone/Name columns
-            if (string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) || string.IsNullOrWhiteSpace(existingAdmin.FullName))
+            if (string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) || string.IsNullOrWhiteSpace(existingAdmin.FullName) || existingAdmin.PhoneNumber != initialAdminPhone)
             {
                 existingAdmin.UpdateProfile(
                     string.IsNullOrWhiteSpace(existingAdmin.FullName) ? "المدير العام" : existingAdmin.FullName,
-                    string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) ? initialAdminPhone : existingAdmin.PhoneNumber);
+                    initialAdminPhone);
                 hasChanges = true;
-                _logger.LogInformation("Legacy administrator profile reconciled with phone {Phone}.", initialAdminPhone);
+                _logger.LogInformation("Administrator profile reconciled with phone {Phone}.", initialAdminPhone);
+            }
+
+            var resetPassword = _configuration.GetValue<bool?>("ADMIN_RESET_PASSWORD_ON_STARTUP")
+                ?? _configuration.GetValue<bool?>("AdminProvisioning:ResetOnStartup")
+                ?? false;
+
+            // In Development (or if reset flag is set), sync password if it does not match configured adminPassword
+            if ((resetPassword || _environment.IsDevelopment()) && !string.IsNullOrWhiteSpace(adminPassword) && !_passwordHasher.VerifyPassword(existingAdmin.PasswordHash, adminPassword.Trim()))
+            {
+                existingAdmin.SetPasswordHash(_passwordHasher.HashPassword(adminPassword.Trim()));
+                hasChanges = true;
+                _logger.LogInformation("Administrator password synchronized to configured password.");
             }
             else
             {
@@ -127,11 +149,6 @@ public class ApplicationDbContextInitializer
         }
         else
         {
-            var adminPassword = _configuration["ADMIN_INITIAL_PASSWORD"]
-                ?? _configuration["AdminProvisioning:Password"]
-                ?? _configuration["SEED_ADMIN_PASSWORD"]
-                ?? (_environment.IsProduction() ? null : "Admin@123456");
-
             if (string.IsNullOrWhiteSpace(adminPassword))
             {
                 if (_environment.IsProduction())
@@ -140,7 +157,7 @@ public class ApplicationDbContextInitializer
                     throw new InvalidOperationException("Missing ADMIN_INITIAL_PASSWORD in Production. Initial Admin provisioning cannot proceed.");
                 }
 
-                adminPassword = "Admin@123456";
+                adminPassword = "123456";
             }
 
             var admin = new AppUser(

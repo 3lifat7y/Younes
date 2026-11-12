@@ -130,9 +130,9 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
                   type="tel"
                   inputmode="tel"
                   autocomplete="username"
-                  placeholder="01004799796"
+                  placeholder="رقم الهاتف المكون من 11 رقم"
                   dir="ltr"
-                  class="w-full pl-4 pr-10 py-2 sm:py-2.5 bg-[#120B1A] border rounded-xl text-[#F4EFF8] font-mono text-left text-sm sm:text-base placeholder-[#B9AFC2]/30 transition-all focus:outline-none"
+                  class="w-full pl-4 pr-10 py-2 sm:py-2.5 bg-[#120B1A] border rounded-xl text-[#F4EFF8] font-mono text-left text-sm sm:text-base placeholder-[#B9AFC2]/40 placeholder:font-sans transition-all focus:outline-none"
                   [ngClass]="{
                     'border-[#EF4444] focus:border-[#EF4444] focus:ring-1 focus:ring-[#EF4444]': hasPhoneError() || errorMessage(),
                     'border-[#453157] focus:border-[#F2BE45] focus:ring-1 focus:ring-[#F2BE45]': !hasPhoneError() && !errorMessage()

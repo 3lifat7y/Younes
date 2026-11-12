@@ -19,21 +19,22 @@ For normal, secure Production operation, **exactly two (2)** environment variabl
 
 ---
 
-### Section B — One-Time Setup (Initial Shared PIN & Admin Provisioning)
+### Section B — One-Time Setup (Initial Admin Provisioning & Shared PIN)
 
-When deploying to a brand-new database, supply these temporary variables during the first startup to bootstrap the shared System PIN and the system user identity:
+When deploying to a brand-new database or bootstrapping the administrator credentials, supply these variables during startup to provision the primary Admin account and credentials:
 
-| Exact Variable Name | Purpose | Safe Placeholder Example | Lifecycle |
+| Exact Variable Name | Purpose | Safe Placeholder Example | Default if Omitted |
 |---|---|---|---|
-| `SYSTEM_PIN` | Initial shared POS System PIN (6–8 numeric digits). (Alias: `DEFAULT_SYSTEM_PIN`) | `849201` | **Remove after first launch** |
-| `AdminProvisioning__Username` | Initial system administrator username. (Alias: `SEED_ADMIN_USERNAME`, default: `admin`) | `admin` | **Remove after first launch** |
-| `AdminProvisioning__Password` | Initial system administrator password. (Alias: `SEED_ADMIN_PASSWORD`) | `Admin@SecurePass2026!` | **Remove after first launch** |
+| `ADMIN_PHONE_NUMBER` | Initial Admin login phone number. (Aliases: `ADMIN_INITIAL_PHONE`, `AdminProvisioning__PhoneNumber`) | `01004799796` | `01004799796` |
+| `ADMIN_INITIAL_PASSWORD` | Initial Admin login password. (Aliases: `ADMIN_PASSWORD`, `AdminProvisioning__Password`) | `123456` | Required in Production; `123456` in Development |
+| `ADMIN_RESET_PASSWORD_ON_STARTUP` | Force reset the Admin password to the configured value on startup. (Alias: `AdminProvisioning__ResetOnStartup`) | `false` | `false` |
+| `SYSTEM_PIN` | Legacy shared POS System PIN (6–8 numeric digits). (Alias: `DEFAULT_SYSTEM_PIN`) | `123456` | `123456` |
 
 #### Provisioning Rules:
-1. **One-Time Only**: Once the initial System PIN is created in `SystemAuthSettings`, `ApplicationDbContextInitializer` detects existing configuration and bypasses provisioning on all subsequent startups.
-2. **Safe to Remove**: Immediately remove `SYSTEM_PIN` from your hosting environment (Azure App Service, Docker, Kubernetes, etc.) after the first container/service launch.
-3. **No Passwords or PINs Logged**: Secrets are never printed to console or logs.
-4. **Changing the PIN**: The shared System PIN can subsequently be changed at any time by authenticated users via the Settings page (`PUT /api/v1/settings/pin`).
+1. **Initial Admin Identity**: The primary Admin is provisioned with phone number `01004799796` and role `Admin`.
+2. **Password Security**: Password is automatically hashed using PBKDF2 with SHA-256 (100,000 iterations and random salt). Plaintext passwords are never stored or logged.
+3. **Password Synchronization**: In Development, if the existing admin password in the database does not match the configured value, it is automatically synchronized to `123456`. In Production, setting `ADMIN_RESET_PASSWORD_ON_STARTUP=true` forces an update if credentials need to be recovered.
+4. **Changing Password**: The Admin can change their password at any time via the user profile or settings dialog.
 
 ---
 

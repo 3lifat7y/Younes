@@ -67,8 +67,8 @@ import { UserSummaryDto, SectionMetadataDto } from '../../core/models/users.mode
               type="tel"
               formControlName="phoneNumber"
               dir="ltr"
-              placeholder="01004799796"
-              class="w-full px-3.5 py-2.5 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] font-mono text-left text-sm focus:outline-none focus:border-[#F2BE45]"
+              placeholder="رقم الهاتف المكون من 11 رقم"
+              class="w-full px-3.5 py-2.5 bg-[#120B1A] border border-[#453157] rounded-xl text-[#F4EFF8] font-mono text-left text-sm placeholder:font-sans focus:outline-none focus:border-[#F2BE45]"
             />
             @if (form.get('phoneNumber')?.touched && form.get('phoneNumber')?.invalid) {
               <p class="text-[11px] text-[#EF4444] mt-1">يرجى إدخال رقم هاتف مصري صحيح (11 رقماً يبدأ بـ 01).</p>
