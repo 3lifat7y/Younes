@@ -47,7 +47,8 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
 
     public async Task<SalesInvoiceDraftDto> Handle(SaveSalesDraftCommand request, CancellationToken cancellationToken)
     {
-        var cashierUserId = _currentUserService.UserId ?? 1;
+        var currentUserId = _currentUserService.UserId;
+        var cashierUserId = currentUserId ?? 1;
 
         if (request.CustomerId.HasValue)
         {
@@ -104,6 +105,11 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
                 cashierUserId,
                 DateTime.UtcNow,
                 request.CustomerId);
+
+            if (currentUserId.HasValue)
+            {
+                invoice.CreatedByUserId = currentUserId.Value;
+            }
 
             _context.SalesInvoices.Add(invoice);
         }

@@ -25,6 +25,7 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
     // Navigation properties
     public virtual Customer? Customer { get; private set; }
     public virtual AppUser? CashierUser { get; private set; }
+    public virtual AppUser? CreatedByUser { get; private set; }
     public virtual ICollection<SalesInvoiceItem> Items { get; private set; } = new List<SalesInvoiceItem>();
     public virtual ICollection<SalePayment> Payments { get; private set; } = new List<SalePayment>();
 

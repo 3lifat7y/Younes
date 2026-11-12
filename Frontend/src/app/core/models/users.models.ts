@@ -33,4 +33,7 @@ export interface CreateUserRequest {
 export interface UpdateUserRequest {
   fullName: string;
   phoneNumber: string;
+  newPassword?: string;
+  assignedSections?: string[];
+  isActive?: boolean;
 }

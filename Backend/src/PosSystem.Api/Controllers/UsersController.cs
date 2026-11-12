@@ -78,7 +78,7 @@ public class UsersController : ApiControllerBase
     }
 
     /// <summary>
-    /// Update user display name and mobile phone number.
+    /// Update user profile, phone number, optional password, assigned sections, and activation status.
     /// </summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(UserSummaryDto), StatusCodes.Status200OK)]
@@ -86,7 +86,13 @@ public class UsersController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<UserSummaryDto>> UpdateUser(int id, [FromBody] UpdateUserRequest request)
     {
-        var result = await Mediator.Send(new UpdateUserCommand(id, request.FullName, request.PhoneNumber));
+        var result = await Mediator.Send(new UpdateUserCommand(
+            id,
+            request.FullName,
+            request.PhoneNumber,
+            request.NewPassword,
+            request.AssignedSections,
+            request.IsActive));
         return Ok(result);
     }
 
@@ -142,7 +148,10 @@ public record CreateUserRequest(
 
 public record UpdateUserRequest(
     string FullName,
-    string PhoneNumber
+    string PhoneNumber,
+    string? NewPassword = null,
+    IReadOnlyList<string>? AssignedSections = null,
+    bool? IsActive = null
 );
 
 public record ToggleUserStatusRequest(

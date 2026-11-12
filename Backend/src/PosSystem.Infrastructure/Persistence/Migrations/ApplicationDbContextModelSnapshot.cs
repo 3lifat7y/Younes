@@ -888,6 +888,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CashierUserId");
 
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("IX_SalesInvoices_CreatedByUserId");
+
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("InvoiceDate")
@@ -1329,12 +1332,19 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CashierUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PosSystem.Domain.Entities.AppUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PosSystem.Domain.Entities.Customer", "Customer")
                         .WithMany("SalesInvoices")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CashierUser");
+
+                    b.Navigation("CreatedByUser");
 
                     b.Navigation("Customer");
                 });

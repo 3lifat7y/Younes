@@ -12,7 +12,10 @@ namespace PosSystem.Application.Features.Users.Commands.UpdateUser;
 public record UpdateUserCommand(
     int Id,
     string FullName,
-    string PhoneNumber
+    string PhoneNumber,
+    string? NewPassword = null,
+    IReadOnlyList<string>? AssignedSections = null,
+    bool? IsActive = null
 ) : IRequest<UserSummaryDto>;
 
 public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
@@ -32,16 +35,39 @@ public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
         RuleFor(x => x.PhoneNumber)
             .NotEmpty().WithMessage("رقم الهاتف المحمول مطلوب.")
             .Matches(EgyptianPhonePattern).WithMessage("يرجى إدخال رقم هاتف محمول مصري صحيح (مثال: 01004799796).");
+
+        When(x => !string.IsNullOrWhiteSpace(x.NewPassword), () =>
+        {
+            RuleFor(x => x.NewPassword!)
+                .MinimumLength(8).WithMessage("كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف.");
+        });
+
+        When(x => x.AssignedSections != null, () =>
+        {
+            RuleForEach(x => x.AssignedSections!)
+                .Must(s => Domain.Constants.Sections.All.Contains(s))
+                .WithMessage("أحد الأقسام المحددة غير صالح في النظام.");
+        });
     }
 }
 
 public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserSummaryDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly IDateTimeProvider _dateTimeProvider;
 
-    public UpdateUserCommandHandler(IApplicationDbContext context)
+    public UpdateUserCommandHandler(
+        IApplicationDbContext context,
+        IPasswordHasher passwordHasher,
+        ICurrentUserService currentUserService,
+        IDateTimeProvider dateTimeProvider)
     {
         _context = context;
+        _passwordHasher = passwordHasher;
+        _currentUserService = currentUserService;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     public async Task<UserSummaryDto> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
@@ -68,6 +94,54 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
         }
 
         user.UpdateProfile(request.FullName.Trim(), normalizedPhone);
+
+        if (!string.IsNullOrWhiteSpace(request.NewPassword))
+        {
+            user.SetPasswordHash(_passwordHasher.HashPassword(request.NewPassword.Trim()));
+        }
+
+        if (request.IsActive.HasValue && request.IsActive.Value != user.IsActive)
+        {
+            if (!request.IsActive.Value && user.Role == Roles.Admin)
+            {
+                var otherActiveAdmins = await _context.AppUsers
+                    .CountAsync(u => u.Id != request.Id && u.Role == Roles.Admin && u.IsActive && !u.IsDeleted, cancellationToken);
+
+                if (otherActiveAdmins == 0)
+                {
+                    throw new BusinessRuleValidationException(
+                        "CANNOT_DEACTIVATE_LAST_ADMIN",
+                        "لا يمكن تعطيل حساب المشرف العام الأخير النشط في النظام.");
+                }
+            }
+
+            if (request.IsActive.Value)
+            {
+                user.Activate();
+            }
+            else
+            {
+                user.Deactivate();
+            }
+        }
+
+        if (request.AssignedSections != null && user.Role != Roles.Admin)
+        {
+            _context.UserSectionPermissions.RemoveRange(user.SectionPermissions);
+
+            var now = _dateTimeProvider.UtcNow;
+            var adminId = _currentUserService.UserId;
+            var validSections = request.AssignedSections.Distinct()
+                .Where(s => Sections.All.Contains(s))
+                .ToList();
+
+            foreach (var sectionKey in validSections)
+            {
+                var perm = new UserSectionPermission(user.Id, sectionKey, now, adminId);
+                _context.UserSectionPermissions.Add(perm);
+            }
+        }
+
         await _context.SaveChangesAsync(cancellationToken);
 
         var assignedSections = user.Role == Roles.Admin

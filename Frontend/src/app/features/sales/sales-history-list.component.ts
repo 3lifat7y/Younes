@@ -356,6 +356,7 @@ export function getCairoTodayIso(): string {
                   <th class="px-4 py-3 w-12 text-center">#</th>
                   <th class="px-4 py-3">رقم الفاتورة</th>
                   <th class="px-4 py-3">تاريخ ووقت الفاتورة (توقيت القاهرة)</th>
+                  <th class="px-4 py-3">سجلت بواسطة</th>
                   <th class="px-4 py-3">العميل</th>
                   <th class="px-4 py-3 text-center">الإجمالي (ج.م)</th>
                   <th class="px-4 py-3 text-center">المدفوع (ج.م)</th>
@@ -378,6 +379,9 @@ export function getCairoTodayIso(): string {
                     </td>
                     <td class="px-4 py-3 text-[#F4EFF8] font-mono text-[11px]">
                       {{ inv.invoiceDateTimeLocal }}
+                    </td>
+                    <td class="px-4 py-3 text-[#F2BE45] font-semibold text-xs">
+                      {{ inv.recordedByUserName || 'غير معروف' }}
                     </td>
                     <td class="px-4 py-3 text-[#F4EFF8]">
                       {{ inv.customerName || 'عميل نقدي' }}
@@ -471,6 +475,12 @@ export function getCairoTodayIso(): string {
                     <span class="text-[#B9AFC2] block text-[11px]">التاريخ والوقت</span>
                     <span class="text-[#F4EFF8] text-[11px] mt-0.5 block">{{ inv.invoiceDateTimeLocal }}</span>
                   </div>
+                </div>
+
+                <!-- Creator Attribution (DEC-15) -->
+                <div class="flex items-center justify-between text-xs px-1 py-1 rounded bg-[#30213D]/25 border border-[#453157]/30">
+                  <span class="text-[#B9AFC2]">سجلت بواسطة:</span>
+                  <span class="font-bold text-[#F2BE45]">{{ inv.recordedByUserName || 'غير معروف' }}</span>
                 </div>
 
                 <!-- Financials Grid (3 columns) -->

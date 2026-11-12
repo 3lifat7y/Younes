@@ -90,6 +90,37 @@ public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task SalesInvoice_CreatorAuditTrail_ShouldDisplayInDetailsAndHistory()
+    {
+        var adminToken = await AuthenticateAsync();
+        var (productId, price) = await CreateProductWithStockAsync(adminToken, 10, 150m);
+
+        // 1. Create a draft invoice
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(productId, 1) });
+        var draftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", adminToken, draftReq));
+        var draft = await draftRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        // 2. Complete invoice
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", adminToken,
+            new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(150m, PaymentMethod.Cash) })));
+
+        // 3. Get invoice details
+        var detailsRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{draft.Id}/details", adminToken));
+        detailsRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var details = await detailsRes.Content.ReadFromJsonAsync<SalesInvoiceDetailsDto>();
+        details.Should().NotBeNull();
+        details!.RecordedByUserName.Should().NotBeNullOrWhiteSpace();
+        details.RecordedByUserName.Should().NotBe("غير معروف");
+
+        // 4. Verify in historical sales list
+        var salesRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/sales?period=daily", adminToken));
+        var sales = await salesRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
+        var listed = sales!.Invoices.FirstOrDefault(i => i.Id == draft.Id);
+        listed.Should().NotBeNull();
+        listed!.RecordedByUserName.Should().Be(details.RecordedByUserName);
+    }
+
+    [Fact]
     public async Task GetSales_WithInvoiceNumberSearch_FullAndPartial_ShouldFilterResults()
     {
         var token = await AuthenticateAsync("admin", "Admin@123456");

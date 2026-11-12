@@ -15,6 +15,7 @@ export interface HistoricalSalesInvoiceDto {
   remainingAmount: number;
   paymentStatus: 'Paid' | 'PartiallyPaid' | 'Unpaid' | string;
   customerName?: string | null;
+  recordedByUserName?: string | null;
 }
 
 export interface SalesInvoicesListResponse {
@@ -44,6 +45,8 @@ export interface SalesInvoiceDetailsDto {
   items: SalesInvoiceItemDetailDto[];
   cashierUserName?: string | null;
   cashierPhoneNumber?: string | null;
+  createdByUserId?: number | null;
+  recordedByUserName?: string | null;
 }
 
 export type SalesPeriodFilter = 'daily' | 'weekly' | 'monthly' | 'custom';

@@ -44,6 +44,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
         var query = _context.SalesInvoices
             .AsNoTracking()
             .Include(i => i.Customer)
+            .Include(i => i.CreatedByUser)
             .Where(i => i.Status == SalesInvoiceStatus.Completed &&
                         i.InvoiceDate >= startUtc &&
                         i.InvoiceDate < endUtc);
@@ -74,7 +75,8 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
             i.PaidAmount,
             i.RemainingAmount,
             i.PaymentStatus,
-            i.Customer?.Name)).ToList();
+            i.Customer?.Name,
+            i.CreatedByUser != null ? i.CreatedByUser.FullName : (i.CreatedByUserId.HasValue ? "مستخدم محذوف" : "غير معروف"))).ToList();
 
         return new SalesInvoicesListResponse(totalCount, periodTotal, dtoList);
     }

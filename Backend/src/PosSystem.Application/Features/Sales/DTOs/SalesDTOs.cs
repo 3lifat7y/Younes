@@ -8,7 +8,8 @@ public record HistoricalSalesInvoiceDto(
     decimal PaidAmount,
     decimal RemainingAmount,
     string PaymentStatus,
-    string? CustomerName);
+    string? CustomerName,
+    string? RecordedByUserName = null);
 
 public record SalesInvoicesListResponse(
     int TotalCount,
@@ -34,7 +35,9 @@ public record SalesInvoiceDetailsDto(
     string? CustomerName,
     IReadOnlyList<SalesInvoiceItemDetailDto> Items,
     string? CashierUserName = null,
-    string? CashierPhoneNumber = null);
+    string? CashierPhoneNumber = null,
+    int? CreatedByUserId = null,
+    string? RecordedByUserName = null);
 
 public record SalesReportInvoiceItemDto(
     int ProductId,

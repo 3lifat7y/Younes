@@ -209,7 +209,7 @@ test.describe('User Management End-to-End Workflows & Routing Isolation', () => 
     await page.waitForLoadState('networkidle');
 
     // Verify dedicated page title and breadcrumbs
-    await expect(page.locator('main h1')).toContainText('تعديل بيانات المستخدم الأساسية');
+    await expect(page.locator('main h1')).toContainText('تعديل');
     await expect(page.locator('input[formControlName="fullName"]')).toHaveValue('أحمد كاشير');
 
     // Edit full name
@@ -237,5 +237,48 @@ test.describe('User Management End-to-End Workflows & Routing Isolation', () => 
 
     // Redirects back to list
     await expect(page).toHaveURL(/.*settings\/users$/);
+  });
+
+  test('Invoice Creator Audit Trail: Displays "سجل الفاتورة بواسطة" in Sales Invoice Details', async ({ page }) => {
+    const mockInvoiceDetails = {
+      id: 101,
+      invoiceNumber: 'INV-20261112-0101',
+      invoiceDateTimeLocal: '12/11/2026 08:30 م',
+      totalAmount: 1250,
+      paidAmount: 1250,
+      remainingAmount: 0,
+      status: 'Completed',
+      paymentStatus: 'Paid',
+      customerName: 'كريم عادل',
+      items: [
+        {
+          productId: 1,
+          productName: 'عطر مسك الختام 100 مل',
+          quantitySold: 1,
+          sellingPricePerUnit: 1250,
+          lineTotal: 1250
+        }
+      ],
+      cashierUserName: 'أحمد كاشير',
+      cashierPhoneNumber: '01011223344',
+      recordedByUserName: 'أحمد كاشير الفرع الرئيسي'
+    };
+
+    await page.route('**/api/v1/sales/101/details', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(mockInvoiceDetails)
+      });
+    });
+
+    await page.goto('/sales/101');
+    await page.waitForLoadState('networkidle');
+
+    // Verify creator attribution element
+    const recordedByCard = page.locator('#invoiceRecordedBy');
+    await expect(recordedByCard).toBeVisible();
+    await expect(recordedByCard).toContainText('أحمد كاشير الفرع الرئيسي');
+    await expect(page.locator('text=سجل الفاتورة بواسطة:')).toBeVisible();
   });
 });

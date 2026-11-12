@@ -4,7 +4,7 @@ import { of, throwError } from 'rxjs';
 import { UserEditComponent } from './user-edit.component';
 import { UsersService } from '../../core/services/users.service';
 import { ToastService } from '../../core/services/toast.service';
-import { UserSummaryDto } from '../../core/models/users.models';
+import { UserSummaryDto, SectionMetadataDto } from '../../core/models/users.models';
 
 describe('UserEditComponent', () => {
   let component: UserEditComponent;
@@ -23,9 +23,16 @@ describe('UserEditComponent', () => {
     createdAtUtc: '2026-11-01T10:00:00Z'
   };
 
+  const mockSections: SectionMetadataDto[] = [
+    { key: 'Sales', title: 'المبيعات', description: 'إدارة عمليات البيع' },
+    { key: 'Products', title: 'المنتجات', description: 'كتالوج الأصناف' },
+    { key: 'Inventory', title: 'المخزون', description: 'أرصدة المخزن' }
+  ];
+
   beforeEach(async () => {
-    usersServiceSpy = jasmine.createSpyObj('UsersService', ['getUserById', 'updateUser']);
+    usersServiceSpy = jasmine.createSpyObj('UsersService', ['getUserById', 'getSections', 'updateUser']);
     usersServiceSpy.getUserById.and.returnValue(of(mockUser));
+    usersServiceSpy.getSections.and.returnValue(of(mockSections));
 
     toastSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'success', 'error']);
 
@@ -56,13 +63,16 @@ describe('UserEditComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create the component and load existing user data by route param id', () => {
+  it('should create the component and load existing user data and sections', () => {
     expect(component).toBeTruthy();
     expect(usersServiceSpy.getUserById).toHaveBeenCalledWith(5);
+    expect(usersServiceSpy.getSections).toHaveBeenCalled();
     expect(component.userId).toBe(5);
     expect(component.user()?.fullName).toBe('يوسف جمال');
     expect(component.form.get('fullName')?.value).toBe('يوسف جمال');
     expect(component.form.get('phoneNumber')?.value).toBe('01099887766');
+    expect(component.form.get('isActive')?.value).toBeTrue();
+    expect(component.selectedSections()).toEqual(['Sales', 'Products']);
   });
 
   it('should validate full name and phone number on edit', () => {
@@ -80,7 +90,36 @@ describe('UserEditComponent', () => {
     expect(component.form.valid).toBeTrue();
   });
 
-  it('should submit updated data and navigate to /settings/users on success', () => {
+  it('should validate optional password minimum length when provided', () => {
+    const passCtrl = component.form.get('password');
+    passCtrl?.setValue('short');
+    expect(passCtrl?.invalid).toBeTrue();
+
+    passCtrl?.setValue('ValidPass@123');
+    expect(passCtrl?.valid).toBeTrue();
+
+    passCtrl?.setValue('');
+    expect(passCtrl?.valid).toBeTrue();
+  });
+
+  it('should toggle sections and handle select all / deselect all', () => {
+    expect(component.isSectionSelected('Sales')).toBeTrue();
+    expect(component.isSectionSelected('Inventory')).toBeFalse();
+
+    component.toggleSection('Inventory');
+    expect(component.isSectionSelected('Inventory')).toBeTrue();
+
+    component.toggleSection('Sales');
+    expect(component.isSectionSelected('Sales')).toBeFalse();
+
+    component.selectAllSections();
+    expect(component.selectedSections().length).toBe(3);
+
+    component.deselectAllSections();
+    expect(component.selectedSections().length).toBe(0);
+  });
+
+  it('should submit updated data with optional password and sections and navigate on success', () => {
     usersServiceSpy.updateUser.and.returnValue(of({
       ...mockUser,
       fullName: 'يوسف جمال محمود',
@@ -89,17 +128,43 @@ describe('UserEditComponent', () => {
 
     component.form.patchValue({
       fullName: 'يوسف جمال محمود',
-      phoneNumber: '01122334455'
+      phoneNumber: '01122334455',
+      password: 'NewPassword@456',
+      isActive: true
+    });
+    component.selectedSections.set(['Sales', 'Inventory']);
+
+    component.onSubmit();
+
+    expect(usersServiceSpy.updateUser).toHaveBeenCalledWith(5, {
+      fullName: 'يوسف جمال محمود',
+      phoneNumber: '01122334455',
+      newPassword: 'NewPassword@456',
+      assignedSections: ['Sales', 'Inventory'],
+      isActive: true
+    });
+    expect(toastSpy.showSuccess).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/settings/users']);
+  });
+
+  it('should omit newPassword from payload when password field is empty', () => {
+    usersServiceSpy.updateUser.and.returnValue(of(mockUser));
+
+    component.form.patchValue({
+      fullName: 'يوسف جمال محمود',
+      phoneNumber: '01122334455',
+      password: '',
+      isActive: false
     });
 
     component.onSubmit();
 
     expect(usersServiceSpy.updateUser).toHaveBeenCalledWith(5, {
       fullName: 'يوسف جمال محمود',
-      phoneNumber: '01122334455'
+      phoneNumber: '01122334455',
+      assignedSections: ['Sales', 'Products'],
+      isActive: false
     });
-    expect(toastSpy.showSuccess).toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith(['/settings/users']);
   });
 
   it('should display error when updateUser fails', () => {

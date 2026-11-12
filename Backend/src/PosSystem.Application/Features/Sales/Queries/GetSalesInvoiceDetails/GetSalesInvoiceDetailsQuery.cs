@@ -29,6 +29,7 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             .Include(i => i.Items)
             .Include(i => i.Customer)
             .Include(i => i.CashierUser)
+            .Include(i => i.CreatedByUser)
             .FirstOrDefaultAsync(i => i.Id == request.Id, cancellationToken);
 
         if (invoice == null)
@@ -47,6 +48,22 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
         var cashierName = invoice.CashierUser?.FullName
             ?? (!string.IsNullOrWhiteSpace(invoice.CashierUser?.Username) ? invoice.CashierUser.Username : "المدير العام (سجل موروث)");
 
+        string recordedByUserName;
+        if (invoice.CreatedByUser != null && !string.IsNullOrWhiteSpace(invoice.CreatedByUser.FullName))
+        {
+            recordedByUserName = invoice.CreatedByUser.FullName;
+        }
+        else if (invoice.CreatedByUserId.HasValue)
+        {
+            var creator = await _context.AppUsers.FirstOrDefaultAsync(u => u.Id == invoice.CreatedByUserId.Value, cancellationToken);
+            recordedByUserName = creator?.FullName ?? "غير معروف";
+        }
+        else
+        {
+            // Historical invoice with no reliable creator
+            recordedByUserName = "غير معروف";
+        }
+
         return new SalesInvoiceDetailsDto(
             invoice.Id,
             invoice.InvoiceNumber,
@@ -59,6 +76,8 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             invoice.Customer?.Name,
             itemDtos,
             cashierName,
-            invoice.CashierUser?.PhoneNumber);
+            invoice.CashierUser?.PhoneNumber,
+            invoice.CreatedByUserId,
+            recordedByUserName);
     }
 }

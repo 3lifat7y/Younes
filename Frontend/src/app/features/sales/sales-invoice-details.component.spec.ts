@@ -120,6 +120,21 @@ describe('SalesInvoiceDetailsComponent', () => {
       expect(inv?.remainingAmount).toBe(500.00);
     });
 
+    it('should display creator name when present and fallback to unknown when absent', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const recordedByEl = el.querySelector('#invoiceRecordedBy');
+      expect(recordedByEl?.textContent?.trim()).toBe('غير معروف');
+
+      component.invoice.set({
+        ...sampleDetails,
+        recordedByUserName: 'أحمد محمود (كاشير الفرع)'
+      });
+      fixture.detectChanges();
+
+      const updatedRecordedByEl = el.querySelector('#invoiceRecordedBy');
+      expect(updatedRecordedByEl?.textContent?.trim()).toBe('أحمد محمود (كاشير الفرع)');
+    });
+
     it('should reprint thermal receipt and open modal', () => {
       component.reprintReceipt();
 

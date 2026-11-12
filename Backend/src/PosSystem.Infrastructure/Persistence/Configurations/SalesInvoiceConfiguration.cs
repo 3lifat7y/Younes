@@ -92,6 +92,15 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
         builder.HasIndex(s => s.InvoiceDate)
             .HasDatabaseName("IX_SalesInvoices_InvoiceDate");
 
+        builder.HasIndex(s => s.CreatedByUserId)
+            .HasDatabaseName("IX_SalesInvoices_CreatedByUserId");
+
+        builder.HasOne(s => s.CreatedByUser)
+            .WithMany()
+            .HasForeignKey(s => s.CreatedByUserId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasOne(s => s.Customer)
             .WithMany(c => c.SalesInvoices)
             .HasForeignKey(s => s.CustomerId)

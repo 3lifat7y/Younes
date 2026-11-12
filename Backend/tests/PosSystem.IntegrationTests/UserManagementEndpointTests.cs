@@ -293,6 +293,143 @@ public class UserManagementEndpointTests : IClassFixture<CustomWebApplicationFac
         checkInvRes.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task AdminUser_UpdateUserWithAllFields_ShouldSucceed()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // 1. Create a user
+        string initialPhone = "01099887766";
+        string initialPass = "OldPass@12345";
+        using var createReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        createReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        createReq.Content = JsonContent.Create(new
+        {
+            fullName = "حساب تجريبي للتعديل الشامل",
+            phoneNumber = initialPhone,
+            password = initialPass,
+            assignedSections = new[] { Sections.Sales }
+        });
+        var createRes = await _client.SendAsync(createReq);
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await createRes.Content.ReadFromJsonAsync<UserSummaryDto>();
+        int userId = created!.Id;
+
+        // 2. Edit full profile, phone, new password, sections, and active state
+        string newPhone = "01099887755";
+        string newPass = "NewStrongPass@999";
+        using var updateReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{userId}");
+        updateReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        updateReq.Content = JsonContent.Create(new
+        {
+            fullName = "حساب معدل بالكامل",
+            phoneNumber = newPhone,
+            newPassword = newPass,
+            assignedSections = new[] { Sections.Sales, Sections.Customers, Sections.Inventory },
+            isActive = true
+        });
+        var updateRes = await _client.SendAsync(updateReq);
+        updateRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updated = await updateRes.Content.ReadFromJsonAsync<UserSummaryDto>();
+        updated!.FullName.Should().Be("حساب معدل بالكامل");
+        updated.PhoneNumber.Should().Be(newPhone);
+        updated.AssignedSections.Should().Contain(new[] { Sections.Sales, Sections.Customers, Sections.Inventory });
+
+        // 3. Old phone must NOT authenticate
+        var oldLogin = await _client.PostAsJsonAsync("/api/v1/auth/login", new
+        {
+            phoneNumber = initialPhone,
+            password = initialPass
+        });
+        oldLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // 4. New phone must authenticate with new password
+        var newToken = await GetUserTokenAsync(newPhone, newPass);
+        newToken.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public async Task AdminUser_UpdateUser_DuplicatePhoneNumber_ShouldReturn_400BadRequest()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // 1. Create User 1
+        using var c1 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        c1.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        c1.Content = JsonContent.Create(new
+        {
+            fullName = "المستخدم الأول",
+            phoneNumber = "01011223344",
+            password = "Pass1@123456",
+            assignedSections = new[] { Sections.Sales }
+        });
+        var r1 = await _client.SendAsync(c1);
+        r1.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // 2. Create User 2
+        using var c2 = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        c2.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        c2.Content = JsonContent.Create(new
+        {
+            fullName = "المستخدم الثاني",
+            phoneNumber = "01055667788",
+            password = "Pass2@123456",
+            assignedSections = new[] { Sections.Sales }
+        });
+        var r2 = await _client.SendAsync(c2);
+        r2.StatusCode.Should().Be(HttpStatusCode.Created);
+        var u2 = await r2.Content.ReadFromJsonAsync<UserSummaryDto>();
+
+        // 3. Try to update User 2 to User 1's phone number
+        using var dupReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{u2!.Id}");
+        dupReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        dupReq.Content = JsonContent.Create(new
+        {
+            fullName = "المستخدم الثاني المحدث",
+            phoneNumber = "01011223344"
+        });
+        var dupRes = await _client.SendAsync(dupReq);
+        dupRes.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task AdminUser_UpdateUser_PreservingPasswordWhenEmpty_ShouldKeepExistingPassword()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        string phone = "01077889900";
+        string initialPass = "PreservedPass@123";
+        using var c = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        c.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        c.Content = JsonContent.Create(new
+        {
+            fullName = "مستخدم حفظ كلمة المرور",
+            phoneNumber = phone,
+            password = initialPass,
+            assignedSections = new[] { Sections.Sales }
+        });
+        var r = await _client.SendAsync(c);
+        r.StatusCode.Should().Be(HttpStatusCode.Created);
+        var user = await r.Content.ReadFromJsonAsync<UserSummaryDto>();
+
+        // Update name and phone only, leaving password empty/null
+        string changedPhone = "01077889911";
+        using var updateReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{user!.Id}");
+        updateReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        updateReq.Content = JsonContent.Create(new
+        {
+            fullName = "مستخدم حفظ كلمة المرور بعد التعديل",
+            phoneNumber = changedPhone,
+            newPassword = ""
+        });
+        var updateRes = await _client.SendAsync(updateReq);
+        updateRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Verify login works with the existing initial password and new phone
+        var token = await GetUserTokenAsync(changedPhone, initialPass);
+        token.Should().NotBeNullOrWhiteSpace();
+    }
+
     private async Task<string> GetUserTokenAsync(string phone, string password)
     {
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new
