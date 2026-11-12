@@ -401,7 +401,16 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
     /* Isolated Print Media Styling */
     @media print {
       @page {
-        margin: 0 !important;
+        margin: 0;
+      }
+      @page :first {
+        margin: 0;
+      }
+      @page :left {
+        margin: 0;
+      }
+      @page :right {
+        margin: 0;
       }
 
       html, body {

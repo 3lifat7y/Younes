@@ -288,8 +288,11 @@ export class ThermalPrinterService {
         <html lang="ar" dir="rtl">
           <head>
             <meta charset="utf-8" />
-            <title>${jobTitle}</title>
+            <title></title>
             <style>
+              @page {
+                margin: 0;
+              }
               body {
                 margin: 0;
                 padding: 0;
@@ -308,8 +311,8 @@ export class ThermalPrinterService {
                   var h = Math.ceil(content.offsetHeight * 25.4 / 96) + 2;
                   var style = document.createElement('style');
                   style.innerHTML = isLabel 
-                    ? '@page { size: 38mm 25mm; margin: 0; }'
-                    : '@page { size: 72mm ' + Math.max(h, 25) + 'mm; margin: 0; }';
+                    ? '@page { size: 38mm 25mm; margin: 0; } @page :first { margin: 0; }'
+                    : '@page { size: 72mm ' + Math.max(h, 25) + 'mm; margin: 0; } @page :first { margin: 0; }';
                   document.head.appendChild(style);
                 }
                 window.focus();
