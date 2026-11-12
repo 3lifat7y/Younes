@@ -21,11 +21,13 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
     public string Status { get; private set; } = SalesInvoiceStatus.Draft;
     public string PaymentStatus { get; private set; } = SalesInvoicePaymentStatus.Unpaid;
     public DateTime? CompletedAtUtc { get; private set; }
+    public int? CompletedByUserId { get; private set; }
 
     // Navigation properties
     public virtual Customer? Customer { get; private set; }
     public virtual AppUser? CashierUser { get; private set; }
     public virtual AppUser? CreatedByUser { get; private set; }
+    public virtual AppUser? CompletedByUser { get; private set; }
     public virtual ICollection<SalesInvoiceItem> Items { get; private set; } = new List<SalesInvoiceItem>();
     public virtual ICollection<SalePayment> Payments { get; private set; } = new List<SalePayment>();
 
@@ -87,7 +89,7 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
         RecalculateTotals();
     }
 
-    public void Complete(DateTime completedAtUtc)
+    public void Complete(DateTime completedAtUtc, int? completedByUserId = null)
     {
         if (Status == SalesInvoiceStatus.Completed)
         {
@@ -101,6 +103,7 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
 
         Status = SalesInvoiceStatus.Completed;
         CompletedAtUtc = completedAtUtc;
+        CompletedByUserId = completedByUserId;
         RecalculateTotals();
     }
 

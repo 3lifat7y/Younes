@@ -820,6 +820,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CompletedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("CompletedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -887,6 +890,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CashierUserId");
+
+                    b.HasIndex("CompletedByUserId")
+                        .HasDatabaseName("IX_SalesInvoices_CompletedByUserId");
 
                     b.HasIndex("CreatedByUserId")
                         .HasDatabaseName("IX_SalesInvoices_CreatedByUserId");
@@ -1332,6 +1338,11 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CashierUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PosSystem.Domain.Entities.AppUser", "CompletedByUser")
+                        .WithMany()
+                        .HasForeignKey("CompletedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PosSystem.Domain.Entities.AppUser", "CreatedByUser")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
@@ -1343,6 +1354,8 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CashierUser");
+
+                    b.Navigation("CompletedByUser");
 
                     b.Navigation("CreatedByUser");
 

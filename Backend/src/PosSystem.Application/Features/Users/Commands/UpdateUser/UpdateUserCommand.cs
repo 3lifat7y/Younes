@@ -72,6 +72,18 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UserS
 
     public async Task<UserSummaryDto> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
+        if (_currentUserService.UserId.HasValue)
+        {
+            var caller = await _context.AppUsers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == _currentUserService.UserId.Value, cancellationToken);
+
+            if (caller != null && caller.Role != Roles.Admin)
+            {
+                throw new UnauthorizedAccessException("غير مصرح لغير المشرفين العامين بتعديل بيانات المستخدمين.");
+            }
+        }
+
         var user = await _context.AppUsers
             .Include(u => u.SectionPermissions)
             .FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);

@@ -122,13 +122,13 @@ public class ApplicationDbContextInitializer
         if (existingAdmin != null)
         {
             // Ensure phone and name are populated if legacy user 1 was created prior to Phone/Name columns
-            if (string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) || string.IsNullOrWhiteSpace(existingAdmin.FullName) || existingAdmin.PhoneNumber != initialAdminPhone)
+            if (string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) || string.IsNullOrWhiteSpace(existingAdmin.FullName))
             {
                 existingAdmin.UpdateProfile(
                     string.IsNullOrWhiteSpace(existingAdmin.FullName) ? "المدير العام" : existingAdmin.FullName,
-                    initialAdminPhone);
+                    string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) ? initialAdminPhone : existingAdmin.PhoneNumber);
                 hasChanges = true;
-                _logger.LogInformation("Administrator profile reconciled with phone {Phone}.", initialAdminPhone);
+                _logger.LogInformation("Administrator profile reconciled with phone {Phone}.", existingAdmin.PhoneNumber);
             }
 
             var resetPassword = _configuration.GetValue<bool?>("ADMIN_RESET_PASSWORD_ON_STARTUP")

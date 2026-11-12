@@ -30,6 +30,7 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             .Include(i => i.Customer)
             .Include(i => i.CashierUser)
             .Include(i => i.CreatedByUser)
+            .Include(i => i.CompletedByUser)
             .FirstOrDefaultAsync(i => i.Id == request.Id, cancellationToken);
 
         if (invoice == null)
@@ -78,6 +79,8 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             cashierName,
             invoice.CashierUser?.PhoneNumber,
             invoice.CreatedByUserId,
-            recordedByUserName);
+            recordedByUserName,
+            invoice.CompletedByUserId,
+            invoice.CompletedByUser?.FullName);
     }
 }

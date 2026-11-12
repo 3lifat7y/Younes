@@ -95,14 +95,58 @@ export class AuthService {
     return this.http.get<UserProfileDto>(url).pipe(
       tap((profile) => {
         if (profile) {
-          this.userId.set(profile.id);
-          this.fullName.set(profile.fullName || profile.username || null);
+          const name = profile.fullName || profile.username || null;
+          const resolvedId = profile.id ?? (profile as any).userId ?? 1;
+          this.userId.set(resolvedId);
+          this.fullName.set(name);
           this.phoneNumber.set(profile.phoneNumber || null);
           this.userRole.set(profile.role || null);
           this.assignedSections.set(profile.assignedSections || []);
+
+          const current = this.getStoredUserInfo() || {};
+          const updated = {
+            ...current,
+            userId: resolvedId,
+            fullName: name,
+            phoneNumber: profile.phoneNumber,
+            role: profile.role,
+            assignedSections: profile.assignedSections
+          };
+          try {
+            const serialized = JSON.stringify(updated);
+            sessionStorage.setItem(this.userStorageKey, serialized);
+            localStorage.setItem(this.userStorageKey, serialized);
+          } catch {
+            // Ignore storage errors
+          }
         }
       })
     );
+  }
+
+  /**
+   * Dynamically update in-memory and persisted current user profile without re-login
+   */
+  updateCurrentUserProfile(updates: { fullName?: string; phoneNumber?: string }): void {
+    if (updates.fullName) {
+      this.fullName.set(updates.fullName);
+    }
+    if (updates.phoneNumber) {
+      this.phoneNumber.set(updates.phoneNumber);
+    }
+    const current = this.getStoredUserInfo() || {};
+    const updated = {
+      ...current,
+      fullName: updates.fullName || current.fullName,
+      phoneNumber: updates.phoneNumber || current.phoneNumber
+    };
+    try {
+      const serialized = JSON.stringify(updated);
+      sessionStorage.setItem(this.userStorageKey, serialized);
+      localStorage.setItem(this.userStorageKey, serialized);
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   /**

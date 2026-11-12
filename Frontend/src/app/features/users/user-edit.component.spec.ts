@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { UserEditComponent } from './user-edit.component';
 import { UsersService } from '../../core/services/users.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 import { UserSummaryDto, SectionMetadataDto } from '../../core/models/users.models';
 
 describe('UserEditComponent', () => {
@@ -36,12 +37,18 @@ describe('UserEditComponent', () => {
 
     toastSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'success', 'error']);
 
+    const authServiceSpy = jasmine.createSpyObj('AuthService', ['updateCurrentUserProfile'], {
+      userId: () => 1,
+      fullName: () => 'المدير العام'
+    });
+
     await TestBed.configureTestingModule({
       imports: [UserEditComponent],
       providers: [
         provideRouter([]),
         { provide: UsersService, useValue: usersServiceSpy },
         { provide: ToastService, useValue: toastSpy },
+        { provide: AuthService, useValue: authServiceSpy },
         {
           provide: ActivatedRoute,
           useValue: {

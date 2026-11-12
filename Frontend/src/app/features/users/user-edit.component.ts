@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UsersService } from '../../core/services/users.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../core/models/users.models';
 
 @Component({
@@ -373,6 +374,7 @@ export class UserEditComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  private readonly authService = inject(AuthService);
 
   readonly isLoading = signal<boolean>(true);
   readonly loadFailed = signal<boolean>(false);
@@ -503,8 +505,14 @@ export class UserEditComponent implements OnInit {
     }
 
     this.usersService.updateUser(this.userId, payload).subscribe({
-      next: () => {
+      next: (updatedUser) => {
         this.isSubmitting.set(false);
+        if (Number(this.userId) === Number(this.authService.userId())) {
+          this.authService.updateCurrentUserProfile({
+            fullName: updatedUser.fullName,
+            phoneNumber: updatedUser.phoneNumber
+          });
+        }
         this.toast.showSuccess('تم حفظ تعديلات المستخدم والصلاحيات بنجاح');
         this.router.navigate(['/settings/users']);
       },

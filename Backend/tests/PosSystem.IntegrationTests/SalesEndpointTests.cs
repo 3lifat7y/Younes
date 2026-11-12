@@ -16,6 +16,7 @@ using PosSystem.Application.Features.Purchases.DTOs;
 using PosSystem.Application.Features.Sales.DTOs;
 using PosSystem.Application.Features.Suppliers.Commands.CreateSupplier;
 using PosSystem.Application.Features.Suppliers.DTOs;
+using PosSystem.Application.Features.Users.DTOs;
 using PosSystem.Domain.Constants;
 using Xunit;
 
@@ -118,6 +119,77 @@ public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
         var listed = sales!.Invoices.FirstOrDefault(i => i.Id == draft.Id);
         listed.Should().NotBeNull();
         listed!.RecordedByUserName.Should().Be(details.RecordedByUserName);
+    }
+
+    [Fact]
+    public async Task InvoiceAttribution_UserACreates_UserBOpens_DeactivateUserA_PreservesAttribution()
+    {
+        var adminToken = await AuthenticateAsync();
+
+        // 1. Create User A (Cashier) with Sales section
+        string phoneA = "01088776655";
+        string passA = "PassA@123456";
+        var createARes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/users", adminToken, new
+        {
+            fullName = "الكاشير الأول أحمد",
+            phoneNumber = phoneA,
+            password = passA,
+            assignedSections = new[] { Sections.Sales }
+        }));
+        createARes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var userA = await createARes.Content.ReadFromJsonAsync<UserSummaryDto>();
+
+        // 2. Create User B (Cashier) with Sales section
+        string phoneB = "01088776644";
+        string passB = "PassB@123456";
+        var createBRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/users", adminToken, new
+        {
+            fullName = "الكاشير الثاني سامح",
+            phoneNumber = phoneB,
+            password = passB,
+            assignedSections = new[] { Sections.Sales }
+        }));
+        createBRes.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // 3. Login as User A
+        var tokenA = await GetUserTokenAsync(phoneA, passA);
+
+        // 4. Create product with stock using admin
+        var (productId, price) = await CreateProductWithStockAsync(adminToken, 15, 200m);
+
+        // 5. User A creates and completes invoice
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(productId, 2) });
+        var draftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", tokenA, draftReq));
+        var draft = await draftRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        var completeRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", tokenA,
+            new CompleteSaleRequest(new List<PaymentInput> { new PaymentInput(400m, PaymentMethod.Cash) })));
+        completeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 6. User B logs in and opens the invoice details
+        var tokenB = await GetUserTokenAsync(phoneB, passB);
+        var detailsRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{draft.Id}/details", tokenB));
+        detailsRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var details = await detailsRes.Content.ReadFromJsonAsync<SalesInvoiceDetailsDto>();
+
+        details.Should().NotBeNull();
+        details!.CreatedByUserId.Should().Be(userA!.Id);
+        details.RecordedByUserName.Should().Be("الكاشير الأول أحمد");
+        details.CompletedByUserId.Should().Be(userA.Id);
+        details.CompletedByUserName.Should().Be("الكاشير الأول أحمد");
+
+        // 7. Deactivate User A
+        var deactRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/users/{userA.Id}/status", adminToken, new { isActive = false }));
+        deactRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // 8. User B opens the invoice again - creator attribution must be PRESERVED!
+        var afterDeactRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales/{draft.Id}/details", tokenB));
+        afterDeactRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var afterDeactDetails = await afterDeactRes.Content.ReadFromJsonAsync<SalesInvoiceDetailsDto>();
+
+        afterDeactDetails.Should().NotBeNull();
+        afterDeactDetails!.RecordedByUserName.Should().Be("الكاشير الأول أحمد");
+        afterDeactDetails.CreatedByUserId.Should().Be(userA.Id);
     }
 
     [Fact]
@@ -268,6 +340,14 @@ public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
     private async Task<string> AuthenticateAsync(string username = "admin", string password = "Admin@123456")
     {
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
+        response.EnsureSuccessStatusCode();
+        var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
+        return payload!.Token;
+    }
+
+    private async Task<string> GetUserTokenAsync(string phone, string password)
+    {
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(phone, password));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

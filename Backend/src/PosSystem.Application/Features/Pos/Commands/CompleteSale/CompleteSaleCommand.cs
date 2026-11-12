@@ -94,7 +94,7 @@ public class CompleteSaleCommandHandler : IRequestHandler<CompleteSaleCommand, C
             await _inventoryService.DeductStockAtomicAsync(stockDeductions, cancellationToken);
 
             // 2. Transition invoice state to Completed
-            invoice.Complete(now);
+            invoice.Complete(now, cashierUserId);
 
             // 3. Record initial payment tenders (if tendered at checkout)
             foreach (var payment in initialPayments)

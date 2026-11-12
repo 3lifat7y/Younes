@@ -1,4 +1,4 @@
-import { Component, inject, output, HostListener, signal, ElementRef } from '@angular/core';
+import { Component, inject, output, HostListener, signal, ElementRef, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { CairoDateService } from '../../core/services/cairo-date.service';
@@ -264,7 +264,7 @@ import { AuthService } from '../../core/services/auth.service';
     </header>
   `
 })
-export class HeaderComponent {
+export class HeaderComponent implements OnInit {
   readonly cairoDate = inject(CairoDateService);
   private readonly inactivityLock = inject(InactivityLockService);
   readonly pwa = inject(PwaService);
@@ -278,6 +278,14 @@ export class HeaderComponent {
   readonly draftsClick = output<void>();
 
   readonly isDropdownOpen = signal<boolean>(false);
+
+  ngOnInit(): void {
+    if (this.authService.isAuthenticated()) {
+      this.authService.getCurrentUser().subscribe({
+        error: () => {}
+      });
+    }
+  }
 
   toggleDropdown(event?: Event): void {
     if (event) {

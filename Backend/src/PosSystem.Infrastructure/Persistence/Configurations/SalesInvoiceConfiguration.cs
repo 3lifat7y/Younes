@@ -61,6 +61,9 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
         builder.Property(s => s.CompletedAtUtc)
             .IsRequired(false);
 
+        builder.Property(s => s.CompletedByUserId)
+            .IsRequired(false);
+
         builder.Property(s => s.CreatedAtUtc)
             .IsRequired()
             .HasDefaultValueSql("GETUTCDATE()");
@@ -98,6 +101,15 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
         builder.HasOne(s => s.CreatedByUser)
             .WithMany()
             .HasForeignKey(s => s.CreatedByUserId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(s => s.CompletedByUserId)
+            .HasDatabaseName("IX_SalesInvoices_CompletedByUserId");
+
+        builder.HasOne(s => s.CompletedByUser)
+            .WithMany()
+            .HasForeignKey(s => s.CompletedByUserId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 

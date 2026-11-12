@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('User Management End-to-End Workflows & Routing Isolation', () => {
-  const mockAdminUser = {
+  let currentAdminUser = {
     token: 'jwt-admin-token-mock',
+    id: 1,
     userId: 1,
     fullName: 'المدير العام',
     phoneNumber: '01004799796',
@@ -44,20 +45,52 @@ test.describe('User Management End-to-End Workflows & Routing Isolation', () => 
   ];
 
   test.beforeEach(async ({ page }) => {
+    currentAdminUser = {
+      token: 'jwt-admin-token-mock',
+      id: 1,
+      userId: 1,
+      fullName: 'المدير العام',
+      phoneNumber: '01004799796',
+      role: 'Admin',
+      assignedSections: ['Dashboard', 'Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings'],
+      expiresAtUtc: '2026-11-20T10:00:00Z'
+    };
+
+    currentUsersList = [
+      {
+        id: 1,
+        fullName: 'المدير العام',
+        phoneNumber: '01004799796',
+        role: 'Admin',
+        isActive: true,
+        assignedSections: ['Dashboard', 'Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings'],
+        createdAtUtc: '2026-11-01T10:00:00Z'
+      },
+      {
+        id: 2,
+        fullName: 'أحمد كاشير',
+        phoneNumber: '01011223344',
+        role: 'User',
+        isActive: true,
+        assignedSections: ['Sales', 'Products'],
+        createdAtUtc: '2026-11-05T12:00:00Z'
+      }
+    ];
+
     // Mock user login and token storage
     await page.addInitScript((adminData) => {
       sessionStorage.setItem('younes_pos_jwt_token', adminData.token);
       localStorage.setItem('younes_pos_jwt_token', adminData.token);
       sessionStorage.setItem('younes_pos_user_info', JSON.stringify(adminData));
       localStorage.setItem('younes_pos_user_info', JSON.stringify(adminData));
-    }, mockAdminUser);
+    }, currentAdminUser);
 
     // Mock API calls
     await page.route('**/api/v1/auth/me', async (route) => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(mockAdminUser)
+        body: JSON.stringify(currentAdminUser)
       });
     });
 
@@ -142,6 +175,10 @@ test.describe('User Management End-to-End Workflows & Routing Isolation', () => 
         if (targetUser) {
           targetUser.fullName = body.fullName;
           targetUser.phoneNumber = body.phoneNumber;
+        }
+        if (id === currentAdminUser.userId && targetUser) {
+          currentAdminUser.fullName = targetUser.fullName;
+          currentAdminUser.phoneNumber = targetUser.phoneNumber;
         }
         await route.fulfill({
           status: 200,
@@ -237,6 +274,26 @@ test.describe('User Management End-to-End Workflows & Routing Isolation', () => 
 
     // Redirects back to list
     await expect(page).toHaveURL(/.*settings\/users$/);
+  });
+
+  test('Super Admin Name Editing: updates full name on dedicated page and immediately updates top header', async ({ page }) => {
+    await page.goto('/settings/users/1/edit');
+    await page.waitForLoadState('networkidle');
+
+    // Verify Super Admin page load
+    await expect(page.locator('main h1')).toContainText('تعديل');
+    await expect(page.locator('input[formControlName="fullName"]')).toHaveValue('المدير العام');
+
+    // Update Super Admin full name
+    await page.fill('input[formControlName="fullName"]', 'د. يونس - المدير العام');
+    await page.click('button[type="submit"]');
+
+    // Redirects to list and reflects new name in table
+    await expect(page).toHaveURL(/.*settings\/users$/);
+    await expect(page.locator('text=د. يونس - المدير العام')).toBeVisible();
+
+    // Top header immediately updates operator display
+    await expect(page.locator('header')).toContainText('د. يونس - المدير العام');
   });
 
   test('Invoice Creator Audit Trail: Displays "سجل الفاتورة بواسطة" in Sales Invoice Details', async ({ page }) => {

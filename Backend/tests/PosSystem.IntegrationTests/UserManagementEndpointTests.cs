@@ -430,6 +430,94 @@ public class UserManagementEndpointTests : IClassFixture<CustomWebApplicationFac
         token.Should().NotBeNullOrWhiteSpace();
     }
 
+    [Fact]
+    public async Task SuperAdmin_NameEditing_ShouldUpdateNameAcrossSystem_WhilePreservingIdRoleAndPrivileges()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // 1. Get current Super Admin profile
+        using var meReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/me");
+        meReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var meRes = await _client.SendAsync(meReq);
+        meRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var currentAdmin = await meRes.Content.ReadFromJsonAsync<UserProfileDto>();
+        currentAdmin.Should().NotBeNull();
+        int superAdminId = currentAdmin!.Id;
+        string originalPhone = currentAdmin.PhoneNumber;
+
+        // 2. Edit Super Admin Full Name
+        string newAdminName = "يونس عبد الرحمن (المدير العام)";
+        using var editAdminReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{superAdminId}");
+        editAdminReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        editAdminReq.Content = JsonContent.Create(new
+        {
+            fullName = newAdminName,
+            phoneNumber = originalPhone
+        });
+        var editAdminRes = await _client.SendAsync(editAdminReq);
+        editAdminRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var editedSummary = await editAdminRes.Content.ReadFromJsonAsync<UserSummaryDto>();
+        editedSummary!.Id.Should().Be(superAdminId);
+        editedSummary.FullName.Should().Be(newAdminName);
+        editedSummary.Role.Should().Be(Roles.Admin);
+        editedSummary.IsActive.Should().BeTrue();
+
+        // 3. Verify updated name in /api/v1/auth/me
+        using var meCheckReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/me");
+        meCheckReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var meCheckRes = await _client.SendAsync(meCheckReq);
+        var freshProfile = await meCheckRes.Content.ReadFromJsonAsync<UserProfileDto>();
+        freshProfile!.FullName.Should().Be(newAdminName);
+        freshProfile.Id.Should().Be(superAdminId);
+        freshProfile.Role.Should().Be(Roles.Admin);
+
+        // 4. Verify login still works with original phone and password
+        var reLoginToken = await GetUserTokenAsync(originalPhone, "Admin@123456");
+        reLoginToken.Should().NotBeNullOrWhiteSpace();
+
+        // 5. Verify cannot deactivate Super Admin account
+        using var deactReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{superAdminId}/status");
+        deactReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        deactReq.Content = JsonContent.Create(new { isActive = false });
+        var deactRes = await _client.SendAsync(deactReq);
+        deactRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task OrdinaryUser_AttemptingToModifySuperAdmin_ShouldReturn_403Forbidden()
+    {
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // 1. Create a regular cashier user
+        string cashierPhone = "01199881122";
+        string cashierPass = "CashierPass@123";
+        using var createReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        createReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        createReq.Content = JsonContent.Create(new
+        {
+            fullName = "كاشير فرعي غير مصرح",
+            phoneNumber = cashierPhone,
+            password = cashierPass,
+            assignedSections = new[] { Sections.Sales }
+        });
+        var createRes = await _client.SendAsync(createReq);
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // 2. Login as the cashier
+        var cashierToken = await GetUserTokenAsync(cashierPhone, cashierPass);
+
+        // 3. Cashier attempts to modify Super Admin (User ID 1)
+        using var hackReq = new HttpRequestMessage(HttpMethod.Put, "/api/v1/users/1");
+        hackReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", cashierToken);
+        hackReq.Content = JsonContent.Create(new
+        {
+            fullName = "محاولة تغيير اسم المدير",
+            phoneNumber = "01199881122"
+        });
+        var hackRes = await _client.SendAsync(hackReq);
+        hackRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     private async Task<string> GetUserTokenAsync(string phone, string password)
     {
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new

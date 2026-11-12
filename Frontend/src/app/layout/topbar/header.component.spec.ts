@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { HeaderComponent } from './header.component';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
@@ -26,12 +27,23 @@ describe('HeaderComponent', () => {
       isIos: jasmine.createSpy().and.returnValue(false)
     });
     const toastSpy = jasmine.createSpyObj('ToastService', ['showInfo', 'showSuccess', 'showWarning', 'showError']);
-    authServiceSpy = jasmine.createSpyObj('AuthService', ['logout'], {
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['logout', 'getCurrentUser'], {
+      isAuthenticated: signal(true),
       fullName: signal('مدير النظام'),
       phoneNumber: signal('01004799796'),
       userRole: signal('Admin'),
       isAdmin: signal(true)
     });
+    authServiceSpy.getCurrentUser.and.returnValue(of({
+      id: 1,
+      fullName: 'مدير النظام',
+      phoneNumber: '01004799796',
+      role: 'Admin',
+      isActive: true,
+      assignedSections: ['Sales', 'Products'],
+      createdAtUtc: '2026-11-01T10:00:00Z',
+      username: 'admin'
+    }));
 
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],

@@ -37,7 +37,9 @@ public record SalesInvoiceDetailsDto(
     string? CashierUserName = null,
     string? CashierPhoneNumber = null,
     int? CreatedByUserId = null,
-    string? RecordedByUserName = null);
+    string? RecordedByUserName = null,
+    int? CompletedByUserId = null,
+    string? CompletedByUserName = null);
 
 public record SalesReportInvoiceItemDto(
     int ProductId,
