@@ -344,6 +344,10 @@ export class SidebarComponent {
     }
   }
 
+  get navSections(): NavSection[] {
+    return this.allNavSections;
+  }
+
   get navItems(): NavItem[] {
     return this.visibleSections().flatMap(s => s.items);
   }
@@ -357,9 +361,15 @@ export class SidebarComponent {
   }
 
   getRouterLinkActiveOptions(route: string): { exact: boolean } {
-    return (route === '/sales' || route === '/dashboard' || route === '/pos')
-      ? this.exactMatchOptions
-      : this.defaultMatchOptions;
+    // If another nav item has a path that starts with this route + '/', this route must use exact matching
+    // to prevent both parent hub (e.g. /settings) and child hub (e.g. /settings/users) from activating simultaneously.
+    const isPrefixOfAnother = this.allNavSections.some(sec =>
+      sec.items.some(item => item.route !== route && item.route.startsWith(route + '/'))
+    );
+    if (isPrefixOfAnother || route === '/dashboard' || route === '/pos') {
+      return this.exactMatchOptions;
+    }
+    return this.defaultMatchOptions;
   }
 
   getBadgeClass(variant?: 'warning' | 'danger' | 'info'): string {

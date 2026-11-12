@@ -164,6 +164,135 @@ public class UserManagementEndpointTests : IClassFixture<CustomWebApplicationFac
         deactRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task EndToEndWorkflow_FullLifecycle_WorkflowsA_through_E_ShouldSucceed()
+    {
+        // -------------------------------------------------------------
+        // WORKFLOW A: Admin Creates a User with Specific Sections
+        // -------------------------------------------------------------
+        var adminToken = await GetUserTokenAsync("01004799796", "Admin@123456");
+
+        // 1. Available sections check
+        using var secReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users/sections");
+        secReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        var secRes = await _client.SendAsync(secReq);
+        secRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var sections = await secRes.Content.ReadFromJsonAsync<List<SectionMetadataDto>>();
+        sections.Should().NotBeNull();
+        sections!.Select(s => s.Key).Should().Contain(new[] { Sections.Sales, Sections.Products, Sections.Customers });
+
+        // 2. Create user with Sales & Products only
+        string phone = "01033445566";
+        string pass = "Operator@123456";
+        using var createReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/users");
+        createReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        createReq.Content = JsonContent.Create(new
+        {
+            fullName = "محمد كاشير ومسؤول منتجات",
+            phoneNumber = phone,
+            password = pass,
+            assignedSections = new[] { Sections.Sales, Sections.Products }
+        });
+        var createRes = await _client.SendAsync(createReq);
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await createRes.Content.ReadFromJsonAsync<UserSummaryDto>();
+        created.Should().NotBeNull();
+        created!.AssignedSections.Should().BeEquivalentTo(new[] { Sections.Sales, Sections.Products });
+
+        int userId = created.Id;
+
+        // -------------------------------------------------------------
+        // WORKFLOW B: Login as New User & Validate Section Access Control
+        // -------------------------------------------------------------
+        var userToken = await GetUserTokenAsync(phone, pass);
+        userToken.Should().NotBeNullOrWhiteSpace();
+
+        // 1. User can access authorized sections (Products)
+        using var prodReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/products");
+        prodReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userToken);
+        var prodRes = await _client.SendAsync(prodReq);
+        prodRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 2. User CANNOT access unassigned sections (Customers) -> 403 Forbidden
+        using var custReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/customers");
+        custReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userToken);
+        var custRes = await _client.SendAsync(custReq);
+        custRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // 3. User CANNOT access unassigned sections (Purchases) -> 403 Forbidden
+        using var purReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/purchases");
+        purReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userToken);
+        var purRes = await _client.SendAsync(purReq);
+        purRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // 4. User CANNOT access Admin User Management -> 403 Forbidden
+        using var adminUsersReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/users");
+        adminUsersReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userToken);
+        var adminUsersRes = await _client.SendAsync(adminUsersReq);
+        adminUsersRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // -------------------------------------------------------------
+        // WORKFLOW C: Edit Permissions (Remove Products, Add Inventory)
+        // -------------------------------------------------------------
+        using var updateSecReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{userId}/sections");
+        updateSecReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        updateSecReq.Content = JsonContent.Create(new
+        {
+            sections = new[] { Sections.Sales, Sections.Inventory }
+        });
+        var updateSecRes = await _client.SendAsync(updateSecReq);
+        updateSecRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // User gets refreshed token reflecting updated permissions
+        var updatedUserToken = await GetUserTokenAsync(phone, pass);
+
+        // 1. Newly assigned section (Inventory) is now ACCESSIBLE
+        using var invReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/inventory");
+        invReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", updatedUserToken);
+        var invRes = await _client.SendAsync(invReq);
+        invRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 2. Previously allowed section that was revoked (Products) is now FORBIDDEN
+        using var revokedProdReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/products");
+        revokedProdReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", updatedUserToken);
+        var revokedProdRes = await _client.SendAsync(revokedProdReq);
+        revokedProdRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // -------------------------------------------------------------
+        // WORKFLOW D: Deactivate & Reactivate
+        // -------------------------------------------------------------
+        // 1. Admin deactivates user
+        using var deactReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{userId}/status");
+        deactReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        deactReq.Content = JsonContent.Create(new { isActive = false });
+        var deactRes = await _client.SendAsync(deactReq);
+        deactRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // 2. Deactivated user cannot authenticate
+        var blockedLogin = await _client.PostAsJsonAsync("/api/v1/auth/login", new
+        {
+            phoneNumber = phone,
+            password = pass
+        });
+        blockedLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        // 3. Admin reactivates user
+        using var reactReq = new HttpRequestMessage(HttpMethod.Put, $"/api/v1/users/{userId}/status");
+        reactReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+        reactReq.Content = JsonContent.Create(new { isActive = true });
+        var reactRes = await _client.SendAsync(reactReq);
+        reactRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // 4. Reactivated user logs in successfully again with permissions preserved
+        var reactivatedToken = await GetUserTokenAsync(phone, pass);
+        reactivatedToken.Should().NotBeNullOrWhiteSpace();
+
+        using var checkInvReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/inventory");
+        checkInvReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", reactivatedToken);
+        var checkInvRes = await _client.SendAsync(checkInvReq);
+        checkInvRes.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
     private async Task<string> GetUserTokenAsync(string phone, string password)
     {
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new

@@ -28,6 +28,9 @@ import { ReturnsWorkflowComponent } from './features/returns/returns-workflow.co
 import { SettingsOverviewComponent } from './features/settings/settings-overview.component';
 import { ChangeSystemPinComponent } from './features/settings/change-system-pin.component';
 import { UsersManagementComponent } from './features/users/users-management.component';
+import { UserCreateComponent } from './features/users/user-create.component';
+import { UserEditComponent } from './features/users/user-edit.component';
+import { UserPermissionsComponent } from './features/users/user-permissions.component';
 
 /**
  * Application Route Tree for Younes Perfumes & Cosmetics POS
@@ -218,8 +221,25 @@ export const routes: Routes = [
           },
           {
             path: 'users',
-            component: UsersManagementComponent,
-            canActivate: [adminGuard]
+            canActivate: [adminGuard],
+            children: [
+              {
+                path: '',
+                component: UsersManagementComponent,
+              },
+              {
+                path: 'create',
+                component: UserCreateComponent,
+              },
+              {
+                path: ':id/edit',
+                component: UserEditComponent,
+              },
+              {
+                path: ':id/permissions',
+                component: UserPermissionsComponent,
+              }
+            ]
           },
           {
             path: 'pin',

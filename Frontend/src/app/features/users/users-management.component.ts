@@ -6,12 +6,11 @@ import {
 } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
 import { UsersService } from '../../core/services/users.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UserSummaryDto } from '../../core/models/users.models';
-import { UserCreateEditModalComponent } from './user-create-edit-modal.component';
-import { UserSectionsModalComponent } from './user-sections-modal.component';
 import { UserPasswordResetModalComponent } from './user-password-reset-modal.component';
 
 @Component({
@@ -21,22 +20,30 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
     CommonModule,
     DatePipe,
     FormsModule,
-    UserCreateEditModalComponent,
-    UserSectionsModalComponent,
+    RouterModule,
     UserPasswordResetModalComponent
   ],
   template: `
-    <div class="space-y-4" dir="rtl">
-      <!-- Screen Header -->
-      <div class="flex flex-wrap items-center justify-between gap-4 p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
-        <div class="flex items-center gap-3">
+    <div class="space-y-5 pb-10" dir="rtl">
+      <!-- Breadcrumb Navigation Bar -->
+      <nav class="flex items-center gap-2 text-xs text-[#B9AFC2] select-none" aria-label="مسار التنقل">
+        <a routerLink="/dashboard" class="hover:text-[#F2BE45] transition-colors">الرئيسية</a>
+        <span>/</span>
+        <a routerLink="/settings" class="hover:text-[#F2BE45] transition-colors">إعدادات النظام</a>
+        <span>/</span>
+        <span class="text-[#F2BE45] font-semibold">إدارة المستخدمين</span>
+      </nav>
+
+      <!-- Screen Header Card -->
+      <div class="flex flex-wrap items-center justify-between gap-4 p-6 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl">
+        <div class="flex items-center gap-3.5">
           <div class="w-12 h-12 rounded-2xl bg-[#F2BE45]/15 border border-[#F2BE45]/30 flex items-center justify-center text-[#F2BE45]">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
           </div>
           <div>
-            <h1 class="text-xl font-bold text-[#F4EFF8] font-sans flex items-center gap-2">
+            <h1 class="text-xl font-bold text-[#F4EFF8] font-sans flex items-center gap-2.5">
               <span>إدارة المستخدمين وصلاحيات الأقسام</span>
               <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] border border-[#F2BE45]/30 font-medium">
                 {{ totalCount() }} مستخدم
@@ -48,16 +55,15 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
           </div>
         </div>
 
-        <button
-          type="button"
-          (click)="openCreateModal()"
+        <a
+          routerLink="/settings/users/create"
           class="px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-sm font-bold transition-all shadow-lg hover:shadow-[#F2BE45]/20 flex items-center gap-2 cursor-pointer active:scale-95"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
           </svg>
           <span>إضافة مستخدم جديد</span>
-        </button>
+        </a>
       </div>
 
       <!-- Filters & Search Toolbar -->
@@ -83,24 +89,24 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
           <button
             type="button"
             (click)="setStatusFilter(undefined)"
-            [ngClass]="statusFilter() === undefined ? 'bg-[#F2BE45] text-[#1C1426] font-bold' : 'text-[#B9AFC2]'"
-            class="px-3 py-1.5 rounded-lg transition-all"
+            [ngClass]="statusFilter() === undefined ? 'bg-[#F2BE45] text-[#1C1426] font-bold' : 'text-[#B9AFC2] hover:text-[#F4EFF8]'"
+            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer"
           >
             الكل
           </button>
           <button
             type="button"
             (click)="setStatusFilter(true)"
-            [ngClass]="statusFilter() === true ? 'bg-[#10B981] text-white font-bold' : 'text-[#B9AFC2]'"
-            class="px-3 py-1.5 rounded-lg transition-all"
+            [ngClass]="statusFilter() === true ? 'bg-[#10B981] text-white font-bold' : 'text-[#B9AFC2] hover:text-[#F4EFF8]'"
+            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer"
           >
             نشط فقط
           </button>
           <button
             type="button"
             (click)="setStatusFilter(false)"
-            [ngClass]="statusFilter() === false ? 'bg-[#EF4444] text-white font-bold' : 'text-[#B9AFC2]'"
-            class="px-3 py-1.5 rounded-lg transition-all"
+            [ngClass]="statusFilter() === false ? 'bg-[#EF4444] text-white font-bold' : 'text-[#B9AFC2] hover:text-[#F4EFF8]'"
+            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer"
           >
             معطل فقط
           </button>
@@ -187,14 +193,14 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                     <!-- Sections -->
                     <td class="px-5 py-4">
                       @if (user.role === 'Admin') {
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
                           <span>✓</span>
                           <span>وصول كامل لكافة الأقسام</span>
                         </span>
                       } @else if (user.assignedSections && user.assignedSections.length > 0) {
                         <div class="flex flex-wrap gap-1 max-w-xs">
                           @for (sec of user.assignedSections; track sec) {
-                            <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-[#231A30] text-[#F4EFF8] border border-[#453157]">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-[#30213D] text-[#F2BE45] border border-[#F2BE45]/30">
                               {{ getSectionLabel(sec) }}
                             </span>
                           }
@@ -209,12 +215,12 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                     <!-- Status -->
                     <td class="px-5 py-4">
                       @if (user.isActive) {
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
                           <span class="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse"></span>
                           <span>نشط</span>
                         </span>
                       } @else {
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30">
                           <span class="w-1.5 h-1.5 rounded-full bg-[#EF4444]"></span>
                           <span>معطل</span>
                         </span>
@@ -229,38 +235,45 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                     <!-- Actions -->
                     <td class="px-5 py-4 text-center">
                       <div class="flex items-center justify-center gap-1">
-                        <!-- Edit Button -->
-                        <button
-                          type="button"
-                          (click)="openEditModal(user)"
+                        <!-- Edit Button (Dedicated Page) -->
+                        <a
+                          [routerLink]="['/settings/users', user.id, 'edit']"
                           title="تعديل البيانات الأساسية"
-                          class="p-1.5 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors"
+                          class="p-2 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
                         >
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                           </svg>
-                        </button>
+                        </a>
 
-                        <!-- Sections Button -->
-                        <button
-                          type="button"
-                          (click)="openSectionsModal(user)"
-                          [disabled]="user.role === 'Admin'"
-                          title="تعديل صلاحيات الأقسام"
-                          [ngClass]="user.role === 'Admin' ? 'opacity-40 cursor-not-allowed' : 'hover:text-[#F2BE45] hover:bg-[#F2BE45]/10'"
-                          class="p-1.5 rounded-lg text-[#B9AFC2] transition-colors"
-                        >
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                          </svg>
-                        </button>
+                        <!-- Sections Button (Dedicated Page) -->
+                        @if (user.role === 'Admin') {
+                          <span
+                            title="المشرف العام يمتلك وصولاً كاملاً تلقائياً"
+                            class="p-2 rounded-lg text-[#B9AFC2] opacity-30 cursor-not-allowed inline-flex items-center justify-center"
+                          >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+                          </span>
+                        } @else {
+                          <a
+                            [routerLink]="['/settings/users', user.id, 'permissions']"
+                            title="تعديل صلاحيات الأقسام"
+                            class="p-2 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
+                          >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+                          </a>
+                        }
 
                         <!-- Password Reset Button -->
                         <button
                           type="button"
                           (click)="openResetPasswordModal(user)"
                           title="إعادة تعيين كلمة المرور"
-                          class="p-1.5 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors"
+                          class="p-2 rounded-lg text-[#B9AFC2] hover:text-[#F2BE45] hover:bg-[#F2BE45]/10 transition-colors inline-flex items-center justify-center cursor-pointer"
                         >
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
@@ -274,10 +287,10 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                           [disabled]="isCurrentLoggedInUser(user.id)"
                           [title]="user.isActive ? 'تعطيل الحساب' : 'تفعيل الحساب'"
                           [ngClass]="[
-                            isCurrentLoggedInUser(user.id) ? 'opacity-40 cursor-not-allowed' : '',
+                            isCurrentLoggedInUser(user.id) ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer',
                             user.isActive ? 'text-[#EF4444] hover:bg-[#EF4444]/10' : 'text-[#10B981] hover:bg-[#10B981]/10'
                           ]"
-                          class="p-1.5 rounded-lg transition-colors"
+                          class="p-2 rounded-lg transition-colors inline-flex items-center justify-center"
                         >
                           @if (user.isActive) {
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -299,23 +312,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
         }
       </div>
 
-      <!-- Modals -->
-      @if (isCreateEditOpen()) {
-        <app-user-create-edit-modal
-          [user]="selectedUserForEdit()"
-          (closed)="closeCreateEditModal()"
-          (saved)="onUserSaved()"
-        />
-      }
-
-      @if (isSectionsModalOpen() && selectedUserForSections()) {
-        <app-user-sections-modal
-          [user]="selectedUserForSections()!"
-          (closed)="closeSectionsModal()"
-          (saved)="onSectionsSaved()"
-        />
-      }
-
+      <!-- Password Reset Modal -->
       @if (isResetPasswordModalOpen() && selectedUserForResetPassword()) {
         <app-user-password-reset-modal
           [user]="selectedUserForResetPassword()!"
@@ -355,7 +352,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
               <button
                 type="button"
                 (click)="cancelToggleStatus()"
-                class="px-4 py-2 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors"
+                class="px-4 py-2 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
               >
                 إلغاء
               </button>
@@ -363,7 +360,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                 type="button"
                 (click)="executeToggleStatus()"
                 [ngClass]="userToToggle()!.isActive ? 'bg-[#EF4444] hover:bg-[#DC2626]' : 'bg-[#10B981] hover:bg-[#059669]'"
-                class="px-5 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-md"
+                class="px-5 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-md cursor-pointer"
               >
                 {{ userToToggle()!.isActive ? 'نعم، تعطيل الحساب' : 'نعم، تفعيل الحساب' }}
               </button>
@@ -378,6 +375,7 @@ export class UsersManagementComponent implements OnInit {
   private readonly usersService = inject(UsersService);
   private readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
   readonly users = signal<UserSummaryDto[]>([]);
   readonly totalCount = signal(0);
@@ -385,13 +383,7 @@ export class UsersManagementComponent implements OnInit {
   readonly statusFilter = signal<boolean | undefined>(undefined);
   readonly isLoading = signal(false);
 
-  // Modal States
-  readonly isCreateEditOpen = signal(false);
-  readonly selectedUserForEdit = signal<UserSummaryDto | null>(null);
-
-  readonly isSectionsModalOpen = signal(false);
-  readonly selectedUserForSections = signal<UserSummaryDto | null>(null);
-
+  // Modals
   readonly isResetPasswordModalOpen = signal(false);
   readonly selectedUserForResetPassword = signal<UserSummaryDto | null>(null);
 
@@ -402,13 +394,13 @@ export class UsersManagementComponent implements OnInit {
 
   private readonly sectionArabicMap: Record<string, string> = {
     'Dashboard': 'لوحة التحكم',
-    'Sales': 'المبيعات ونقاط البيع',
-    'Products': 'المنتجات والباركود',
-    'Inventory': 'المخزون والتنبيهات',
-    'Purchases': 'المشتريات والموردين',
-    'Categories': 'التصنيفات والماركات',
-    'Customers': 'سجل العملاء',
-    'Settings': 'الإعدادات والمستخدمين'
+    'Sales': 'المبيعات',
+    'Products': 'المنتجات',
+    'Inventory': 'المخزون',
+    'Purchases': 'المشتريات',
+    'Categories': 'التصنيفات',
+    'Customers': 'العملاء',
+    'Settings': 'الإعدادات'
   };
 
   ngOnInit(): void {
@@ -428,7 +420,7 @@ export class UsersManagementComponent implements OnInit {
       },
       error: () => {
         this.isLoading.set(false);
-        this.toast.error('حدث خطأ أثناء تحميل قائمة المستخدمين');
+        this.toast.showError('حدث خطأ أثناء تحميل قائمة المستخدمين');
       }
     });
   }
@@ -456,43 +448,6 @@ export class UsersManagementComponent implements OnInit {
     return this.authService.userId() === userId;
   }
 
-  // Create / Edit
-  openCreateModal(): void {
-    this.selectedUserForEdit.set(null);
-    this.isCreateEditOpen.set(true);
-  }
-
-  openEditModal(user: UserSummaryDto): void {
-    this.selectedUserForEdit.set(user);
-    this.isCreateEditOpen.set(true);
-  }
-
-  closeCreateEditModal(): void {
-    this.isCreateEditOpen.set(false);
-    this.selectedUserForEdit.set(null);
-  }
-
-  onUserSaved(): void {
-    this.closeCreateEditModal();
-    this.loadUsers();
-  }
-
-  // Sections
-  openSectionsModal(user: UserSummaryDto): void {
-    this.selectedUserForSections.set(user);
-    this.isSectionsModalOpen.set(true);
-  }
-
-  closeSectionsModal(): void {
-    this.isSectionsModalOpen.set(false);
-    this.selectedUserForSections.set(null);
-  }
-
-  onSectionsSaved(): void {
-    this.closeSectionsModal();
-    this.loadUsers();
-  }
-
   // Reset Password
   openResetPasswordModal(user: UserSummaryDto): void {
     this.selectedUserForResetPassword.set(user);
@@ -511,7 +466,7 @@ export class UsersManagementComponent implements OnInit {
   // Toggle Status
   confirmToggleStatus(user: UserSummaryDto): void {
     if (this.isCurrentLoggedInUser(user.id)) {
-      this.toast.error('لا يمكنك تغيير حالة الحساب الخاص بك أثناء تسجيل الدخول');
+      this.toast.showError('لا يمكنك تغيير حالة الحساب الخاص بك أثناء تسجيل الدخول');
       return;
     }
     this.userToToggle.set(user);
@@ -530,13 +485,13 @@ export class UsersManagementComponent implements OnInit {
     const newStatus = !user.isActive;
     this.usersService.toggleUserStatus(user.id, newStatus).subscribe({
       next: () => {
-        this.toast.success(newStatus ? 'تم تفعيل حساب المستخدم بنجاح' : 'تم تعطيل حساب المستخدم بنجاح');
+        this.toast.showSuccess(newStatus ? 'تم تفعيل حساب المستخدم بنجاح' : 'تم تعطيل حساب المستخدم بنجاح');
         this.cancelToggleStatus();
         this.loadUsers();
       },
       error: (err) => {
-        const msg = err.error?.message || 'حدث خطأ أثناء تعديل حالة المستخدم';
-        this.toast.error(msg);
+        const msg = err.error?.detail || err.error?.message || 'حدث خطأ أثناء تعديل حالة المستخدم';
+        this.toast.showError(msg);
         this.cancelToggleStatus();
       }
     });

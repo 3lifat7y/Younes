@@ -5,6 +5,8 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
 import { ThemeService } from '../../core/services/theme.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
+import { signal } from '@angular/core';
 
 describe('HeaderComponent', () => {
   let component: HeaderComponent;
@@ -14,6 +16,7 @@ describe('HeaderComponent', () => {
   let themeService: ThemeService;
   let pwaService: jasmine.SpyObj<PwaService>;
   let toastService: jasmine.SpyObj<ToastService>;
+  let authServiceSpy: jasmine.SpyObj<AuthService>;
 
   beforeEach(async () => {
     const lockSpy = jasmine.createSpyObj('InactivityLockService', ['executeLock']);
@@ -23,6 +26,12 @@ describe('HeaderComponent', () => {
       isIos: jasmine.createSpy().and.returnValue(false)
     });
     const toastSpy = jasmine.createSpyObj('ToastService', ['showInfo', 'showSuccess', 'showWarning', 'showError']);
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['logout'], {
+      fullName: signal('مدير النظام'),
+      phoneNumber: signal('01004799796'),
+      userRole: signal('Admin'),
+      isAdmin: signal(true)
+    });
 
     await TestBed.configureTestingModule({
       imports: [HeaderComponent],
@@ -31,7 +40,8 @@ describe('HeaderComponent', () => {
         ThemeService,
         { provide: InactivityLockService, useValue: lockSpy },
         { provide: PwaService, useValue: pwaSpy },
-        { provide: ToastService, useValue: toastSpy }
+        { provide: ToastService, useValue: toastSpy },
+        { provide: AuthService, useValue: authServiceSpy }
       ]
     }).compileComponents();
 

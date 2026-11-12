@@ -47,8 +47,12 @@ describe('AuthService', () => {
   it('should authenticate with PIN, store token and session claims', () => {
     const mockResponse: LoginResponseDto = {
       token: 'jwt-pos-token-12345',
+      userId: 1,
+      fullName: 'مدير النظام',
+      phoneNumber: '01004799796',
       username: 'System',
       role: 'Admin',
+      assignedSections: ['Sales', 'Products', 'Dashboard'],
       expiresAtUtc: '2026-11-05T20:00:00Z'
     };
 
@@ -65,12 +69,51 @@ describe('AuthService', () => {
     expect(tokenStorage.getToken()).toBe('jwt-pos-token-12345');
     expect(service.userRole()).toBe('Admin');
     expect(service.username()).toBe('System');
+    expect(service.fullName()).toBe('مدير النظام');
+    expect(service.phoneNumber()).toBe('01004799796');
+    expect(service.hasSection('Sales')).toBeTrue();
     expect(service.expiresAtUtc()).toBe('2026-11-05T20:00:00Z');
     expect(service.isAuthenticated()).toBeTrue();
   });
 
+  it('should authenticate with Phone and Password, storing user claims and sections', () => {
+    const mockResponse: LoginResponseDto = {
+      token: 'jwt-pos-token-phone',
+      userId: 2,
+      fullName: 'كاشير الفرع',
+      phoneNumber: '01011223344',
+      role: 'User',
+      assignedSections: ['Sales'],
+      expiresAtUtc: '2026-11-05T20:00:00Z'
+    };
+
+    service.loginWithPhone('01011223344', 'Password123').subscribe((res) => {
+      expect(res).toEqual(mockResponse);
+    });
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/login`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ phoneNumber: '01011223344', password: 'Password123' });
+
+    req.flush(mockResponse);
+
+    expect(tokenStorage.getToken()).toBe('jwt-pos-token-phone');
+    expect(service.userRole()).toBe('User');
+    expect(service.isAdmin()).toBeFalse();
+    expect(service.hasSection('Sales')).toBeTrue();
+    expect(service.hasSection('Settings')).toBeFalse();
+  });
+
   it('should call GET /api/v1/auth/me on getCurrentUser()', () => {
-    const mockProfile = { id: 1, name: 'System Admin' };
+    const mockProfile = {
+      id: 1,
+      fullName: 'المدير العام',
+      phoneNumber: '01004799796',
+      role: 'Admin',
+      isActive: true,
+      assignedSections: ['Sales', 'Products'],
+      createdAtUtc: '2026-11-01T10:00:00Z'
+    };
 
     service.getCurrentUser().subscribe((res) => {
       expect(res).toEqual(mockProfile);

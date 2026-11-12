@@ -1,15 +1,25 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SidebarComponent } from './sidebar.component';
+import { AuthService } from '../../core/services/auth.service';
 
 describe('SidebarComponent', () => {
   let component: SidebarComponent;
   let fixture: ComponentFixture<SidebarComponent>;
+  let authServiceSpy: jasmine.SpyObj<AuthService>;
 
   beforeEach(async () => {
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['isAdmin', 'hasSection', 'isAuthenticated']);
+    authServiceSpy.isAdmin.and.returnValue(true);
+    authServiceSpy.hasSection.and.returnValue(true);
+    authServiceSpy.isAuthenticated.and.returnValue(true);
+
     await TestBed.configureTestingModule({
       imports: [SidebarComponent],
-      providers: [provideRouter([])]
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authServiceSpy }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(SidebarComponent);
@@ -55,7 +65,7 @@ describe('SidebarComponent', () => {
 
     it('should organize navigation into 6 clear Arabic sections', () => {
     expect(component.navSections.length).toBe(6);
-    expect(component.navSections.map(s => s.title)).toEqual([
+    expect(component.navSections.map((s: { title: string }) => s.title)).toEqual([
       'الرئيسية',
       'المبيعات',
       'المنتجات والمخزون',
@@ -159,6 +169,16 @@ describe('SidebarComponent', () => {
     it('should enforce exact matching for /dashboard and /pos', () => {
       expect(component.getRouterLinkActiveOptions('/dashboard').exact).toBeTrue();
       expect(component.getRouterLinkActiveOptions('/pos').exact).toBeTrue();
+    });
+
+    it('should enforce exact matching for /settings to prevent simultaneous activation with /settings/users', () => {
+      const settingsOptions = component.getRouterLinkActiveOptions('/settings');
+      expect(settingsOptions.exact).toBeTrue();
+    });
+
+    it('should allow subset matching for /settings/users so child actions (create/edit/permissions) remain active', () => {
+      const usersOptions = component.getRouterLinkActiveOptions('/settings/users');
+      expect(usersOptions.exact).toBeFalse();
     });
 
     it('should allow subset matching for catalog and intake routes', () => {

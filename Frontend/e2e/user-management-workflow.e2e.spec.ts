@@ -1,0 +1,241 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('User Management End-to-End Workflows & Routing Isolation', () => {
+  const mockAdminUser = {
+    token: 'jwt-admin-token-mock',
+    userId: 1,
+    fullName: 'المدير العام',
+    phoneNumber: '01004799796',
+    role: 'Admin',
+    assignedSections: ['Dashboard', 'Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings'],
+    expiresAtUtc: '2026-11-20T10:00:00Z'
+  };
+
+  const mockSections = [
+    { key: 'Dashboard', title: 'لوحة التحكم', description: 'مؤشرات الأداء' },
+    { key: 'Sales', title: 'المبيعات ونقاط البيع', description: 'الكاشير والفواتير' },
+    { key: 'Products', title: 'دليل المنتجات والباركود', description: 'المنتجات والأسعار' },
+    { key: 'Inventory', title: 'مراقبة المخزون والتنبيهات', description: 'المستودع' },
+    { key: 'Purchases', title: 'المشتريات والتوريد', description: 'الموردين' },
+    { key: 'Categories', title: 'التصنيفات والماركات', description: 'الأصناف' },
+    { key: 'Customers', title: 'سجل العملاء والأرصدة', description: 'العملاء' },
+    { key: 'Settings', title: 'إعدادات النظام', description: 'الإعدادات والأمان' }
+  ];
+
+  let currentUsersList = [
+    {
+      id: 1,
+      fullName: 'المدير العام',
+      phoneNumber: '01004799796',
+      role: 'Admin',
+      isActive: true,
+      assignedSections: ['Dashboard', 'Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings'],
+      createdAtUtc: '2026-11-01T10:00:00Z'
+    },
+    {
+      id: 2,
+      fullName: 'أحمد كاشير',
+      phoneNumber: '01011223344',
+      role: 'User',
+      isActive: true,
+      assignedSections: ['Sales', 'Products'],
+      createdAtUtc: '2026-11-05T12:00:00Z'
+    }
+  ];
+
+  test.beforeEach(async ({ page }) => {
+    // Mock user login and token storage
+    await page.addInitScript((adminData) => {
+      sessionStorage.setItem('younes_pos_jwt_token', adminData.token);
+      localStorage.setItem('younes_pos_jwt_token', adminData.token);
+      sessionStorage.setItem('younes_pos_user_info', JSON.stringify(adminData));
+      localStorage.setItem('younes_pos_user_info', JSON.stringify(adminData));
+    }, mockAdminUser);
+
+    // Mock API calls
+    await page.route('**/api/v1/auth/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(mockAdminUser)
+      });
+    });
+
+    await page.route('**/api/v1/users/sections', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(mockSections)
+      });
+    });
+
+    await page.route('**/api/v1/users?**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          totalCount: currentUsersList.length,
+          items: currentUsersList,
+          pageNumber: 1,
+          pageSize: 50
+        })
+      });
+    });
+
+    await page.route('**/api/v1/users', async (route) => {
+      if (route.request().method() === 'POST') {
+        const body = route.request().postDataJSON();
+        const newUser = {
+          id: currentUsersList.length + 1,
+          fullName: body.fullName,
+          phoneNumber: body.phoneNumber,
+          role: body.role || 'User',
+          isActive: true,
+          assignedSections: body.assignedSections || ['Sales'],
+          createdAtUtc: new Date().toISOString()
+        };
+        currentUsersList.push(newUser);
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify(newUser)
+        });
+      } else {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            totalCount: currentUsersList.length,
+            items: currentUsersList,
+            pageNumber: 1,
+            pageSize: 50
+          })
+        });
+      }
+    });
+
+    await page.route('**/api/v1/users/**', async (route) => {
+      const url = route.request().url();
+      const method = route.request().method();
+      const idMatch = url.match(/\/users\/(\d+)/);
+      const id = idMatch ? Number(idMatch[1]) : 0;
+      const targetUser = currentUsersList.find(u => u.id === id);
+
+      if (url.endsWith('/sections') && method === 'PUT') {
+        const body = route.request().postDataJSON();
+        if (targetUser) {
+          targetUser.assignedSections = body.sections;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(targetUser)
+        });
+      } else if (url.endsWith('/status') && method === 'PUT') {
+        const body = route.request().postDataJSON();
+        if (targetUser) {
+          targetUser.isActive = body.isActive;
+        }
+        await route.fulfill({ status: 204 });
+      } else if (method === 'PUT') {
+        const body = route.request().postDataJSON();
+        if (targetUser) {
+          targetUser.fullName = body.fullName;
+          targetUser.phoneNumber = body.phoneNumber;
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(targetUser)
+        });
+      } else if (method === 'GET') {
+        if (targetUser) {
+          await route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(targetUser)
+          });
+        } else {
+          await route.fulfill({ status: 404 });
+        }
+      }
+    });
+  });
+
+  test('Sidebar Isolation: navigating to /settings/users must NOT highlight /settings simultaneously', async ({ page }) => {
+    await page.goto('/settings/users');
+    await page.waitForLoadState('networkidle');
+
+    // Sidebar Users link must be active
+    const usersLink = page.locator('aside a[href="/settings/users"]');
+    await expect(usersLink).toBeVisible();
+    await expect(usersLink).toHaveClass(/active-nav-item/);
+
+    // Sidebar System Settings link must NOT have active-nav-item
+    const settingsLink = page.locator('aside a[href="/settings"]');
+    await expect(settingsLink).toBeVisible();
+    await expect(settingsLink).not.toHaveClass(/active-nav-item/);
+  });
+
+  test('Dedicated Page: Add User workflow at /settings/users/create occupies full main content area', async ({ page }) => {
+    await page.goto('/settings/users');
+
+    // Click Add New User button
+    await page.click('text=إضافة مستخدم جديد');
+    await expect(page).toHaveURL(/.*settings\/users\/create/);
+
+    // Verify it is a dedicated page (not a modal)
+    await expect(page.locator('main h1')).toContainText('إضافة مستخدم جديد للنظام');
+    await expect(page.locator('nav[aria-label="مسار التنقل"]')).toBeVisible();
+
+    // Fill form
+    await page.fill('input[formControlName="fullName"]', 'سارة أحمد كاشير');
+    await page.fill('input[formControlName="phoneNumber"]', '01022334455');
+    await page.fill('input[formControlName="password"]', 'Password@1234');
+
+    // Toggle Products section
+    await page.click('text=دليل المنتجات والباركود');
+
+    // Submit
+    await page.click('button[type="submit"]');
+
+    // Should redirect back to /settings/users
+    await expect(page).toHaveURL(/.*settings\/users$/);
+    await expect(page.locator('text=سارة أحمد كاشير')).toBeVisible();
+  });
+
+  test('Dedicated Page: Edit User workflow at /settings/users/:id/edit', async ({ page }) => {
+    await page.goto('/settings/users/2/edit');
+    await page.waitForLoadState('networkidle');
+
+    // Verify dedicated page title and breadcrumbs
+    await expect(page.locator('main h1')).toContainText('تعديل بيانات المستخدم الأساسية');
+    await expect(page.locator('input[formControlName="fullName"]')).toHaveValue('أحمد كاشير');
+
+    // Edit full name
+    await page.fill('input[formControlName="fullName"]', 'أحمد كاشير الفرع الرئيسي');
+    await page.click('button[type="submit"]');
+
+    // Redirects to list and shows updated name
+    await expect(page).toHaveURL(/.*settings\/users$/);
+    await expect(page.locator('text=أحمد كاشير الفرع الرئيسي')).toBeVisible();
+  });
+
+  test('Dedicated Page: Edit Permissions workflow at /settings/users/:id/permissions', async ({ page }) => {
+    await page.goto('/settings/users/2/permissions');
+    await page.waitForLoadState('networkidle');
+
+    // Verify dedicated page title
+    await expect(page.locator('main h1')).toContainText('صلاحيات الوصول لأقسام النظام');
+    await expect(page.locator('text=أحمد كاشير')).toBeVisible();
+
+    // Toggle Inventory section
+    await page.click('text=مراقبة المخزون والتنبيهات');
+
+    // Save permissions
+    await page.click('button:has-text("حفظ الصلاحيات المحددة")');
+
+    // Redirects back to list
+    await expect(page).toHaveURL(/.*settings\/users$/);
+  });
+});
