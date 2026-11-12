@@ -51,6 +51,11 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int?>("DeletedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -72,6 +77,11 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -85,6 +95,10 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("Username")
                         .IsUnique();
@@ -535,6 +549,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ReceivedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ReceivedByUserId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -553,9 +570,13 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CancelledByUserId");
 
+                    b.HasIndex("CreatedByUserId");
+
                     b.HasIndex("InvoiceNumber")
                         .IsUnique()
                         .HasDatabaseName("UX_PurchaseInvoices_InvoiceNumber");
+
+                    b.HasIndex("ReceivedByUserId");
 
                     b.HasIndex("SupplierId", "InvoiceDate")
                         .HasDatabaseName("IX_PurchaseInvoices_SupplierId_InvoiceDate");
@@ -1050,6 +1071,41 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("SystemAuthSettings", (string)null);
                 });
 
+            modelBuilder.Entity("PosSystem.Domain.Entities.UserSectionPermission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int?>("AssignedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SectionKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("UserId", "SectionKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserSectionPermissions_UserId_SectionKey");
+
+                    b.ToTable("UserSectionPermissions", (string)null);
+                });
+
             modelBuilder.Entity("PosSystem.Domain.Entities.Barcode", b =>
                 {
                     b.HasOne("PosSystem.Domain.Entities.BarcodeReservation", "Reservation")
@@ -1161,12 +1217,26 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CancelledByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("PosSystem.Domain.Entities.AppUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PosSystem.Domain.Entities.AppUser", "ReceivedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReceivedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("PosSystem.Domain.Entities.Supplier", "Supplier")
                         .WithMany()
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("CancelledByUser");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("ReceivedByUser");
 
                     b.Navigation("Supplier");
                 });
@@ -1285,6 +1355,28 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("SalesInvoice");
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.UserSectionPermission", b =>
+                {
+                    b.HasOne("PosSystem.Domain.Entities.AppUser", "AssignedByUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PosSystem.Domain.Entities.AppUser", "User")
+                        .WithMany("SectionPermissions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("AssignedByUser");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("PosSystem.Domain.Entities.AppUser", b =>
+                {
+                    b.Navigation("SectionPermissions");
                 });
 
             modelBuilder.Entity("PosSystem.Domain.Entities.BarcodeReservation", b =>

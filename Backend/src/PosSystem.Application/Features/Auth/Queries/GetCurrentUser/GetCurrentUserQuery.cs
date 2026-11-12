@@ -29,13 +29,34 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
 
         var user = await _context.AppUsers
             .AsNoTracking()
+            .Include(u => u.SectionPermissions)
             .FirstOrDefaultAsync(u => u.Id == currentUserId.Value, cancellationToken);
 
         if (user == null)
         {
-            return new UserProfileDto(currentUserId.Value, "System", Roles.Admin, true, DateTime.UtcNow);
+            return new UserProfileDto(
+                currentUserId.Value,
+                "المدير العام",
+                "01004799796",
+                Roles.Admin,
+                true,
+                Sections.All.ToList(),
+                DateTime.UtcNow,
+                "System");
         }
 
-        return new UserProfileDto(user.Id, user.Username, Roles.Admin, user.IsActive, user.CreatedAtUtc);
+        var assignedSections = user.Role == Roles.Admin
+            ? Sections.All.ToList()
+            : user.SectionPermissions.Select(p => p.SectionKey).Distinct().ToList();
+
+        return new UserProfileDto(
+            user.Id,
+            string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName,
+            user.PhoneNumber,
+            user.Role,
+            user.IsActive,
+            assignedSections,
+            user.CreatedAtUtc,
+            user.Username);
     }
 }

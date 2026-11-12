@@ -16,7 +16,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Product catalog management and barcode generation for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Products")]
 public class ProductsController : ApiControllerBase
 {
     /// <summary>

@@ -9,6 +9,7 @@ namespace PosSystem.Application.Common.Interfaces;
 public interface IApplicationDbContext
 {
     DbSet<AppUser> AppUsers { get; }
+    DbSet<UserSectionPermission> UserSectionPermissions { get; }
     DbSet<SystemAuthSetting> SystemAuthSettings { get; }
     DbSet<Supplier> Suppliers { get; }
     DbSet<Category> Categories { get; }

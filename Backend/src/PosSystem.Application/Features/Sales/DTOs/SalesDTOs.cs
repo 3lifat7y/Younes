@@ -32,7 +32,9 @@ public record SalesInvoiceDetailsDto(
     string Status,
     string PaymentStatus,
     string? CustomerName,
-    IReadOnlyList<SalesInvoiceItemDetailDto> Items);
+    IReadOnlyList<SalesInvoiceItemDetailDto> Items,
+    string? CashierUserName = null,
+    string? CashierPhoneNumber = null);
 
 public record SalesReportInvoiceItemDto(
     int ProductId,

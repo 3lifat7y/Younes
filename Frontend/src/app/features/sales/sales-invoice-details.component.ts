@@ -107,7 +107,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         </div>
 
         <!-- Invoice Metadata Overview Panel -->
-        <div class="p-5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="p-5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
           <!-- Cairo Local Date & Time -->
           <div class="space-y-1">
             <span class="text-[#B9AFC2] font-medium">تاريخ ووقت الفاتورة (القاهرة):</span>
@@ -127,6 +127,22 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <p class="text-[10px] text-[#4ADE80]">عميل مسجل في الدليل</p>
             } @else {
               <p class="text-[10px] text-[#B9AFC2]">مبيعات نقدية فورية</p>
+            }
+          </div>
+
+          <!-- Cashier / Attributed Operator -->
+          <div class="space-y-1">
+            <span class="text-[#B9AFC2] font-medium">مسؤول البيع (الكاشير):</span>
+            <p class="font-bold text-[#F2BE45] text-sm flex items-center gap-1.5">
+              <span>👤</span>
+              <span>{{ invoice()?.cashierUserName || 'المدير العام (سجل موروث)' }}</span>
+            </p>
+            @if (invoice()?.cashierPhoneNumber) {
+              <p class="text-[10px] text-[#B9AFC2] font-mono" dir="ltr">
+                {{ invoice()?.cashierPhoneNumber }}
+              </p>
+            } @else {
+              <p class="text-[10px] text-[#B9AFC2]">حساب تشغيل معتمد</p>
             }
           </div>
 

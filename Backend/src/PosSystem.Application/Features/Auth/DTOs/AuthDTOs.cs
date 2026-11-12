@@ -2,15 +2,22 @@ namespace PosSystem.Application.Features.Auth.DTOs;
 
 public record LoginResponseDto(
     string Token,
-    string Username,
+    int UserId,
+    string FullName,
+    string PhoneNumber,
     string Role,
-    DateTime ExpiresAtUtc
+    IReadOnlyList<string> AssignedSections,
+    DateTime ExpiresAtUtc,
+    string Username = ""
 );
 
 public record UserProfileDto(
     int Id,
-    string Username,
+    string FullName,
+    string PhoneNumber,
     string Role,
     bool IsActive,
-    DateTime CreatedAtUtc
+    IReadOnlyList<string> AssignedSections,
+    DateTime CreatedAtUtc,
+    string Username = ""
 );

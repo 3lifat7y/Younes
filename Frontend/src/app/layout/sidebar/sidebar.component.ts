@@ -1,8 +1,9 @@
-import { Component, input, output, inject } from '@angular/core';
+import { Component, input, output, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { PwaService } from '../../core/services/pwa.service';
+import { AuthService } from '../../core/services/auth.service';
 
 export interface NavItem {
   label: string;
@@ -12,6 +13,8 @@ export interface NavItem {
   safeIconSvg?: SafeHtml;
   badge?: string;
   badgeVariant?: 'warning' | 'danger' | 'info';
+  section?: string;
+  adminOnly?: boolean;
 }
 
 export interface NavSection {
@@ -23,7 +26,7 @@ export interface NavSection {
  * Global Navigation Sidebar Component
  * Implements organized navigation sections in Dark Purple (#1C1426) with Golden Yellow (#F2BE45)
  * active indicators, collapsible width with smooth transition, top toggle button matching Navbar height (h-16),
- * and prominent Arabic brand typography "يونس".
+ * prominent Arabic brand typography "يونس", and coarse-grained section-based authorization filtering.
  */
 @Component({
   selector: 'app-sidebar',
@@ -45,7 +48,6 @@ export interface NavSection {
           <div class="flex items-center gap-2.5 overflow-hidden">
             <div class="w-9 h-9 rounded-xl bg-[#F2BE45] p-0.5 flex items-center justify-center flex-shrink-0">
               <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
-                <!-- Perfume Bottle Vector Icon -->
                 <img
                   src="assets/images/younes-logo.png"
                   alt="شعار يونس"
@@ -69,12 +71,10 @@ export interface NavSection {
             [attr.aria-label]="isMobileDrawer() ? 'إغلاق القائمة' : 'طي القائمة الجانبية'"
           >
             @if (isMobileDrawer()) {
-              <!-- Close (X) icon for mobile drawer -->
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
             } @else {
-              <!-- In RTL layout, arrow points right towards margin to collapse -->
               <svg class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
               </svg>
@@ -90,7 +90,6 @@ export interface NavSection {
               title="توسيع القائمة الجانبية"
               aria-label="توسيع القائمة الجانبية"
             >
-              <!-- In RTL layout, sidebar is pinned to the right; to expand into the viewport, arrow points left -->
               <svg class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
               </svg>
@@ -99,9 +98,9 @@ export interface NavSection {
         }
       </div>
 
-      <!-- Scrollable Navigation Links Grouped into Clear Arabic Sections -->
+      <!-- Scrollable Navigation Links Grouped into Filtered Arabic Sections -->
       <nav class="flex-1 overflow-y-auto px-2.5 py-2 pb-6 space-y-2 focus:outline-none touch-scroll hide-scrollbar">
-        @for (section of navSections; track section.title; let sIdx = $index) {
+        @for (section of visibleSections(); track section.title; let sIdx = $index) {
           <div class="space-y-1">
             <!-- Section Header (Only visible when expanded or mobile drawer) -->
             @if (isMobileDrawer() || !collapsed()) {
@@ -111,7 +110,6 @@ export interface NavSection {
               </div>
             } @else {
               @if (sIdx > 0) {
-                <!-- Subtle divider in collapsed mode -->
                 <div class="my-1.5 mx-2 border-t border-[#453157]/40"></div>
               }
             }
@@ -179,8 +177,6 @@ export interface NavSection {
           </div>
         }
       </nav>
-
-
     </aside>
   `,
   styles: [`
@@ -201,18 +197,21 @@ export interface NavSection {
 export class SidebarComponent {
   private readonly sanitizer = inject(DomSanitizer);
   readonly pwa = inject(PwaService);
+  readonly authService = inject(AuthService);
+
   readonly collapsed = input<boolean>(false);
   readonly isMobileDrawer = input<boolean>(false);
   readonly toggleCollapse = output<void>();
   readonly navItemClick = output<NavItem>();
 
-  readonly navSections: NavSection[] = [
+  readonly allNavSections: NavSection[] = [
     {
       title: 'الرئيسية',
       items: [
         {
           label: 'الرئيسية',
           route: '/dashboard',
+          section: 'Dashboard',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>'
         }
       ]
@@ -223,21 +222,25 @@ export class SidebarComponent {
         {
           label: 'نقطة البيع (الكاشير)',
           route: '/pos',
+          section: 'Sales',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>'
         },
         {
           label: 'سجل المبيعات',
           route: '/sales',
+          section: 'Sales',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>'
         },
         {
           label: 'أجل المبيعات',
           route: '/sales/credit',
+          section: 'Sales',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>'
         },
         {
           label: 'المرتجعات',
           route: '/returns',
+          section: 'Sales',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>'
         }
       ]
@@ -248,16 +251,19 @@ export class SidebarComponent {
         {
           label: 'دليل المنتجات',
           route: '/products',
+          section: 'Products',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>'
         },
         {
           label: 'التصنيفات',
           route: '/categories',
+          section: 'Categories',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>'
         },
         {
           label: 'مراقبة المخزون',
           route: '/inventory',
+          section: 'Inventory',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2m0 10V7m6 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>'
         }
       ]
@@ -268,11 +274,13 @@ export class SidebarComponent {
         {
           label: 'المشتريات والتوريد',
           route: '/purchases',
+          section: 'Purchases',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2m-4-1v8m0 0l3-3m-3 3L9 8m-5 5h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293h3.172a1 1 0 00.707-.293l2.414-2.414A1 1 0 0116.586 13H19"/></svg>'
         },
         {
           label: 'الموردين',
           route: '/suppliers',
+          section: 'Purchases',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>'
         }
       ]
@@ -283,6 +291,7 @@ export class SidebarComponent {
         {
           label: 'سجل العملاء',
           route: '/customers',
+          section: 'Customers',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>'
         }
       ]
@@ -293,26 +302,50 @@ export class SidebarComponent {
         {
           label: 'إعدادات النظام',
           route: '/settings',
+          section: 'Settings',
           iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>'
+        },
+        {
+          label: 'إدارة المستخدمين',
+          route: '/settings/users',
+          adminOnly: true,
+          iconSvg: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>'
         }
       ]
     }
   ];
 
+  readonly visibleSections = computed(() => {
+    const isAdmin = this.authService.isAdmin();
+    return this.allNavSections
+      .map(sec => ({
+        ...sec,
+        items: sec.items.filter(item => {
+          if (item.adminOnly) {
+            return isAdmin;
+          }
+          if (item.section) {
+            return this.authService.hasSection(item.section);
+          }
+          return true;
+        })
+      }))
+      .filter(sec => sec.items.length > 0);
+  });
+
   private readonly exactMatchOptions = Object.freeze({ exact: true });
   private readonly defaultMatchOptions = Object.freeze({ exact: false });
 
   constructor() {
-    for (const section of this.navSections) {
+    for (const section of this.allNavSections) {
       for (const item of section.items) {
         item.safeIconSvg = this.sanitizer.bypassSecurityTrustHtml(item.iconSvg);
       }
     }
   }
 
-  /** Flat list of all nav items for backwards compatibility and easy lookup */
   get navItems(): NavItem[] {
-    return this.navSections.flatMap(s => s.items);
+    return this.visibleSections().flatMap(s => s.items);
   }
 
   onNavItemClick(item: NavItem): void {
@@ -323,17 +356,10 @@ export class SidebarComponent {
     return this.sanitizer.bypassSecurityTrustHtml(svg);
   }
 
-  /**
-   * RouterLinkActive configuration:
-   * Enforces exact matching for parent routes that have sibling menu items sharing their prefix
-   * (e.g. /sales vs /sales/credit) to prevent simultaneous active selections.
-   */
   getRouterLinkActiveOptions(route: string): { exact: boolean } {
     return (route === '/sales' || route === '/dashboard' || route === '/pos')
       ? this.exactMatchOptions
       : this.defaultMatchOptions;
-
-
   }
 
   getBadgeClass(variant?: 'warning' | 'danger' | 'info'): string {

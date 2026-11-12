@@ -42,6 +42,8 @@ export interface SalesInvoiceDetailsDto {
   paymentStatus: string;
   customerName?: string | null;
   items: SalesInvoiceItemDetailDto[];
+  cashierUserName?: string | null;
+  cashierPhoneNumber?: string | null;
 }
 
 export type SalesPeriodFilter = 'daily' | 'weekly' | 'monthly' | 'custom';

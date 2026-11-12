@@ -22,20 +22,30 @@ public class JwtTokenService : IJwtTokenService
 
     public (string Token, DateTime ExpiresAtUtc) GenerateSystemToken()
     {
-        return GenerateToken(1, "System", Roles.Admin);
+        return GenerateToken(1, "System", "المدير العام", "01004799796", Roles.Admin, Sections.All);
     }
 
-    public (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user)
+    public (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user, IEnumerable<string>? sections = null)
     {
-        return GenerateToken(user.Id, user.Username, user.Role);
+        var sectionList = sections?.ToList() ?? (user.Role == Roles.Admin
+            ? Sections.All.ToList()
+            : user.SectionPermissions.Select(p => p.SectionKey).ToList());
+
+        return GenerateToken(user.Id, user.Username, user.FullName, user.PhoneNumber, user.Role, sectionList);
     }
 
-    private (string Token, DateTime ExpiresAtUtc) GenerateToken(int userId, string username, string role)
+    private (string Token, DateTime ExpiresAtUtc) GenerateToken(
+        int userId,
+        string username,
+        string fullName,
+        string phoneNumber,
+        string role,
+        IEnumerable<string> sections)
     {
         var secretKey = _configuration["Jwt:SecretKey"] ?? "YounesPerfumesAndCosmeticsPOSDefaultDevSecretKey20261105!";
         var issuer = _configuration["Jwt:Issuer"] ?? "PosSystem.Api";
         var audience = _configuration["Jwt:Audience"] ?? "PosSystem.Client";
-        var expiryHours = int.TryParse(_configuration["Jwt:ExpiryHours"], out var hours) ? hours : 8;
+        var expiryHours = int.TryParse(_configuration["Jwt:ExpiryHours"], out var hours) ? hours : 12;
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -45,10 +55,17 @@ public class JwtTokenService : IJwtTokenService
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
-            new(ClaimTypes.Name, username),
+            new(ClaimTypes.Name, string.IsNullOrWhiteSpace(fullName) ? username : fullName),
+            new("username", username),
             new(ClaimTypes.Role, role),
+            new(ClaimTypes.MobilePhone, phoneNumber ?? string.Empty),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+
+        foreach (var section in sections)
+        {
+            claims.Add(new Claim("section", section));
+        }
 
         var tokenDescriptor = new SecurityTokenDescriptor
         {

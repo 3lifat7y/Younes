@@ -20,6 +20,18 @@ public class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
         builder.HasIndex(u => u.Username)
             .IsUnique();
 
+        builder.Property(u => u.PhoneNumber)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.HasIndex(u => u.PhoneNumber)
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
+
+        builder.Property(u => u.FullName)
+            .HasMaxLength(100)
+            .IsRequired();
+
         builder.Property(u => u.PasswordHash)
             .HasMaxLength(500)
             .IsRequired();
@@ -49,5 +61,10 @@ public class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
 
         // Global soft-delete query filter
         builder.HasQueryFilter(u => !u.IsDeleted);
+
+        builder.HasMany(u => u.SectionPermissions)
+            .WithOne(p => p.User)
+            .HasForeignKey(p => p.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

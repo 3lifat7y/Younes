@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using PosSystem.Application.Common.Interfaces;
+using PosSystem.Domain.Constants;
 using PosSystem.Infrastructure.Persistence;
 using PosSystem.Infrastructure.Persistence.Interceptors;
 using PosSystem.Infrastructure.Services;
@@ -103,7 +104,16 @@ public static class DependencyInjection
             };
         });
 
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            foreach (var section in Sections.All)
+            {
+                options.AddPolicy($"Section.{section}", policy =>
+                    policy.RequireAssertion(context =>
+                        context.User.IsInRole(Roles.Admin) ||
+                        context.User.HasClaim(c => c.Type == "section" && c.Value == section)));
+            }
+        });
 
         return services;
     }

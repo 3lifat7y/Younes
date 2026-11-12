@@ -28,6 +28,7 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             .AsNoTracking()
             .Include(i => i.Items)
             .Include(i => i.Customer)
+            .Include(i => i.CashierUser)
             .FirstOrDefaultAsync(i => i.Id == request.Id, cancellationToken);
 
         if (invoice == null)
@@ -43,6 +44,9 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             i.SellingPricePerUnit,
             i.LineTotal)).ToList();
 
+        var cashierName = invoice.CashierUser?.FullName
+            ?? (!string.IsNullOrWhiteSpace(invoice.CashierUser?.Username) ? invoice.CashierUser.Username : "المدير العام (سجل موروث)");
+
         return new SalesInvoiceDetailsDto(
             invoice.Id,
             invoice.InvoiceNumber,
@@ -53,6 +57,8 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             invoice.Status,
             invoice.PaymentStatus,
             invoice.Customer?.Name,
-            itemDtos);
+            itemDtos,
+            cashierName,
+            invoice.CashierUser?.PhoneNumber);
     }
 }

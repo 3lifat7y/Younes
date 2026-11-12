@@ -14,7 +14,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Management of product categories for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Categories")]
 public class CategoriesController : ApiControllerBase
 {
     /// <summary>

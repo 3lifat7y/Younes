@@ -9,7 +9,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Sales return processing, inventory restocking, and customer refunds for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Sales")]
 public class ReturnsController : ApiControllerBase
 {
     /// <summary>

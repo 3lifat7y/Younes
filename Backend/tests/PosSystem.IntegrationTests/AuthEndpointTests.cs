@@ -105,20 +105,13 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
         var userRes = await _client.SendAsync(userReq);
         userRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
-        // Obsolete change-password endpoint
-        using var passReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-password");
-        passReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        passReq.Content = JsonContent.Create(new { currentPassword = "old", newPassword = "new" });
-        var passRes = await _client.SendAsync(passReq);
-        passRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
-
         // Obsolete cashier-pin alias endpoint
         var aliasRes = await _client.PostAsJsonAsync("/api/v1/auth/cashier-pin", new { pin = "123456" });
         aliasRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
-    public async Task SwaggerDocument_ShouldVerify_SharedPinOnly_And_NoUsernamePasswordContracts()
+    public async Task SwaggerDocument_ShouldVerify_AuthenticationContracts()
     {
         // Fetch Swagger schema
         var response = await _client.GetAsync("/swagger/v1/swagger.json");
@@ -134,27 +127,17 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
 
         pathMap.ContainsKey("/api/v1/auth/login").Should().BeTrue();
         pathMap["/api/v1/auth/login"].TryGetProperty("post", out _).Should().BeTrue();
+        pathMap.ContainsKey("/api/v1/auth/change-password").Should().BeTrue();
 
         // Verify obsolete paths are completely absent from Swagger
         pathMap.ContainsKey("/api/v1/auth/change-username").Should().BeFalse();
-        pathMap.ContainsKey("/api/v1/auth/change-password").Should().BeFalse();
         pathMap.ContainsKey("/api/v1/auth/cashier-pin").Should().BeFalse();
         pathMap.ContainsKey("/api/v1/settings/cashier-pin").Should().BeFalse();
 
-        // 2. Verify Login request schema has exactly ONE property: "pin"
+        // 2. Verify Login request schema exists
         var components = root.GetProperty("components");
         var schemas = components.GetProperty("schemas");
-        schemas.TryGetProperty("LoginRequest", out var loginSchema).Should().BeTrue();
-        var properties = loginSchema.GetProperty("properties");
-
-        var propNames = properties.EnumerateObject().Select(p => p.Name.ToLowerInvariant()).ToList();
-        propNames.Should().ContainSingle().Which.Should().Be("pin");
-
-        // Verify no username or password schemas exist in Swagger
-        schemas.TryGetProperty("LoginCommand", out _).Should().BeFalse();
-        schemas.TryGetProperty("ChangeUsernameCommand", out _).Should().BeFalse();
-        schemas.TryGetProperty("ChangePasswordCommand", out _).Should().BeFalse();
-        schemas.TryGetProperty("UnifiedLoginRequest", out _).Should().BeFalse();
+        schemas.TryGetProperty("LoginRequest", out _).Should().BeTrue();
     }
 
     private async Task<string> AuthenticateWithPinAsync(string pin)

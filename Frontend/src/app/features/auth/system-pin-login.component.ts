@@ -106,59 +106,88 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
               تسجيل الدخول إلى النظام
             </h2>
             <p class="text-xs sm:text-sm text-[#B9AFC2] mt-0.5 sm:mt-1.5 leading-relaxed font-sans">
-              أدخل رمز PIN المشترك (6 إلى 8 أرقام) للوصول إلى النظام
+              أدخل رقم الهاتف المحمول وكلمة المرور لمتابعة العمل
             </p>
           </div>
 
-          <!-- PIN Login Form -->
+          <!-- Phone & Password Login Form -->
           <form
             [formGroup]="loginForm"
             (ngSubmit)="onFormSubmit($event)"
             [class.animate-shake]="shakeError()"
-            class="space-y-2.5 sm:space-y-3.5 lg:space-y-4"
+            class="space-y-3 sm:space-y-4"
           >
-            <!-- Single PIN Input Field -->
+            <!-- Phone Number Input Field -->
             <div>
-              <label for="pinInput" class="block text-xs sm:text-sm font-semibold text-[#F2BE45] mb-1 sm:mb-1.5 lg:mb-2 text-right font-sans">
-                رمز PIN المشترك <span class="text-[#EF4444]">*</span>
+              <label for="phoneInput" class="block text-xs sm:text-sm font-semibold text-[#F2BE45] mb-1 sm:mb-1.5 text-right font-sans">
+                رقم الهاتف المحمول <span class="text-[#EF4444]">*</span>
               </label>
 
               <div class="relative flex items-center">
-                <!-- Single PIN Input: English numerals 0-9, centered, password/text toggle -->
                 <input
-                  id="pinInput"
-                  formControlName="pin"
-                  [type]="showPlainPin() ? 'text' : 'password'"
-                  inputmode="numeric"
-                  pattern="[0-9]*"
-                  autocomplete="current-password"
-                  maxlength="8"
-                  (keydown)="onKeydown($event)"
-                  placeholder="••••••"
+                  id="phoneInput"
+                  formControlName="phoneNumber"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="username"
+                  placeholder="01004799796"
                   dir="ltr"
-                  class="w-full px-10 py-2 sm:px-12 sm:py-3 lg:py-3.5 bg-[#120B1A] border rounded-xl text-[#F4EFF8] font-mono tracking-widest text-center text-lg sm:text-xl placeholder-[#B9AFC2]/30 transition-all focus:outline-none"
+                  class="w-full pl-4 pr-10 py-2 sm:py-2.5 bg-[#120B1A] border rounded-xl text-[#F4EFF8] font-mono text-left text-sm sm:text-base placeholder-[#B9AFC2]/30 transition-all focus:outline-none"
                   [ngClass]="{
-                    'border-[#EF4444] focus:border-[#EF4444] focus:ring-1 focus:ring-[#EF4444]': hasValidationError() || errorMessage(),
-                    'border-[#453157] focus:border-[#F2BE45] focus:ring-1 focus:ring-[#F2BE45]': !hasValidationError() && !errorMessage()
+                    'border-[#EF4444] focus:border-[#EF4444] focus:ring-1 focus:ring-[#EF4444]': hasPhoneError() || errorMessage(),
+                    'border-[#453157] focus:border-[#F2BE45] focus:ring-1 focus:ring-[#F2BE45]': !hasPhoneError() && !errorMessage()
                   }"
                 />
 
-                <!-- Right Side: Lock Icon Indicator -->
+                <div class="absolute right-3 top-1/2 -translate-y-1/2 text-[#D99B32] pointer-events-none">
+                  <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  </svg>
+                </div>
+              </div>
+
+              @if (hasPhoneError()) {
+                <p class="text-[11px] text-[#EF4444] mt-1 text-right font-sans">
+                  يرجى إدخال رقم هاتف محمول مصري صحيح (11 رقماً يبدأ بـ 01).
+                </p>
+              }
+            </div>
+
+            <!-- Password Input Field -->
+            <div>
+              <label for="passwordInput" class="block text-xs sm:text-sm font-semibold text-[#F2BE45] mb-1 sm:mb-1.5 text-right font-sans">
+                كلمة المرور <span class="text-[#EF4444]">*</span>
+              </label>
+
+              <div class="relative flex items-center">
+                <input
+                  id="passwordInput"
+                  formControlName="password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                  dir="ltr"
+                  class="w-full pl-10 pr-10 py-2 sm:py-2.5 bg-[#120B1A] border rounded-xl text-[#F4EFF8] font-mono text-left text-sm sm:text-base placeholder-[#B9AFC2]/30 transition-all focus:outline-none"
+                  [ngClass]="{
+                    'border-[#EF4444] focus:border-[#EF4444] focus:ring-1 focus:ring-[#EF4444]': hasPasswordError() || errorMessage(),
+                    'border-[#453157] focus:border-[#F2BE45] focus:ring-1 focus:ring-[#F2BE45]': !hasPasswordError() && !errorMessage()
+                  }"
+                />
+
                 <div class="absolute right-3 top-1/2 -translate-y-1/2 text-[#D99B32] pointer-events-none">
                   <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
                 </div>
 
-                <!-- Left Side: Show/Hide PIN Control -->
                 <button
                   type="button"
-                  (click)="toggleShowPin()"
-                  class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] p-1.5 rounded-lg transition-colors focus:outline-none"
-                  title="إظهار / إخفاء الرمز"
-                  aria-label="إظهار أو إخفاء رمز PIN"
+                  (click)="toggleShowPassword()"
+                  class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#F2BE45] p-1 rounded-lg transition-colors focus:outline-none"
+                  title="إظهار / إخفاء كلمة المرور"
+                  aria-label="إظهار أو إخفاء كلمة المرور"
                 >
-                  @if (showPlainPin()) {
+                  @if (showPassword()) {
                     <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
                     </svg>
@@ -171,33 +200,34 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
                 </button>
               </div>
 
-              <!-- Error Message: Validation or Authentication Feedback Directly Below Input -->
-              @if (errorMessage()) {
-                <p class="text-xs text-[#EF4444] mt-1.5 font-medium animate-fade-in flex items-center justify-center gap-1.5 text-center font-sans">
-                  <span class="text-sm">⚠️</span>
-                  <span>{{ errorMessage() }}</span>
-                </p>
-              } @else if (hasValidationError()) {
-                <p class="text-xs text-[#EF4444] mt-1.5 font-medium animate-fade-in flex items-center justify-center gap-1.5 text-center font-sans">
-                  <span class="text-sm">⚠️</span>
-                  <span>يجب أن يتكون رمز PIN من 6 إلى 8 أرقام رقمية فقط.</span>
-                </p>
-              }
-
-              <!-- Rate Limit Cooldown Notice (HTTP 429) -->
-              @if (cooldownSeconds() > 0) {
-                <p class="text-xs text-[#F59E0B] mt-1.5 font-medium flex items-center justify-center gap-1.5 text-center font-sans">
-                  <span>⏳</span>
-                  <span>تم تجاوز عدد المحاولات. يرجى الانتظار {{ cooldownSeconds() }} ثانية...</span>
+              @if (hasPasswordError()) {
+                <p class="text-[11px] text-[#EF4444] mt-1 text-right font-sans">
+                  كلمة المرور مطلوبة (6 أحرف على الأقل).
                 </p>
               }
             </div>
+
+            <!-- Error Feedback Directly Below Inputs -->
+            @if (errorMessage()) {
+              <p class="text-xs text-[#EF4444] mt-1 font-medium animate-fade-in flex items-center justify-center gap-1.5 text-center font-sans">
+                <span class="text-sm">⚠️</span>
+                <span>{{ errorMessage() }}</span>
+              </p>
+            }
+
+            <!-- Rate Limit Cooldown Notice (HTTP 429) -->
+            @if (cooldownSeconds() > 0) {
+              <p class="text-xs text-[#F59E0B] mt-1 font-medium flex items-center justify-center gap-1.5 text-center font-sans">
+                <span>⏳</span>
+                <span>تم تجاوز عدد المحاولات. يرجى الانتظار {{ cooldownSeconds() }} ثانية...</span>
+              </p>
+            }
 
             <!-- Prominent Golden Submit Button -->
             <button
               type="submit"
               [disabled]="loginForm.invalid || isLoading() || cooldownSeconds() > 0"
-              class="w-full mt-2 sm:mt-4 lg:mt-6 py-2.5 sm:py-3.5 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm lg:text-base text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] transition-all duration-150 shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-sans"
+              class="w-full mt-3 sm:mt-5 py-2.5 sm:py-3.5 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm lg:text-base text-[#1C1426] bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] transition-all duration-150 shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none focus:outline-none focus:ring-2 focus:ring-[#F2BE45] font-sans"
             >
               @if (isLoading()) {
                 <svg class="animate-spin w-4 h-4 sm:w-5 sm:h-5 text-[#1C1426]" fill="none" viewBox="0 0 24 24">
@@ -206,7 +236,7 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
                 </svg>
                 <span>جاري التحقق...</span>
               } @else {
-                <span>دخول النظام (Enter)</span>
+                <span>تسجيل الدخول (Enter)</span>
               }
             </button>
           </form>
@@ -512,10 +542,11 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
   private ptrTeardown?: () => void;
 
   readonly loginForm: FormGroup = this.fb.group({
-    pin: ['', [Validators.required, Validators.pattern(/^[0-9]{6,8}$/)]]
+    phoneNumber: ['', [Validators.required, Validators.pattern(/^(?:\+?20|0020)?0?1[0125][0-9]{8}$/)]],
+    password: ['', [Validators.required, Validators.minLength(6)]]
   });
 
-  readonly showPlainPin = signal<boolean>(false);
+  readonly showPassword = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
   readonly shakeError = signal<boolean>(false);
   readonly errorMessage = signal<string>('');
@@ -550,10 +581,6 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
     }
   }
 
-  get pinValue(): string {
-    return this.loginForm.get('pin')?.value || '';
-  }
-
   isLocked(): boolean {
     return this.lockService.isLocked();
   }
@@ -566,58 +593,18 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
     return this.lockService.lockedAtCairo();
   }
 
-  hasValidationError(): boolean {
-    const control = this.loginForm.get('pin');
+  hasPhoneError(): boolean {
+    const control = this.loginForm.get('phoneNumber');
     return !!(control && control.invalid && (control.dirty || control.touched));
   }
 
-  toggleShowPin(): void {
-    this.showPlainPin.update(show => !show);
+  hasPasswordError(): boolean {
+    const control = this.loginForm.get('password');
+    return !!(control && control.invalid && (control.dirty || control.touched));
   }
 
-  onKeydown(event: KeyboardEvent): void {
-    this.clearError();
-
-    // Allow navigation and editing control keys
-    const allowedNavigationKeys = [
-      'Backspace',
-      'Delete',
-      'ArrowLeft',
-      'ArrowRight',
-      'Tab',
-      'Home',
-      'End'
-    ];
-
-    if (allowedNavigationKeys.includes(event.key)) {
-      return;
-    }
-
-    // Enter key submits form only if valid
-    if (event.key === 'Enter') {
-      if (this.loginForm.valid && !this.isLoading() && this.cooldownSeconds() === 0) {
-        // Let form submission handle it
-        return;
-      }
-      event.preventDefault();
-      if (this.loginForm.invalid) {
-        this.loginForm.markAllAsTouched();
-        this.triggerErrorAnimation('يجب أن يتكون رمز PIN من 6 إلى 8 أرقام.');
-      }
-      return;
-    }
-
-    // Escape clears PIN
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.clearPin();
-      return;
-    }
-
-    // Block non-numeric characters (desktop physical keyboard safeguard)
-    if (!/^[0-9]$/.test(event.key)) {
-      event.preventDefault();
-    }
+  toggleShowPassword(): void {
+    this.showPassword.update(show => !show);
   }
 
   onFormSubmit(event: Event): void {
@@ -625,18 +612,11 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
 
     if (this.loginForm.invalid || this.isLoading() || this.cooldownSeconds() > 0) {
       this.loginForm.markAllAsTouched();
-      if (this.pinValue.length < 6) {
-        this.triggerErrorAnimation('يجب أن يتكون رمز PIN من 6 إلى 8 أرقام.');
-      }
+      this.triggerErrorAnimation('يرجى إدخال رقم الهاتف وكلمة المرور بشكل صحيح.');
       return;
     }
 
-    this.submitPinLogin();
-  }
-
-  clearPin(): void {
-    this.clearError();
-    this.loginForm.get('pin')?.setValue('');
+    this.submitLogin();
   }
 
   clearError(): void {
@@ -644,22 +624,22 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
     this.shakeError.set(false);
   }
 
-  submitPinLogin(): void {
+  submitLogin(): void {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
-      this.triggerErrorAnimation('يجب أن يتكون رمز PIN من 6 إلى 8 أرقام.');
+      this.triggerErrorAnimation('يرجى التحقق من صحة رقم الهاتف وكلمة المرور.');
       return;
     }
 
-    const pin = this.pinValue.trim();
+    const { phoneNumber, password } = this.loginForm.value;
     this.isLoading.set(true);
     this.clearError();
 
-    this.authService.loginWithPin(pin).subscribe({
+    this.authService.loginWithPhone(phoneNumber.trim(), password).subscribe({
       next: () => {
         this.isLoading.set(false);
         this.lockService.unlockTerminal();
-        this.toastService.showSuccess('تم تسجيل الدخول بنجاح — مرحباً بك في نقطة البيع');
+        this.toastService.showSuccess('تم تسجيل الدخول بنجاح — مرحباً بك في يونس');
         this.redirectAfterLogin();
       },
       error: (error) => {
@@ -673,16 +653,16 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
     const status = error.status;
 
     if (status === 401) {
-      this.clearPin();
-      this.triggerErrorAnimation('رمز PIN غير صحيح. يرجى إعادة المحاولة.');
+      const detail = error.parsedError?.detail || error.error?.detail || 'رقم الهاتف أو كلمة المرور غير صحيحة.';
+      this.triggerErrorAnimation(detail);
     } else if (status === 429) {
       this.triggerErrorAnimation('تم تجاوز عدد المحاولات المسموح بها مؤقتاً.');
       this.startCooldown(30);
     } else if (status === 400) {
-      const detail = error.parsedError?.detail || error.error?.detail || 'يجب أن يتكون رمز PIN من 6 إلى 8 أرقام رقمية فقط.';
+      const detail = error.parsedError?.detail || error.error?.detail || 'بيانات الدخول غير صحيحة.';
       this.triggerErrorAnimation(detail);
     } else {
-      const msg = error.parsedError?.detail || error.error?.detail || 'تعذر التحقق من رمز PIN. يرجى التأكد من اتصال السيرفر.';
+      const msg = error.parsedError?.detail || error.error?.detail || 'تعذر التحقق من البيانات. يرجى التأكد من اتصال السيرفر.';
       this.triggerErrorAnimation(msg);
     }
   }
@@ -717,7 +697,8 @@ export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy
     const snapshot = this.restoration.getSnapshot();
     const queryReturnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
 
-    const destination = snapshot?.previousRoute || queryReturnUrl || '/dashboard';
+    const defaultRoute = this.authService.hasSection('Sales') ? '/pos' : '/dashboard';
+    const destination = snapshot?.previousRoute || queryReturnUrl || defaultRoute;
 
     // Clear snapshot after consuming
     this.restoration.clearSnapshot();

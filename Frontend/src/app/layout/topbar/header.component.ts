@@ -1,17 +1,18 @@
 import { Component, inject, output, HostListener, signal, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 
 /**
  * Topbar / Header Component
  * Persistent operational header displaying Store Identity, centered live Cairo clock
  * with separate English date & time, independent Dark/Light Mode toggle,
- * and unified Admin / Operator actions dropdown menu (Lock Terminal, Warehouses/Drafts F7, Install App PWA).
- * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/HEADER-AND-TOPBAR-PLAN.md
+ * and unified Admin / Operator actions dropdown menu (User identity, Lock Terminal, Warehouses/Drafts F7, Install App PWA, Logout).
  */
 @Component({
   selector: 'app-header',
@@ -80,12 +81,10 @@ import { ToastService } from '../../core/services/toast.service';
           data-testid="theme-toggle-button"
         >
           @if (theme.isDarkMode()) {
-            <!-- Sun Icon for switching to Light Mode -->
             <svg class="w-5 h-5 text-[#F2BE45] transition-transform duration-300 hover:rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
           } @else {
-            <!-- Moon Icon for switching to Dark Mode -->
             <svg class="w-5 h-5 text-[#D99B32] transition-transform duration-300 hover:-rotate-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
             </svg>
@@ -94,7 +93,7 @@ import { ToastService } from '../../core/services/toast.service';
 
         <!-- Admin Actions Dropdown Wrapper -->
         <div class="relative">
-          <!-- Dropdown Trigger Button: Admin · مشغّل ⌄ -->
+          <!-- Dropdown Trigger Button -->
           <button
             type="button"
             (click)="toggleDropdown($event)"
@@ -108,13 +107,15 @@ import { ToastService } from '../../core/services/toast.service';
             <span class="w-2 h-2 rounded-full bg-[#22C55E] shadow-[0_0_8px_rgba(34,197,94,0.6)] flex-shrink-0" aria-hidden="true"></span>
 
             <!-- Trigger Label -->
-            <span class="text-xs font-bold font-sans flex items-center gap-1">
-              <span class="text-[#F2BE45] font-bold">Admin</span>
+            <span class="text-xs font-bold font-sans flex items-center gap-1.5">
+              <span class="text-[#F2BE45] font-bold truncate max-w-[120px]">{{ authService.fullName() || 'المشغل' }}</span>
               <span class="text-[#B9AFC2] font-normal hidden min-[400px]:inline">·</span>
-              <span class="text-[#F4EFF8] font-medium hidden min-[400px]:inline">مشغّل</span>
+              <span class="text-[#F4EFF8] font-medium hidden min-[400px]:inline">
+                {{ authService.isAdmin() ? 'مشرف عام' : 'كاشير' }}
+              </span>
             </span>
 
-            <!-- Chevron indicator (rotates when opened) -->
+            <!-- Chevron indicator -->
             <svg
               class="w-4 h-4 text-[#B9AFC2] transition-transform duration-200 transform"
               [class.rotate-180]="isDropdownOpen()"
@@ -137,16 +138,20 @@ import { ToastService } from '../../core/services/toast.service';
             >
               <!-- Dropdown Header Info / Operator Status -->
               <div class="px-3 py-2 rounded-xl bg-[#30213D]/70 border border-[#453157]/60 mb-1.5 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-[#F2BE45]/15 border border-[#F2BE45]/30 text-[#F2BE45] flex items-center justify-center font-bold text-xs">
-                    A
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-8 h-8 rounded-lg bg-[#F2BE45]/15 border border-[#F2BE45]/30 text-[#F2BE45] flex items-center justify-center font-bold text-xs shrink-0">
+                    {{ (authService.fullName() || 'م').charAt(0) }}
                   </div>
-                  <div>
-                    <p class="text-xs font-bold text-[#F4EFF8] leading-tight">Admin</p>
-                    <p class="text-[10px] text-[#B9AFC2]">مشغّل النظام · مدير الصلاحيات</p>
+                  <div class="truncate">
+                    <p class="text-xs font-bold text-[#F4EFF8] leading-tight truncate">
+                      {{ authService.fullName() || 'المستخدم' }}
+                    </p>
+                    <p class="text-[10px] text-[#B9AFC2] truncate">
+                      {{ authService.phoneNumber() || '' }} · {{ authService.isAdmin() ? 'مشرف عام' : 'مشغل / كاشير' }}
+                    </p>
                   </div>
                 </div>
-                <span class="flex items-center gap-1 text-[10px] text-[#22C55E] bg-[#22C55E]/10 border border-[#22C55E]/30 px-1.5 py-0.5 rounded-full font-medium">
+                <span class="flex items-center gap-1 text-[10px] text-[#22C55E] bg-[#22C55E]/10 border border-[#22C55E]/30 px-1.5 py-0.5 rounded-full font-medium shrink-0">
                   <span class="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse"></span>
                   متصل
                 </span>
@@ -229,6 +234,28 @@ import { ToastService } from '../../core/services/toast.service';
                     <span class="px-1.5 py-0.5 rounded bg-[#30213D] border border-[#453157] text-[10px] text-[#B9AFC2] flex-shrink-0">PWA</span>
                   }
                 </button>
+
+                <!-- Action 4: تسجيل الخروج – Logout -->
+                <button
+                  type="button"
+                  role="menuitem"
+                  (click)="onLogoutClick()"
+                  class="w-full flex items-center justify-between p-2.5 rounded-xl text-right text-xs font-medium text-[#F4EFF8] hover:bg-[#7F1D1D]/30 hover:text-[#FEF2F2] border border-transparent hover:border-[#EF4444]/40 transition-all cursor-pointer group focus:outline-none focus:bg-[#7F1D1D]/30"
+                  title="تسجيل الخروج من النظام"
+                  data-testid="logout-item"
+                >
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                      <svg class="w-4 h-4 text-[#EF4444]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                      </svg>
+                    </div>
+                    <div class="truncate text-right">
+                      <p class="font-bold text-[#F4EFF8] group-hover:text-[#FCA5A5] transition-colors leading-tight">تسجيل الخروج</p>
+                      <p class="text-[10px] text-[#B9AFC2]">إنهاء الجلسة والعودة لشاشة الدخول</p>
+                    </div>
+                  </div>
+                </button>
               </div>
             </div>
           }
@@ -242,13 +269,14 @@ export class HeaderComponent {
   private readonly inactivityLock = inject(InactivityLockService);
   readonly pwa = inject(PwaService);
   readonly theme = inject(ThemeService);
+  readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
   private readonly elementRef = inject(ElementRef);
 
   readonly menuToggle = output<void>();
   readonly draftsClick = output<void>();
 
-  // Dropdown open/close state
   readonly isDropdownOpen = signal<boolean>(false);
 
   toggleDropdown(event?: Event): void {
@@ -288,6 +316,13 @@ export class HeaderComponent {
     this.toast.showInfo('لتثبيت التطبيق، يمكنك استخدام خيار "تثبيت" من شريط عنوان المتصفح أو قائمة الخيارات (Chrome / Edge).');
   }
 
+  onLogoutClick(): void {
+    this.closeDropdown();
+    this.authService.logout();
+    this.toast.info('تم تسجيل الخروج بنجاح');
+    this.router.navigate(['/login']);
+  }
+
   executeManualLock(): void {
     this.inactivityLock.executeLock('Manual');
   }
@@ -305,13 +340,11 @@ export class HeaderComponent {
 
   @HostListener('document:keydown', ['$event'])
   handleGlobalShortcuts(event: KeyboardEvent): void {
-    // Escape key closes dropdown menu if opened
     if (event.key === 'Escape' && this.isDropdownOpen()) {
       this.closeDropdown();
       return;
     }
 
-    // Ctrl + L or Cmd + L shortcut triggers immediate terminal manual lock (DEC-13)
     if ((event.ctrlKey || event.metaKey) && (event.key === 'l' || event.key === 'L')) {
       event.preventDefault();
       this.closeDropdown();

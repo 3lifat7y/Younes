@@ -8,7 +8,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Barcode scanner lookup operations for Purchases and POS modules.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Products")]
 public class BarcodesController : ApiControllerBase
 {
     /// <summary>

@@ -8,7 +8,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Store analytics and cashier dashboard bounded by Cairo local calendar time.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Dashboard")]
 public class DashboardController : ApiControllerBase
 {
     /// <summary>

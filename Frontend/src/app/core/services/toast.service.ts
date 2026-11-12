@@ -46,6 +46,23 @@ export class ToastService {
     this.show('info', message, durationMs);
   }
 
+  // Aliases for developer convenience
+  success(message: string, durationMs?: number): void {
+    this.showSuccess(message, durationMs);
+  }
+
+  error(message: string, durationMs?: number): void {
+    this.showError(message, durationMs);
+  }
+
+  warning(message: string, durationMs?: number): void {
+    this.showWarning(message, durationMs);
+  }
+
+  info(message: string, durationMs?: number): void {
+    this.showInfo(message, durationMs);
+  }
+
   remove(id: string): void {
     this.toasts.update(current => current.filter(t => t.id !== id));
   }

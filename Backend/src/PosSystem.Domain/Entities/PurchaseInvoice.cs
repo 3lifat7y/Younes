@@ -16,12 +16,15 @@ public class PurchaseInvoice : AuditableEntity<int>, IAggregateRoot
     public decimal TotalAmount { get; private set; }
     public string Status { get; private set; } = PurchaseInvoiceStatus.Draft;
     public DateTime? ReceivedAtUtc { get; private set; }
+    public int? ReceivedByUserId { get; private set; }
     public DateTime? CancelledAtUtc { get; private set; }
     public int? CancelledByUserId { get; private set; }
     public string? CancellationReason { get; private set; }
 
     // Navigation properties
     public virtual Supplier? Supplier { get; private set; }
+    public virtual AppUser? CreatedByUser { get; private set; }
+    public virtual AppUser? ReceivedByUser { get; private set; }
     public virtual AppUser? CancelledByUser { get; private set; }
     public virtual ICollection<PurchaseInvoiceItem> Items { get; private set; } = new List<PurchaseInvoiceItem>();
 
@@ -62,7 +65,7 @@ public class PurchaseInvoice : AuditableEntity<int>, IAggregateRoot
         TotalAmount = 0m;
     }
 
-    public void ConfirmReceiving(DateTime receivedAtUtc)
+    public void ConfirmReceiving(DateTime receivedAtUtc, int? receivedByUserId = null)
     {
         if (Status != PurchaseInvoiceStatus.Draft)
         {
@@ -74,8 +77,14 @@ public class PurchaseInvoice : AuditableEntity<int>, IAggregateRoot
             throw new BusinessRuleValidationException("EMPTY_INVOICE_ITEMS", "Cannot confirm receiving a purchase invoice with zero items.");
         }
 
+        if (receivedByUserId.HasValue && receivedByUserId.Value <= 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_USER_ID", "User ID must be positive.");
+        }
+
         Status = PurchaseInvoiceStatus.Received;
         ReceivedAtUtc = receivedAtUtc;
+        ReceivedByUserId = receivedByUserId;
     }
 
     public void Cancel(int cancelledByUserId, string? reason, DateTime cancelledAtUtc)

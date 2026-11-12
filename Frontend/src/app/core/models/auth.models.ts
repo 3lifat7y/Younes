@@ -1,23 +1,42 @@
 /**
  * Authentication and authorization data contracts
- * Derived strictly from AuthController endpoints and DEC-12 (Single Shared System PIN)
+ * Supports Multi-User Phone & Password credentials and section-based authorization.
  */
 
 export interface LoginRequest {
-  pin: string;
+  phoneNumber?: string;
+  password?: string;
+  pin?: string;
 }
 
 export interface LoginResponseDto {
   token: string;
-  username: string;
+  userId: number;
+  fullName: string;
+  phoneNumber: string;
   role: string;
+  assignedSections: string[];
   expiresAtUtc: string;
+  username?: string;
+}
+
+export interface UserProfileDto {
+  id: number;
+  fullName: string;
+  phoneNumber: string;
+  role: string;
+  isActive: boolean;
+  assignedSections: string[];
+  createdAtUtc: string;
+  username?: string;
 }
 
 export interface DecodedToken {
   sub?: string;
   name?: string;
   role?: string;
+  section?: string | string[];
+  phone_number?: string;
   exp?: number;
   nbf?: number;
   iat?: number;

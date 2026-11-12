@@ -55,6 +55,14 @@ public class PinLoginCommandHandler : IRequestHandler<PinLoginCommand, LoginResp
         }
 
         var (token, expiresAtUtc) = _jwtTokenService.GenerateSystemToken();
-        return new LoginResponseDto(token, "System", Roles.Admin, expiresAtUtc);
+        return new LoginResponseDto(
+            token,
+            1,
+            "المدير العام",
+            "01004799796",
+            Roles.Admin,
+            Sections.All.ToList(),
+            expiresAtUtc,
+            "System");
     }
 }

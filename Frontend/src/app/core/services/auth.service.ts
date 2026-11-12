@@ -4,14 +4,13 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService } from './token-storage.service';
-import { LoginRequest, LoginResponseDto } from '../models/auth.models';
+import { LoginRequest, LoginResponseDto, UserProfileDto } from '../models/auth.models';
 
 /**
  * Core Authentication Service
- * Governs Shared System PIN login, JWT session claims, and single Admin role management.
+ * Governs multi-user Phone & Password login, section permissions, and Admin session claims.
  * Persists operator claims across sessionStorage and localStorage so page refreshes and
  * PWA standalone restarts maintain authentication seamlessly.
- * Reference: Implementation-Plans/Frontend/06-AUTHENTICATION/AUTHENTICATION-MASTER-PLAN.md
  */
 @Injectable({
   providedIn: 'root'
@@ -34,29 +33,39 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.tokenStorage.hasToken());
 
   /**
-   * Single system authorization role: 'Admin' per DEC-09 & DEC-12
+   * User identity fields
    */
+  readonly userId = signal<number | null>(this.getStoredUserId());
   readonly userRole = signal<string | null>(this.getStoredRole());
-
-  /**
-   * System operator identity name: 'System'
-   */
   readonly username = signal<string | null>(this.getStoredUsername());
-
-  /**
-   * UTC session expiration timestamp
-   */
+  readonly fullName = signal<string | null>(this.getStoredFullName());
+  readonly phoneNumber = signal<string | null>(this.getStoredPhone());
+  readonly assignedSections = signal<string[]>(this.getStoredSections());
   readonly expiresAtUtc = signal<string | null>(this.getStoredExpiration());
 
   /**
-   * Authenticate with the Shared System PIN (6–8 numeric digits)
+   * Computed boolean indicating if user holds Admin supreme authority
+   */
+  readonly isAdmin = computed(() => this.userRole() === 'Admin');
+
+  /**
+   * Check if user has permission to access a specific canonical Sidebar section
+   */
+  hasSection(sectionKey: string): boolean {
+    if (this.isAdmin()) {
+      return true;
+    }
+    return this.assignedSections().includes(sectionKey);
+  }
+
+  /**
+   * Authenticate with Phone Number and Password (or fallback PIN)
    * Calls POST /api/v1/auth/login
    */
-  loginWithPin(pin: string): Observable<LoginResponseDto> {
-    const payload: LoginRequest = { pin };
+  login(credentials: LoginRequest): Observable<LoginResponseDto> {
     const url = `${environment.apiBaseUrl}/auth/login`;
 
-    return this.http.post<LoginResponseDto>(url, payload).pipe(
+    return this.http.post<LoginResponseDto>(url, credentials).pipe(
       tap((response) => {
         this.saveAuthSession(response);
       })
@@ -64,12 +73,36 @@ export class AuthService {
   }
 
   /**
+   * Helper to authenticate with phone number and password
+   */
+  loginWithPhone(phoneNumber: string, password: string): Observable<LoginResponseDto> {
+    return this.login({ phoneNumber, password });
+  }
+
+  /**
+   * Authenticate with the Shared System PIN (backwards compatibility)
+   */
+  loginWithPin(pin: string): Observable<LoginResponseDto> {
+    return this.login({ pin });
+  }
+
+  /**
    * Fetch current authenticated operator profile
    * Calls GET /api/v1/auth/me
    */
-  getCurrentUser(): Observable<unknown> {
+  getCurrentUser(): Observable<UserProfileDto> {
     const url = `${environment.apiBaseUrl}/auth/me`;
-    return this.http.get(url);
+    return this.http.get<UserProfileDto>(url).pipe(
+      tap((profile) => {
+        if (profile) {
+          this.userId.set(profile.id);
+          this.fullName.set(profile.fullName || profile.username || null);
+          this.phoneNumber.set(profile.phoneNumber || null);
+          this.userRole.set(profile.role || null);
+          this.assignedSections.set(profile.assignedSections || []);
+        }
+      })
+    );
   }
 
   /**
@@ -83,8 +116,12 @@ export class AuthService {
     } catch {
       // Fallback
     }
+    this.userId.set(null);
     this.userRole.set(null);
     this.username.set(null);
+    this.fullName.set(null);
+    this.phoneNumber.set(null);
+    this.assignedSections.set([]);
     this.expiresAtUtc.set(null);
   }
 
@@ -98,13 +135,27 @@ export class AuthService {
 
   private saveAuthSession(response: LoginResponseDto): void {
     this.tokenStorage.setToken(response.token);
-    this.userRole.set(response.role || 'Admin');
-    this.username.set(response.username || 'System');
+
+    const role = response.role || 'Admin';
+    const name = response.fullName || response.username || 'System';
+    const phone = response.phoneNumber || '';
+    const sections = response.assignedSections || (role === 'Admin' ? ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard'] : []);
+
+    this.userId.set(response.userId || 1);
+    this.userRole.set(role);
+    this.username.set(response.username || name);
+    this.fullName.set(name);
+    this.phoneNumber.set(phone);
+    this.assignedSections.set(sections);
     this.expiresAtUtc.set(response.expiresAtUtc);
 
     const userInfo = {
-      role: response.role || 'Admin',
-      username: response.username || 'System',
+      userId: response.userId || 1,
+      role: role,
+      username: response.username || name,
+      fullName: name,
+      phoneNumber: phone,
+      assignedSections: sections,
       expiresAtUtc: response.expiresAtUtc
     };
 
@@ -117,6 +168,10 @@ export class AuthService {
     }
   }
 
+  private getStoredUserId(): number | null {
+    return this.getStoredUserInfo()?.userId ?? (this.tokenStorage.hasToken() ? 1 : null);
+  }
+
   private getStoredRole(): string | null {
     const info = this.getStoredUserInfo();
     return info?.role ?? (this.tokenStorage.hasToken() ? 'Admin' : null);
@@ -127,12 +182,35 @@ export class AuthService {
     return info?.username ?? (this.tokenStorage.hasToken() ? 'System' : null);
   }
 
+  private getStoredFullName(): string | null {
+    const info = this.getStoredUserInfo();
+    return info?.fullName ?? info?.username ?? (this.tokenStorage.hasToken() ? 'المدير العام' : null);
+  }
+
+  private getStoredPhone(): string | null {
+    const info = this.getStoredUserInfo();
+    return info?.phoneNumber ?? null;
+  }
+
+  private getStoredSections(): string[] {
+    const info = this.getStoredUserInfo();
+    return info?.assignedSections ?? (this.getStoredRole() === 'Admin' ? ['Sales', 'Products', 'Inventory', 'Purchases', 'Categories', 'Customers', 'Settings', 'Dashboard'] : []);
+  }
+
   private getStoredExpiration(): string | null {
     const info = this.getStoredUserInfo();
     return info?.expiresAtUtc ?? null;
   }
 
-  private getStoredUserInfo(): { role?: string; username?: string; expiresAtUtc?: string } | null {
+  private getStoredUserInfo(): {
+    userId?: number;
+    role?: string;
+    username?: string;
+    fullName?: string;
+    phoneNumber?: string;
+    assignedSections?: string[];
+    expiresAtUtc?: string;
+  } | null {
     try {
       const data = sessionStorage.getItem(this.userStorageKey) || localStorage.getItem(this.userStorageKey);
       return data ? JSON.parse(data) : null;

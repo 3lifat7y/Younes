@@ -14,7 +14,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Management of suppliers/vendors for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Purchases")]
 public class SuppliersController : ApiControllerBase
 {
     /// <summary>

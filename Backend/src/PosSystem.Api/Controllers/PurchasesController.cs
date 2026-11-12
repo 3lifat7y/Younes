@@ -16,7 +16,7 @@ namespace PosSystem.Api.Controllers;
 /// Supplier purchase invoice intake, line item management, receiving confirmation,
 /// and Admin-only reversible cancellation.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Purchases")]
 public class PurchasesController : ApiControllerBase
 {
     /// <summary>

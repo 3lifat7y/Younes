@@ -11,6 +11,7 @@ namespace PosSystem.Api.Controllers;
 /// Operational settings endpoints including secure shared System PIN management
 /// and configurable inactivity auto-lock timeout.
 /// </summary>
+[Authorize(Policy = "Section.Settings")]
 [Route("api/v1/[controller]")]
 public class SettingsController : ApiControllerBase
 {

@@ -12,7 +12,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Historical sales review, period analytics, and receipt reprinting for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Sales")]
 public class SalesController : ApiControllerBase
 {
     /// <summary>

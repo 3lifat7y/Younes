@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { sectionGuard, adminGuard } from './core/guards/section.guard';
 import { AppShellComponent } from './layout/shell/app-shell.component';
 
 // Eagerly loaded feature components for optimized single/compact bundle production
@@ -26,16 +27,15 @@ import { SuppliersListComponent } from './features/suppliers/suppliers-list.comp
 import { ReturnsWorkflowComponent } from './features/returns/returns-workflow.component';
 import { SettingsOverviewComponent } from './features/settings/settings-overview.component';
 import { ChangeSystemPinComponent } from './features/settings/change-system-pin.component';
+import { UsersManagementComponent } from './features/users/users-management.component';
 
 /**
  * Application Route Tree for Younes Perfumes & Cosmetics POS
- * Authenticated routes are framed by the AppShellComponent layout.
- * Optimized with eager component resolution to generate a compact, unified production bundle
- * suitable for hosts requiring manual file manager uploads without dozens of fragmented chunks.
- * Reference: Implementation-Plans/Frontend/05-SHARED-LAYOUT-AND-NAVIGATION/NAVIGATION-PLAN.md
+ * Authenticated routes are framed by the AppShellComponent layout and protected
+ * by sectionGuard and adminGuard based on coarse-grained section authorization.
  */
 export const routes: Routes = [
-  // Public Route: Shared System PIN Quick Login (Phase 03)
+  // Public Route: Phone & Password Login
   {
     path: 'login',
     component: SystemPinLoginComponent,
@@ -53,15 +53,17 @@ export const routes: Routes = [
         redirectTo: 'dashboard'
       },
 
-      // Operational Dashboard & Daily Cairo Feed (Phase 04 / Phase 13)
+      // Operational Dashboard & Daily Cairo Feed
       {
         path: 'dashboard',
         component: DashboardOverviewComponent,
+        canActivate: [sectionGuard('Dashboard')]
       },
 
-      // Cashier POS Register & Sales Workspace (Phase 08)
+      // Cashier POS Register & Sales Workspace
       {
         path: 'pos',
+        canActivate: [sectionGuard('Sales')],
         children: [
           {
             path: '',
@@ -74,15 +76,16 @@ export const routes: Routes = [
         ]
       },
 
-      // Historical Sales Review & Auditing (Phase 09)
+      // Historical Sales Review & Auditing
       {
         path: 'sales',
+        canActivate: [sectionGuard('Sales')],
         children: [
           {
             path: '',
             component: SalesHistoryListComponent,
           },
-          // Outstanding Sales Credit Invoices & Payments (Phase 10)
+          // Outstanding Sales Credit Invoices & Payments
           {
             path: 'credit',
             children: [
@@ -103,9 +106,10 @@ export const routes: Routes = [
         ]
       },
 
-      // Products Catalog & Code 128 Barcodes (Phase 05)
+      // Products Catalog & Code 128 Barcodes
       {
         path: 'products',
+        canActivate: [sectionGuard('Products')],
         children: [
           {
             path: '',
@@ -126,9 +130,10 @@ export const routes: Routes = [
         ]
       },
 
-      // Physical Inventory Monitoring (Phase 07)
+      // Physical Inventory Monitoring
       {
         path: 'inventory',
+        canActivate: [sectionGuard('Inventory')],
         children: [
           {
             path: '',
@@ -141,9 +146,10 @@ export const routes: Routes = [
         ]
       },
 
-      // Purchases & Goods Receiving (Phase 06)
+      // Purchases & Goods Receiving
       {
         path: 'purchases',
+        canActivate: [sectionGuard('Purchases')],
         children: [
           {
             path: '',
@@ -164,9 +170,10 @@ export const routes: Routes = [
         ]
       },
 
-      // Customers Registry & Independent Balance Management (Phase 11)
+      // Customers Registry & Independent Balance Management
       {
         path: 'customers',
+        canActivate: [sectionGuard('Customers')],
         children: [
           {
             path: '',
@@ -179,31 +186,40 @@ export const routes: Routes = [
         ]
       },
 
-      // Categories Master Data (Phase 04)
+      // Categories Master Data
       {
         path: 'categories',
         component: CategoriesListComponent,
+        canActivate: [sectionGuard('Categories')]
       },
 
-      // Suppliers Master Data & Vendor Registry (Phase 04)
+      // Suppliers Master Data & Vendor Registry
       {
         path: 'suppliers',
         component: SuppliersListComponent,
+        canActivate: [sectionGuard('Purchases')]
       },
 
-      // Sales Returns & Refunds (Pending Backend Extension GAP-01)
+      // Sales Returns & Refunds
       {
         path: 'returns',
         component: ReturnsWorkflowComponent,
+        canActivate: [sectionGuard('Sales')]
       },
 
-      // System Security & Settings (DEC-13 Shared System PIN)
+      // System Security & Settings
       {
         path: 'settings',
+        canActivate: [sectionGuard('Settings')],
         children: [
           {
             path: '',
             component: SettingsOverviewComponent,
+          },
+          {
+            path: 'users',
+            component: UsersManagementComponent,
+            canActivate: [adminGuard]
           },
           {
             path: 'pin',

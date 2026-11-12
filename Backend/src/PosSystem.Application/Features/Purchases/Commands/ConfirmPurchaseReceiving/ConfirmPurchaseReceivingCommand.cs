@@ -21,10 +21,14 @@ public class ConfirmPurchaseReceivingCommandValidator : AbstractValidator<Confir
 public class ConfirmPurchaseReceivingCommandHandler : IRequestHandler<ConfirmPurchaseReceivingCommand, PurchaseInvoiceDto>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUserService;
 
-    public ConfirmPurchaseReceivingCommandHandler(IApplicationDbContext context)
+    public ConfirmPurchaseReceivingCommandHandler(
+        IApplicationDbContext context,
+        ICurrentUserService currentUserService)
     {
         _context = context;
+        _currentUserService = currentUserService;
     }
 
     public async Task<PurchaseInvoiceDto> Handle(ConfirmPurchaseReceivingCommand request, CancellationToken cancellationToken)
@@ -32,6 +36,9 @@ public class ConfirmPurchaseReceivingCommandHandler : IRequestHandler<ConfirmPur
         var invoice = await _context.PurchaseInvoices
             .Include(p => p.Supplier)
             .Include(p => p.Items)
+            .Include(p => p.CreatedByUser)
+            .Include(p => p.ReceivedByUser)
+            .Include(p => p.CancelledByUser)
             .FirstOrDefaultAsync(p => p.Id == request.Id, cancellationToken);
 
         if (invoice == null)
@@ -40,9 +47,10 @@ public class ConfirmPurchaseReceivingCommandHandler : IRequestHandler<ConfirmPur
         }
 
         var now = DateTime.UtcNow;
+        var currentUserId = _currentUserService.UserId ?? 1;
 
         // Transition status to Received
-        invoice.ConfirmReceiving(now);
+        invoice.ConfirmReceiving(now, currentUserId);
 
         // First-receiving inventory initialization / increment (Decision 11)
         foreach (var item in invoice.Items)
@@ -65,6 +73,21 @@ public class ConfirmPurchaseReceivingCommandHandler : IRequestHandler<ConfirmPur
 
         await _context.SaveChangesAsync(cancellationToken);
 
+        var recordedByName = invoice.CreatedByUser?.FullName
+            ?? (!string.IsNullOrWhiteSpace(invoice.CreatedByUser?.Username)
+                ? invoice.CreatedByUser.Username
+                : (invoice.CreatedByUserId == 1 ? "المدير العام" : null));
+
+        var receivedByName = invoice.ReceivedByUser?.FullName
+            ?? (!string.IsNullOrWhiteSpace(invoice.ReceivedByUser?.Username)
+                ? invoice.ReceivedByUser.Username
+                : null);
+
+        var cancelledByName = invoice.CancelledByUser?.FullName
+            ?? (!string.IsNullOrWhiteSpace(invoice.CancelledByUser?.Username)
+                ? invoice.CancelledByUser.Username
+                : null);
+
         return new PurchaseInvoiceDto(
             invoice.Id,
             invoice.InvoiceNumber,
@@ -84,6 +107,11 @@ public class ConfirmPurchaseReceivingCommandHandler : IRequestHandler<ConfirmPur
                 i.ProductNameSnapshot,
                 i.Quantity,
                 i.ActualPurchasePricePerUnit,
-                i.LineTotal)).ToList());
+                i.LineTotal)).ToList(),
+            invoice.CreatedByUserId,
+            recordedByName,
+            invoice.ReceivedByUserId,
+            receivedByName,
+            cancelledByName);
     }
 }

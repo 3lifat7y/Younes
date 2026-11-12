@@ -38,6 +38,11 @@ export interface PurchaseInvoiceDto {
   cancellationReason?: string | null;
   createdAtUtc: string;
   items: PurchaseInvoiceItemDto[];
+  recordedByUserId?: number | null;
+  recordedByUserName?: string | null;
+  receivedByUserId?: number | null;
+  receivedByUserName?: string | null;
+  cancelledByUserName?: string | null;
 }
 
 export interface PurchaseInvoiceSummaryDto {

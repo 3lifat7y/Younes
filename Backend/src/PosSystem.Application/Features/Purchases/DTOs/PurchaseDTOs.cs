@@ -26,7 +26,12 @@ public record PurchaseInvoiceDto(
     int? CancelledByUserId,
     string? CancellationReason,
     DateTime CreatedAtUtc,
-    IReadOnlyList<PurchaseInvoiceItemDto> Items);
+    IReadOnlyList<PurchaseInvoiceItemDto> Items,
+    int? RecordedByUserId = null,
+    string? RecordedByUserName = null,
+    int? ReceivedByUserId = null,
+    string? ReceivedByUserName = null,
+    string? CancelledByUserName = null);
 
 public record PurchaseInvoiceSummaryDto(
     int Id,

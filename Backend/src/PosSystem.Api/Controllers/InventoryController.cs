@@ -9,7 +9,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Physical stock level monitoring and multi-criteria inventory querying.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Inventory")]
 public class InventoryController : ApiControllerBase
 {
     /// <summary>

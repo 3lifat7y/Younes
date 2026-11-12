@@ -18,7 +18,7 @@ namespace PosSystem.Api.Controllers;
 /// Manages draft persistence (Decision 04), checkout completion, multi-tender payments,
 /// and simple receipts (Decision 07).
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Sales")]
 public class PosController : ApiControllerBase
 {
     /// <summary>

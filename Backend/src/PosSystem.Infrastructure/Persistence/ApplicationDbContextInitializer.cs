@@ -103,24 +103,56 @@ public class ApplicationDbContextInitializer
             }
         }
 
-        // 2. Provision System User Account in AppUsers (for audit trail referential integrity)
-        if (!await _context.AppUsers.IgnoreQueryFilters().AnyAsync())
+        // 2. Provision Initial Admin Account (01004799796)
+        const string initialAdminPhone = "01004799796";
+        var existingAdmin = await _context.AppUsers
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.PhoneNumber == initialAdminPhone || u.Role == Roles.Admin);
+
+        if (existingAdmin != null)
         {
-            var adminUsername = _configuration["AdminProvisioning:Username"]
-                ?? _configuration["SEED_ADMIN_USERNAME"]
-                ?? "admin";
-            var adminPassword = _configuration["AdminProvisioning:Password"]
+            // Ensure phone and name are populated if legacy user 1 was created prior to Phone/Name columns
+            if (string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) || string.IsNullOrWhiteSpace(existingAdmin.FullName))
+            {
+                existingAdmin.UpdateProfile(
+                    string.IsNullOrWhiteSpace(existingAdmin.FullName) ? "المدير العام" : existingAdmin.FullName,
+                    string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) ? initialAdminPhone : existingAdmin.PhoneNumber);
+                hasChanges = true;
+                _logger.LogInformation("Legacy administrator profile reconciled with phone {Phone}.", initialAdminPhone);
+            }
+            else
+            {
+                _logger.LogInformation("Admin account already provisioned. Skipping seed.");
+            }
+        }
+        else
+        {
+            var adminPassword = _configuration["ADMIN_INITIAL_PASSWORD"]
+                ?? _configuration["AdminProvisioning:Password"]
                 ?? _configuration["SEED_ADMIN_PASSWORD"]
-                ?? "Admin@123456";
+                ?? (_environment.IsProduction() ? null : "Admin@123456");
+
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                if (_environment.IsProduction())
+                {
+                    _logger.LogCritical("Missing ADMIN_INITIAL_PASSWORD environment variable during production startup with no existing Admin.");
+                    throw new InvalidOperationException("Missing ADMIN_INITIAL_PASSWORD in Production. Initial Admin provisioning cannot proceed.");
+                }
+
+                adminPassword = "Admin@123456";
+            }
 
             var admin = new AppUser(
-                username: adminUsername.Trim(),
-                passwordHash: _passwordHasher.HashPassword(adminPassword),
+                username: "admin_" + initialAdminPhone,
+                phoneNumber: initialAdminPhone,
+                fullName: "المدير العام",
+                passwordHash: _passwordHasher.HashPassword(adminPassword.Trim()),
                 role: Roles.Admin);
 
             await _context.AppUsers.AddAsync(admin);
             hasChanges = true;
-            _logger.LogInformation("Default system administrator account provisioned.");
+            _logger.LogInformation("Initial Admin Account ({Phone}) successfully provisioned.", initialAdminPhone);
         }
 
         if (hasChanges)

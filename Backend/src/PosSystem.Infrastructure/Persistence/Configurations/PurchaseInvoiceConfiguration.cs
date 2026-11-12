@@ -43,6 +43,9 @@ public class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<PurchaseInv
         builder.Property(p => p.ReceivedAtUtc)
             .IsRequired(false);
 
+        builder.Property(p => p.ReceivedByUserId)
+            .IsRequired(false);
+
         builder.Property(p => p.CancelledAtUtc)
             .IsRequired(false);
 
@@ -87,6 +90,18 @@ public class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<PurchaseInv
         builder.HasOne(p => p.Supplier)
             .WithMany()
             .HasForeignKey(p => p.SupplierId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(p => p.CreatedByUser)
+            .WithMany()
+            .HasForeignKey(p => p.CreatedByUserId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(p => p.ReceivedByUser)
+            .WithMany()
+            .HasForeignKey(p => p.ReceivedByUserId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 

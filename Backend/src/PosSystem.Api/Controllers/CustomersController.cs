@@ -15,7 +15,7 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Management of customers and independent account balances for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize]
+[Authorize(Policy = "Section.Customers")]
 public class CustomersController : ApiControllerBase
 {
     /// <summary>

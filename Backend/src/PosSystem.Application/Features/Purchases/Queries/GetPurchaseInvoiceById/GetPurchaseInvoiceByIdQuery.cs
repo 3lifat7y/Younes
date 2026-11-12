@@ -24,12 +24,30 @@ public class GetPurchaseInvoiceByIdQueryHandler : IRequestHandler<GetPurchaseInv
             .AsNoTracking()
             .Include(p => p.Supplier)
             .Include(p => p.Items)
+            .Include(p => p.CreatedByUser)
+            .Include(p => p.ReceivedByUser)
+            .Include(p => p.CancelledByUser)
             .FirstOrDefaultAsync(p => p.Id == request.Id, cancellationToken);
 
         if (invoice == null)
         {
             throw new EntityNotFoundException(nameof(PurchaseInvoice), request.Id);
         }
+
+        var recordedByName = invoice.CreatedByUser?.FullName
+            ?? (!string.IsNullOrWhiteSpace(invoice.CreatedByUser?.Username)
+                ? invoice.CreatedByUser.Username
+                : (invoice.CreatedByUserId == 1 ? "المدير العام" : null));
+
+        var receivedByName = invoice.ReceivedByUser?.FullName
+            ?? (!string.IsNullOrWhiteSpace(invoice.ReceivedByUser?.Username)
+                ? invoice.ReceivedByUser.Username
+                : null);
+
+        var cancelledByName = invoice.CancelledByUser?.FullName
+            ?? (!string.IsNullOrWhiteSpace(invoice.CancelledByUser?.Username)
+                ? invoice.CancelledByUser.Username
+                : null);
 
         return new PurchaseInvoiceDto(
             invoice.Id,
@@ -50,6 +68,11 @@ public class GetPurchaseInvoiceByIdQueryHandler : IRequestHandler<GetPurchaseInv
                 i.ProductNameSnapshot,
                 i.Quantity,
                 i.ActualPurchasePricePerUnit,
-                i.LineTotal)).ToList());
+                i.LineTotal)).ToList(),
+            invoice.CreatedByUserId,
+            recordedByName,
+            invoice.ReceivedByUserId,
+            receivedByName,
+            cancelledByName);
     }
 }

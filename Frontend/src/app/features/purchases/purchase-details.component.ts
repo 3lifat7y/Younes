@@ -160,14 +160,19 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
         @if (invoice()?.status === 'Cancelled') {
           <div class="p-4 rounded-xl bg-[#7F1D1D]/40 border border-[#EF4444] text-xs text-[#FCA5A5] space-y-1.5 shadow-md">
             <div class="flex items-center gap-2 font-bold text-[#F87171] text-sm">
-              
               <span>تم إلغاء هذه الفاتورة وعكس كمياتها من المخزون الفعلي (DEC-06)</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#FECACA] pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[#FECACA] pt-1">
               <p>
                 <span class="text-[#B9AFC2]">تاريخ الإلغاء: </span>
                 {{ formatDateTime(invoice()?.cancelledAtUtc) }}
               </p>
+              @if (invoice()?.cancelledByUserName) {
+                <p>
+                  <span class="text-[#B9AFC2]">المسؤول عن الإلغاء: </span>
+                  <strong class="text-[#FCA5A5]">{{ invoice()?.cancelledByUserName }}</strong>
+                </p>
+              }
               @if (invoice()?.cancellationReason) {
                 <p>
                   <span class="text-[#B9AFC2]">سبب ومبرر الإلغاء: </span>
@@ -181,11 +186,10 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
         <!-- Invoice Metadata Grid Card -->
         <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
           <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2 border-b border-[#453157] pb-3">
-            
-            <span>بيانات ومعلومات التوريد</span>
+            <span>بيانات ومعلومات التوريد والتسجيل</span>
           </h2>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
             <!-- Supplier -->
             <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
               <span class="text-[#B9AFC2] text-[11px]">الشركة الموردة:</span>
@@ -194,25 +198,43 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
 
             <!-- Invoice Date -->
             <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
-              <span class="text-[#B9AFC2] text-[11px]">تاريخ إصدار الفاتورة:</span>
+              <span class="text-[#B9AFC2] text-[11px]">تاريخ الفاتورة:</span>
               <p class="font-bold text-[#F4EFF8] text-sm font-mono">
                 {{ invoice()?.invoiceDate | date:'yyyy/MM/dd' }}
               </p>
             </div>
 
-            <!-- Receiving Date / Timestamp -->
+            <!-- Total Amount -->
             <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
-              <span class="text-[#B9AFC2] text-[11px]">تأكيد الاستلام الفعلي:</span>
-              <p class="font-bold text-[#4ADE80] text-sm font-mono">
-                {{ invoice()?.receivedAtUtc ? formatDateTime(invoice()?.receivedAtUtc) : 'في انتظار الاستلام' }}
+              <span class="text-[#B9AFC2] text-[11px]">إجمالي القيمة:</span>
+              <p class="font-bold text-[#F2BE45] text-sm font-mono">
+                {{ invoice()?.totalAmount | number:'1.2-2' }} ج.م
               </p>
             </div>
 
-            <!-- Total Amount -->
+            <!-- Recorded By -->
             <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
-              <span class="text-[#B9AFC2] text-[11px]">إجمالي قيمة الفاتورة:</span>
-              <p class="font-bold text-[#F2BE45] text-base font-mono">
-                {{ invoice()?.totalAmount | number:'1.2-2' }} ج.م
+              <span class="text-[#B9AFC2] text-[11px]">مسجل المسودة:</span>
+              <p class="font-bold text-[#F4EFF8] text-sm truncate flex items-center gap-1">
+                <span>📝</span>
+                <span>{{ invoice()?.recordedByUserName || 'المدير العام' }}</span>
+              </p>
+            </div>
+
+            <!-- Received By -->
+            <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
+              <span class="text-[#B9AFC2] text-[11px]">مستلم المخزن:</span>
+              <p class="font-bold text-[#4ADE80] text-sm truncate flex items-center gap-1">
+                <span>📦</span>
+                <span>{{ invoice()?.receivedByUserName || (invoice()?.receivedAtUtc ? 'المدير العام' : 'في انتظار الاستلام') }}</span>
+              </p>
+            </div>
+
+            <!-- Receiving Date / Timestamp -->
+            <div class="p-3.5 rounded-xl bg-[#30213D]/40 border border-[#453157]/60 space-y-1">
+              <span class="text-[#B9AFC2] text-[11px]">تاريخ الاستلام الفعلي:</span>
+              <p class="font-bold text-[#4ADE80] text-xs font-mono">
+                {{ invoice()?.receivedAtUtc ? formatDateTime(invoice()?.receivedAtUtc) : 'لم تستلم بعد' }}
               </p>
             </div>
           </div>
