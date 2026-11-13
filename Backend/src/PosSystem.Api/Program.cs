@@ -13,14 +13,50 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Services(services)
     .Enrich.FromLogContext());
 
-// Validate Production database connection string
+// Safe Startup Diagnostics for Hosting Environment Variables
+var connString = builder.Configuration.GetConnectionString("DefaultConnection");
+var jwtSecret = builder.Configuration["Jwt:SecretKey"];
+var adminPhone = builder.Configuration["ADMIN_PHONE_NUMBER"];
+var adminPass = builder.Configuration["ADMIN_PASSWORD"];
+
+var hasConnString = !string.IsNullOrWhiteSpace(connString);
+var hasJwtSecret = !string.IsNullOrWhiteSpace(jwtSecret);
+var isJwtSecretStrong = hasJwtSecret && jwtSecret!.Length >= 32 && !jwtSecret.Contains("DefaultDevSecretKey");
+var hasAdminPhone = !string.IsNullOrWhiteSpace(adminPhone);
+var hasAdminPass = !string.IsNullOrWhiteSpace(adminPass);
+
+Log.Information(
+    "Hosting Configuration Status => ConnectionStrings__DefaultConnection: {DbStatus}, Jwt__SecretKey: {JwtStatus}, ADMIN_PHONE_NUMBER: {PhoneStatus}, ADMIN_PASSWORD: {PassStatus}",
+    hasConnString ? "Configured" : "MISSING",
+    hasJwtSecret ? (isJwtSecretStrong ? "Configured (Valid)" : "Configured (WEAK/INVALID: must be at least 32 characters)") : "MISSING",
+    hasAdminPhone ? "Configured" : "MISSING",
+    hasAdminPass ? "Configured" : "MISSING");
+
+// Strict validation in Production
 if (builder.Environment.IsProduction())
 {
-    var productionConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-    if (string.IsNullOrWhiteSpace(productionConnectionString))
+    if (!hasConnString)
     {
         throw new InvalidOperationException(
-            "Production database connection string is missing or empty. Please configure the 'ConnectionStrings__DefaultConnection' environment variable.");
+            "Production database connection string is missing or empty. Please ensure the 'ConnectionStrings__DefaultConnection' environment variable is configured in the hosting control panel.");
+    }
+
+    if (!hasJwtSecret || !isJwtSecretStrong)
+    {
+        throw new InvalidOperationException(
+            "Production JWT signing key is missing or invalid. Please ensure the 'Jwt__SecretKey' environment variable is configured in the hosting control panel with at least 32 characters.");
+    }
+
+    if (!hasAdminPhone)
+    {
+        throw new InvalidOperationException(
+            "Production initial Admin phone number is missing. Please ensure the 'ADMIN_PHONE_NUMBER' environment variable is configured in the hosting control panel.");
+    }
+
+    if (!hasAdminPass)
+    {
+        throw new InvalidOperationException(
+            "Production initial Admin password is missing. Please ensure the 'ADMIN_PASSWORD' environment variable is configured in the hosting control panel.");
     }
 }
 

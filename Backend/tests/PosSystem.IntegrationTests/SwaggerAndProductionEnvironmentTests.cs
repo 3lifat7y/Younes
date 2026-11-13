@@ -45,6 +45,8 @@ public class SwaggerAndProductionEnvironmentTests
                 builder.UseSetting("DatabaseName", "ProdSwaggerTestDb_" + Guid.NewGuid());
                 builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=localhost;Database=Test;Trusted_Connection=True;");
                 builder.UseSetting("Jwt:SecretKey", "Production_Strong_Secret_Key_At_Least_32_Characters_2026!");
+                builder.UseSetting("ADMIN_PHONE_NUMBER", "01004799796");
+                builder.UseSetting("ADMIN_PASSWORD", "123456");
             });
 
         using var client = factory.CreateClient();
@@ -68,6 +70,8 @@ public class SwaggerAndProductionEnvironmentTests
                 builder.UseSetting("DatabaseProvider", "InMemory");
                 // Omitting ConnectionStrings:DefaultConnection
                 builder.UseSetting("Jwt:SecretKey", "Production_Strong_Secret_Key_At_Least_32_Characters_2026!");
+                builder.UseSetting("ADMIN_PHONE_NUMBER", "01004799796");
+                builder.UseSetting("ADMIN_PASSWORD", "123456");
             });
 
         var act = () => factory.CreateClient();
@@ -86,6 +90,8 @@ public class SwaggerAndProductionEnvironmentTests
                 builder.UseSetting("DatabaseProvider", "InMemory");
                 builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=localhost;Database=Test;Trusted_Connection=True;");
                 builder.UseSetting("Jwt:SecretKey", "short_weak_key");
+                builder.UseSetting("ADMIN_PHONE_NUMBER", "01004799796");
+                builder.UseSetting("ADMIN_PASSWORD", "123456");
             });
 
         var act = () => factory.CreateClient();
@@ -95,7 +101,47 @@ public class SwaggerAndProductionEnvironmentTests
     }
 
     [Fact]
-    public async Task ProductionStartup_WithMinimalVariables_MustSucceedAndServeHealth()
+    public void ProductionStartup_WhenMissingAdminPhoneNumber_MustFail()
+    {
+        using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Production");
+                builder.UseSetting("DatabaseProvider", "InMemory");
+                builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=localhost;Database=Test;Trusted_Connection=True;");
+                builder.UseSetting("Jwt:SecretKey", "Production_Strong_Secret_Key_At_Least_32_Characters_2026!");
+                // Omitting ADMIN_PHONE_NUMBER
+                builder.UseSetting("ADMIN_PASSWORD", "123456");
+            });
+
+        var act = () => factory.CreateClient();
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*ADMIN_PHONE_NUMBER*");
+    }
+
+    [Fact]
+    public void ProductionStartup_WhenMissingAdminPassword_MustFail()
+    {
+        using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Production");
+                builder.UseSetting("DatabaseProvider", "InMemory");
+                builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=localhost;Database=Test;Trusted_Connection=True;");
+                builder.UseSetting("Jwt:SecretKey", "Production_Strong_Secret_Key_At_Least_32_Characters_2026!");
+                builder.UseSetting("ADMIN_PHONE_NUMBER", "01004799796");
+                // Omitting ADMIN_PASSWORD
+            });
+
+        var act = () => factory.CreateClient();
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*ADMIN_PASSWORD*");
+    }
+
+    [Fact]
+    public async Task ProductionStartup_WithHostingVariables_MustSucceedAndServeHealth()
     {
         using var factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
@@ -103,14 +149,16 @@ public class SwaggerAndProductionEnvironmentTests
                 builder.UseEnvironment("Production");
                 builder.UseSetting("DatabaseProvider", "InMemory");
                 builder.UseSetting("DatabaseName", "ProdMinimalTestDb_" + Guid.NewGuid());
-                // Only the 2 essential production variables:
+                // The exact 4 hosting variables:
                 builder.UseSetting("ConnectionStrings:DefaultConnection", "Server=localhost;Database=Test;Trusted_Connection=True;");
                 builder.UseSetting("Jwt:SecretKey", "Production_Strong_Secret_Key_At_Least_32_Characters_2026!");
+                builder.UseSetting("ADMIN_PHONE_NUMBER", "01004799796");
+                builder.UseSetting("ADMIN_PASSWORD", "123456");
             });
 
         using var client = factory.CreateClient();
 
         var healthResponse = await client.GetAsync("/api/health");
-        healthResponse.StatusCode.Should().Be(HttpStatusCode.OK, "Core application must start cleanly with only the minimal 2 production variables");
+        healthResponse.StatusCode.Should().Be(HttpStatusCode.OK, "Core application must start cleanly with the 4 production variables");
     }
 }

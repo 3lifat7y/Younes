@@ -81,38 +81,37 @@ public class ApplicationDbContextInitializer
     {
         bool hasChanges = false;
 
-        // 1. Provision Shared System PIN in SystemAuthSettings
-        if (!await _context.SystemAuthSettings.IgnoreQueryFilters().AnyAsync())
+        // 1. Provision Shared System PIN in SystemAuthSettings if empty (supports legacy PIN login fallback without requiring external PIN environment variables)
+        var adminPassword = _configuration["ADMIN_PASSWORD"];
+        if (string.IsNullOrWhiteSpace(adminPassword) && !_environment.IsProduction())
         {
-            var configuredPin = _configuration["SYSTEM_PIN"]
-                ?? _configuration["DEFAULT_SYSTEM_PIN"]
-                ?? _configuration["Security:SystemPin"]
-                ?? (_environment.IsProduction() ? null : "123456");
-
-            if (!string.IsNullOrWhiteSpace(configuredPin))
-            {
-                var authSetting = new SystemAuthSetting(_passwordHasher.HashPassword(configuredPin.Trim()));
-                await _context.SystemAuthSettings.AddAsync(authSetting);
-                hasChanges = true;
-                _logger.LogInformation("Shared System PIN successfully provisioned.");
-            }
-            else
-            {
-                _logger.LogWarning(
-                    "Production startup: No shared System PIN configured via 'SYSTEM_PIN' or 'DEFAULT_SYSTEM_PIN'. PIN authentication must be provisioned before POS access.");
-            }
+            adminPassword = _environment.IsEnvironment("Testing") ? "Admin@123456" : "123456";
         }
 
-        // 2. Provision Initial Admin Account
-        var initialAdminPhone = _configuration["ADMIN_PHONE_NUMBER"]
-            ?? _configuration["ADMIN_INITIAL_PHONE"]
-            ?? _configuration["AdminProvisioning:PhoneNumber"]
-            ?? "01004799796";
+        if (!await _context.SystemAuthSettings.IgnoreQueryFilters().AnyAsync())
+        {
+            var defaultPin = (!string.IsNullOrWhiteSpace(adminPassword) && System.Text.RegularExpressions.Regex.IsMatch(adminPassword.Trim(), "^[0-9]{6,8}$"))
+                ? adminPassword.Trim()
+                : "123456";
 
-        var adminPassword = _configuration["ADMIN_INITIAL_PASSWORD"]
-            ?? _configuration["ADMIN_PASSWORD"]
-            ?? _configuration["SEED_ADMIN_PASSWORD"]
-            ?? (_environment.IsProduction() ? null : (_environment.IsEnvironment("Testing") ? "Admin@123456" : (_configuration["AdminProvisioning:Password"] ?? "123456")));
+            var authSetting = new SystemAuthSetting(_passwordHasher.HashPassword(defaultPin));
+            await _context.SystemAuthSettings.AddAsync(authSetting);
+            hasChanges = true;
+            _logger.LogInformation("Shared System PIN authentication table initialized.");
+        }
+
+        // 2. Provision Initial Admin Account using ADMIN_PHONE_NUMBER and ADMIN_PASSWORD
+        var rawAdminPhone = _configuration["ADMIN_PHONE_NUMBER"];
+        if (string.IsNullOrWhiteSpace(rawAdminPhone))
+        {
+            if (_environment.IsProduction())
+            {
+                _logger.LogCritical("Missing required 'ADMIN_PHONE_NUMBER' environment variable in Production.");
+                throw new InvalidOperationException("Missing required 'ADMIN_PHONE_NUMBER' environment variable in Production. Initial Admin provisioning cannot proceed.");
+            }
+            rawAdminPhone = "01004799796";
+        }
+        var initialAdminPhone = AppUser.NormalizePhoneNumber(rawAdminPhone);
 
         var existingAdmin = await _context.AppUsers
             .IgnoreQueryFilters()
@@ -120,7 +119,7 @@ public class ApplicationDbContextInitializer
 
         if (existingAdmin != null)
         {
-            // Ensure phone and name are populated if legacy user 1 was created prior to Phone/Name columns
+            // Reconcile phone and full name if empty or missing
             if (string.IsNullOrWhiteSpace(existingAdmin.PhoneNumber) || string.IsNullOrWhiteSpace(existingAdmin.FullName))
             {
                 existingAdmin.UpdateProfile(
@@ -130,32 +129,42 @@ public class ApplicationDbContextInitializer
                 _logger.LogInformation("Administrator profile reconciled with phone {Phone}.", existingAdmin.PhoneNumber);
             }
 
-            var resetPhone = _configuration.GetValue<bool?>("ADMIN_RESET_PHONE_ON_STARTUP")
-                ?? _configuration.GetValue<bool?>("ADMIN_RESET_CREDENTIALS_ON_STARTUP")
-                ?? false;
-
-            if (resetPhone && !string.IsNullOrWhiteSpace(initialAdminPhone) && existingAdmin.PhoneNumber != initialAdminPhone)
+            // Ensure Super Admin phone matches configured ADMIN_PHONE_NUMBER
+            if (!string.IsNullOrWhiteSpace(initialAdminPhone) && existingAdmin.PhoneNumber != initialAdminPhone)
             {
                 existingAdmin.UpdateProfile(existingAdmin.FullName, initialAdminPhone);
                 hasChanges = true;
-                _logger.LogInformation("Administrator phone updated to {Phone} via reset flag.", initialAdminPhone);
+                _logger.LogInformation("Administrator phone reconciled to configured ADMIN_PHONE_NUMBER {Phone}.", initialAdminPhone);
             }
 
-            var resetPassword = _configuration.GetValue<bool?>("ADMIN_RESET_PASSWORD_ON_STARTUP")
-                ?? _configuration.GetValue<bool?>("AdminProvisioning:ResetOnStartup")
-                ?? _configuration.GetValue<bool?>("ADMIN_RESET_CREDENTIALS_ON_STARTUP")
-                ?? false;
+            // Ensure the account is active
+            if (!existingAdmin.IsActive)
+            {
+                existingAdmin.Activate();
+                hasChanges = true;
+                _logger.LogInformation("Administrator account activated.");
+            }
 
-            // In Development (or if reset flag is set), sync password if it does not match configured adminPassword
+            // Ensure the role is Admin
+            if (existingAdmin.Role != Roles.Admin)
+            {
+                existingAdmin.SetRole(Roles.Admin);
+                hasChanges = true;
+                _logger.LogInformation("Administrator role verified.");
+            }
+
+            // Never overwrite an existing Admin password automatically on every application startup in Production.
+            // In Development (or if explicit reset flag is provided), sync password if not matching.
+            var resetPassword = _configuration.GetValue<bool?>("ADMIN_RESET_PASSWORD_ON_STARTUP") ?? false;
             if ((resetPassword || _environment.IsDevelopment()) && !string.IsNullOrWhiteSpace(adminPassword) && !_passwordHasher.VerifyPassword(existingAdmin.PasswordHash, adminPassword.Trim()))
             {
                 existingAdmin.SetPasswordHash(_passwordHasher.HashPassword(adminPassword.Trim()));
                 hasChanges = true;
-                _logger.LogInformation("Administrator password synchronized to configured password.");
+                _logger.LogInformation("Administrator password synchronized to configured password in development.");
             }
             else
             {
-                _logger.LogInformation("Admin account already provisioned. Skipping seed.");
+                _logger.LogInformation("Admin account verified. Password preserved.");
             }
         }
         else
@@ -164,8 +173,8 @@ public class ApplicationDbContextInitializer
             {
                 if (_environment.IsProduction())
                 {
-                    _logger.LogCritical("Missing ADMIN_INITIAL_PASSWORD environment variable during production startup with no existing Admin.");
-                    throw new InvalidOperationException("Missing ADMIN_INITIAL_PASSWORD in Production. Initial Admin provisioning cannot proceed.");
+                    _logger.LogCritical("Missing required 'ADMIN_PASSWORD' environment variable during production startup with no existing Admin.");
+                    throw new InvalidOperationException("Missing required 'ADMIN_PASSWORD' environment variable in Production. Initial Admin provisioning cannot proceed.");
                 }
 
                 adminPassword = "123456";
@@ -177,6 +186,7 @@ public class ApplicationDbContextInitializer
                 fullName: "المدير العام",
                 passwordHash: _passwordHasher.HashPassword(adminPassword.Trim()),
                 role: Roles.Admin);
+            admin.Activate();
 
             await _context.AppUsers.AddAsync(admin);
             hasChanges = true;

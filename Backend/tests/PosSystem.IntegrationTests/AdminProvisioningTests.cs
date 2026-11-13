@@ -50,10 +50,10 @@ public class AdminProvisioningTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task SeedAsync_InProductionWithoutPassword_ShouldThrowInvalidOperationException()
+    public async Task SeedAsync_InProductionWithoutPhoneNumber_ShouldThrowInvalidOperationException()
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase("ProdSeedFailDb_" + Guid.NewGuid())
+            .UseInMemoryDatabase("ProdSeedFailPhoneDb_" + Guid.NewGuid())
             .Options;
 
         var dummyCurrentUserService = new DummyCurrentUserService();
@@ -77,7 +77,44 @@ public class AdminProvisioningTests : IClassFixture<CustomWebApplicationFactory>
         var act = async () => await initializer.SeedAsync();
 
         await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*Missing ADMIN_INITIAL_PASSWORD in Production*");
+            .WithMessage("*Missing required 'ADMIN_PHONE_NUMBER'*");
+    }
+
+    [Fact]
+    public async Task SeedAsync_InProductionWithoutPassword_ShouldThrowInvalidOperationException()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase("ProdSeedFailDb_" + Guid.NewGuid())
+            .Options;
+
+        var dummyCurrentUserService = new DummyCurrentUserService();
+        var dateTimeProvider = new DateTimeProvider();
+        var interceptor = new PosSystem.Infrastructure.Persistence.Interceptors.AuditableEntitySaveChangesInterceptor(
+            dummyCurrentUserService,
+            dateTimeProvider);
+
+        await using var context = new ApplicationDbContext(options, interceptor);
+
+        var inMemorySettings = new Dictionary<string, string?>
+        {
+            { "ADMIN_PHONE_NUMBER", "01004799796" }
+        };
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(inMemorySettings)
+            .Build();
+        var env = new TestHostEnvironment { EnvironmentName = Environments.Production };
+
+        var initializer = new ApplicationDbContextInitializer(
+            context,
+            new PasswordHasher(),
+            config,
+            env,
+            NullLogger<ApplicationDbContextInitializer>.Instance);
+
+        var act = async () => await initializer.SeedAsync();
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*Missing required 'ADMIN_PASSWORD'*");
     }
 
     private class TestHostEnvironment : IHostEnvironment
