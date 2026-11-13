@@ -148,8 +148,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       <!-- Daily Cairo Summary Metrics Cards (6-Grid) -->
       @if (dashboardService.isLoading() && !dashboardService.summary()) {
         <!-- Skeleton Loading Grid -->
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
-          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3.5" [ngClass]="authService.hasSection('Sales') ? 'lg:grid-cols-6' : 'lg:grid-cols-5'">
+          @for (i of (authService.hasSection('Sales') ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]); track i) {
             <div class="h-28 rounded-2xl bg-[#30213D]/40 border border-[#453157] p-4 animate-pulse space-y-3">
               <div class="h-3 w-16 bg-[#453157] rounded"></div>
               <div class="h-6 w-24 bg-[#453157] rounded"></div>
@@ -158,7 +158,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           }
         </div>
       } @else {
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3.5" [ngClass]="authService.hasSection('Sales') ? 'lg:grid-cols-6' : 'lg:grid-cols-5'">
           <!-- Card 1: Total Sales Today (Cairo) -->
           <div class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#F2BE45] shadow-lg flex flex-col justify-between hover:scale-[1.01] transition-transform">
             <div class="text-[11px] font-bold text-[#B9AFC2]">إجمالي مبيعات اليوم</div>
@@ -234,27 +234,29 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </div>
           </div>
 
-          <!-- Card 6: Active Sales Drafts (DEC-04) -->
-          <div
-            (click)="openDraftsDrawer()"
-            class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#FB923C] shadow-lg flex flex-col justify-between cursor-pointer hover:border-[#FB923C] hover:scale-[1.01] transition-all group"
-            title="انقر لاستعراض أو استكمال المسودات المفتوحة"
-          >
-            <div class="text-[11px] font-bold text-[#B9AFC2] flex items-center justify-between">
-              <span>المسودات المعلقة</span>
-              <span class="text-xs group-hover:translate-x-[-2px] transition-transform">📂</span>
+          <!-- Card 6: Active Sales Drafts (DEC-04) — Only visible for operators with Sales permission -->
+          @if (authService.hasSection('Sales')) {
+            <div
+              (click)="openDraftsDrawer()"
+              class="p-4 rounded-2xl bg-[#1C1426] border border-[#453157] border-t-4 border-t-[#FB923C] shadow-lg flex flex-col justify-between cursor-pointer hover:border-[#FB923C] hover:scale-[1.01] transition-all group"
+              title="انقر لاستعراض أو استكمال المسودات المفتوحة"
+            >
+              <div class="text-[11px] font-bold text-[#B9AFC2] flex items-center justify-between">
+                <span>المسودات المعلقة</span>
+                <span class="text-xs group-hover:translate-x-[-2px] transition-transform">📂</span>
+              </div>
+              <div class="my-2">
+                <span class="text-xl lg:text-2xl font-black text-[#FDBA74] font-mono tracking-tight">
+                  {{ dashboardService.activeDraftsCount() }}
+                </span>
+                <span class="text-xs text-[#FB923C] font-bold mr-1">مسودة</span>
+              </div>
+              <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
+                <span>قيد الانتظار</span>
+                <span class="text-[#FDBA74] underline font-semibold">استعراض المسودات</span>
+              </div>
             </div>
-            <div class="my-2">
-              <span class="text-xl lg:text-2xl font-black text-[#FDBA74] font-mono tracking-tight">
-                {{ dashboardService.activeDraftsCount() }}
-              </span>
-              <span class="text-xs text-[#FB923C] font-bold mr-1">مسودة</span>
-            </div>
-            <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
-              <span>قيد الانتظار</span>
-              <span class="text-[#FDBA74] underline font-semibold">استعراض المسودات</span>
-            </div>
-          </div>
+          }
         </div>
       }
 
@@ -669,12 +671,14 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       } <!-- end @if Sales || Inventory -->
     </div>
 
-    <!-- Active Drafts Drawer Modal -->
-    <app-active-drafts-drawer
-      [isOpen]="isDraftsDrawerOpen()"
-      (closed)="closeDraftsDrawer()"
-      (selectDraft)="onResumeDraft($event)"
-    />
+    <!-- Active Drafts Drawer Modal — Only rendered for operators with Sales permission -->
+    @if (authService.hasSection('Sales')) {
+      <app-active-drafts-drawer
+        [isOpen]="isDraftsDrawerOpen()"
+        (closed)="closeDraftsDrawer()"
+        (selectDraft)="onResumeDraft($event)"
+      />
+    }
 
     <!-- Approved 9-Field Thermal Receipt Modal (DEC-07) -->
     <app-simple-receipt-modal
@@ -781,7 +785,9 @@ export class DashboardOverviewComponent implements OnInit, OnDestroy {
   }
 
   openDraftsDrawer(): void {
-    this.isDraftsDrawerOpen.set(true);
+    if (this.authService.hasSection('Sales')) {
+      this.isDraftsDrawerOpen.set(true);
+    }
   }
 
   closeDraftsDrawer(): void {

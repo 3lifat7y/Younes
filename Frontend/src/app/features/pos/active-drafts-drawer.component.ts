@@ -1,7 +1,8 @@
-import { Component, inject, input, output, OnInit, signal } from '@angular/core';
+import { Component, inject, input, output, effect, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { PosService } from '../../core/services/pos.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 import { SalesInvoiceDraftSummaryDto } from '../../core/models/pos.models';
 import { DrawerComponent } from '../../shared/components/drawer/drawer.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
@@ -148,9 +149,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     </app-drawer>
   `
 })
-export class ActiveDraftsDrawerComponent implements OnInit {
+export class ActiveDraftsDrawerComponent {
   private readonly posService = inject(PosService);
   private readonly toastService = inject(ToastService);
+  private readonly authService = inject(AuthService);
 
   readonly isOpen = input<boolean>(false);
   readonly closed = output<void>();
@@ -160,20 +162,32 @@ export class ActiveDraftsDrawerComponent implements OnInit {
   readonly isLoading = signal<boolean>(false);
   readonly deletingDraftId = signal<number | null>(null);
 
-  ngOnInit(): void {
-    this.loadDrafts();
+  constructor() {
+    // Only load drafts when the drawer is actually opened AND the user has Sales permission
+    effect(() => {
+      if (this.isOpen() && this.authService.hasSection('Sales')) {
+        this.loadDrafts();
+      }
+    });
   }
 
   loadDrafts(): void {
+    if (!this.authService.hasSection('Sales')) {
+      return;
+    }
+
     this.isLoading.set(true);
     this.posService.getActiveDrafts().subscribe({
       next: (data) => {
         this.isLoading.set(false);
         this.drafts.set(data);
       },
-      error: () => {
+      error: (err) => {
         this.isLoading.set(false);
-        this.toastService.showError('فشل في استرجاع قائمة المسودات');
+        // Suppress notification if request was rejected due to lack of permission (HTTP 403)
+        if (err?.status !== 403) {
+          this.toastService.showError('فشل في استرجاع قائمة المسودات');
+        }
       }
     });
   }

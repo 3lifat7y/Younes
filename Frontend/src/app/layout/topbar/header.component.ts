@@ -182,28 +182,30 @@ import { AuthService } from '../../core/services/auth.service';
                   <kbd class="px-1.5 py-0.5 rounded bg-[#30213D] border border-[#453157] text-[10px] font-mono text-[#FCA5A5]/80 group-hover:border-[#EF4444]/50 flex-shrink-0">Ctrl+L</kbd>
                 </button>
 
-                <!-- Action 2: المستودعات (F7) – Warehouses -->
-                <button
-                  type="button"
-                  role="menuitem"
-                  (click)="onWarehousesClick()"
-                  class="w-full flex items-center justify-between p-2.5 rounded-xl text-right text-xs font-medium text-[#F4EFF8] hover:bg-[#78350F]/40 hover:text-[#FEF3C7] border border-transparent hover:border-[#F59E0B]/40 transition-all cursor-pointer group focus:outline-none focus:bg-[#78350F]/40"
-                  title="المستودعات والمسودات النشطة (F7)"
-                  data-testid="warehouses-drafts-item"
-                >
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                      <svg class="w-4 h-4 text-[#F59E0B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                      </svg>
+                <!-- Action 2: المستودعات (F7) – Warehouses (Only visible for operators with Sales permission) -->
+                @if (authService.hasSection('Sales')) {
+                  <button
+                    type="button"
+                    role="menuitem"
+                    (click)="onWarehousesClick()"
+                    class="w-full flex items-center justify-between p-2.5 rounded-xl text-right text-xs font-medium text-[#F4EFF8] hover:bg-[#78350F]/40 hover:text-[#FEF3C7] border border-transparent hover:border-[#F59E0B]/40 transition-all cursor-pointer group focus:outline-none focus:bg-[#78350F]/40"
+                    title="المستودعات والمسودات النشطة (F7)"
+                    data-testid="warehouses-drafts-item"
+                  >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <div class="w-8 h-8 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                        <svg class="w-4 h-4 text-[#F59E0B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                        </svg>
+                      </div>
+                      <div class="truncate text-right">
+                        <p class="font-bold text-[#F4EFF8] group-hover:text-[#FCD34D] transition-colors leading-tight">المستودعات (F7)</p>
+                        <p class="text-[10px] text-[#B9AFC2]">عرض المستودعات والمسودات</p>
+                      </div>
                     </div>
-                    <div class="truncate text-right">
-                      <p class="font-bold text-[#F4EFF8] group-hover:text-[#FCD34D] transition-colors leading-tight">المستودعات (F7)</p>
-                      <p class="text-[10px] text-[#B9AFC2]">عرض المستودعات والمسودات</p>
-                    </div>
-                  </div>
-                  <kbd class="px-1.5 py-0.5 rounded bg-[#78350F]/70 border border-[#F59E0B] text-[10px] font-mono font-bold text-[#FCD34D] flex-shrink-0">F7</kbd>
-                </button>
+                    <kbd class="px-1.5 py-0.5 rounded bg-[#78350F]/70 border border-[#F59E0B] text-[10px] font-mono font-bold text-[#FCD34D] flex-shrink-0">F7</kbd>
+                  </button>
+                }
 
                 <!-- Action 3: تثبيت التطبيق – Install Application -->
                 <button

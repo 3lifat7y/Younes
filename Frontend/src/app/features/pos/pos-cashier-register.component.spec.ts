@@ -1,11 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
 import { PosCashierRegisterComponent } from './pos-cashier-register.component';
 import { PosService } from '../../core/services/pos.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
+import { AuthService } from '../../core/services/auth.service';
 import {
   BarcodeLookupDto,
   CustomerLookupDto,
@@ -217,11 +220,14 @@ describe('PosCashierRegisterComponent', () => {
     await TestBed.configureTestingModule({
       imports: [PosCashierRegisterComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
         { provide: PosService, useValue: mockPosService },
         { provide: ProductsService, useValue: mockProductsService },
         { provide: ToastService, useValue: mockToastService },
-        { provide: SessionRestorationService, useValue: mockSessionRestoration }
+        { provide: SessionRestorationService, useValue: mockSessionRestoration },
+        { provide: AuthService, useValue: { hasSection: () => true, isAdmin: () => true } }
       ]
     }).compileComponents();
 

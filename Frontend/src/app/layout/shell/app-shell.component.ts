@@ -11,6 +11,7 @@ import { IosInstallModalComponent } from '../../shared/components/pwa/ios-instal
 import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to-refresh/pull-to-refresh-indicator.component';
 import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
 import { PwaService } from '../../core/services/pwa.service';
+import { AuthService } from '../../core/services/auth.service';
 
 /**
  * Application Shell Component
@@ -116,12 +117,14 @@ import { PwaService } from '../../core/services/pwa.service';
         </main>
       </div>
 
-      <!-- Active Drafts Drawer Shell (F7) -->
-      <app-active-drafts-drawer
-        [isOpen]="draftsDrawerOpen()"
-        (closed)="closeDraftsDrawer()"
-        (selectDraft)="onResumeDraft($event)"
-      />
+      <!-- Active Drafts Drawer Shell (F7) — Only rendered for operators with Sales permission -->
+      @if (authService.hasSection('Sales')) {
+        <app-active-drafts-drawer
+          [isOpen]="draftsDrawerOpen()"
+          (closed)="closeDraftsDrawer()"
+          (selectDraft)="onResumeDraft($event)"
+        />
+      }
       
 
       <!-- iOS Add to Home Screen Instructions Modal -->
@@ -136,6 +139,7 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   readonly pwa = inject(PwaService);
   private readonly ptr = inject(PullToRefreshService);
+  readonly authService = inject(AuthService);
 
   readonly sidebarCollapsed = signal<boolean>(false);
   readonly mobileMenuOpen = signal<boolean>(false);
@@ -183,7 +187,9 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
   }
 
   openDraftsDrawer(): void {
-    this.draftsDrawerOpen.set(true);
+    if (this.authService.hasSection('Sales')) {
+      this.draftsDrawerOpen.set(true);
+    }
   }
 
   closeDraftsDrawer(): void {
@@ -197,8 +203,8 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   handleKeyboardShortcuts(event: KeyboardEvent): void {
-    // F7 shortcut toggles active drafts drawer
-    if (event.key === 'F7') {
+    // F7 shortcut toggles active drafts drawer (only for authorized Sales operators)
+    if (event.key === 'F7' && this.authService.hasSection('Sales')) {
       event.preventDefault();
       this.draftsDrawerOpen.update(open => !open);
       return;

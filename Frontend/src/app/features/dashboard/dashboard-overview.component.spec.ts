@@ -6,6 +6,7 @@ import { DashboardOverviewComponent } from './dashboard-overview.component';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { PosService } from '../../core/services/pos.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 import { of } from 'rxjs';
 import { DailySalesSummaryDto, TodaySalesInvoiceSummaryDto, LowStockAlertItemDto, DashboardData } from '../../core/models/dashboard.models';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
@@ -16,6 +17,7 @@ describe('DashboardOverviewComponent', () => {
   let dashboardServiceSpy: jasmine.SpyObj<DashboardService>;
   let posServiceSpy: jasmine.SpyObj<PosService>;
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
+  let authServiceSpy: jasmine.SpyObj<AuthService>;
   let router: Router;
 
   const mockSummary: DailySalesSummaryDto = {
@@ -106,6 +108,9 @@ describe('DashboardOverviewComponent', () => {
 
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showWarning', 'showInfo']);
 
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['hasSection']);
+    authServiceSpy.hasSection.and.returnValue(true);
+
     await TestBed.configureTestingModule({
       imports: [DashboardOverviewComponent],
       providers: [
@@ -114,7 +119,8 @@ describe('DashboardOverviewComponent', () => {
         provideRouter([]),
         { provide: DashboardService, useValue: dashboardServiceSpy },
         { provide: PosService, useValue: posServiceSpy },
-        { provide: ToastService, useValue: toastServiceSpy }
+        { provide: ToastService, useValue: toastServiceSpy },
+        { provide: AuthService, useValue: authServiceSpy }
       ]
     }).compileComponents();
 
@@ -199,5 +205,21 @@ describe('DashboardOverviewComponent', () => {
 
     expect(dashboardServiceSpy.loadDashboardData).toHaveBeenCalledWith(true);
     expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('تم تحديث بيانات لوحة العمليات بنجاح');
+  });
+
+  it('should not open drafts drawer if user lacks Sales permission', () => {
+    authServiceSpy.hasSection.and.callFake((sec: string) => sec !== 'Sales');
+
+    component.openDraftsDrawer();
+
+    expect(component.isDraftsDrawerOpen()).toBeFalse();
+  });
+
+  it('should open drafts drawer when user has Sales permission', () => {
+    authServiceSpy.hasSection.and.returnValue(true);
+
+    component.openDraftsDrawer();
+
+    expect(component.isDraftsDrawerOpen()).toBeTrue();
   });
 });
