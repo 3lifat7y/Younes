@@ -19,6 +19,7 @@ import { BarcodeScannerService } from '../../../core/services/barcode-scanner.se
 import { ToastService } from '../../../core/services/toast.service';
 import { ProductDto } from '../../../core/models/product.models';
 import { BarcodeLookupDto } from '../../../core/models/pos.models';
+import { CameraBarcodeScannerModalComponent } from '../camera-barcode-scanner/camera-barcode-scanner-modal.component';
 
 /**
  * Convert BarcodeLookupDto to standard ProductDto
@@ -51,7 +52,7 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
 @Component({
   selector: 'app-product-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe],
+  imports: [CommonModule, FormsModule, DecimalPipe, CameraBarcodeScannerModalComponent],
   template: `
     <div class="relative w-full select-none" dir="rtl" #containerRef>
       <!-- Unified Input Container -->
@@ -92,8 +93,6 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
           spellcheck="false"
         />
 
-        
-
         <!-- Clear Button -->
         @if (searchQuery().length > 0) {
           <button
@@ -106,7 +105,32 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
             ✕
           </button>
         }
+
+        <!-- Camera Scanner Button (Mobile Only) -->
+        @if (enableMobileCamera) {
+          <button
+            type="button"
+            (click)="openCameraScanner($event)"
+            class="camera-scanner-btn inline-flex md:hidden items-center justify-center p-2 text-[#F2BE45] hover:text-[#F6D075] hover:bg-[#453157]/50 active:scale-95 rounded-lg transition-all flex-shrink-0 cursor-pointer ml-1.5"
+            title="مسح الباركود بكاميرا الهاتف"
+            aria-label="مسح الباركود بكاميرا الهاتف"
+            [disabled]="disabled"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        }
       </div>
+
+      <!-- Dedicated Mobile Camera Barcode Scanner Modal -->
+      @if (isCameraScannerOpen()) {
+        <app-camera-barcode-scanner-modal
+          (barcodeDetected)="onCameraBarcodeDetected($event)"
+          (closed)="closeCameraScanner()"
+        />
+      }
 
       <!-- Unknown Barcode Error Notification Banner -->
       @if (unknownBarcodeError(); as errCode) {
@@ -215,11 +239,14 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   @Input() playAudioFeedback: boolean = true;
   @Input() autofocus: boolean = false;
   @Input() disabled: boolean = false;
+  @Input() enableMobileCamera: boolean = true;
 
   @Output() productSelect = new EventEmitter<ProductDto>();
   @Output() unknownBarcode = new EventEmitter<string>();
   @Output() searchQueryChange = new EventEmitter<string>();
   @Output() searchCleared = new EventEmitter<void>();
+  @Output() cameraScanStarted = new EventEmitter<void>();
+  @Output() cameraScanCompleted = new EventEmitter<string>();
 
   @ViewChild('searchInput') searchInputRef?: ElementRef<HTMLInputElement>;
   @ViewChild('containerRef') containerRef?: ElementRef<HTMLDivElement>;
@@ -236,6 +263,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   readonly activeIndex = signal<number>(-1);
   readonly hasSearched = signal<boolean>(false);
   readonly unknownBarcodeError = signal<string | null>(null);
+  readonly isCameraScannerOpen = signal<boolean>(false);
 
   private readonly searchSubject = new Subject<string>();
   private searchSubscription?: Subscription;
@@ -506,6 +534,48 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   closeDropdown(): void {
     this.isOpen.set(false);
     this.activeIndex.set(-1);
+  }
+
+  /**
+   * Open dedicated camera barcode scanner modal (mobile only)
+   */
+  openCameraScanner(event?: Event): void {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    if (this.disabled) return;
+    this.isCameraScannerOpen.set(true);
+    this.cameraScanStarted.emit();
+  }
+
+  /**
+   * Close camera scanner modal
+   */
+  closeCameraScanner(): void {
+    this.isCameraScannerOpen.set(false);
+  }
+
+  /**
+   * Handle barcode value detected by mobile camera scanner:
+   * 1. Preserves exact barcode value including leading zeros.
+   * 2. Closes scanner interface.
+   * 3. Populates existing barcode input with detected value.
+   * 4. Automatically triggers the existing barcode search workflow.
+   */
+  onCameraBarcodeDetected(barcode: string): void {
+    this.closeCameraScanner();
+    const rawBarcode = barcode ? barcode.trim() : '';
+    if (!rawBarcode) return;
+
+    this.cameraScanCompleted.emit(rawBarcode);
+
+    // 1. Populate existing input
+    this.searchQuery.set(rawBarcode);
+    this.searchQueryChange.emit(rawBarcode);
+
+    // 2. Trigger existing barcode search workflow automatically
+    this.handleHardwareBarcodeScan(rawBarcode);
   }
 
   focusInput(): void {

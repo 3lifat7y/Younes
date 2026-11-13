@@ -196,4 +196,94 @@ describe('ProductSearchComponent', () => {
       expect(component.unknownBarcodeError()).toBe('999999999999');
     }));
   });
+
+  describe('Mobile Camera Barcode Scanner Feature', () => {
+    it('should render camera button with md:hidden to keep it invisible on desktop layouts', () => {
+      const button = fixture.nativeElement.querySelector('.camera-scanner-btn') as HTMLButtonElement;
+      expect(button).toBeTruthy();
+      expect(button.classList.contains('md:hidden')).toBeTrue();
+      expect(button.getAttribute('title')).toContain('مسح الباركود');
+    });
+
+    it('should not display camera button when enableMobileCamera is set to false', () => {
+      component.enableMobileCamera = false;
+      fixture.detectChanges();
+
+      const button = fixture.nativeElement.querySelector('.camera-scanner-btn');
+      expect(button).toBeNull();
+    });
+
+    it('should disable camera button when component is disabled', () => {
+      component.disabled = true;
+      fixture.detectChanges();
+
+      const button = fixture.nativeElement.querySelector('.camera-scanner-btn') as HTMLButtonElement;
+      expect(button.disabled).toBeTrue();
+    });
+
+    it('should open camera scanner modal when camera button is clicked', () => {
+      spyOn(component.cameraScanStarted, 'emit');
+      const button = fixture.nativeElement.querySelector('.camera-scanner-btn') as HTMLButtonElement;
+
+      button.click();
+      fixture.detectChanges();
+
+      expect(component.isCameraScannerOpen()).toBeTrue();
+      expect(component.cameraScanStarted.emit).toHaveBeenCalled();
+
+      const modal = fixture.nativeElement.querySelector('app-camera-barcode-scanner-modal');
+      expect(modal).toBeTruthy();
+    });
+
+    it('should close camera scanner modal on closeCameraScanner()', () => {
+      component.openCameraScanner();
+      expect(component.isCameraScannerOpen()).toBeTrue();
+
+      component.closeCameraScanner();
+      expect(component.isCameraScannerOpen()).toBeFalse();
+    });
+
+    it('should handle camera barcode detection, preserve leading zeros, and trigger existing lookup workflow', fakeAsync(() => {
+      spyOn(component.productSelect, 'emit');
+      spyOn(component.searchQueryChange, 'emit');
+      spyOn(component.cameraScanCompleted, 'emit');
+
+      mockProductsService.lookupBarcode.and.returnValue(of(sampleBarcodeLookup));
+
+      // Barcode with leading zero: Code 128 / UPC-A format
+      const rawBarcode = '001234567890';
+      component.openCameraScanner();
+      expect(component.isCameraScannerOpen()).toBeTrue();
+
+      component.onCameraBarcodeDetected(rawBarcode);
+
+      expect(component.isCameraScannerOpen()).toBeFalse();
+      expect(component.cameraScanCompleted.emit).toHaveBeenCalledWith('001234567890');
+      expect(component.searchQueryChange.emit).toHaveBeenCalledWith('001234567890');
+      expect(mockProductsService.lookupBarcode).toHaveBeenCalledWith('001234567890');
+
+      tick();
+
+      expect(component.productSelect.emit).toHaveBeenCalledWith(jasmine.objectContaining({
+        id: 1,
+        name: 'عطر يونس الملكي فاخر',
+        sellingPrice: 250
+      }));
+    }));
+
+    it('should handle unknown camera barcode gracefully by displaying error banner', fakeAsync(() => {
+      spyOn(component.unknownBarcode, 'emit');
+      mockProductsService.lookupBarcode.and.returnValue(throwError(() => ({ status: 404 })));
+      mockProductsService.getProducts.and.returnValue(of([]));
+
+      component.openCameraScanner();
+      component.onCameraBarcodeDetected('999000111222');
+
+      tick();
+
+      expect(component.unknownBarcode.emit).toHaveBeenCalledWith('999000111222');
+      expect(mockToastService.showError).toHaveBeenCalledWith('الباركود [999000111222] غير مسجل في دليل المنتجات');
+      expect(component.unknownBarcodeError()).toBe('999000111222');
+    }));
+  });
 });

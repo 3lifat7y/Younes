@@ -15,6 +15,7 @@ import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.component';
+import { CameraBarcodeScannerModalComponent } from '../../shared/components/camera-barcode-scanner/camera-barcode-scanner-modal.component';
 
 /**
  * Products List Component
@@ -34,7 +35,8 @@ import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.com
     ModalComponent,
     EmptyStateComponent,
     LoadingSpinnerComponent,
-    BarcodeLabelPrintModalComponent
+    BarcodeLabelPrintModalComponent,
+    CameraBarcodeScannerModalComponent
   ],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
@@ -68,15 +70,42 @@ import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.com
 
       <!-- Search & Multi-Criteria Filter Bar -->
       <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-        <!-- Search Input -->
-        <div class="sm:col-span-6 relative">
-          <input
-            type="text"
-            [ngModel]="searchTerm()"
-            (ngModelChange)="onSearchChange($event)"
-            placeholder="بحث سريع باسم المنتج، العطر، أو الباركود..."
-            class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] transition-colors"
-          />
+        <!-- Search Input with Mobile Camera Scanner Button -->
+        <div class="sm:col-span-6 relative flex items-center gap-2">
+          <div class="relative flex-1">
+            <input
+              type="text"
+              [ngModel]="searchTerm()"
+              (ngModelChange)="onSearchChange($event)"
+              placeholder="بحث سريع باسم المنتج، العطر، أو الباركود..."
+              class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#F2BE45] transition-colors"
+            />
+            @if (searchTerm()) {
+              <button
+                type="button"
+                (click)="clearSearchTerm()"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#B9AFC2] hover:text-[#EF4444] transition-colors text-xs cursor-pointer"
+                title="مسح البحث"
+                aria-label="مسح البحث"
+              >
+                ✕
+              </button>
+            }
+          </div>
+
+          <!-- Camera Scanner Button (Mobile Only) -->
+          <button
+            type="button"
+            (click)="openCameraScanner()"
+            class="camera-scanner-btn inline-flex md:hidden items-center justify-center p-2.5 rounded-lg bg-[#30213D] border border-[#F2BE45]/60 hover:border-[#F2BE45] text-[#F2BE45] hover:text-[#F6D075] hover:bg-[#453157]/50 active:scale-95 transition-all flex-shrink-0 cursor-pointer shadow-sm"
+            title="مسح الباركود بكاميرا الهاتف"
+            aria-label="مسح الباركود بكاميرا الهاتف"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
         </div>
 
         <!-- Category Dropdown Filter -->
@@ -388,6 +417,14 @@ import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.com
         </app-button>
       </div>
     </app-modal>
+
+    <!-- Dedicated Mobile Camera Barcode Scanner Modal -->
+    @if (isCameraScannerOpen()) {
+      <app-camera-barcode-scanner-modal
+        (barcodeDetected)="onCameraBarcodeDetected($event)"
+        (closed)="closeCameraScanner()"
+      />
+    }
   `
 })
 export class ProductsListComponent implements OnInit, OnDestroy {
@@ -414,6 +451,8 @@ export class ProductsListComponent implements OnInit, OnDestroy {
   readonly isDeleteModalOpen = signal<boolean>(false);
   readonly productToDelete = signal<ProductDto | null>(null);
   readonly isDeleting = signal<boolean>(false);
+
+  readonly isCameraScannerOpen = signal<boolean>(false);
 
   private searchDebounceTimer: number | null = null;
 
@@ -459,6 +498,29 @@ export class ProductsListComponent implements OnInit, OnDestroy {
 
   onSupplierChange(supId: number | null): void {
     this.selectedSupplierId.set(supId);
+    this.loadProducts();
+  }
+
+  openCameraScanner(): void {
+    this.isCameraScannerOpen.set(true);
+  }
+
+  closeCameraScanner(): void {
+    this.isCameraScannerOpen.set(false);
+  }
+
+  onCameraBarcodeDetected(barcode: string): void {
+    this.closeCameraScanner();
+    const rawBarcode = barcode ? barcode.trim() : '';
+    if (!rawBarcode) return;
+
+    this.searchTerm.set(rawBarcode);
+    this.loadProducts();
+    this.toast.showSuccess(`تم مسح الباركود بنجاح: ${rawBarcode}`);
+  }
+
+  clearSearchTerm(): void {
+    this.searchTerm.set('');
     this.loadProducts();
   }
 

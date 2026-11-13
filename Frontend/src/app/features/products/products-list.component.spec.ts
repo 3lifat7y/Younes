@@ -129,4 +129,65 @@ describe('ProductsListComponent', () => {
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
     expect(component.isDeleteModalOpen()).toBeFalse();
   });
+
+  describe('Mobile Camera Barcode Scanner Integration (Products Page)', () => {
+    it('should render camera button with md:hidden to keep it invisible on desktop layouts', () => {
+      const button = fixture.nativeElement.querySelector('.camera-scanner-btn') as HTMLButtonElement;
+      expect(button).toBeTruthy();
+      expect(button.classList.contains('md:hidden')).toBeTrue();
+      expect(button.getAttribute('title')).toContain('مسح الباركود');
+    });
+
+    it('should open camera scanner modal when camera button is clicked', () => {
+      const button = fixture.nativeElement.querySelector('.camera-scanner-btn') as HTMLButtonElement;
+      button.click();
+      fixture.detectChanges();
+
+      expect(component.isCameraScannerOpen()).toBeTrue();
+      const modal = fixture.nativeElement.querySelector('app-camera-barcode-scanner-modal');
+      expect(modal).toBeTruthy();
+    });
+
+    it('should close camera scanner modal on closeCameraScanner()', () => {
+      component.openCameraScanner();
+      expect(component.isCameraScannerOpen()).toBeTrue();
+
+      component.closeCameraScanner();
+      expect(component.isCameraScannerOpen()).toBeFalse();
+    });
+
+    it('should handle camera barcode detection, preserve leading zeros, and trigger product search', () => {
+      component.openCameraScanner();
+      expect(component.isCameraScannerOpen()).toBeTrue();
+
+      // Barcode with leading zero: Code 128 / UPC-A format
+      const rawBarcode = '001234567890';
+      component.onCameraBarcodeDetected(rawBarcode);
+
+      expect(component.isCameraScannerOpen()).toBeFalse();
+      expect(component.searchTerm()).toBe('001234567890');
+      expect(productsServiceSpy.getProducts).toHaveBeenCalledWith('001234567890', null, null);
+      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith(jasmine.stringMatching(/001234567890/));
+    });
+
+    it('should preserve active category and supplier filters when camera barcode is scanned', () => {
+      component.selectedCategoryId.set(1);
+      component.selectedSupplierId.set(2);
+
+      component.onCameraBarcodeDetected('6221000111222');
+
+      expect(component.searchTerm()).toBe('6221000111222');
+      expect(component.selectedCategoryId()).toBe(1);
+      expect(component.selectedSupplierId()).toBe(2);
+      expect(productsServiceSpy.getProducts).toHaveBeenCalledWith('6221000111222', 1, 2);
+    });
+
+    it('should clear search term and refresh product list when clearSearchTerm is called', () => {
+      component.searchTerm.set('6221000111222');
+      component.clearSearchTerm();
+
+      expect(component.searchTerm()).toBe('');
+      expect(productsServiceSpy.getProducts).toHaveBeenCalledWith('', null, null);
+    });
+  });
 });

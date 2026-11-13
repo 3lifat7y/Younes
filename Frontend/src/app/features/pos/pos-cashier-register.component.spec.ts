@@ -1097,4 +1097,74 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.cart().length).toBe(1);
     });
   });
+
+  describe('Mobile Camera Barcode Scanner POS Integration', () => {
+    it('should display product details when scanned via mobile camera in Price Lookup mode', () => {
+      expect(component.posMode()).toBe('PriceLookup');
+
+      // Product with leading zeros
+      const scannedProduct: ProductDto = {
+        id: 101,
+        name: 'Royal Oud Parfum',
+        categoryId: 1,
+        categoryName: 'Perfume',
+        supplierId: 1,
+        supplierName: 'Younes Perfumes',
+        sellingPrice: 450.00,
+        defaultPurchasePrice: 200.00,
+        barcodeNumber: '001234567890',
+        createdAtUtc: '2026-01-01',
+        lastModifiedAtUtc: null
+      };
+
+      component.selectLookupProduct(scannedProduct);
+
+      expect(component.scannedLookupItem()?.productId).toBe(101);
+      expect(component.scannedLookupItem()?.barcodeNumber).toBe('001234567890');
+      expect(component.scannedLookupItem()?.sellingPrice).toBe(450.00);
+      expect(component.cart().length).toBe(0); // Price lookup does not mutate cart
+    });
+
+    it('should automatically add product to cart when scanned via mobile camera in Invoice mode', () => {
+      component.startNewInvoice();
+      expect(component.posMode()).toBe('Invoice');
+
+      const scannedProduct: ProductDto = {
+        id: 101,
+        name: 'Royal Oud Parfum',
+        categoryId: 1,
+        categoryName: 'Perfume',
+        supplierId: 1,
+        supplierName: 'Younes Perfumes',
+        sellingPrice: 450.00,
+        defaultPurchasePrice: 200.00,
+        barcodeNumber: '001234567890',
+        createdAtUtc: '2026-01-01',
+        lastModifiedAtUtc: null
+      };
+
+      // Camera scanner detects barcode and emits productSelect
+      component.addProductToCart(scannedProduct);
+
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].productId).toBe(101);
+      expect(component.cart()[0].barcodeNumber).toBe('001234567890');
+      expect(component.cart()[0].quantity).toBe(1);
+      expect(component.grandTotal()).toBe(450.00);
+
+      // Second scan of same item aggregates line quantity (DEC-05)
+      component.addProductToCart(scannedProduct);
+      expect(component.cart().length).toBe(1);
+      expect(component.cart()[0].quantity).toBe(2);
+      expect(component.grandTotal()).toBe(900.00);
+    });
+
+    it('should reject unknown mobile camera barcodes and never create or add product', () => {
+      const initialCartLength = component.cart().length;
+      component.onUnknownBarcode('009998887776');
+
+      expect(component.cart().length).toBe(initialCartLength);
+      expect(component.scannedLookupItem()).toBeNull();
+    });
+  });
 });
