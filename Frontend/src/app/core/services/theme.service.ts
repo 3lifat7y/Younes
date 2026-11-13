@@ -45,6 +45,8 @@ export class ThemeService {
    * Explicitly set the active theme
    */
   setTheme(theme: AppTheme): void {
+    // Immediately synchronize DOM attributes & classes synchronously (zero-delay, zero-flicker)
+    this.applyThemeToDom(theme);
     this.currentTheme.set(theme);
     this.persistTheme(theme);
   }

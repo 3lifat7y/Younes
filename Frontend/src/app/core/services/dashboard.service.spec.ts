@@ -4,6 +4,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { DashboardService } from './dashboard.service';
 import { PosService } from './pos.service';
 import { InventoryService } from './inventory.service';
+import { AuthService } from './auth.service';
 import { environment } from '../../../environments/environment';
 import { DailySalesSummaryDto, TodaySalesInvoiceSummaryDto } from '../models/dashboard.models';
 import { of, throwError } from 'rxjs';
@@ -15,6 +16,7 @@ describe('DashboardService', () => {
   let httpTestingController: HttpTestingController;
   let posServiceMock: jasmine.SpyObj<PosService>;
   let inventoryServiceMock: jasmine.SpyObj<InventoryService>;
+  let authServiceMock: jasmine.SpyObj<AuthService>;
 
   const mockSummary: DailySalesSummaryDto = {
     dateLocal: '2026-11-06',
@@ -86,9 +88,11 @@ describe('DashboardService', () => {
   beforeEach(() => {
     posServiceMock = jasmine.createSpyObj('PosService', ['getActiveDrafts']);
     inventoryServiceMock = jasmine.createSpyObj('InventoryService', ['getInventory']);
+    authServiceMock = jasmine.createSpyObj('AuthService', ['hasSection']);
 
     posServiceMock.getActiveDrafts.and.returnValue(of(mockDrafts));
     inventoryServiceMock.getInventory.and.returnValue(of(mockInventory));
+    authServiceMock.hasSection.and.returnValue(true);
 
     TestBed.configureTestingModule({
       providers: [
@@ -96,7 +100,8 @@ describe('DashboardService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: PosService, useValue: posServiceMock },
-        { provide: InventoryService, useValue: inventoryServiceMock }
+        { provide: InventoryService, useValue: inventoryServiceMock },
+        { provide: AuthService, useValue: authServiceMock }
       ]
     });
 

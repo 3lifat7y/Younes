@@ -314,7 +314,7 @@ export function getCairoTodayIso(): string {
         }
 
         <!-- Loading State -->
-        @if (isLoading()) {
+        @if (isLoading() && invoices().length === 0) {
           <div class="p-12 flex flex-col items-center justify-center text-center space-y-3">
             <div class="w-8 h-8 border-4 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></div>
             <p class="text-xs text-[#B9AFC2]">جاري تحميل سجل المبيعات والتدقيق الزمني...</p>

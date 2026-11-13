@@ -115,7 +115,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
 
       <!-- Users Container Card -->
       <div class="bg-[#1C1426] border border-[#453157] rounded-2xl shadow-xl overflow-hidden">
-        @if (isLoading()) {
+        @if (isLoading() && users().length === 0) {
           <div class="p-12 text-center text-[#B9AFC2] flex flex-col items-center justify-center gap-3">
             <div class="w-8 h-8 border-3 border-[#F2BE45] border-t-transparent rounded-full animate-spin"></div>
             <p class="text-sm">جاري تحميل بيانات المستخدمين...</p>

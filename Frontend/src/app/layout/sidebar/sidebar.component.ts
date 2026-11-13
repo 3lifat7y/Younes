@@ -1,4 +1,4 @@
-import { Component, input, output, inject, computed, signal } from '@angular/core';
+import { Component, input, output, inject, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router, NavigationEnd } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -33,17 +33,18 @@ export interface NavSection {
 @Component({
   selector: 'app-sidebar',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, RouterLink],
   template: `
     <aside
       [ngClass]="[
-        'h-screen flex flex-col justify-between bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] select-none transition-all duration-300 z-30',
+        'h-screen flex flex-col justify-between bg-[#1C1426] border-l border-[#453157] text-[#F4EFF8] select-none transition-[width] duration-200 ease-in-out z-30',
         isMobileDrawer() ? 'w-full h-full border-l-0' : (collapsed() ? 'w-20' : 'w-56 xl:w-64')
       ]"
     >
       <!-- Top Brand Identity Header & Toggle Button (Strictly h-16 matching Top Navbar) -->
       <div
-        class="h-16 px-3 sm:px-4 border-b border-[#453157] bg-[#171020]/90 flex items-center justify-between flex-shrink-0 select-none transition-all duration-300"
+        class="h-16 px-3 sm:px-4 border-b border-[#453157] bg-[#171020]/90 flex items-center justify-between flex-shrink-0 select-none"
       >
         @if (isMobileDrawer() || !collapsed()) {
           <!-- Expanded or Mobile Header: Large Bold Arabic Brand 'يونس' with Icon -->

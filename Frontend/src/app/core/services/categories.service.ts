@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, tap, catchError, throwError, finalize } from 'rxjs';
+import { Observable, of, tap, catchError, throwError, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { CategoryDto, CreateCategoryRequest, UpdateCategoryRequest } from '../models/category.models';
 import { LookupDto } from '../models/lookup.model';
@@ -55,8 +55,12 @@ export class CategoriesService {
   /**
    * High-speed dynamic lookup query for dropdowns (products creation, inventory filters)
    * Guaranteed zero hardcoding per invariant 1.
+   * Caches response in memory for instant subsequent loads and navigation.
    */
-  getLookup(): Observable<LookupDto[]> {
+  getLookup(forceRefresh: boolean = false): Observable<LookupDto[]> {
+    if (!forceRefresh && this.lookupCategories().length > 0) {
+      return of(this.lookupCategories());
+    }
     return this.http.get<LookupDto[]>(`${this.endpoint}/lookup`).pipe(
       tap((lookup) => this.lookupCategories.set(lookup))
     );
@@ -71,7 +75,7 @@ export class CategoriesService {
       tap((created) => {
         // Invalidate and refresh local state
         this.categories.update((prev) => [created, ...prev]);
-        this.getLookup().subscribe();
+        this.getLookup(true).subscribe();
       }),
       finalize(() => this.isLoading.set(false))
     );
@@ -87,7 +91,7 @@ export class CategoriesService {
         this.categories.update((prev) =>
           prev.map((c) => (c.id === id ? updated : c))
         );
-        this.getLookup().subscribe();
+        this.getLookup(true).subscribe();
       }),
       finalize(() => this.isLoading.set(false))
     );
@@ -101,7 +105,7 @@ export class CategoriesService {
     return this.http.delete<void>(`${this.endpoint}/${id}`).pipe(
       tap(() => {
         this.categories.update((prev) => prev.filter((c) => c.id !== id));
-        this.getLookup().subscribe();
+        this.getLookup(true).subscribe();
       }),
       finalize(() => this.isLoading.set(false))
     );

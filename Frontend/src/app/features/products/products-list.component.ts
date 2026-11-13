@@ -138,7 +138,7 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
       </div>
 
       <!-- Products Data View -->
-      @if (isLoading()) {
+      @if (isLoading() && products().length === 0) {
         <div class="flex flex-col items-center justify-center p-16">
           <app-loading-spinner size="lg" message="جاري تحميل دليل المنتجات..." />
         </div>

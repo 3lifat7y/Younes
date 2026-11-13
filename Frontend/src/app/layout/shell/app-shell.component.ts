@@ -1,4 +1,4 @@
-import { Component, signal, HostListener, inject, effect, AfterViewInit, OnDestroy, ElementRef, viewChild } from '@angular/core';
+import { Component, signal, HostListener, inject, effect, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -25,6 +25,7 @@ import { AuthService } from '../../core/services/auth.service';
 @Component({
   selector: 'app-shell',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterOutlet,
@@ -41,7 +42,7 @@ import { AuthService } from '../../core/services/auth.service';
       <app-toast-container />
 
       <!-- Persistent Desktop Sidebar with Smooth Width Transition -->
-      <div class="hidden lg:flex flex-shrink-0 transition-all duration-300">
+      <div class="hidden lg:flex flex-shrink-0 transition-[width] duration-200 ease-in-out">
         <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
       </div>
 
@@ -140,12 +141,14 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
   readonly pwa = inject(PwaService);
   private readonly ptr = inject(PullToRefreshService);
   readonly authService = inject(AuthService);
+  private readonly ngZone = inject(NgZone);
 
   readonly sidebarCollapsed = signal<boolean>(false);
   readonly mobileMenuOpen = signal<boolean>(false);
   readonly draftsDrawerOpen = signal<boolean>(false);
   readonly mainViewportRef = viewChild<ElementRef<HTMLElement>>('mainViewport');
   private ptrTeardown?: () => void;
+  private scrollTeardownFns: Array<() => void> = [];
 
   constructor() {
     // Automatically close mobile navigation drawer when route changes
@@ -166,12 +169,32 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
     if (el) {
       this.ptrTeardown = this.ptr.attach(el);
     }
+
+    // Attach high-frequency wheel and touch delegation OUTSIDE Angular Zone
+    // to prevent full application change detection cycles on every scroll tick/touch drag.
+    if (typeof window !== 'undefined') {
+      this.ngZone.runOutsideAngular(() => {
+        const onWheel = (e: WheelEvent) => this.handleGlobalWheel(e);
+        window.addEventListener('wheel', onWheel, { passive: true });
+        this.scrollTeardownFns.push(() => window.removeEventListener('wheel', onWheel));
+
+        const onTouchStart = (e: TouchEvent) => this.handleHeaderTouchStart(e);
+        window.addEventListener('touchstart', onTouchStart, { passive: true });
+        this.scrollTeardownFns.push(() => window.removeEventListener('touchstart', onTouchStart));
+
+        const onTouchMove = (e: TouchEvent) => this.handleHeaderTouchMove(e);
+        window.addEventListener('touchmove', onTouchMove, { passive: true });
+        this.scrollTeardownFns.push(() => window.removeEventListener('touchmove', onTouchMove));
+      });
+    }
   }
 
   ngOnDestroy(): void {
     if (this.ptrTeardown) {
       this.ptrTeardown();
     }
+    this.scrollTeardownFns.forEach(fn => fn());
+    this.scrollTeardownFns = [];
   }
 
   toggleSidebar(): void {
@@ -226,8 +249,8 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
   /**
    * Global wheel listener ensuring fixed headers, sidebars, and banners
    * never block normal vertical scrolling of the main operational viewport.
+   * Registered outside Angular zone for high performance.
    */
-  @HostListener('wheel', ['$event'])
   handleGlobalWheel(event: WheelEvent): void {
     if (this.isModalOrDrawerOpen()) return;
 
@@ -264,8 +287,8 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Touch start on fixed header to enable natural touch-drag scrolling of page on mobile.
+   * Registered outside Angular zone for high performance.
    */
-  @HostListener('touchstart', ['$event'])
   handleHeaderTouchStart(event: TouchEvent): void {
     if (this.isModalOrDrawerOpen()) return;
     const target = event.target as HTMLElement | null;
@@ -276,8 +299,8 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
 
   /**
    * Touch move on fixed header: smoothly scrolls main viewport so fixed header never blocks touch scrolling.
+   * Registered outside Angular zone for high performance.
    */
-  @HostListener('touchmove', ['$event'])
   handleHeaderTouchMove(event: TouchEvent): void {
     if (this.isModalOrDrawerOpen()) return;
     const target = event.target as HTMLElement | null;

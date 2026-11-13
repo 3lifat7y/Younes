@@ -83,7 +83,7 @@ import { SupplierCreateEditModalComponent } from './supplier-create-edit-modal.c
       </div>
 
       <!-- Suppliers Data View -->
-      @if (isLoading()) {
+      @if (isLoading() && suppliers().length === 0) {
         <div class="flex flex-col items-center justify-center p-16">
           <app-loading-spinner size="lg" message="جاري تحميل سجل الموردين..." />
         </div>

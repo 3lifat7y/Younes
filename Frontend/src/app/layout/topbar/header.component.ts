@@ -1,4 +1,4 @@
-import { Component, inject, output, HostListener, signal, ElementRef, OnInit } from '@angular/core';
+import { Component, inject, output, HostListener, signal, ElementRef, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { CairoDateService } from '../../core/services/cairo-date.service';
@@ -17,6 +17,7 @@ import { AuthService } from '../../core/services/auth.service';
 @Component({
   selector: 'app-header',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   template: `
     <header class="relative h-16 px-3 sm:px-4 md:px-6 bg-[#1C1426]/95 backdrop-blur-md border-b border-[#453157] flex items-center justify-between flex-shrink-0 z-30 text-[#F4EFF8] select-none" dir="rtl">

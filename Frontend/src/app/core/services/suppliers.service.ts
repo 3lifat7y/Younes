@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, tap, catchError, throwError, finalize } from 'rxjs';
+import { Observable, of, tap, catchError, throwError, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SupplierDto, CreateSupplierRequest, UpdateSupplierRequest } from '../models/supplier.models';
 import { LookupDto } from '../models/lookup.model';
@@ -54,8 +54,12 @@ export class SuppliersService {
 
   /**
    * High-speed dynamic lookup query for dropdowns (purchase invoices, products sourcing)
+   * Caches response in memory for instant subsequent loads and navigation.
    */
-  getLookup(): Observable<LookupDto[]> {
+  getLookup(forceRefresh: boolean = false): Observable<LookupDto[]> {
+    if (!forceRefresh && this.lookupSuppliers().length > 0) {
+      return of(this.lookupSuppliers());
+    }
     return this.http.get<LookupDto[]>(`${this.endpoint}/lookup`).pipe(
       tap((lookup) => this.lookupSuppliers.set(lookup))
     );
@@ -69,7 +73,7 @@ export class SuppliersService {
     return this.http.post<SupplierDto>(this.endpoint, request).pipe(
       tap((created) => {
         this.suppliers.update((prev) => [created, ...prev]);
-        this.getLookup().subscribe();
+        this.getLookup(true).subscribe();
       }),
       finalize(() => this.isLoading.set(false))
     );
@@ -85,7 +89,7 @@ export class SuppliersService {
         this.suppliers.update((prev) =>
           prev.map((s) => (s.id === id ? updated : s))
         );
-        this.getLookup().subscribe();
+        this.getLookup(true).subscribe();
       }),
       finalize(() => this.isLoading.set(false))
     );
@@ -99,7 +103,7 @@ export class SuppliersService {
     return this.http.delete<void>(`${this.endpoint}/${id}`).pipe(
       tap(() => {
         this.suppliers.update((prev) => prev.filter((s) => s.id !== id));
-        this.getLookup().subscribe();
+        this.getLookup(true).subscribe();
       }),
       finalize(() => this.isLoading.set(false))
     );

@@ -184,7 +184,7 @@ import { ProductDto } from '../../core/models/product.models';
       </div>
 
       <!-- Inventory Data View -->
-      @if (isLoading()) {
+      @if (isLoading() && inventory().length === 0) {
         <div class="flex flex-col items-center justify-center p-16">
           <app-loading-spinner size="lg" message="جاري استعلام أرصدة المخزون الفعلي..." />
         </div>

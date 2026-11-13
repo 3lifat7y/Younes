@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ToastService, ToastMessage } from '../../../core/services/toast.service';
 
@@ -11,6 +11,7 @@ import { ToastService, ToastMessage } from '../../../core/services/toast.service
 @Component({
   selector: 'app-toast-container',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   template: `
     <div class="fixed top-4 left-1/2 -translate-x-1/2 sm:left-4 sm:translate-x-0 z-50 flex flex-col items-center sm:items-start gap-2.5 w-[calc(100%-2rem)] max-w-md sm:max-w-sm pointer-events-none select-none">

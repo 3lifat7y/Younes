@@ -146,7 +146,7 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
       </div>
 
       <!-- Purchases Data View -->
-      @if (isLoading()) {
+      @if (isLoading() && purchases().length === 0) {
         <div class="flex flex-col items-center justify-center p-16">
           <app-loading-spinner size="lg" message="جاري تحميل فواتير المشتريات..." />
         </div>

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 /**
@@ -11,6 +11,7 @@ import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-data-table',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   template: `
     <div class="w-full overflow-hidden rounded-xl bg-[#1C1426] border border-[#453157] shadow-lg data-table-wrapper">

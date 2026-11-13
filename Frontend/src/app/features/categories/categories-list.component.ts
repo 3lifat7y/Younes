@@ -84,7 +84,7 @@ import { CategoryCreateEditModalComponent } from './category-create-edit-modal.c
       </div>
 
       <!-- Categories Data View -->
-      @if (isLoading()) {
+      @if (isLoading() && categories().length === 0) {
         <div class="flex flex-col items-center justify-center p-16">
           <app-loading-spinner size="lg" message="جاري تحميل تصنيفات المنتجات..." />
         </div>

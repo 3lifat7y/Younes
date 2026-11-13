@@ -322,6 +322,9 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
+    if (!this.isOpen() && !this.isFocused()) {
+      return;
+    }
     if (this.containerRef && !this.containerRef.nativeElement.contains(event.target as Node)) {
       this.closeDropdown();
     }
