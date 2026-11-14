@@ -82,16 +82,55 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
                 .FirstOrDefaultAsync(r => r.BarcodeNumber == oldBarcodeNumber, cancellationToken);
             oldReservation?.MarkAsHistorical();
 
-            // 2. Generate new sequential number
-            var nextBarcodeNumber = await _sequenceGenerator.GetNextBarcodeNumberAsync(cancellationToken);
+            // 2. Generate new sequential number, ensuring not assigned to another active product
+            string nextBarcodeNumber;
+            BarcodeReservation? existingRes;
+            while (true)
+            {
+                nextBarcodeNumber = await _sequenceGenerator.GetNextBarcodeNumberAsync(cancellationToken);
 
-            // 3. Register permanently into BarcodeReservations
-            var newReservation = new BarcodeReservation(
-                nextBarcodeNumber,
-                product.Id,
-                currentUserId,
-                BarcodeReservation.StatusActive);
-            _context.BarcodeReservations.Add(newReservation);
+                var activeBarcode = await _context.Barcodes
+                    .IgnoreQueryFilters()
+                    .Include(b => b.Product)
+                    .FirstOrDefaultAsync(b => b.BarcodeNumber == nextBarcodeNumber, cancellationToken);
+
+                if (activeBarcode?.Product != null && !activeBarcode.Product.IsDeleted)
+                {
+                    continue;
+                }
+
+                existingRes = await _context.BarcodeReservations
+                    .IgnoreQueryFilters()
+                    .Include(r => r.Product)
+                    .FirstOrDefaultAsync(r => r.BarcodeNumber == nextBarcodeNumber, cancellationToken);
+
+                if (existingRes?.Product != null && !existingRes.Product.IsDeleted)
+                {
+                    continue;
+                }
+
+                if (activeBarcode != null)
+                {
+                    _context.Barcodes.Remove(activeBarcode);
+                }
+
+                break;
+            }
+
+            // 3. Register or reassign into BarcodeReservations
+            if (existingRes != null)
+            {
+                existingRes.ReassignToProduct(product.Id, currentUserId);
+            }
+            else
+            {
+                var newReservation = new BarcodeReservation(
+                    nextBarcodeNumber,
+                    product.Id,
+                    currentUserId,
+                    BarcodeReservation.StatusActive);
+                _context.BarcodeReservations.Add(newReservation);
+            }
 
             // 4. Record into BarcodeHistories
             var history = new BarcodeHistory(
@@ -108,7 +147,17 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
                 Barcode.FormatCode128,
                 Barcode.SourceGenerated,
                 DateTime.UtcNow);
-            await _context.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is DbUpdateException or ArgumentException)
+            {
+                throw new BusinessRuleValidationException(
+                    "BARCODE_CONFLICT_ASSIGNED_TO_ANOTHER_PRODUCT",
+                    $"تعذر إنشاء الباركود: الرمز '{nextBarcodeNumber}' مسجل بالفعل لمنتج آخر.");
+            }
 
             var newImage = _barcodeService.GenerateBarcodeImagePngBase64(nextBarcodeNumber, Barcode.FormatCode128);
             return new BarcodeDto(
@@ -122,21 +171,69 @@ public class GenerateProductBarcodeCommandHandler : IRequestHandler<GenerateProd
 
         // Case 3: Initial barcode generation for product
         {
-            var nextBarcodeNumber = await _sequenceGenerator.GetNextBarcodeNumberAsync(cancellationToken);
+            string nextBarcodeNumber;
+            BarcodeReservation? existingRes;
+            while (true)
+            {
+                nextBarcodeNumber = await _sequenceGenerator.GetNextBarcodeNumberAsync(cancellationToken);
 
-            // 1. Register permanently in unified BarcodeReservations
-            var reservation = new BarcodeReservation(
-                nextBarcodeNumber,
-                product.Id,
-                currentUserId,
-                BarcodeReservation.StatusActive);
-            _context.BarcodeReservations.Add(reservation);
+                var activeBarcode = await _context.Barcodes
+                    .IgnoreQueryFilters()
+                    .Include(b => b.Product)
+                    .FirstOrDefaultAsync(b => b.BarcodeNumber == nextBarcodeNumber, cancellationToken);
+
+                if (activeBarcode?.Product != null && !activeBarcode.Product.IsDeleted)
+                {
+                    continue;
+                }
+
+                existingRes = await _context.BarcodeReservations
+                    .IgnoreQueryFilters()
+                    .Include(r => r.Product)
+                    .FirstOrDefaultAsync(r => r.BarcodeNumber == nextBarcodeNumber, cancellationToken);
+
+                if (existingRes?.Product != null && !existingRes.Product.IsDeleted)
+                {
+                    continue;
+                }
+
+                if (activeBarcode != null)
+                {
+                    _context.Barcodes.Remove(activeBarcode);
+                }
+
+                break;
+            }
+
+            // 1. Register or reassign in unified BarcodeReservations
+            if (existingRes != null)
+            {
+                existingRes.ReassignToProduct(product.Id, currentUserId);
+            }
+            else
+            {
+                var reservation = new BarcodeReservation(
+                    nextBarcodeNumber,
+                    product.Id,
+                    currentUserId,
+                    BarcodeReservation.StatusActive);
+                _context.BarcodeReservations.Add(reservation);
+            }
 
             // 2. Create active barcode record (1-to-1 with Product)
             var barcode = new Barcode(product.Id, nextBarcodeNumber, Barcode.FormatCode128, Barcode.SourceGenerated);
             _context.Barcodes.Add(barcode);
 
-            await _context.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is DbUpdateException or ArgumentException)
+            {
+                throw new BusinessRuleValidationException(
+                    "BARCODE_CONFLICT_ASSIGNED_TO_ANOTHER_PRODUCT",
+                    $"تعذر إنشاء الباركود: الرمز '{nextBarcodeNumber}' مسجل بالفعل لمنتج آخر.");
+            }
 
             var barcodeImage = _barcodeService.GenerateBarcodeImagePngBase64(nextBarcodeNumber, Barcode.FormatCode128);
             return new BarcodeDto(

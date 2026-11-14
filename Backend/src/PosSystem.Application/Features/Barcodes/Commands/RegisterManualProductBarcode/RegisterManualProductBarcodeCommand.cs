@@ -73,39 +73,53 @@ public class RegisterManualProductBarcodeCommandHandler : IRequestHandler<Regist
 
         // 2. Validate if active on another product
         var existingActive = await _context.Barcodes
-            .AsNoTracking()
+            .IgnoreQueryFilters()
             .Include(b => b.Product)
             .FirstOrDefaultAsync(b => b.BarcodeNumber == scannedCode, cancellationToken);
 
         if (existingActive != null)
         {
-            var conflictName = existingActive.Product?.Name ?? "منتج آخر";
-            throw new BusinessRuleValidationException(
-                "BARCODE_CONFLICT_ASSIGNED_TO_ANOTHER_PRODUCT",
-                $"تعذر تسجيل الباركود: الرمز '{scannedCode}' مسجل بالفعل لمنتج آخر: '{conflictName}' (معرّف #{existingActive.ProductId}).");
+            if (existingActive.Product != null && !existingActive.Product.IsDeleted)
+            {
+                if (existingActive.ProductId != product.Id)
+                {
+                    var conflictName = existingActive.Product.Name;
+                    throw new BusinessRuleValidationException(
+                        "BARCODE_CONFLICT_ASSIGNED_TO_ANOTHER_PRODUCT",
+                        $"تعذر تسجيل الباركود: الرمز '{scannedCode}' مسجل بالفعل لمنتج آخر: '{conflictName}' (معرّف #{existingActive.ProductId}).");
+                }
+            }
+            else
+            {
+                // Belongs exclusively to a deleted product -> remove stale barcode record
+                _context.Barcodes.Remove(existingActive);
+            }
         }
 
-        // 3. Validate against permanent reservations table (including historical codes)
+        // 3. Validate against reservations table
         var existingReservation = await _context.BarcodeReservations
-            .AsNoTracking()
+            .IgnoreQueryFilters()
             .Include(r => r.Product)
             .FirstOrDefaultAsync(r => r.BarcodeNumber == scannedCode, cancellationToken);
 
         if (existingReservation != null)
         {
-            if (existingReservation.ProductId != product.Id)
+            if (existingReservation.Product != null && !existingReservation.Product.IsDeleted)
             {
-                var conflictName = existingReservation.Product?.Name ?? $"معرّف #{existingReservation.ProductId}";
-                var statusDesc = existingReservation.Status == BarcodeReservation.StatusHistorical ? "ضمن الأرشيف التاريخي لـ" : "مخصص لـ";
-                throw new BusinessRuleValidationException(
-                    "BARCODE_CONFLICT_RESERVED_FOR_ANOTHER_PRODUCT",
-                    $"تعذر تسجيل الباركود: الرمز '{scannedCode}' محجوز مسبقاً {statusDesc} المنتج '{conflictName}' ولا يمكن إعادة استخدامه.");
-            }
-            else if (existingReservation.Status == BarcodeReservation.StatusHistorical)
-            {
-                throw new BusinessRuleValidationException(
-                    "BARCODE_CONFLICT_HISTORICAL",
-                    $"الرمز '{scannedCode}' تم استخدامه وأرشفته مسبقاً لهذا المنتج، ولا يمكن إعادة استخدامه وفقاً لقواعد حماية نزاهة الباركود.");
+                if (existingReservation.ProductId != product.Id)
+                {
+                    var conflictName = existingReservation.Product.Name;
+                    var statusDesc = existingReservation.Status == BarcodeReservation.StatusHistorical ? "ضمن الأرشيف التاريخي لـ" : "مخصص لـ";
+                    throw new BusinessRuleValidationException(
+                        "BARCODE_CONFLICT_RESERVED_FOR_ANOTHER_PRODUCT",
+                        $"تعذر تسجيل الباركود: الرمز '{scannedCode}' محجوز مسبقاً {statusDesc} المنتج '{conflictName}' ولا يمكن إعادة استخدامه.");
+                }
+                else if (existingReservation.Status == BarcodeReservation.StatusHistorical)
+                {
+                    throw new BusinessRuleValidationException(
+                        "BARCODE_CONFLICT_HISTORICAL",
+                        $"الرمز '{scannedCode}' تم استخدامه وأرشفته مسبقاً لهذا المنتج، ولا يمكن إعادة استخدامه وفقاً لقواعد حماية نزاهة الباركود.");
+                }
             }
         }
 
@@ -131,13 +145,20 @@ public class RegisterManualProductBarcodeCommandHandler : IRequestHandler<Regist
                 request.ReplacementReason ?? "تسجيل واستبدال بباركود مصنعي يدوي");
             _context.BarcodeHistories.Add(history);
 
-            // Add new permanent reservation
-            var newReservation = new BarcodeReservation(
-                scannedCode,
-                product.Id,
-                currentUserId,
-                BarcodeReservation.StatusActive);
-            _context.BarcodeReservations.Add(newReservation);
+            // Reassign or create reservation
+            if (existingReservation != null)
+            {
+                existingReservation.ReassignToProduct(product.Id, currentUserId);
+            }
+            else
+            {
+                var newReservation = new BarcodeReservation(
+                    scannedCode,
+                    product.Id,
+                    currentUserId,
+                    BarcodeReservation.StatusActive);
+                _context.BarcodeReservations.Add(newReservation);
+            }
 
             // Update active barcode entity
             product.Barcode.UpdateBarcodeNumber(
@@ -146,7 +167,16 @@ public class RegisterManualProductBarcodeCommandHandler : IRequestHandler<Regist
                 Barcode.SourceManual,
                 DateTime.UtcNow);
 
-            await _context.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is DbUpdateException or ArgumentException)
+            {
+                throw new BusinessRuleValidationException(
+                    "BARCODE_CONFLICT_ASSIGNED_TO_ANOTHER_PRODUCT",
+                    $"تعذر تسجيل الباركود: الرمز '{scannedCode}' مسجل بالفعل لمنتج آخر.");
+            }
 
             var imageBase64 = _barcodeService.GenerateBarcodeImagePngBase64(scannedCode, symbology);
             return new BarcodeDto(
@@ -160,17 +190,33 @@ public class RegisterManualProductBarcodeCommandHandler : IRequestHandler<Regist
         else
         {
             // Initial barcode registration for product
-            var reservation = new BarcodeReservation(
-                scannedCode,
-                product.Id,
-                currentUserId,
-                BarcodeReservation.StatusActive);
-            _context.BarcodeReservations.Add(reservation);
+            if (existingReservation != null)
+            {
+                existingReservation.ReassignToProduct(product.Id, currentUserId);
+            }
+            else
+            {
+                var reservation = new BarcodeReservation(
+                    scannedCode,
+                    product.Id,
+                    currentUserId,
+                    BarcodeReservation.StatusActive);
+                _context.BarcodeReservations.Add(reservation);
+            }
 
             var barcode = new Barcode(product.Id, scannedCode, symbology, Barcode.SourceManual);
             _context.Barcodes.Add(barcode);
 
-            await _context.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception ex) when (ex is DbUpdateException or ArgumentException)
+            {
+                throw new BusinessRuleValidationException(
+                    "BARCODE_CONFLICT_ASSIGNED_TO_ANOTHER_PRODUCT",
+                    $"تعذر تسجيل الباركود: الرمز '{scannedCode}' مسجل بالفعل لمنتج آخر.");
+            }
 
             var imageBase64 = _barcodeService.GenerateBarcodeImagePngBase64(scannedCode, symbology);
             return new BarcodeDto(

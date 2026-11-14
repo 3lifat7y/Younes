@@ -38,13 +38,46 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             throw new EntityNotFoundException(nameof(SalesInvoice), request.Id);
         }
 
+        var returnItems = await _context.ReturnItems
+            .AsNoTracking()
+            .Where(ri => ri.Return!.SalesInvoiceId == request.Id && !ri.Return.IsDeleted)
+            .ToListAsync(cancellationToken);
+
+        var returnsByItem = returnItems
+            .GroupBy(ri => ri.SalesInvoiceItemId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.QuantityReturned));
+
+        var invoiceHasUndeterminedCost = false;
+        decimal totalProfitSum = 0m;
+
         // Frozen product snapshot verification (Historical Immutability)
-        var itemDtos = invoice.Items.Select(i => new SalesInvoiceItemDetailDto(
-            i.ProductId,
-            i.ProductNameSnapshot,
-            i.QuantitySold,
-            i.SellingPricePerUnit,
-            i.LineTotal)).ToList();
+        var itemDtos = invoice.Items.Select(i =>
+        {
+            var returnedQty = returnsByItem.GetValueOrDefault(i.Id, 0);
+            var netQty = Math.Max(0, i.QuantitySold - returnedQty);
+            decimal? lineProfit = null;
+
+            if (i.UnitPurchaseCost.HasValue)
+            {
+                lineProfit = (i.SellingPricePerUnit - i.UnitPurchaseCost.Value) * netQty;
+                totalProfitSum += lineProfit.Value;
+            }
+            else
+            {
+                invoiceHasUndeterminedCost = true;
+            }
+
+            return new SalesInvoiceItemDetailDto(
+                i.ProductId,
+                i.ProductNameSnapshot,
+                i.QuantitySold,
+                i.SellingPricePerUnit,
+                i.LineTotal,
+                i.UnitPurchaseCost,
+                lineProfit,
+                returnedQty,
+                netQty);
+        }).ToList();
 
         var cashierName = invoice.CashierUser?.FullName
             ?? (!string.IsNullOrWhiteSpace(invoice.CashierUser?.Username) ? invoice.CashierUser.Username : null);
@@ -115,6 +148,8 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             invoice.CompletedByUserId,
             completedByName,
             invoice.LastModifiedByUserId,
-            modifiedByName);
+            modifiedByName,
+            invoiceHasUndeterminedCost ? null : totalProfitSum,
+            invoiceHasUndeterminedCost);
     }
 }

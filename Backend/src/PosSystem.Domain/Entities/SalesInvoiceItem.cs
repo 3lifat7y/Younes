@@ -63,4 +63,14 @@ public class SalesInvoiceItem : BaseEntity<int>
         LineTotal = quantitySold * sellingPricePerUnit;
         UnitPurchaseCost = unitPurchaseCost;
     }
+
+    public void SetUnitPurchaseCost(decimal? unitPurchaseCost)
+    {
+        if (unitPurchaseCost.HasValue && unitPurchaseCost.Value < 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_PURCHASE_COST", "Unit purchase cost cannot be negative.");
+        }
+
+        UnitPurchaseCost = unitPurchaseCost;
+    }
 }

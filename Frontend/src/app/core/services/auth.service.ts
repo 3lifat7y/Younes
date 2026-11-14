@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService } from './token-storage.service';
-import { LoginRequest, LoginResponseDto, UserProfileDto } from '../models/auth.models';
+import { LoginRequest, LoginResponseDto, UserProfileDto, UpdatePersonalProfileRequest } from '../models/auth.models';
 
 /**
  * Core Authentication Service
@@ -119,6 +119,24 @@ export class AuthService {
           } catch {
             // Ignore storage errors
           }
+        }
+      })
+    );
+  }
+
+  /**
+   * Update personal profile (full name, phone number, and optional new password)
+   * Calls PUT /api/v1/auth/profile
+   */
+  updateProfile(request: UpdatePersonalProfileRequest): Observable<UserProfileDto> {
+    const url = `${environment.apiBaseUrl}/auth/profile`;
+    return this.http.put<UserProfileDto>(url, request).pipe(
+      tap((profile) => {
+        if (profile) {
+          this.updateCurrentUserProfile({
+            fullName: profile.fullName,
+            phoneNumber: profile.phoneNumber
+          });
         }
       })
     );

@@ -96,7 +96,7 @@ import { UserSummaryDto, SectionMetadataDto } from '../../core/models/users.mode
                     ⭐ مشرف عام
                   </span>
                 } @else {
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#3b2d4c] text-[#F4EFF8] border border-[#453157]">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
                     👤 مشغل / كاشير
                   </span>
                 }

@@ -9,19 +9,28 @@ public record HistoricalSalesInvoiceDto(
     decimal RemainingAmount,
     string PaymentStatus,
     string? CustomerName,
-    string? RecordedByUserName = null);
+    string? RecordedByUserName = null,
+    decimal? Profit = null,
+    bool HasUndeterminedCost = false);
 
 public record SalesInvoicesListResponse(
     int TotalCount,
     decimal PeriodTotalAmount,
-    IReadOnlyList<HistoricalSalesInvoiceDto> Invoices);
+    IReadOnlyList<HistoricalSalesInvoiceDto> Invoices,
+    decimal PeriodTotalProfit = 0m,
+    int InvoicesWithMissingCostCount = 0,
+    bool HasAnyUndeterminedCost = false);
 
 public record SalesInvoiceItemDetailDto(
     int ProductId,
     string ProductName,
     int QuantitySold,
     decimal SellingPricePerUnit,
-    decimal LineTotal);
+    decimal LineTotal,
+    decimal? UnitPurchaseCost = null,
+    decimal? LineProfit = null,
+    int QuantityReturned = 0,
+    int NetQuantity = 0);
 
 public record SalesInvoiceDetailsDto(
     int Id,
@@ -41,7 +50,9 @@ public record SalesInvoiceDetailsDto(
     int? CompletedByUserId = null,
     string? CompletedByUserName = null,
     int? LastModifiedByUserId = null,
-    string? LastModifiedByUserName = null);
+    string? LastModifiedByUserName = null,
+    decimal? TotalProfit = null,
+    bool HasUndeterminedCost = false);
 
 public record SalesReportInvoiceItemDto(
     int ProductId,

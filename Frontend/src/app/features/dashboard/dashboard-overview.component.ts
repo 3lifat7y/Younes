@@ -260,14 +260,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         </div>
       }
 
-      <!-- Main Split Viewport (70% Primary Feed / 30% Secondary Alerts & Drafts) -->
-      <!-- Only rendered when the user has at least Sales or Inventory access -->
-      @if (authService.hasSection('Sales') || authService.hasSection('Inventory')) {
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- PRIMARY (70% - 8 Columns): Today's Invoices Feed — Sales section only -->
-        @if (authService.hasSection('Sales')) {
-        <div class="lg:col-span-8 space-y-4">
-          <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
+      <!-- Row 2: Today's Invoices Feed (Full-Width) — Sales section only -->
+      @if (authService.hasSection('Sales')) {
+      <div class="w-full space-y-4">
+        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
             <!-- Table Header Bar -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#453157]">
               <div class="flex items-center gap-2.5">
@@ -531,142 +527,138 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             }
           </div>
         </div>
-        } <!-- end @if Sales -->
+      } <!-- end @if Sales (Row 2) -->
 
-        <!-- SECONDARY (30% - 4 Columns): Open Drafts & Low Stock Warnings -->
-        <div class="lg:col-span-4 space-y-6">
-          <!-- Card 1: Active Terminal Drafts (DEC-04) — Sales section only -->
-          @if (authService.hasSection('Sales')) {
-          <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3">
-            <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
-              <div class="flex items-center gap-2">
-                
-                <h3 class="text-sm font-bold text-[#F4EFF8]">مسودات نقطة البيع</h3>
-              </div>
-              <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold">
-                {{ dashboardService.activeDraftsCount() }}
-              </span>
+      <!-- Row 3: Secondary Alerts & Drafts Side-by-Side (Desktop 2-columns / Mobile stacked) -->
+      @if (authService.hasSection('Sales') || authService.hasSection('Inventory')) {
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <!-- Right Section in RTL: Critical Stock Alerts — Inventory section only -->
+        @if (authService.hasSection('Inventory')) {
+        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3" [class.md:col-span-2]="!authService.hasSection('Sales')">
+          <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
+            <div class="flex items-center gap-2">
+              <span class="text-base">⚠️</span>
+              <h3 class="text-sm font-bold text-[#F4EFF8]">تنبيهات المخزون الحرج</h3>
             </div>
+            <span
+              class="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
+              [class.bg-[#7F1D1D]]="dashboardService.lowStockItems().length > 0"
+              [class.text-[#FCA5A5]]="dashboardService.lowStockItems().length > 0"
+              [class.bg-[#30213D]]="dashboardService.lowStockItems().length === 0"
+              [class.text-[#A69AA8]]="dashboardService.lowStockItems().length === 0"
+            >
+              {{ dashboardService.lowStockItems().length }}
+            </span>
+          </div>
 
-            <p class="text-[11px] text-[#A69AA8]">
-              مسودات معلقة محفوظة على السيرفر (DEC-04). لا تؤثر على المخزون أو إيرادات اليوم حتى إتمامها.
-            </p>
+          <p class="text-[11px] text-[#A69AA8]">
+            منتجات انخفض رصيدها الفعلي إلى 5 قطع أو أقل تتطلب إعادة توريد فوري.
+          </p>
 
-            @if (dashboardService.activeDrafts().length === 0) {
-              <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#A69AA8] space-y-1">
-                
-                <p>لا توجد مسودات مبيعات معلقة حالياً</p>
-              </div>
-            } @else {
-              <div class="space-y-2 max-h-56 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
-                @for (draft of dashboardService.activeDrafts(); track draft.id) {
-                  <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 transition-colors flex items-center justify-between gap-2">
-                    <div class="space-y-0.5">
-                      <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#F4EFF8] font-mono">
-                        <span>{{ draft.invoiceNumber }}</span>
-                        <app-copy-invoice-button [invoiceNumber]="draft.invoiceNumber" />
-                      </div>
-                      <div class="text-[10px] text-[#B9AFC2]">
-                        {{ draft.totalItems }} أصناف • {{ draft.totalAmount | number:'1.2-2' }} ج.م
-                      </div>
+          @if (dashboardService.lowStockItems().length === 0) {
+            <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#86EFAC] space-y-1">
+              <p>جميع المنتجات متوفرة بمستويات مخزون آمنة</p>
+            </div>
+          } @else {
+            <div class="space-y-2 max-h-64 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
+              @for (item of dashboardService.lowStockItems(); track item.productId) {
+                <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#EF4444]/60 transition-colors flex items-center justify-between gap-2">
+                  <div class="space-y-0.5">
+                    <div class="text-xs font-bold text-[#F4EFF8] truncate max-w-[140px]" [title]="item.productName">
+                      {{ item.productName }}
                     </div>
+                    <div class="text-[10px] text-[#A69AA8]">
+                      {{ item.categoryName || 'بدون تصنيف' }}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="px-2 py-0.5 rounded-md font-mono font-bold text-xs"
+                      [class.bg-[#7F1D1D]]="item.availableQuantity <= 2"
+                      [class.text-[#FCA5A5]]="item.availableQuantity <= 2"
+                      [class.bg-[#78350F]]="item.availableQuantity > 2"
+                      [class.text-[#FCD34D]]="item.availableQuantity > 2"
+                    >
+                      {{ item.availableQuantity }} ق
+                    </span>
                     <button
                       type="button"
-                      (click)="onResumeDraft(draft.id)"
-                      class="px-2.5 py-1 rounded-lg bg-[#F2BE45] text-[#100B18] text-[11px] font-bold hover:bg-[#D99B32] transition-colors"
+                      (click)="navigateTo('/purchases/create')"
+                      class="p-1 rounded-lg bg-[#453157] text-[#F2BE45] hover:bg-[#F2BE45] hover:text-[#100B18] text-xs transition-colors cursor-pointer"
+                      title="توريد مشتريات للمنتج"
                     >
-                      استكمال
+                      <svg class="w-3 h-3 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     </button>
                   </div>
-                }
-              </div>
-            }
-
-            <button
-              type="button"
-              (click)="openDraftsDrawer()"
-              class="w-full py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#E5DEEC] transition-colors"
-            >
-              إدارة جميع المسودات المفتوحة
-            </button>
-          </div>
-          } <!-- end @if Sales drafts -->
-
-          <!-- Card 2: Low Stock Warnings Alert — Inventory section only -->
-          @if (authService.hasSection('Inventory')) {
-          <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3">
-            <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
-              <div class="flex items-center gap-2">
-                <span class="text-base">⚠️</span>
-                <h3 class="text-sm font-bold text-[#F4EFF8]">تنبيهات المخزون الحرج</h3>
-              </div>
-              <span
-                class="px-2 py-0.5 rounded-full text-xs font-mono font-bold"
-                [class.bg-[#7F1D1D]]="dashboardService.lowStockItems().length > 0"
-                [class.text-[#FCA5A5]]="dashboardService.lowStockItems().length > 0"
-                [class.bg-[#30213D]]="dashboardService.lowStockItems().length === 0"
-                [class.text-[#A69AA8]]="dashboardService.lowStockItems().length === 0"
-              >
-                {{ dashboardService.lowStockItems().length }}
-              </span>
+                </div>
+              }
             </div>
+          }
 
-            <p class="text-[11px] text-[#A69AA8]">
-              منتجات انخفض رصيدها الفعلي إلى 5 قطع أو أقل تتطلب إعادة توريد فوري.
-            </p>
+          <button
+            type="button"
+            (click)="navigateTo('/inventory')"
+            class="w-full py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#E5DEEC] transition-colors cursor-pointer"
+          >
+            عرض سجل المخزون الشامل
+          </button>
+        </div>
+        } <!-- end @if Inventory -->
 
-            @if (dashboardService.lowStockItems().length === 0) {
-              <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#86EFAC] space-y-1">
-                
-                <p>جميع المنتجات متوفرة بمستويات مخزون آمنة</p>
-              </div>
-            } @else {
-              <div class="space-y-2 max-h-64 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
-                @for (item of dashboardService.lowStockItems(); track item.productId) {
-                  <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#EF4444]/60 transition-colors flex items-center justify-between gap-2">
-                    <div class="space-y-0.5">
-                      <div class="text-xs font-bold text-[#F4EFF8] truncate max-w-[140px]" [title]="item.productName">
-                        {{ item.productName }}
-                      </div>
-                      <div class="text-[10px] text-[#A69AA8]">
-                        {{ item.categoryName || 'بدون تصنيف' }}
-                      </div>
+        <!-- Left Section in RTL: POS Drafts — Sales section only -->
+        @if (authService.hasSection('Sales')) {
+        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-3" [class.md:col-span-2]="!authService.hasSection('Inventory')">
+          <div class="flex items-center justify-between pb-2 border-b border-[#453157]">
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm font-bold text-[#F4EFF8]">مسودات نقطة البيع</h3>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-xs font-mono font-bold">
+              {{ dashboardService.activeDraftsCount() }}
+            </span>
+          </div>
+
+          <p class="text-[11px] text-[#A69AA8]">
+            مسودات معلقة محفوظة على السيرفر (DEC-04). لا تؤثر على المخزون أو إيرادات اليوم حتى إتمامها.
+          </p>
+
+          @if (dashboardService.activeDrafts().length === 0) {
+            <div class="p-4 rounded-xl bg-[#30213D]/40 text-center text-xs text-[#A69AA8] space-y-1">
+              <p>لا توجد مسودات مبيعات معلقة حالياً</p>
+            </div>
+          } @else {
+            <div class="space-y-2 max-h-56 overflow-y-auto pr-1 touch-scroll hide-scrollbar">
+              @for (draft of dashboardService.activeDrafts(); track draft.id) {
+                <div class="p-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 transition-colors flex items-center justify-between gap-2">
+                  <div class="space-y-0.5">
+                    <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#F4EFF8] font-mono">
+                      <span>{{ draft.invoiceNumber }}</span>
+                      <app-copy-invoice-button [invoiceNumber]="draft.invoiceNumber" />
                     </div>
-                    <div class="flex items-center gap-2">
-                      <span
-                        class="px-2 py-0.5 rounded-md font-mono font-bold text-xs"
-                        [class.bg-[#7F1D1D]]="item.availableQuantity <= 2"
-                        [class.text-[#FCA5A5]]="item.availableQuantity <= 2"
-                        [class.bg-[#78350F]]="item.availableQuantity > 2"
-                        [class.text-[#FCD34D]]="item.availableQuantity > 2"
-                      >
-                        {{ item.availableQuantity }} ق
-                      </span>
-                      <button
-                        type="button"
-                        (click)="navigateTo('/purchases/create')"
-                        class="p-1 rounded-lg bg-[#453157] text-[#F2BE45] hover:bg-[#F2BE45] hover:text-[#100B18] text-xs transition-colors"
-                        title="توريد مشتريات للمنتج"
-                      >
-                        <svg class="w-3 h-3 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                      </button>
+                    <div class="text-[10px] text-[#B9AFC2]">
+                      {{ draft.totalItems }} أصناف • {{ draft.totalAmount | number:'1.2-2' }} ج.م
                     </div>
                   </div>
-                }
-              </div>
-            }
+                  <button
+                    type="button"
+                    (click)="onResumeDraft(draft.id)"
+                    class="px-2.5 py-1 rounded-lg bg-[#F2BE45] text-[#100B18] text-[11px] font-bold hover:bg-[#D99B32] transition-colors cursor-pointer"
+                  >
+                    استكمال
+                  </button>
+                </div>
+              }
+            </div>
+          }
 
-            <button
-              type="button"
-              (click)="navigateTo('/inventory')"
-              class="w-full py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#E5DEEC] transition-colors"
-            >
-              عرض سجل المخزون الشامل
-            </button>
-          </div>
-          } <!-- end @if Inventory -->
-
+          <button
+            type="button"
+            (click)="openDraftsDrawer()"
+            class="w-full py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45] text-xs font-bold text-[#E5DEEC] transition-colors cursor-pointer"
+          >
+            إدارة جميع المسودات المفتوحة
+          </button>
         </div>
+        } <!-- end @if Sales drafts -->
       </div>
       } <!-- end @if Sales || Inventory -->
     </div>

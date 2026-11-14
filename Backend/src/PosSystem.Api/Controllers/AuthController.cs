@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using PosSystem.Application.Features.Auth.Commands.ChangePassword;
 using PosSystem.Application.Features.Auth.Commands.Login;
 using PosSystem.Application.Features.Auth.Commands.PinLogin;
+using PosSystem.Application.Features.Auth.Commands.UpdatePersonalProfile;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Auth.Queries.GetCurrentUser;
 
@@ -57,6 +58,20 @@ public class AuthController : ApiControllerBase
     public async Task<ActionResult<UserProfileDto>> GetCurrentUser()
     {
         var result = await Mediator.Send(new GetCurrentUserQuery());
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Update personal profile details (full name, phone number, and optional new password) for current authenticated user.
+    /// </summary>
+    [HttpPut("profile")]
+    [Authorize]
+    [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UserProfileDto>> UpdateProfile([FromBody] UpdatePersonalProfileRequest request)
+    {
+        var result = await Mediator.Send(new UpdatePersonalProfileCommand(request.FullName, request.PhoneNumber, request.NewPassword));
         return Ok(result);
     }
 

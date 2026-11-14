@@ -82,7 +82,7 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
               <span class="text-sm sm:text-base text-[#F2BE45]">🔒</span>
               <div>
                 <p class="font-bold text-[#FCD34D]">
-                  {{ isAutoLock() ? 'تم قفل نقطة البيع تلقائياً لعدم النشاط' : 'تم قفل نقطة البيع يدوياً (Ctrl + L)' }}
+                  {{ isAutoLock() ? 'تم قفل نقطة البيع تلقائياً لعدم النشاط' : 'تم قفل نقطة البيع يدوياً' }}
                 </p>
                 @if (lockedAtTime()) {
                   <p class="text-[10px] sm:text-[11px] text-[#B9AFC2] mt-0.5">

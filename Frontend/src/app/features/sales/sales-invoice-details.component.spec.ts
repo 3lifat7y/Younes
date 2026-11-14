@@ -34,13 +34,19 @@ describe('SalesInvoiceDetailsComponent', () => {
     status: 'Completed',
     paymentStatus: 'PartiallyPaid',
     customerName: 'طارق محمود',
+    totalProfit: 500.00,
+    hasUndeterminedCost: false,
     items: [
       {
         productId: 1,
         productName: 'Royal Oud Parfum 100ml',
         quantitySold: 2,
         sellingPricePerUnit: 750.00,
-        lineTotal: 1500.00
+        unitPurchaseCost: 500.00,
+        lineTotal: 1500.00,
+        lineProfit: 500.00,
+        quantityReturned: 0,
+        netQuantity: 2
       }
     ]
   };
@@ -116,8 +122,14 @@ describe('SalesInvoiceDetailsComponent', () => {
       expect(inv?.items.length).toBe(1);
       expect(inv?.items[0].productName).toBe('Royal Oud Parfum 100ml');
       expect(inv?.items[0].sellingPricePerUnit).toBe(750.00);
+      expect(inv?.items[0].unitPurchaseCost).toBe(500.00);
+      expect(inv?.items[0].lineProfit).toBe(500.00);
       expect(inv?.totalAmount).toBe(1500.00);
       expect(inv?.remainingAmount).toBe(500.00);
+      expect(inv?.totalProfit).toBe(500.00);
+
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('+500.00');
     });
 
     it('should display creator name when present and fallback to unknown when absent', () => {

@@ -295,43 +295,42 @@ interface LineItemView {
 
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto justify-end">
             <!-- Cancel / Return Link -->
-            <app-button
-              variant="secondary"
-              size="md"
-              class="w-full sm:w-auto"
+            <button
+              type="button"
               routerLink="/purchases"
               [disabled]="isSubmitting()"
+              class="w-full sm:w-auto h-10 px-4 py-2 rounded-xl text-xs font-bold text-[#F4EFF8] bg-[#30213D] border border-[#453157] hover:bg-[#3C2B4D] active:bg-[#251A30] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
             >
               إلغاء وعودة
-            </app-button>
+            </button>
 
             <!-- Save As Draft Button -->
             <button
               type="button"
               (click)="saveInvoice(false)"
               [disabled]="isSaveDisabled()"
-              class="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#EA580C] hover:bg-[#C2410C] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2 cursor-pointer"
+              class="w-full sm:w-auto h-10 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#EA580C] hover:bg-[#C2410C] active:bg-[#9A3412] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
             >
               @if (isSubmitting() && !confirmingAfterSave()) {
                 <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 <span>جاري حفظ المسودة...</span>
               } @else {
-                <span>حفظ كمسودة (Save Draft)</span>
+                <span>حفظ كمسودة</span>
               }
             </button>
 
-            <!-- Confirm Goods Receiving Directly Button (DEC-11) -->
+            <!-- Confirm Goods Receiving Directly Button -->
             <button
               type="button"
               (click)="saveInvoice(true)"
               [disabled]="isSaveDisabled()"
-              class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2 cursor-pointer"
+              class="w-full sm:w-auto h-10 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#15803D] hover:bg-[#166534] active:bg-[#14532D] border border-[#22C55E]/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
             >
               @if (isSubmitting() && confirmingAfterSave()) {
                 <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 <span>جاري الاستلام وتحديث المخزون...</span>
               } @else {
-                <span>تأكيد الاستلام الفعلي للمخزن (DEC-11)</span>
+                <span>تأكيد الاستلام الفعلي</span>
               }
             </button>
           </div>

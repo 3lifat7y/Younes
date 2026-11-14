@@ -93,7 +93,24 @@ public class CompleteSaleCommandHandler : IRequestHandler<CompleteSaleCommand, C
 
             await _inventoryService.DeductStockAtomicAsync(stockDeductions, cancellationToken);
 
-            // 2. Transition invoice state to Completed
+            // 2. Transition invoice state to Completed & freeze historical purchase cost
+            var itemsWithoutCost = invoice.Items.Where(i => !i.UnitPurchaseCost.HasValue).ToList();
+            if (itemsWithoutCost.Any())
+            {
+                var pids = itemsWithoutCost.Select(i => i.ProductId).Distinct().ToList();
+                var products = await _context.Products
+                    .Where(p => pids.Contains(p.Id))
+                    .ToDictionaryAsync(p => p.Id, cancellationToken);
+
+                foreach (var item in itemsWithoutCost)
+                {
+                    if (products.TryGetValue(item.ProductId, out var product))
+                    {
+                        item.SetUnitPurchaseCost(product.DefaultPurchasePrice);
+                    }
+                }
+            }
+
             invoice.Complete(now, cashierUserId);
 
             // 3. Record initial payment tenders (if tendered at checkout)

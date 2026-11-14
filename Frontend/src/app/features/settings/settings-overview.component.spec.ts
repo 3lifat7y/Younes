@@ -2,10 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { SettingsOverviewComponent } from './settings-overview.component';
 import { SettingsService } from '../../core/services/settings.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 import { UserProfileDto, AutoLockSettingDto } from '../../core/models/settings.models';
 
 describe('SettingsOverviewComponent', () => {
@@ -28,6 +30,10 @@ describe('SettingsOverviewComponent', () => {
     showSuccess: jasmine.Spy;
     showError: jasmine.Spy;
     showWarning: jasmine.Spy;
+  };
+
+  let mockAuthService: {
+    isAdmin: ReturnType<typeof signal<boolean>>;
   };
 
   const sampleUser: UserProfileDto = {
@@ -61,13 +67,18 @@ describe('SettingsOverviewComponent', () => {
       showWarning: jasmine.createSpy('showWarning')
     };
 
+    mockAuthService = {
+      isAdmin: signal<boolean>(true)
+    };
+
     await TestBed.configureTestingModule({
       imports: [SettingsOverviewComponent],
       providers: [
         provideRouter([]),
         { provide: SettingsService, useValue: mockSettingsService },
         { provide: InactivityLockService, useValue: mockInactivityLockService },
-        { provide: ToastService, useValue: mockToastService }
+        { provide: ToastService, useValue: mockToastService },
+        { provide: AuthService, useValue: mockAuthService }
       ]
     }).compileComponents();
 
@@ -133,5 +144,37 @@ describe('SettingsOverviewComponent', () => {
     expect(mockSettingsService.updateAutoLockSetting).toHaveBeenCalledWith(20);
     expect(mockToastService.showError).toHaveBeenCalledWith('تعذر حفظ إعداد القفل التلقائي في الخادم. يرجى المحاولة مرة أخرى.');
     expect(component.isSaving()).toBeFalse();
+  });
+
+  it('should completely omit Shared System PIN section from settings page', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('الرمز السري المشترك');
+    expect(el.textContent).not.toContain('إدارة رمز PIN المشترك');
+    expect(el.querySelector('a[href="/settings/pin"]')).toBeNull();
+  });
+
+  it('should display General Manager Information card for Admin users', () => {
+    mockAuthService.isAdmin.set(true);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('بيانات المدير العام');
+    expect(el.textContent).toContain('تعديل بيانات المدير العام');
+  });
+
+  it('should completely hide General Manager Information card for non-admin Cashier users', () => {
+    mockAuthService.isAdmin.set(false);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('بيانات المدير العام');
+    expect(el.textContent).not.toContain('تعديل بيانات المدير العام');
+  });
+
+  it('should link Edit Profile button to /settings/profile instead of administrative user edit', () => {
+    const links = fixture.debugElement.queryAll(By.css('a[routerLink]'));
+    const editProfileLink = links.find(l => l.nativeElement.textContent.includes('تعديل الاسم والبيانات'));
+    expect(editProfileLink).toBeTruthy();
+    expect(editProfileLink!.nativeElement.getAttribute('routerLink') || editProfileLink!.nativeElement.getAttribute('href')).toContain('/settings/profile');
   });
 });

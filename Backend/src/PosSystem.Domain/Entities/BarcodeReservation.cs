@@ -9,6 +9,7 @@ public class BarcodeReservation
 {
     public const string StatusActive = "Active";
     public const string StatusHistorical = "Historical";
+    public const string StatusReleased = "Released";
 
     public string BarcodeNumber { get; private set; } = string.Empty;
     public int ProductId { get; private set; }
@@ -51,5 +52,28 @@ public class BarcodeReservation
     public void MarkAsHistorical()
     {
         Status = StatusHistorical;
+    }
+
+    public void Release()
+    {
+        Status = StatusReleased;
+    }
+
+    public void ReassignToProduct(int productId, int createdByUserId)
+    {
+        if (productId <= 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_PRODUCT_ID", "Valid product ID is required for barcode reservation.");
+        }
+
+        if (createdByUserId <= 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_USER_ID", "Valid user ID is required for barcode reservation.");
+        }
+
+        ProductId = productId;
+        CreatedByUserId = createdByUserId;
+        Status = StatusActive;
+        ReservedAtUtc = DateTime.UtcNow;
     }
 }

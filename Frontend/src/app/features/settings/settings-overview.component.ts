@@ -10,6 +10,7 @@ import { RouterLink } from '@angular/router';
 import { SettingsService } from '../../core/services/settings.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/services/auth.service';
 import { UserProfileDto } from '../../core/models/settings.models';
 
 /**
@@ -32,7 +33,7 @@ import { UserProfileDto } from '../../core/models/settings.models';
           <span>إعدادات النظام والأمان</span>
         </h1>
         <p class="text-xs md:text-sm text-[#B9AFC2] mt-1">
-          إدارة رمز PIN المشترك للنظام وضبط مدة القفل التلقائي (يونس للعطور ومستحضرات التجميل)
+          إدارة إعدادات الأمان وضبط مدة القفل التلقائي للمحطة (يونس للعطور ومستحضرات التجميل)
         </p>
       </div>
 
@@ -50,9 +51,9 @@ import { UserProfileDto } from '../../core/models/settings.models';
                   {{ currentUser()?.fullName || currentUser()?.username || 'مشغل النظام (System Operator)' }}
                 </p>
                 <a
-                  [routerLink]="['/settings/users', currentUser()?.id || 1, 'edit']"
+                  routerLink="/settings/profile"
                   class="px-2.5 py-1 rounded-lg bg-[#F2BE45]/15 text-[#F2BE45] hover:bg-[#F2BE45]/25 border border-[#F2BE45]/30 text-[11px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"
-                  title="تعديل اسم وبيانات المدير العام"
+                  title="تعديل الاسم والبيانات الشخصية"
                 >
                   <span>✏️</span>
                   <span>تعديل الاسم والبيانات</span>
@@ -76,7 +77,7 @@ import { UserProfileDto } from '../../core/models/settings.models';
           <div class="space-y-1">
             <span class="font-medium text-[#F4EFF8]">طريقة الدخول المعتمدة:</span>
             <p class="text-[11px] leading-relaxed">
-              رمز PIN المشترك للنظام (Shared System PIN - DEC-13). تسجيل الدخول بنمط المحطة الموحدة.
+              رقم الهاتف المحمول وكلمة المرور الشخصية للمشغل الحالي.
             </p>
           </div>
           <div class="space-y-1">
@@ -89,58 +90,34 @@ import { UserProfileDto } from '../../core/models/settings.models';
       </div>
 
       <!-- Settings Navigation Cards Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <!-- Card 1: Shared System PIN Mutation (DEC-13) -->
-        <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4">
-          <div class="space-y-3">
-            <div class="flex items-center gap-3">
-              <span class="text-3xl p-2 rounded-xl bg-[#30213D] text-[#F2BE45]">🔒</span>
-              <div>
-                <h2 class="text-base font-bold text-[#F4EFF8]">الرمز السري المشترك (System PIN)</h2>
-                <span class="text-[11px] text-[#D99B32] font-semibold">حماية الدخول التشغيلي</span>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Card 1: Super Admin / General Manager Profile (Admin Only) -->
+        @if (isAdmin()) {
+          <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center gap-3">
+                <span class="text-3xl p-2 rounded-xl bg-[#30213D] text-[#F2BE45]">👤</span>
+                <div>
+                  <h2 class="text-base font-bold text-[#F4EFF8]">بيانات المدير العام</h2>
+                  <span class="text-[11px] text-[#D99B32] font-semibold">تعديل الاسم المعروض والحساب</span>
+                </div>
               </div>
+              <p class="text-xs text-[#B9AFC2] leading-relaxed">
+                تعديل الاسم المعروض للمدير العام (Super Admin) ورقم هاتف الدخول وكلمة المرور من خلال صفحة إدارة مخصصة ومحمية.
+              </p>
             </div>
-            <p class="text-xs text-[#B9AFC2] leading-relaxed">
-              تحديث وتعديل رمز PIN المشترك (6 إلى 8 أرقام) لجميع موظفي نقطة البيع. يسري الرمز الجديد فوراً على الجلسات اللاحقة.
-            </p>
-          </div>
 
-          <div class="pt-2">
-            <a
-              routerLink="/settings/pin"
-              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-md cursor-pointer"
-            >
-              <span>إدارة رمز PIN المشترك</span>
-              <span>←</span>
-            </a>
-          </div>
-        </div>
-
-        <!-- Card 2: Super Admin / General Manager Profile -->
-        <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4">
-          <div class="space-y-3">
-            <div class="flex items-center gap-3">
-              <span class="text-3xl p-2 rounded-xl bg-[#30213D] text-[#F2BE45]">👤</span>
-              <div>
-                <h2 class="text-base font-bold text-[#F4EFF8]">بيانات المدير العام</h2>
-                <span class="text-[11px] text-[#D99B32] font-semibold">تعديل الاسم المعروض والحساب</span>
-              </div>
+            <div class="pt-2">
+              <a
+                [routerLink]="['/settings/users', currentUser()?.id || 1, 'edit']"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-md cursor-pointer"
+              >
+                <span>تعديل بيانات المدير العام</span>
+                <span>←</span>
+              </a>
             </div>
-            <p class="text-xs text-[#B9AFC2] leading-relaxed">
-              تعديل الاسم المعروض للمدير العام (Super Admin) ورقم هاتف الدخول وكلمة المرور من خلال صفحة إدارة مخصصة ومحمية.
-            </p>
           </div>
-
-          <div class="pt-2">
-            <a
-              [routerLink]="['/settings/users', currentUser()?.id || 1, 'edit']"
-              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-md cursor-pointer"
-            >
-              <span>تعديل بيانات المدير العام</span>
-              <span>←</span>
-            </a>
-          </div>
-        </div>
+        }
 
         <!-- Card 2: Configurable Auto Lock Duration -->
         <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4 auto-lock-card">
@@ -243,8 +220,10 @@ export class SettingsOverviewComponent implements OnInit {
   private readonly settingsService = inject(SettingsService);
   private readonly inactivityLockService = inject(InactivityLockService);
   private readonly toastService = inject(ToastService);
+  private readonly authService = inject(AuthService);
 
   readonly currentUser = this.settingsService.currentUser;
+  readonly isAdmin = computed(() => this.authService.isAdmin());
   readonly activeDuration = computed(() => this.inactivityLockService.timeoutMinutes());
 
   readonly predefinedDurations = [5, 10, 15, 20, 25, 30];

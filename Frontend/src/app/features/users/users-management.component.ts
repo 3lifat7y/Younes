@@ -184,7 +184,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                           <span>مشرف عام</span>
                         </span>
                       } @else {
-                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#3b2d4c] text-[#F4EFF8] border border-[#453157]">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
                           <span>👤</span>
                           <span>مشغل / كاشير</span>
                         </span>
@@ -381,7 +381,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                         <span>مشرف عام</span>
                       </span>
                     } @else {
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#3b2d4c] text-[#F4EFF8] border border-[#453157]">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0284C7]/15 text-[#0369A1] dark:text-[#38BDF8] border border-[#0284C7]/30">
                         <span>👤</span>
                         <span>مشغل / كاشير</span>
                       </span>

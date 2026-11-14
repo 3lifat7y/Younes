@@ -31,6 +31,12 @@ export interface UserProfileDto {
   username?: string;
 }
 
+export interface UpdatePersonalProfileRequest {
+  fullName: string;
+  phoneNumber: string;
+  newPassword?: string;
+}
+
 export interface DecodedToken {
   sub?: string;
   name?: string;

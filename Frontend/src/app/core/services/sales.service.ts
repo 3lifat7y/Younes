@@ -26,7 +26,10 @@ export class SalesService {
 
   readonly invoices = signal<HistoricalSalesInvoiceDto[]>([]);
   readonly periodTotalAmount = signal<number>(0);
+  readonly periodTotalProfit = signal<number>(0);
   readonly totalCount = signal<number>(0);
+  readonly invoicesWithMissingCostCount = signal<number>(0);
+  readonly hasAnyUndeterminedCost = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
 
@@ -71,7 +74,10 @@ export class SalesService {
       tap((res) => {
         this.invoices.set(res.invoices || []);
         this.periodTotalAmount.set(res.periodTotalAmount || 0);
+        this.periodTotalProfit.set(res.periodTotalProfit ?? 0);
         this.totalCount.set(res.totalCount || 0);
+        this.invoicesWithMissingCostCount.set(res.invoicesWithMissingCostCount ?? 0);
+        this.hasAnyUndeterminedCost.set(res.hasAnyUndeterminedCost ?? false);
       }),
       catchError((err) => {
         const errorMsg = err.error?.detail || err.error?.message || 'فشل في جلب سجل المبيعات والتدقيق الزمني';

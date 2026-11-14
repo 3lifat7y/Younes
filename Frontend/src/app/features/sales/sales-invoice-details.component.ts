@@ -215,9 +215,11 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 <tr>
                   <th class="px-4 py-3 w-12 text-center">#</th>
                   <th class="px-4 py-3">اسم المنتج (لقطة تاريخية مجمدة)</th>
-                  <th class="px-4 py-3 text-center w-32">سعر الوحدة المجمد</th>
-                  <th class="px-4 py-3 text-center w-28">الكمية المباعة</th>
-                  <th class="px-4 py-3 text-center w-36">إجمالي البند</th>
+                  <th class="px-4 py-3 text-center w-28">سعر البيع</th>
+                  <th class="px-4 py-3 text-center w-28">تكلفة الشراء</th>
+                  <th class="px-4 py-3 text-center w-24">الكمية المباعة</th>
+                  <th class="px-4 py-3 text-center w-28">إجمالي البند</th>
+                  <th class="px-4 py-3 text-center w-28">ربح البند</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
@@ -230,11 +232,32 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     <td class="px-4 py-3 text-center font-mono font-bold text-[#F4EFF8]">
                       {{ item.sellingPricePerUnit | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
                     </td>
+                    <td class="px-4 py-3 text-center font-mono">
+                      @if (item.unitPurchaseCost != null) {
+                        <span class="text-[#B9AFC2]">{{ item.unitPurchaseCost | number:'1.2-2' }} <span class="text-[10px]">ج.م</span></span>
+                      } @else {
+                        <span class="text-[#8E829B] text-[11px]">غير محدد</span>
+                      }
+                    </td>
                     <td class="px-4 py-3 text-center font-mono font-bold text-[#F2BE45]">
                       {{ item.quantitySold }}
+                      @if ((item.quantityReturned ?? 0) > 0) {
+                        <span class="text-[10px] text-[#F59E0B] block">(مرتجع: {{ item.quantityReturned }})</span>
+                      }
                     </td>
                     <td class="px-4 py-3 text-center font-mono font-bold text-[#F2BE45]">
                       {{ item.lineTotal | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
+                    </td>
+                    <td class="px-4 py-3 text-center font-mono">
+                      @if (item.lineProfit == null) {
+                        <span class="text-[#8E829B] text-[11px]">غير محدد</span>
+                      } @else if (item.lineProfit > 0) {
+                        <span class="text-[#4ADE80] font-bold">+{{ item.lineProfit | number:'1.2-2' }}</span>
+                      } @else if (item.lineProfit < 0) {
+                        <span class="text-[#FCA5A5] font-bold">{{ item.lineProfit | number:'1.2-2' }}</span>
+                      } @else {
+                        <span class="text-[#B9AFC2]">0.00</span>
+                      }
                     </td>
                   </tr>
                 }
@@ -268,6 +291,22 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               >
                 {{ invoice()?.remainingAmount | number:'1.2-2' }} ج.م
               </span>
+            </div>
+
+            <!-- Net Profit / Loss of Invoice -->
+            <div class="flex items-center justify-between border-t border-[#453157] pt-2">
+              <span class="font-bold text-[#F4EFF8]">صافي ربح الفاتورة:</span>
+              @if (invoice()?.hasUndeterminedCost || invoice()?.totalProfit == null) {
+                <span class="text-xs font-semibold text-[#8E829B]">غير محدد (غياب التكلفة التاريخية)</span>
+              } @else if ((invoice()?.totalProfit ?? 0) >= 0) {
+                <span class="text-base font-black font-mono text-[#4ADE80]">
+                  +{{ invoice()?.totalProfit | number:'1.2-2' }} ج.م
+                </span>
+              } @else {
+                <span class="text-base font-black font-mono text-[#EF4444]">
+                  {{ invoice()?.totalProfit | number:'1.2-2' }} ج.م
+                </span>
+              }
             </div>
           </div>
         </div>

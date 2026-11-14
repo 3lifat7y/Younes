@@ -45,16 +45,20 @@ public class LookupBarcodeQueryHandler : IRequestHandler<LookupBarcodeQuery, Bar
                 barcode.BarcodeNumber);
         }
 
-        // Check if code was superseded in reservations
+        // Check if code was superseded in reservations of an active product
         var reservation = await _context.BarcodeReservations
             .AsNoTracking()
+            .Include(r => r.Product)
             .FirstOrDefaultAsync(r => r.BarcodeNumber == trimmedCode, cancellationToken);
 
         if (reservation != null && reservation.Status == BarcodeReservation.StatusHistorical)
         {
-            throw new BusinessRuleValidationException(
-                "BARCODE_IS_HISTORICAL",
-                $"Barcode '{trimmedCode}' is a historical code superseded by a newer barcode.");
+            if (reservation.Product != null && !reservation.Product.IsDeleted)
+            {
+                throw new BusinessRuleValidationException(
+                    "BARCODE_IS_HISTORICAL",
+                    $"Barcode '{trimmedCode}' is a historical code superseded by a newer barcode.");
+            }
         }
 
         throw new EntityNotFoundException(nameof(Barcode), trimmedCode);

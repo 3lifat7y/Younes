@@ -19,7 +19,10 @@ describe('SalesHistoryListComponent', () => {
   let mockSalesService: {
     invoices: ReturnType<typeof signal<HistoricalSalesInvoiceDto[]>>;
     periodTotalAmount: ReturnType<typeof signal<number>>;
+    periodTotalProfit: ReturnType<typeof signal<number>>;
     totalCount: ReturnType<typeof signal<number>>;
+    invoicesWithMissingCostCount: ReturnType<typeof signal<number>>;
+    hasAnyUndeterminedCost: ReturnType<typeof signal<boolean>>;
     isLoading: ReturnType<typeof signal<boolean>>;
     error: ReturnType<typeof signal<string | null>>;
     getSalesInvoices: jasmine.Spy;
@@ -43,7 +46,9 @@ describe('SalesHistoryListComponent', () => {
       paidAmount: 1500.00,
       remainingAmount: 0.00,
       paymentStatus: 'Paid',
-      customerName: 'طارق محمود'
+      customerName: 'طارق محمود',
+      profit: 500.00,
+      hasUndeterminedCost: false
     },
     {
       id: 11,
@@ -53,13 +58,18 @@ describe('SalesHistoryListComponent', () => {
       paidAmount: 500.00,
       remainingAmount: 400.00,
       paymentStatus: 'PartiallyPaid',
-      customerName: null
+      customerName: null,
+      profit: -150.00,
+      hasUndeterminedCost: false
     }
   ];
 
   const sampleListResponse: SalesInvoicesListResponse = {
     totalCount: 2,
     periodTotalAmount: 2400.00,
+    periodTotalProfit: 350.00,
+    invoicesWithMissingCostCount: 0,
+    hasAnyUndeterminedCost: false,
     invoices: sampleInvoices
   };
 
@@ -135,7 +145,10 @@ describe('SalesHistoryListComponent', () => {
     mockSalesService = {
       invoices: signal<HistoricalSalesInvoiceDto[]>(sampleInvoices),
       periodTotalAmount: signal<number>(2400.00),
+      periodTotalProfit: signal<number>(350.00),
       totalCount: signal<number>(2),
+      invoicesWithMissingCostCount: signal<number>(0),
+      hasAnyUndeterminedCost: signal<boolean>(false),
       isLoading: signal<boolean>(false),
       error: signal<string | null>(null),
       getSalesInvoices: jasmine.createSpy('getSalesInvoices').and.returnValue(of(sampleListResponse)),
@@ -413,6 +426,85 @@ describe('SalesHistoryListComponent', () => {
 
       clearBtn.click();
       expect(component.searchInvoiceQuery()).toBe('');
+    });
+  });
+
+  describe('Profit and Loss Calculations & Total Profit Summary Card', () => {
+    it('should display the Total Profit summary card with correct positive profit formatting', () => {
+      mockSalesService.periodTotalProfit.set(350.00);
+      mockSalesService.invoicesWithMissingCostCount.set(0);
+      fixture.detectChanges();
+
+      const profitCardEl = fixture.nativeElement.querySelector('#periodTotalProfitAmount') as HTMLElement;
+      expect(profitCardEl).toBeTruthy();
+      expect(profitCardEl.textContent).toContain('+350.00');
+      expect(profitCardEl.classList.contains('text-[#4ADE80]')).toBeTrue();
+    });
+
+    it('should display negative profit (net loss) with error color and negative sign', () => {
+      mockSalesService.periodTotalProfit.set(-150.00);
+      fixture.detectChanges();
+
+      const profitCardEl = fixture.nativeElement.querySelector('#periodTotalProfitAmount') as HTMLElement;
+      expect(profitCardEl).toBeTruthy();
+      expect(profitCardEl.textContent).toContain('-150.00');
+      expect(profitCardEl.classList.contains('text-[#EF4444]')).toBeTrue();
+    });
+
+    it('should show notice when there are historical invoices with undetermined cost', () => {
+      mockSalesService.invoicesWithMissingCostCount.set(3);
+      fixture.detectChanges();
+
+      const card = fixture.nativeElement;
+      expect(card.textContent).toContain('مستبعد 3 فاتورة لغياب التكلفة');
+    });
+
+    it('should render Invoice Profit column in the desktop table with positive and loss formatting', () => {
+      fixture.detectChanges();
+
+      const headers = Array.from(fixture.nativeElement.querySelectorAll('table th')) as HTMLElement[];
+      const profitHeader = headers.find(th => th.textContent?.includes('ربح الفاتورة'));
+      expect(profitHeader).toBeTruthy();
+
+      const rows = fixture.nativeElement.querySelectorAll('table tbody tr');
+      expect(rows.length).toBe(2);
+
+      // Row 0 has profit +500.00
+      expect(rows[0].textContent).toContain('+500.00');
+      // Row 1 has loss -150.00
+      expect(rows[1].textContent).toContain('-150.00');
+    });
+
+    it('should display "غير محدد" in table row when invoice has undetermined cost', () => {
+      const invoicesWithUndetermined: HistoricalSalesInvoiceDto[] = [
+        {
+          id: 12,
+          invoiceNumber: 'INV-20261105-0012',
+          invoiceDateTimeLocal: '05/11/2026 12:00 م',
+          totalAmount: 500.00,
+          paidAmount: 500.00,
+          remainingAmount: 0.00,
+          paymentStatus: 'Paid',
+          customerName: null,
+          profit: null,
+          hasUndeterminedCost: true
+        }
+      ];
+      mockSalesService.invoices.set(invoicesWithUndetermined);
+      fixture.detectChanges();
+
+      const rows = fixture.nativeElement.querySelectorAll('table tbody tr');
+      expect(rows[0].textContent).toContain('غير محدد');
+    });
+
+    it('should render invoice profit in the responsive mobile card view', () => {
+      fixture.detectChanges();
+
+      const mobileCards = fixture.nativeElement.querySelectorAll('.block.md\\:hidden .p-4.rounded-xl');
+      expect(mobileCards.length).toBe(2);
+      expect(mobileCards[0].textContent).toContain('ربح الفاتورة');
+      expect(mobileCards[0].textContent).toContain('+500.00');
+      expect(mobileCards[1].textContent).toContain('-150.00');
     });
   });
 });

@@ -267,30 +267,77 @@ export function getCairoTodayIso(): string {
         </div>
       </div>
 
-      <!-- Period Aggregate Summary Bar -->
-      <div class="p-4 rounded-xl bg-[#1C1426] border-2 border-[#D99B32]/70 shadow-lg flex flex-wrap items-center justify-between gap-4">
-        <div class="space-y-1">
-          <p class="text-xs text-[#B9AFC2] font-semibold">إجمالي مبيعات الفترة المحددة (صفر ضريبة - REQ-POS-04):</p>
+      <!-- Period Aggregate Summary Cards (Responsive Grid) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- Card 1: Total Sales -->
+        <div class="p-4 rounded-xl bg-[#1C1426] border-2 border-[#D99B32]/70 shadow-lg space-y-1.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-xs text-[#B9AFC2]">
+            <span class="font-semibold">إجمالي المبيعات (الفترة):</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#30213D] text-[#D99B32] font-mono">صفر ضريبة</span>
+          </div>
           <div class="flex items-baseline gap-2">
-            <span class="text-2xl lg:text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
+            <span id="periodTotalSalesAmount" class="text-2xl sm:text-3xl font-black text-[#F2BE45] font-mono tracking-tight">
               {{ periodTotalAmount() | number:'1.2-2' }}
             </span>
-            <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+            <span class="text-xs sm:text-sm font-bold text-[#D99B32]">ج.م</span>
           </div>
+          <p class="text-[10px] text-[#B9AFC2]">صافي إيرادات الفواتير المكتملة</p>
         </div>
 
-        <div class="flex items-center gap-6 text-xs text-[#B9AFC2]">
-          <div class="text-center">
-            <p>عدد الفواتير المكتملة</p>
-            <p class="text-lg font-black text-[#F4EFF8] font-mono mt-0.5">{{ totalCount() }}</p>
+        <!-- Card 2: Total Profit (New Required Summary Card) -->
+        <div
+          class="p-4 rounded-xl bg-[#1C1426] shadow-lg space-y-1.5 flex flex-col justify-between transition-all"
+          [ngClass]="periodTotalProfit() >= 0 ? 'border-2 border-[#22C55E]/70' : 'border-2 border-[#EF4444]/70'"
+        >
+          <div class="flex items-center justify-between text-xs text-[#B9AFC2]">
+            <span class="font-semibold">إجمالي الأرباح (الفترة):</span>
+            @if (periodTotalProfit() >= 0) {
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#14532D]/60 text-[#4ADE80] font-bold border border-[#22C55E]/40">صافي ربح</span>
+            } @else {
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#7F1D1D]/60 text-[#FCA5A5] font-bold border border-[#EF4444]/40">صافي خسارة</span>
+            }
           </div>
-          <div class="h-8 w-[1px] bg-[#453157]"></div>
-          <div class="text-center">
-            <p>متوسط الفاتورة</p>
-            <p class="text-lg font-black text-[#4ADE80] font-mono mt-0.5">
-              {{ averageInvoiceAmount() | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
+          <div class="flex items-baseline gap-2">
+            <span
+              id="periodTotalProfitAmount"
+              class="text-2xl sm:text-3xl font-black font-mono tracking-tight"
+              [ngClass]="periodTotalProfit() >= 0 ? 'text-[#4ADE80]' : 'text-[#EF4444]'"
+            >
+              {{ (periodTotalProfit() > 0 ? '+' : '') + (periodTotalProfit() | number:'1.2-2') }}
+            </span>
+            <span class="text-xs sm:text-sm font-bold" [ngClass]="periodTotalProfit() >= 0 ? 'text-[#4ADE80]' : 'text-[#EF4444]'">ج.م</span>
+          </div>
+          @if (invoicesWithMissingCostCount() > 0) {
+            <p class="text-[10px] text-[#FCD34D] truncate" title="يوجد {{ invoicesWithMissingCostCount() }} فاتورة سابقة تفتقر لسجل التكلفة تم استبعادها منعاً للتقدير الجزافي">
+              ⚠️ مستبعد {{ invoicesWithMissingCostCount() }} فاتورة لغياب التكلفة
             </p>
+          } @else {
+            <p class="text-[10px] text-[#4ADE80]">محسوبة من تكلفة الشراء التاريخية المجمدة</p>
+          }
+        </div>
+
+        <!-- Card 3: Completed Invoices Count -->
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md space-y-1.5 flex flex-col justify-between">
+          <p class="text-xs text-[#B9AFC2] font-semibold">عدد الفواتير المكتملة:</p>
+          <div class="flex items-baseline gap-2">
+            <span id="periodTotalInvoicesCount" class="text-2xl sm:text-3xl font-black text-[#F4EFF8] font-mono tracking-tight">
+              {{ totalCount() }}
+            </span>
+            <span class="text-xs text-[#B9AFC2]">فاتورة</span>
           </div>
+          <p class="text-[10px] text-[#B9AFC2]">فواتير مكتملة مستبعد منها المسودات</p>
+        </div>
+
+        <!-- Card 4: Average Invoice Value -->
+        <div class="p-4 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md space-y-1.5 flex flex-col justify-between">
+          <p class="text-xs text-[#B9AFC2] font-semibold">متوسط قيمة الفاتورة:</p>
+          <div class="flex items-baseline gap-2">
+            <span id="periodAverageInvoiceAmount" class="text-2xl sm:text-3xl font-black text-[#38BDF8] font-mono tracking-tight">
+              {{ averageInvoiceAmount() | number:'1.2-2' }}
+            </span>
+            <span class="text-xs sm:text-sm font-bold text-[#38BDF8]">ج.م</span>
+          </div>
+          <p class="text-[10px] text-[#B9AFC2]">معدل القيمة الإجمالية لكل فاتورة</p>
         </div>
       </div>
 
@@ -361,6 +408,7 @@ export function getCairoTodayIso(): string {
                   <th class="px-4 py-3 text-center">الإجمالي (ج.م)</th>
                   <th class="px-4 py-3 text-center">المدفوع (ج.م)</th>
                   <th class="px-4 py-3 text-center">المتبقي (ج.م)</th>
+                  <th class="px-4 py-3 text-center">ربح الفاتورة (ج.م)</th>
                   <th class="px-4 py-3 text-center">حالة السداد</th>
                   <th class="px-4 py-3 text-center w-28">إجراءات</th>
                 </tr>
@@ -394,6 +442,21 @@ export function getCairoTodayIso(): string {
                     </td>
                     <td class="px-4 py-3 text-center font-mono" [ngClass]="inv.remainingAmount > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#B9AFC2]'">
                       {{ inv.remainingAmount | number:'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 text-center font-mono">
+                      @if (inv.hasUndeterminedCost || inv.profit == null) {
+                        <span class="text-[#8E829B] text-[11px] font-sans" title="تكلفة الشراء التاريخية غير متوفرة لهذه الفاتورة">غير محدد</span>
+                      } @else if (inv.profit > 0) {
+                        <span class="inline-block px-2 py-0.5 rounded bg-[#14532D]/30 border border-[#22C55E]/30 text-[#4ADE80] font-bold text-xs">
+                          +{{ inv.profit | number:'1.2-2' }}
+                        </span>
+                      } @else if (inv.profit < 0) {
+                        <span class="inline-block px-2 py-0.5 rounded bg-[#7F1D1D]/30 border border-[#EF4444]/30 text-[#FCA5A5] font-bold text-xs">
+                          {{ inv.profit | number:'1.2-2' }}
+                        </span>
+                      } @else {
+                        <span class="text-[#B9AFC2] font-semibold">0.00</span>
+                      }
                     </td>
                     <td class="px-4 py-3 text-center">
                       @if (inv.paymentStatus === 'Paid') {
@@ -483,24 +546,39 @@ export function getCairoTodayIso(): string {
                   <span class="font-bold text-[#F2BE45]">{{ inv.recordedByUserName || 'غير معروف' }}</span>
                 </div>
 
-                <!-- Financials Grid (3 columns) -->
-                <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#30213D]/40 border border-[#453157]/40 text-center text-xs">
-                  <div>
+                <!-- Financials Grid (4 metrics: Total, Paid, Remaining, Profit) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-lg bg-[#30213D]/40 border border-[#453157]/40 text-center text-xs">
+                  <div class="p-1 rounded bg-[#1C1426]/50">
                     <span class="text-[10px] text-[#B9AFC2] block">الإجمالي</span>
                     <span class="font-bold font-mono text-[#F2BE45] text-sm mt-0.5 block">{{ inv.totalAmount | number:'1.2-2' }}</span>
                     <span class="text-[9px] text-[#D99B32]">ج.م</span>
                   </div>
-                  <div>
+                  <div class="p-1 rounded bg-[#1C1426]/50">
                     <span class="text-[10px] text-[#B9AFC2] block">المدفوع</span>
                     <span class="font-bold font-mono text-[#4ADE80] text-sm mt-0.5 block">{{ inv.paidAmount | number:'1.2-2' }}</span>
                     <span class="text-[9px] text-[#B9AFC2]">ج.م</span>
                   </div>
-                  <div>
+                  <div class="p-1 rounded bg-[#1C1426]/50">
                     <span class="text-[10px] text-[#B9AFC2] block">المتبقي</span>
                     <span class="font-bold font-mono text-sm mt-0.5 block" [ngClass]="inv.remainingAmount > 0 ? 'text-[#F59E0B]' : 'text-[#B9AFC2]'">
                       {{ inv.remainingAmount | number:'1.2-2' }}
                     </span>
                     <span class="text-[9px] text-[#B9AFC2]">ج.م</span>
+                  </div>
+                  <div class="p-1 rounded bg-[#1C1426]/50">
+                    <span class="text-[10px] text-[#B9AFC2] block">ربح الفاتورة</span>
+                    @if (inv.hasUndeterminedCost || inv.profit == null) {
+                      <span class="font-bold text-xs mt-1 block text-[#8E829B]">غير محدد</span>
+                    } @else if (inv.profit > 0) {
+                      <span class="font-bold font-mono text-[#4ADE80] text-sm mt-0.5 block">+{{ inv.profit | number:'1.2-2' }}</span>
+                      <span class="text-[9px] text-[#4ADE80]">ج.م</span>
+                    } @else if (inv.profit < 0) {
+                      <span class="font-bold font-mono text-[#FCA5A5] text-sm mt-0.5 block">{{ inv.profit | number:'1.2-2' }}</span>
+                      <span class="text-[9px] text-[#FCA5A5]">ج.م</span>
+                    } @else {
+                      <span class="font-bold font-mono text-[#B9AFC2] text-sm mt-0.5 block">0.00</span>
+                      <span class="text-[9px] text-[#B9AFC2]">ج.م</span>
+                    }
                   </div>
                 </div>
 
@@ -596,7 +674,10 @@ export class SalesHistoryListComponent implements OnInit, OnDestroy {
 
   readonly invoices = this.salesService.invoices;
   readonly periodTotalAmount = this.salesService.periodTotalAmount;
+  readonly periodTotalProfit = this.salesService.periodTotalProfit;
   readonly totalCount = this.salesService.totalCount;
+  readonly invoicesWithMissingCostCount = this.salesService.invoicesWithMissingCostCount;
+  readonly hasAnyUndeterminedCost = this.salesService.hasAnyUndeterminedCost;
   readonly isLoading = this.salesService.isLoading;
   readonly error = this.salesService.error;
 

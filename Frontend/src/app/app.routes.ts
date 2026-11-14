@@ -26,6 +26,7 @@ import { CategoriesListComponent } from './features/categories/categories-list.c
 import { SuppliersListComponent } from './features/suppliers/suppliers-list.component';
 import { ReturnsWorkflowComponent } from './features/returns/returns-workflow.component';
 import { SettingsOverviewComponent } from './features/settings/settings-overview.component';
+import { UserProfileEditComponent } from './features/settings/user-profile-edit.component';
 import { ChangeSystemPinComponent } from './features/settings/change-system-pin.component';
 import { UsersManagementComponent } from './features/users/users-management.component';
 import { UserCreateComponent } from './features/users/user-create.component';
@@ -220,6 +221,10 @@ export const routes: Routes = [
             component: SettingsOverviewComponent,
           },
           {
+            path: 'profile',
+            component: UserProfileEditComponent,
+          },
+          {
             path: 'users',
             canActivate: [adminGuard],
             children: [
@@ -243,9 +248,14 @@ export const routes: Routes = [
           },
           {
             path: 'pin',
-            component: ChangeSystemPinComponent,
+            redirectTo: ''
           }
         ]
+      },
+      {
+        path: 'profile',
+        redirectTo: 'settings/profile',
+        pathMatch: 'full'
       }
     ]
   },

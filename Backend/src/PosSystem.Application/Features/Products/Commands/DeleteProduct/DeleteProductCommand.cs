@@ -21,15 +21,20 @@ public class DeleteProductCommandValidator : AbstractValidator<DeleteProductComm
 public class DeleteProductCommandHandler : IRequestHandler<DeleteProductCommand, Unit>
 {
     private readonly IApplicationDbContext _context;
+    private readonly ICurrentUserService _currentUserService;
 
-    public DeleteProductCommandHandler(IApplicationDbContext context)
+    public DeleteProductCommandHandler(
+        IApplicationDbContext context,
+        ICurrentUserService currentUserService)
     {
         _context = context;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Unit> Handle(DeleteProductCommand request, CancellationToken cancellationToken)
     {
         var product = await _context.Products
+            .Include(p => p.Barcode)
             .FirstOrDefaultAsync(p => p.Id == request.Id, cancellationToken);
 
         if (product == null)
@@ -37,7 +42,25 @@ public class DeleteProductCommandHandler : IRequestHandler<DeleteProductCommand,
             throw new EntityNotFoundException(nameof(Product), request.Id);
         }
 
-        _context.Products.Remove(product);
+        // Release barcode from active barcodes table so it immediately becomes available for reuse
+        if (product.Barcode != null)
+        {
+            _context.Barcodes.Remove(product.Barcode);
+        }
+
+        var reservations = await _context.BarcodeReservations
+            .Where(r => r.ProductId == product.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var reservation in reservations)
+        {
+            reservation.Release();
+        }
+
+        product.IsDeleted = true;
+        product.DeletedAtUtc = DateTime.UtcNow;
+        product.DeletedByUserId = _currentUserService.UserId;
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return Unit.Value;

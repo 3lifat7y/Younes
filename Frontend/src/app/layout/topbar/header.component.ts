@@ -166,7 +166,7 @@ import { AuthService } from '../../core/services/auth.service';
                   role="menuitem"
                   (click)="onLockTerminalClick()"
                   class="w-full flex items-center justify-between p-2.5 rounded-xl text-right text-xs font-medium text-[#F4EFF8] hover:bg-[#7F1D1D]/30 hover:text-[#FEF2F2] border border-transparent hover:border-[#EF4444]/40 transition-all cursor-pointer group focus:outline-none focus:bg-[#7F1D1D]/30"
-                  title="قفل الشاشة فوراً (Ctrl + L)"
+                  title="قفل الشاشة فوراً"
                   data-testid="lock-terminal-item"
                 >
                   <div class="flex items-center gap-2.5 min-w-0">
@@ -180,17 +180,16 @@ import { AuthService } from '../../core/services/auth.service';
                       <p class="text-[10px] text-[#B9AFC2]">حماية الجلسة وقفل الشاشة</p>
                     </div>
                   </div>
-                  <kbd class="px-1.5 py-0.5 rounded bg-[#30213D] border border-[#453157] text-[10px] font-mono text-[#FCA5A5]/80 group-hover:border-[#EF4444]/50 flex-shrink-0">Ctrl+L</kbd>
                 </button>
 
-                <!-- Action 2: المستودعات (F7) – Warehouses (Only visible for operators with Sales permission) -->
+                <!-- Action 2: المستودعات – Warehouses (Only visible for operators with Sales permission) -->
                 @if (authService.hasSection('Sales')) {
                   <button
                     type="button"
                     role="menuitem"
                     (click)="onWarehousesClick()"
                     class="w-full flex items-center justify-between p-2.5 rounded-xl text-right text-xs font-medium text-[#F4EFF8] hover:bg-[#78350F]/40 hover:text-[#FEF3C7] border border-transparent hover:border-[#F59E0B]/40 transition-all cursor-pointer group focus:outline-none focus:bg-[#78350F]/40"
-                    title="المستودعات والمسودات النشطة (F7)"
+                    title="المستودعات والمسودات النشطة"
                     data-testid="warehouses-drafts-item"
                   >
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -200,11 +199,10 @@ import { AuthService } from '../../core/services/auth.service';
                         </svg>
                       </div>
                       <div class="truncate text-right">
-                        <p class="font-bold text-[#F4EFF8] group-hover:text-[#FCD34D] transition-colors leading-tight">المستودعات (F7)</p>
+                        <p class="font-bold text-[#F4EFF8] group-hover:text-[#FCD34D] transition-colors leading-tight">المستودعات والمسودات</p>
                         <p class="text-[10px] text-[#B9AFC2]">عرض المستودعات والمسودات</p>
                       </div>
                     </div>
-                    <kbd class="px-1.5 py-0.5 rounded bg-[#78350F]/70 border border-[#F59E0B] text-[10px] font-mono font-bold text-[#FCD34D] flex-shrink-0">F7</kbd>
                   </button>
                 }
 

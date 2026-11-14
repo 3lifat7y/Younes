@@ -16,12 +16,17 @@ export interface HistoricalSalesInvoiceDto {
   paymentStatus: 'Paid' | 'PartiallyPaid' | 'Unpaid' | string;
   customerName?: string | null;
   recordedByUserName?: string | null;
+  profit?: number | null;
+  hasUndeterminedCost?: boolean;
 }
 
 export interface SalesInvoicesListResponse {
   totalCount: number;
   periodTotalAmount: number;
   invoices: HistoricalSalesInvoiceDto[];
+  periodTotalProfit?: number;
+  invoicesWithMissingCostCount?: number;
+  hasAnyUndeterminedCost?: boolean;
 }
 
 export interface SalesInvoiceItemDetailDto {
@@ -30,6 +35,10 @@ export interface SalesInvoiceItemDetailDto {
   quantitySold: number;
   sellingPricePerUnit: number;
   lineTotal: number;
+  unitPurchaseCost?: number | null;
+  lineProfit?: number | null;
+  quantityReturned?: number;
+  netQuantity?: number;
 }
 
 export interface SalesInvoiceDetailsDto {
@@ -51,6 +60,8 @@ export interface SalesInvoiceDetailsDto {
   completedByUserName?: string | null;
   lastModifiedByUserId?: number | null;
   lastModifiedByUserName?: string | null;
+  totalProfit?: number | null;
+  hasUndeterminedCost?: boolean;
 }
 
 export type SalesPeriodFilter = 'daily' | 'weekly' | 'monthly' | 'custom';
