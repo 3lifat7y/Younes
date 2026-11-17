@@ -30,7 +30,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'keypad';
       [disabled]="disabled() || loading()"
       [ngClass]="[buttonClasses, 'app-btn-' + variant()]"
       (click)="handleClick($event)"
-      class="inline-flex items-center justify-center font-bold rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#D99B32] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none cursor-pointer"
+      class="inline-flex items-center justify-center font-bold rounded-lg focus:outline-none focus:ring-2 focus:ring-[#D99B32] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none cursor-pointer"
     >
       @if (loading()) {
         <svg class="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">

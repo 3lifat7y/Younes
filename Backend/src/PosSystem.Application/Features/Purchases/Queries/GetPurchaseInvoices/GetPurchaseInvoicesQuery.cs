@@ -23,10 +23,9 @@ public class GetPurchaseInvoicesQueryHandler : IRequestHandler<GetPurchaseInvoic
 
     public async Task<IReadOnlyList<PurchaseInvoiceSummaryDto>> Handle(GetPurchaseInvoicesQuery request, CancellationToken cancellationToken)
     {
+        // Direct projection via .Select() generates optimized scalar SQL without redundant eager loading joins
         var query = _context.PurchaseInvoices
             .AsNoTracking()
-            .Include(p => p.Supplier)
-            .Include(p => p.Items)
             .AsQueryable();
 
         if (request.SupplierId.HasValue)

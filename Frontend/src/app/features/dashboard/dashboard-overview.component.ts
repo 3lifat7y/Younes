@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, NgZone } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal, computed, HostListener, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -686,7 +686,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
       [invoices]="filteredTodayInvoices()"
       (closed)="closeDailyReportModal()"
     />
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardOverviewComponent implements OnInit, OnDestroy {
   readonly dashboardService = inject(DashboardService);

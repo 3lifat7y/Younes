@@ -4,7 +4,8 @@ import {
   OnInit,
   OnDestroy,
   signal,
-  computed
+  computed,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -666,7 +667,8 @@ export function getCairoTodayIso(): string {
         (refresh)="loadSalesReport()"
       />
     </div>
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SalesHistoryListComponent implements OnInit, OnDestroy {
   private readonly salesService = inject(SalesService);

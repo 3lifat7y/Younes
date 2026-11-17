@@ -26,13 +26,13 @@ import { CustomerDto, CustomerBalanceAdjustmentDto } from '../../core/models/cus
   template: `
     @if (isOpen() && customer()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/70 backdrop-blur-xs animate-fade-in"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/70"
         dir="rtl"
         role="dialog"
         aria-modal="true"
       >
         <div
-          class="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-[#1C1426] border-2 border-[#D99B32]/70 shadow-2xl p-5 sm:p-6 space-y-5 animate-scale-up my-auto"
+          class="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-[#1C1426] border-2 border-[#D99B32]/70 shadow-md p-5 sm:p-6 space-y-5 my-auto"
           (click)="$event.stopPropagation()"
         >
           <!-- Header -->

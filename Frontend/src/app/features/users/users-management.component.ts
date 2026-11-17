@@ -526,8 +526,8 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
 
       <!-- Status Toggle Confirmation Modal -->
       @if (isConfirmDeactivateOpen() && userToToggle()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
-          <div class="w-full max-w-md bg-[#1C1426] border border-[#453157] shadow-2xl rounded-2xl overflow-hidden p-6 space-y-4">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+          <div class="w-full max-w-md bg-[#1C1426] border border-[#453157] shadow-md rounded-2xl overflow-hidden p-6 space-y-4">
             <div
               [ngClass]="userToToggle()!.isActive ? 'bg-[#EF4444]/15 text-[#EF4444]' : 'bg-[#10B981]/15 text-[#10B981]'"
               class="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto"
@@ -555,7 +555,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
               <button
                 type="button"
                 (click)="cancelToggleStatus()"
-                class="px-4 py-2 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 transition-colors cursor-pointer"
+                class="px-4 py-2 rounded-xl text-xs font-semibold text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-white/5 cursor-pointer"
               >
                 إلغاء
               </button>
@@ -563,7 +563,7 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
                 type="button"
                 (click)="executeToggleStatus()"
                 [ngClass]="userToToggle()!.isActive ? 'bg-[#EF4444] hover:bg-[#DC2626]' : 'bg-[#10B981] hover:bg-[#059669]'"
-                class="px-5 py-2 rounded-xl text-xs font-bold text-white transition-all shadow-md cursor-pointer"
+                class="px-5 py-2 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer"
               >
                 {{ userToToggle()!.isActive ? 'نعم، تعطيل الحساب' : 'نعم، تفعيل الحساب' }}
               </button>
@@ -574,8 +574,8 @@ import { UserPasswordResetModalComponent } from './user-password-reset-modal.com
 
       <!-- Delete User Confirmation Modal -->
       @if (isConfirmDeleteOpen() && userToDelete()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in" data-testid="delete-user-modal">
-          <div class="w-full max-w-md bg-[#1C1426] border border-[#EF4444]/40 shadow-2xl rounded-2xl overflow-hidden p-6 space-y-4">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75" data-testid="delete-user-modal">
+          <div class="w-full max-w-md bg-[#1C1426] border border-[#EF4444]/40 shadow-md rounded-2xl overflow-hidden p-6 space-y-4">
             <div class="w-12 h-12 rounded-2xl bg-[#EF4444]/15 border border-[#EF4444]/30 text-[#EF4444] flex items-center justify-center mx-auto">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

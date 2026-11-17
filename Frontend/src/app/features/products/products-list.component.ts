@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { BarcodeScannerService } from '../../core/services/barcode-scanner.service';
 import { CommonModule, DecimalPipe } from '@angular/common';
@@ -425,7 +425,8 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
         (closed)="closeCameraScanner()"
       />
     }
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProductsListComponent implements OnInit, OnDestroy {
   private readonly productsService = inject(ProductsService);

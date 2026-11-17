@@ -4,46 +4,17 @@ import { sectionGuard, adminGuard } from './core/guards/section.guard';
 import { purchaseDraftDeactivateGuard } from './core/guards/purchase-draft-deactivate.guard';
 import { AppShellComponent } from './layout/shell/app-shell.component';
 
-// Eagerly loaded feature components for optimized single/compact bundle production
-import { SystemPinLoginComponent } from './features/auth/system-pin-login.component';
-import { DashboardOverviewComponent } from './features/dashboard/dashboard-overview.component';
-import { PosCashierRegisterComponent } from './features/pos/pos-cashier-register.component';
-import { SalesHistoryListComponent } from './features/sales/sales-history-list.component';
-import { OutstandingInvoicesListComponent } from './features/sales/outstanding-invoices-list.component';
-import { OutstandingPaymentCollectionComponent } from './features/sales/outstanding-payment-collection.component';
-import { SalesInvoiceDetailsComponent } from './features/sales/sales-invoice-details.component';
-import { ProductsListComponent } from './features/products/products-list.component';
-import { ProductCreateComponent } from './features/products/product-create.component';
-import { ProductDetailsComponent } from './features/products/product-details.component';
-import { ProductEditComponent } from './features/products/product-edit.component';
-import { InventoryListComponent } from './features/inventory/inventory-list.component';
-import { ProductStockDetailsComponent } from './features/inventory/product-stock-details.component';
-import { PurchasesListComponent } from './features/purchases/purchases-list.component';
-import { PurchaseCreateEditDraftComponent } from './features/purchases/purchase-create-edit-draft.component';
-import { PurchaseDetailsComponent } from './features/purchases/purchase-details.component';
-import { CustomersListComponent } from './features/customers/customers-list.component';
-import { CustomerDetailsComponent } from './features/customers/customer-details.component';
-import { CategoriesListComponent } from './features/categories/categories-list.component';
-import { SuppliersListComponent } from './features/suppliers/suppliers-list.component';
-import { ReturnsWorkflowComponent } from './features/returns/returns-workflow.component';
-import { SettingsOverviewComponent } from './features/settings/settings-overview.component';
-import { UserProfileEditComponent } from './features/settings/user-profile-edit.component';
-import { ChangeSystemPinComponent } from './features/settings/change-system-pin.component';
-import { UsersManagementComponent } from './features/users/users-management.component';
-import { UserCreateComponent } from './features/users/user-create.component';
-import { UserEditComponent } from './features/users/user-edit.component';
-import { UserPermissionsComponent } from './features/users/user-permissions.component';
-
 /**
  * Application Route Tree for Younes Perfumes & Cosmetics POS
- * Authenticated routes are framed by the AppShellComponent layout and protected
- * by sectionGuard and adminGuard based on coarse-grained section authorization.
+ * Optimized with Angular 19 route-level code splitting (loadComponent)
+ * to deliver ultra-light initial JS bundle size and instant startup on low-end hardware.
  */
 export const routes: Routes = [
   // Public Route: Phone & Password Login
   {
     path: 'login',
-    component: SystemPinLoginComponent,
+    loadComponent: () =>
+      import('./features/auth/system-pin-login.component').then((m) => m.SystemPinLoginComponent),
   },
 
   // Protected Routes Group: Authenticated Operations framed by AppShellComponent
@@ -61,7 +32,8 @@ export const routes: Routes = [
       // Operational Dashboard & Daily Cairo Feed
       {
         path: 'dashboard',
-        component: DashboardOverviewComponent,
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-overview.component').then((m) => m.DashboardOverviewComponent),
         canActivate: [sectionGuard('Dashboard')]
       },
 
@@ -72,11 +44,13 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            component: PosCashierRegisterComponent,
+            loadComponent: () =>
+              import('./features/pos/pos-cashier-register.component').then((m) => m.PosCashierRegisterComponent),
           },
           {
             path: ':draftId',
-            component: PosCashierRegisterComponent,
+            loadComponent: () =>
+              import('./features/pos/pos-cashier-register.component').then((m) => m.PosCashierRegisterComponent),
           }
         ]
       },
@@ -88,7 +62,8 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            component: SalesHistoryListComponent,
+            loadComponent: () =>
+              import('./features/sales/sales-history-list.component').then((m) => m.SalesHistoryListComponent),
           },
           // Outstanding Sales Credit Invoices & Payments
           {
@@ -96,17 +71,20 @@ export const routes: Routes = [
             children: [
               {
                 path: '',
-                component: OutstandingInvoicesListComponent,
+                loadComponent: () =>
+                  import('./features/sales/outstanding-invoices-list.component').then((m) => m.OutstandingInvoicesListComponent),
               },
               {
                 path: ':id/pay',
-                component: OutstandingPaymentCollectionComponent,
+                loadComponent: () =>
+                  import('./features/sales/outstanding-payment-collection.component').then((m) => m.OutstandingPaymentCollectionComponent),
               }
             ]
           },
           {
             path: ':id',
-            component: SalesInvoiceDetailsComponent,
+            loadComponent: () =>
+              import('./features/sales/sales-invoice-details.component').then((m) => m.SalesInvoiceDetailsComponent),
           }
         ]
       },
@@ -118,19 +96,23 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            component: ProductsListComponent,
+            loadComponent: () =>
+              import('./features/products/products-list.component').then((m) => m.ProductsListComponent),
           },
           {
             path: 'create',
-            component: ProductCreateComponent,
+            loadComponent: () =>
+              import('./features/products/product-create.component').then((m) => m.ProductCreateComponent),
           },
           {
             path: ':id',
-            component: ProductDetailsComponent,
+            loadComponent: () =>
+              import('./features/products/product-details.component').then((m) => m.ProductDetailsComponent),
           },
           {
             path: ':id/edit',
-            component: ProductEditComponent,
+            loadComponent: () =>
+              import('./features/products/product-edit.component').then((m) => m.ProductEditComponent),
           }
         ]
       },
@@ -142,11 +124,13 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            component: InventoryListComponent,
+            loadComponent: () =>
+              import('./features/inventory/inventory-list.component').then((m) => m.InventoryListComponent),
           },
           {
             path: ':productId',
-            component: ProductStockDetailsComponent,
+            loadComponent: () =>
+              import('./features/inventory/product-stock-details.component').then((m) => m.ProductStockDetailsComponent),
           }
         ]
       },
@@ -158,20 +142,24 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            component: PurchasesListComponent,
+            loadComponent: () =>
+              import('./features/purchases/purchases-list.component').then((m) => m.PurchasesListComponent),
           },
           {
             path: 'create',
-            component: PurchaseCreateEditDraftComponent,
+            loadComponent: () =>
+              import('./features/purchases/purchase-create-edit-draft.component').then((m) => m.PurchaseCreateEditDraftComponent),
             canDeactivate: [purchaseDraftDeactivateGuard]
           },
           {
             path: ':id',
-            component: PurchaseDetailsComponent,
+            loadComponent: () =>
+              import('./features/purchases/purchase-details.component').then((m) => m.PurchaseDetailsComponent),
           },
           {
             path: ':id/edit',
-            component: PurchaseCreateEditDraftComponent,
+            loadComponent: () =>
+              import('./features/purchases/purchase-create-edit-draft.component').then((m) => m.PurchaseCreateEditDraftComponent),
             canDeactivate: [purchaseDraftDeactivateGuard]
           }
         ]
@@ -184,11 +172,13 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            component: CustomersListComponent,
+            loadComponent: () =>
+              import('./features/customers/customers-list.component').then((m) => m.CustomersListComponent),
           },
           {
             path: ':id',
-            component: CustomerDetailsComponent,
+            loadComponent: () =>
+              import('./features/customers/customer-details.component').then((m) => m.CustomerDetailsComponent),
           }
         ]
       },
@@ -196,21 +186,24 @@ export const routes: Routes = [
       // Categories Master Data
       {
         path: 'categories',
-        component: CategoriesListComponent,
+        loadComponent: () =>
+          import('./features/categories/categories-list.component').then((m) => m.CategoriesListComponent),
         canActivate: [sectionGuard('Categories')]
       },
 
       // Suppliers Master Data & Vendor Registry
       {
         path: 'suppliers',
-        component: SuppliersListComponent,
+        loadComponent: () =>
+          import('./features/suppliers/suppliers-list.component').then((m) => m.SuppliersListComponent),
         canActivate: [sectionGuard('Suppliers', 'Purchases')]
       },
 
       // Sales Returns & Refunds
       {
         path: 'returns',
-        component: ReturnsWorkflowComponent,
+        loadComponent: () =>
+          import('./features/returns/returns-workflow.component').then((m) => m.ReturnsWorkflowComponent),
         canActivate: [sectionGuard('Sales')]
       },
 
@@ -221,11 +214,13 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            component: SettingsOverviewComponent,
+            loadComponent: () =>
+              import('./features/settings/settings-overview.component').then((m) => m.SettingsOverviewComponent),
           },
           {
             path: 'profile',
-            component: UserProfileEditComponent,
+            loadComponent: () =>
+              import('./features/settings/user-profile-edit.component').then((m) => m.UserProfileEditComponent),
           },
           {
             path: 'users',
@@ -233,19 +228,23 @@ export const routes: Routes = [
             children: [
               {
                 path: '',
-                component: UsersManagementComponent,
+                loadComponent: () =>
+                  import('./features/users/users-management.component').then((m) => m.UsersManagementComponent),
               },
               {
                 path: 'create',
-                component: UserCreateComponent,
+                loadComponent: () =>
+                  import('./features/users/user-create.component').then((m) => m.UserCreateComponent),
               },
               {
                 path: ':id/edit',
-                component: UserEditComponent,
+                loadComponent: () =>
+                  import('./features/users/user-edit.component').then((m) => m.UserEditComponent),
               },
               {
                 path: ':id/permissions',
-                component: UserPermissionsComponent,
+                loadComponent: () =>
+                  import('./features/users/user-permissions.component').then((m) => m.UserPermissionsComponent),
               }
             ]
           },

@@ -50,22 +50,22 @@ import { PrintingConfigurationService } from '../../core/services/printing-confi
         (closed)="printingConfigService.closeSetupModal()"
       />
 
-      <!-- Persistent Desktop Sidebar with Smooth Width Transition -->
-      <div class="hidden lg:flex flex-shrink-0 transition-[width] duration-200 ease-in-out">
+      <!-- Persistent Desktop Sidebar -->
+      <div class="hidden lg:flex flex-shrink-0">
         <app-sidebar [collapsed]="sidebarCollapsed()" (toggleCollapse)="toggleSidebar()" />
       </div>
 
       <!-- Mobile / Tablet Slide-out Drawer Sidebar (Overlay above content, no layout shift or reserved width) -->
       @if (mobileMenuOpen()) {
         <div
-          class="fixed inset-0 z-50 lg:hidden bg-[#100B18]/80 backdrop-blur-sm animate-fade-in"
+          class="fixed inset-0 z-50 lg:hidden bg-[#100B18]/80"
           (click)="closeMobileMenu()"
           role="dialog"
           aria-modal="true"
           aria-label="قائمة التنقل الجانبية"
         >
           <div
-            class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#1C1426] border-l border-[#453157] z-50 shadow-2xl flex flex-col justify-between"
+            class="fixed inset-y-0 right-0 w-64 max-w-[85vw] bg-[#1C1426] border-l border-[#453157] z-50 shadow-md flex flex-col justify-between"
             (click)="$event.stopPropagation()"
           >
             <app-sidebar

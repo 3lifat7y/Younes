@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed, ViewChildren, ViewChild, QueryList, ElementRef, ChangeDetectorRef, HostListener } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, ViewChildren, ViewChild, QueryList, ElementRef, ChangeDetectorRef, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -686,7 +686,8 @@ interface LineItemView {
         (selectDraft)="onSelectDraftFromDrawer($event)"
       />
     </div>
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDeactivate {
   private readonly purchasesService = inject(PurchasesService);

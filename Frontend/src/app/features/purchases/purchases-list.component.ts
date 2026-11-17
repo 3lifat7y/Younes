@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -526,7 +526,8 @@ import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.componen
         (selectDraft)="onSelectDraft($event)"
       />
     </div>
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PurchasesListComponent implements OnInit {
   private readonly purchasesService = inject(PurchasesService);

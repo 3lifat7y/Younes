@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, signal, OnInit, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -75,10 +75,10 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
         aria-label="نموذج تسجيل الدخول"
         class="order-2 lg:order-1 w-full max-w-sm sm:max-w-md lg:max-w-none lg:w-1/2 flex items-center justify-center px-4 pt-1 pb-1 sm:pt-2 sm:pb-3 lg:px-8 lg:py-16 lg:min-h-screen relative z-10"
       >
-        <div class="w-full max-w-[340px] sm:max-w-md bg-[#1C1426]/95 border border-[#453157] shadow-[0_12px_36px_rgba(0,0,0,0.6)] lg:shadow-[0_20px_50px_rgba(0,0,0,0.65)] rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 lg:p-10 backdrop-blur-md relative transition-all">
+        <div class="w-full max-w-[340px] sm:max-w-md bg-[#1C1426] border border-[#453157] shadow-lg rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 lg:p-10 relative">
           <!-- Conditional Lock Status Banner (DEC-13) -->
           @if (isLocked() || lockParam) {
-            <div class="mb-2.5 sm:mb-4 lg:mb-5 p-2 sm:p-3.5 rounded-xl bg-[#78350F]/40 border border-[#D99B32] text-xs flex items-start gap-2 sm:gap-3 animate-fade-in">
+            <div class="mb-2.5 sm:mb-4 lg:mb-5 p-2 sm:p-3.5 rounded-xl bg-[#78350F]/40 border border-[#D99B32] text-xs flex items-start gap-2 sm:gap-3">
               <span class="text-sm sm:text-base text-[#F2BE45]">🔒</span>
               <div>
                 <p class="font-bold text-[#FCD34D]">
@@ -523,7 +523,8 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
         transition: none !important;
       }
     }
-  `]
+  `],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SystemPinLoginComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly fb = inject(FormBuilder);

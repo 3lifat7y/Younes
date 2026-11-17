@@ -427,8 +427,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
       <!-- CONFIRMATION MODAL -->
       @if (showConfirmModal) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/75 backdrop-blur-sm animate-fade-in">
-          <div class="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45] shadow-2xl p-5 sm:p-6 space-y-5 text-right my-auto">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/75">
+          <div class="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-[#1C1426] border-2 border-[#F2BE45] shadow-md p-5 sm:p-6 space-y-5 text-right my-auto">
             <div class="flex items-center gap-2.5 pb-3 border-b border-[#453157]">
               <span class="text-2xl">⚠️</span>
               <h3 class="text-base font-bold text-[#F4EFF8]">تأكيد عملية إرجاع المبيعات</h3>
@@ -463,7 +463,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <button
                 type="button"
                 (click)="showConfirmModal = false"
-                class="px-4 py-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-bold transition-colors"
+                class="px-4 py-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-bold"
               >
                 إلغاء
               </button>
@@ -471,10 +471,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 type="button"
                 (click)="executeReturn()"
                 [disabled]="returnsService.isLoading()"
-                class="px-6 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-all flex items-center gap-1.5"
+                class="px-6 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold flex items-center gap-1.5"
               >
                 @if (returnsService.isLoading()) {
-                  <span class="animate-spin inline-block">🔄</span>
+                  <span class="inline-block">🔄</span>
                   <span>جاري التنفيذ...</span>
                 } @else {
                   <span>تأكيد الإرجاع</span>
@@ -487,8 +487,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
       <!-- PRINTABLE THERMAL RECEIPT (Rendered in Modal on Screen) -->
       @if (showReceiptModal && returnsService.lastReceipt(); as receipt) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/75 backdrop-blur-sm animate-fade-in screen-only">
-          <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-white text-black p-5 sm:p-6 space-y-4 font-mono shadow-2xl text-right my-auto">
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/75 screen-only">
+          <div class="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto touch-scroll rounded-2xl bg-white text-black p-5 sm:p-6 space-y-4 font-mono shadow-md text-right my-auto">
             <div class="text-center space-y-1 pb-3 border-b border-dashed border-gray-300">
               <h2 class="text-base font-bold text-gray-900">{{ receipt.storeName }}</h2>
               <p class="text-[11px] text-gray-600">{{ receipt.storeSubtitle }}</p>

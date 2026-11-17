@@ -8,7 +8,8 @@ import {
   effect,
   HostListener,
   ElementRef,
-  viewChild
+  viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -755,7 +756,8 @@ export interface LookupProductDisplay {
         (newSale)="startNewSaleTransaction()"
       />
     </div>
-  `
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private readonly posService = inject(PosService);
