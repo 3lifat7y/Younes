@@ -339,7 +339,8 @@ describe('BarcodeLabelPrintModalComponent', () => {
       silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
       barcodePrinterName: jasmine.createSpy('barcodePrinterName').and.returnValue(null),
       barcodeRollSize: jasmine.createSpy('barcodeRollSize').and.returnValue('38x25-double'),
-      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(false))
+      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(false)),
+      openSetupModal: jasmine.createSpy('openSetupModal')
     };
 
     (component as any).silentPrintingService = silentSpy;

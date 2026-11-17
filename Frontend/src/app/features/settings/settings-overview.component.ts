@@ -268,6 +268,16 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 <span>🔍</span>
                 <span>تحديث الطابعات</span>
               </button>
+
+              <button
+                type="button"
+                id="btn-open-setup-wizard"
+                (click)="openSetupWizard()"
+                class="px-3 py-1.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <span>⚙️</span>
+                <span>معالج إعداد الطابعات</span>
+              </button>
             </div>
           </div>
 
@@ -602,18 +612,15 @@ export class SettingsOverviewComponent implements OnInit {
   async initQzAndPrinters(): Promise<void> {
     try {
       await this.qzTrayService.connect();
-      const discovered = await this.printerDiscoveryService.discoverPrinters();
-
-      // If no printer is configured yet, auto-assign
-      if (!this.selectedReceiptPrinter() || !this.selectedBarcodePrinter()) {
-        const changed = this.printingConfigService.autoAssignDiscoveredPrinters();
-        if (changed) {
-          this.syncPrinterSettingsFromStorage();
-        }
-      }
+      await this.printerDiscoveryService.discoverPrinters();
+      this.syncPrinterSettingsFromStorage();
     } catch {
       // Handled gracefully in signals
     }
+  }
+
+  openSetupWizard(): void {
+    this.printingConfigService.openSetupModal();
   }
 
   async reconnectQz(): Promise<void> {
@@ -662,18 +669,26 @@ export class SettingsOverviewComponent implements OnInit {
     const receiptPrinter = this.selectedReceiptPrinter();
     const barcodePrinter = this.selectedBarcodePrinter();
 
-    this.printingConfigService.saveSettings({
+    if (!receiptPrinter || !barcodePrinter) {
+      this.toastService.showWarning('يرجى تحديد كل من طابعة الفواتير وطابعة الباركود قبل الحفظ.');
+      return;
+    }
+
+    const saved = this.printingConfigService.saveConfirmedConfiguration({
       receiptPrinterName: receiptPrinter,
       barcodePrinterName: barcodePrinter,
       receiptPaperWidthMm: 80,
       receiptCopies: this.selectedReceiptCopies(),
       barcodeRollSize: this.selectedBarcodeRollSize(),
-      barcodeCopies: this.selectedBarcodeCopies(),
-      silentPrintingEnabled: true
+      barcodeCopies: this.selectedBarcodeCopies()
     });
 
-    this.lastSavedTime.set(new Date().toLocaleTimeString('ar-EG'));
-    this.toastService.showSuccess('تم حفظ إعدادات الطابعات بنجاح على هذه المحطة');
+    if (saved) {
+      this.lastSavedTime.set(new Date().toLocaleTimeString('ar-EG'));
+      this.toastService.showSuccess('تم حفظ وتأكيد إعدادات الطابعات بنجاح على هذه المحطة');
+    } else {
+      this.toastService.showError('تعذر حفظ إعدادات الطابعات. تأكد من تحديد طابعات مثبتة في النظام.');
+    }
   }
 
   async testReceiptPrint(): Promise<void> {

@@ -19,6 +19,7 @@ describe('SimpleReceiptModalComponent (Phase 05 Direct Invoice Printing)', () =>
     silentPrintingEnabled: jasmine.Spy;
     receiptPrinterName: jasmine.Spy;
     ensurePrintersConfigured: jasmine.Spy;
+    openSetupModal: jasmine.Spy;
   };
   let mockPrintManager: {
     printThermalReceipt: jasmine.Spy;
@@ -53,7 +54,8 @@ describe('SimpleReceiptModalComponent (Phase 05 Direct Invoice Printing)', () =>
       isReceiptPrinterConfigured: jasmine.createSpy('isReceiptPrinterConfigured').and.returnValue(true),
       silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
       receiptPrinterName: jasmine.createSpy('receiptPrinterName').and.returnValue('الفاتوره'),
-      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(true))
+      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(true)),
+      openSetupModal: jasmine.createSpy('openSetupModal')
     };
 
     mockPrintManager = {

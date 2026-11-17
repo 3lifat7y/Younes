@@ -479,14 +479,15 @@ export class SimpleReceiptModalComponent {
     const data = this.receipt();
     if (!data) return;
 
-    // Proactively auto-discover & auto-assign printers if currently unconfigured
+    // Proactively check printer configuration
     if (!this.isReceiptConfigured()) {
       await this.configService?.ensurePrintersConfigured();
     }
 
-    // If still unconfigured after discovery, inform cashier and STOP (never trigger browser print dialog)
+    // If still unconfigured, prompt setup modal and notify cashier
     if (!this.isReceiptConfigured()) {
-      this.toast?.showWarning('لم يتم تحديد طابعة الفواتير بعد. يرجى اختيار طابعة الفواتير من شاشة الإعدادات.');
+      this.toast?.showWarning('لم يتم إعداد طابعة الفواتير بعد. يرجى إعداد الطابعات أولاً.');
+      this.configService?.openSetupModal();
       return;
     }
 

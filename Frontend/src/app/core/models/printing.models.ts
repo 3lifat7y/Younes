@@ -15,6 +15,20 @@ export interface QzConnectionState {
 
 export type PrinterRole = 'receipt' | 'barcode';
 
+export type PrinterSetupState =
+  | 'NOT_CONFIGURED'
+  | 'CONNECTING'
+  | 'DISCOVERING'
+  | 'AWAITING_CONFIRMATION'
+  | 'CONFIGURED'
+  | 'PRINTER_MISSING'
+  | 'DISCOVERY_ERROR'
+  | 'NO_PRINTERS_FOUND';
+
+export type MissingPrinterRole = 'receipt' | 'barcode' | 'both';
+
+export const CURRENT_PRINTER_CONFIG_SCHEMA_VERSION = 1;
+
 export interface DiscoveredPrinter {
   name: string;
   isDefault?: boolean;
@@ -30,6 +44,7 @@ export interface PrinterValidationResult {
 }
 
 export interface PrinterSettings {
+  schemaVersion: number;
   receiptPrinterName: string | null;
   receiptPaperWidthMm: number; // default: 80mm
   receiptCopies: number; // default: 1
@@ -37,17 +52,22 @@ export interface PrinterSettings {
   barcodeRollSize: string; // default: '38x25-double'
   barcodeCopies: number; // default: 1
   silentPrintingEnabled: boolean; // default: true
+  isConfirmed: boolean;
+  configuredAt: string | null;
   lastSavedAt?: string;
 }
 
 export const DEFAULT_PRINTER_SETTINGS: PrinterSettings = {
+  schemaVersion: CURRENT_PRINTER_CONFIG_SCHEMA_VERSION,
   receiptPrinterName: null,
   receiptPaperWidthMm: 80,
   receiptCopies: 1,
   barcodePrinterName: null,
   barcodeRollSize: '38x25-double',
   barcodeCopies: 1,
-  silentPrintingEnabled: true
+  silentPrintingEnabled: true,
+  isConfirmed: false,
+  configuredAt: null
 };
 
 export interface PrintJobResult {

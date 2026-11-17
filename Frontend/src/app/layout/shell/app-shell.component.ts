@@ -1,4 +1,4 @@
-import { Component, signal, HostListener, inject, effect, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, HostListener, inject, effect, OnInit, AfterViewInit, OnDestroy, ElementRef, viewChild, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -9,9 +9,11 @@ import { ToastContainerComponent } from '../../shared/components/toast/toast-con
 import { ActiveDraftsDrawerComponent } from '../../features/pos/active-drafts-drawer.component';
 import { IosInstallModalComponent } from '../../shared/components/pwa/ios-install-modal.component';
 import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to-refresh/pull-to-refresh-indicator.component';
+import { PrinterSetupModalComponent } from '../../features/settings/printer-setup-modal.component';
 import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
 
 /**
  * Application Shell Component
@@ -34,12 +36,19 @@ import { AuthService } from '../../core/services/auth.service';
     ToastContainerComponent,
     ActiveDraftsDrawerComponent,
     IosInstallModalComponent,
-    PullToRefreshIndicatorComponent
+    PullToRefreshIndicatorComponent,
+    PrinterSetupModalComponent
   ],
   template: `
     <div class="h-full min-h-screen h-[100dvh] w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
       <!-- Toast Notifications Host -->
       <app-toast-container />
+
+      <!-- First-Time Printer Setup & Hardware Reconfiguration Modal -->
+      <app-printer-setup-modal
+        [isOpen]="printingConfigService.isSetupModalOpen()"
+        (closed)="printingConfigService.closeSetupModal()"
+      />
 
       <!-- Persistent Desktop Sidebar with Smooth Width Transition -->
       <div class="hidden lg:flex flex-shrink-0 transition-[width] duration-200 ease-in-out">
@@ -136,11 +145,12 @@ import { AuthService } from '../../core/services/auth.service';
     </div>
   `
 })
-export class AppShellComponent implements AfterViewInit, OnDestroy {
+export class AppShellComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   readonly pwa = inject(PwaService);
   private readonly ptr = inject(PullToRefreshService);
   readonly authService = inject(AuthService);
+  readonly printingConfigService = inject(PrintingConfigurationService);
   private readonly ngZone = inject(NgZone);
 
   readonly sidebarCollapsed = signal<boolean>(false);
@@ -162,6 +172,11 @@ export class AppShellComponent implements AfterViewInit, OnDestroy {
           this.closeMobileMenu();
         }
       });
+  }
+
+  ngOnInit(): void {
+    // Run workstation printer setup workflow at shell startup (idempotent)
+    this.printingConfigService.initializeSetupWorkflow();
   }
 
   ngAfterViewInit(): void {

@@ -58,6 +58,8 @@ describe('SettingsOverviewComponent (Phase 03 Printer Management UI)', () => {
   let mockPrintingConfigService: {
     settings: ReturnType<typeof signal<PrinterSettings>>;
     saveSettings: jasmine.Spy;
+    saveConfirmedConfiguration: jasmine.Spy;
+    openSetupModal: jasmine.Spy;
     autoAssignDiscoveredPrinters: jasmine.Spy;
   };
 
@@ -85,6 +87,7 @@ describe('SettingsOverviewComponent (Phase 03 Printer Management UI)', () => {
   ];
 
   const sampleSettings: PrinterSettings = {
+    schemaVersion: 1,
     receiptPrinterName: 'الفاتوره',
     receiptPaperWidthMm: 80,
     receiptCopies: 1,
@@ -92,6 +95,8 @@ describe('SettingsOverviewComponent (Phase 03 Printer Management UI)', () => {
     barcodeRollSize: '38x25-double',
     barcodeCopies: 1,
     silentPrintingEnabled: true,
+    isConfirmed: true,
+    configuredAt: '2026-11-17T00:00:00Z',
     lastSavedAt: '2026-11-17T00:00:00Z'
   };
 
@@ -137,6 +142,8 @@ describe('SettingsOverviewComponent (Phase 03 Printer Management UI)', () => {
     mockPrintingConfigService = {
       settings: signal<PrinterSettings>(sampleSettings),
       saveSettings: jasmine.createSpy('saveSettings').and.returnValue(true),
+      saveConfirmedConfiguration: jasmine.createSpy('saveConfirmedConfiguration').and.returnValue(true),
+      openSetupModal: jasmine.createSpy('openSetupModal'),
       autoAssignDiscoveredPrinters: jasmine.createSpy('autoAssignDiscoveredPrinters').and.returnValue(false)
     };
 
@@ -232,16 +239,15 @@ describe('SettingsOverviewComponent (Phase 03 Printer Management UI)', () => {
 
     component.savePrinterSettings();
 
-    expect(mockPrintingConfigService.saveSettings).toHaveBeenCalledWith({
+    expect(mockPrintingConfigService.saveConfirmedConfiguration).toHaveBeenCalledWith({
       receiptPrinterName: 'الفاتوره',
       barcodePrinterName: 'Barcode',
       receiptPaperWidthMm: 80,
       receiptCopies: 2,
       barcodeRollSize: '38x25-single',
-      barcodeCopies: 3,
-      silentPrintingEnabled: true
+      barcodeCopies: 3
     });
-    expect(mockToastService.showSuccess).toHaveBeenCalledWith('تم حفظ إعدادات الطابعات بنجاح على هذه المحطة');
+    expect(mockToastService.showSuccess).toHaveBeenCalledWith('تم حفظ وتأكيد إعدادات الطابعات بنجاح على هذه المحطة');
     expect(component.lastSavedTime()).toBeTruthy();
   });
 

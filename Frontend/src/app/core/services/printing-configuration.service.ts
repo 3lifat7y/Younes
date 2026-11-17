@@ -1,9 +1,13 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import {
   PrinterSettings,
-  DEFAULT_PRINTER_SETTINGS
+  DEFAULT_PRINTER_SETTINGS,
+  PrinterSetupState,
+  MissingPrinterRole,
+  CURRENT_PRINTER_CONFIG_SCHEMA_VERSION
 } from '../models/printing.models';
 import { PrinterDiscoveryService } from './printer-discovery.service';
+import { QzTrayService } from './qz-tray.service';
 
 /**
  * Cashier Workstation Printer Configuration & Local Persistence Service
@@ -12,8 +16,9 @@ import { PrinterDiscoveryService } from './printer-discovery.service';
  * Architecture Invariants:
  * - Printer assignments are device-scoped: saved in browser localStorage (unes_pos_printer_config).
  * - Multi-terminal support: Each physical Windows cashier computer stores its own USB printer bindings.
+ * - Explicit Confirmation Required: Discovered printers are NEVER auto-assigned without cashier confirmation.
  * - Non-sensitive preferences: Strictly stores printer device names and roll dimensions. Never stores private keys.
- * - Auto-Discovery fallback: On initial configuration, smartly maps discovered thermal printers to default roles.
+ * - Missing Printer Detection: Detects disconnected/renamed printers and prompts for reconfiguration preserving valid selections.
  */
 @Injectable({
   providedIn: 'root'
@@ -21,10 +26,18 @@ import { PrinterDiscoveryService } from './printer-discovery.service';
 export class PrintingConfigurationService {
   private static readonly STORAGE_KEY = 'unes_pos_printer_config';
   private readonly discoveryService = inject(PrinterDiscoveryService);
+  private readonly qzTrayService = inject(QzTrayService);
+
+  private startupPromise: Promise<PrinterSetupState> | null = null;
 
   readonly settings = signal<PrinterSettings>(DEFAULT_PRINTER_SETTINGS);
   readonly isInitialized = signal<boolean>(false);
   readonly isDirty = signal<boolean>(false);
+
+  readonly setupState = signal<PrinterSetupState>('NOT_CONFIGURED');
+  readonly isSetupModalOpen = signal<boolean>(false);
+  readonly missingPrinterRole = signal<MissingPrinterRole | null>(null);
+  readonly missingPrinterDetails = signal<{ receiptName?: string; barcodeName?: string }>({});
 
   readonly receiptPrinterName = computed(() => this.settings().receiptPrinterName);
   readonly barcodePrinterName = computed(() => this.settings().barcodePrinterName);
@@ -32,8 +45,13 @@ export class PrintingConfigurationService {
   readonly barcodeRollSize = computed(() => this.settings().barcodeRollSize);
   readonly silentPrintingEnabled = computed(() => this.settings().silentPrintingEnabled);
 
-  readonly isReceiptPrinterConfigured = computed(() => !!this.receiptPrinterName());
-  readonly isBarcodePrinterConfigured = computed(() => !!this.barcodePrinterName());
+  // Invariant: Confirmed flag must be true in addition to non-empty printer name
+  readonly isReceiptPrinterConfigured = computed(() =>
+    this.settings().isConfirmed && !!this.receiptPrinterName()
+  );
+  readonly isBarcodePrinterConfigured = computed(() =>
+    this.settings().isConfirmed && !!this.barcodePrinterName()
+  );
 
   constructor() {
     this.loadSettings();
@@ -41,10 +59,12 @@ export class PrintingConfigurationService {
 
   /**
    * Load saved printer settings from workstation localStorage.
+   * Validates schema version (1) and explicit confirmation flag.
    */
   loadSettings(): PrinterSettings {
     if (typeof window === 'undefined' || !window.localStorage) {
       this.settings.set(DEFAULT_PRINTER_SETTINGS);
+      this.setupState.set('NOT_CONFIGURED');
       this.isInitialized.set(true);
       return DEFAULT_PRINTER_SETTINGS;
     }
@@ -53,15 +73,34 @@ export class PrintingConfigurationService {
       const raw = localStorage.getItem(PrintingConfigurationService.STORAGE_KEY);
       if (!raw) {
         this.settings.set(DEFAULT_PRINTER_SETTINGS);
+        this.setupState.set('NOT_CONFIGURED');
         this.isInitialized.set(true);
         return DEFAULT_PRINTER_SETTINGS;
       }
 
-      const parsed = JSON.parse(raw) as Partial<PrinterSettings>;
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        parsed.schemaVersion !== CURRENT_PRINTER_CONFIG_SCHEMA_VERSION ||
+        !parsed.isConfirmed ||
+        typeof parsed.receiptPrinterName !== 'string' ||
+        !parsed.receiptPrinterName.trim() ||
+        typeof parsed.barcodePrinterName !== 'string' ||
+        !parsed.barcodePrinterName.trim()
+      ) {
+        console.warn('Printer configuration in localStorage is missing, outdated, or unconfirmed. Requiring setup.');
+        this.settings.set(DEFAULT_PRINTER_SETTINGS);
+        this.setupState.set('NOT_CONFIGURED');
+        this.isInitialized.set(true);
+        return DEFAULT_PRINTER_SETTINGS;
+      }
+
       const merged: PrinterSettings = {
         ...DEFAULT_PRINTER_SETTINGS,
         ...parsed,
-        // Enforce safe boundaries
+        schemaVersion: CURRENT_PRINTER_CONFIG_SCHEMA_VERSION,
+        isConfirmed: true,
         receiptPaperWidthMm: parsed.receiptPaperWidthMm === 80 ? 80 : 80,
         receiptCopies: Math.max(1, Math.min(10, parsed.receiptCopies || 1)),
         barcodeCopies: Math.max(1, Math.min(100, parsed.barcodeCopies || 1)),
@@ -69,36 +108,78 @@ export class PrintingConfigurationService {
       };
 
       this.settings.set(merged);
+      this.setupState.set('CONFIGURED');
       this.isDirty.set(false);
       this.isInitialized.set(true);
       return merged;
     } catch (e) {
       console.warn('Failed to parse saved printer settings from localStorage:', e);
       this.settings.set(DEFAULT_PRINTER_SETTINGS);
+      this.setupState.set('NOT_CONFIGURED');
       this.isInitialized.set(true);
       return DEFAULT_PRINTER_SETTINGS;
     }
   }
 
   /**
-   * Save printer settings to workstation localStorage.
+   * Save confirmed printer configuration to workstation localStorage.
+   * Both receipt and barcode printers must be selected and present in discovery results.
    */
-  saveSettings(partialSettings?: Partial<PrinterSettings>): boolean {
+  saveConfirmedConfiguration(config: {
+    receiptPrinterName: string;
+    barcodePrinterName: string;
+    receiptPaperWidthMm?: number;
+    receiptCopies?: number;
+    barcodeRollSize?: string;
+    barcodeCopies?: number;
+  }): boolean {
     if (typeof window === 'undefined' || !window.localStorage) {
       return false;
+    }
+
+    const receipt = config.receiptPrinterName?.trim();
+    const barcode = config.barcodePrinterName?.trim();
+
+    if (!receipt || !barcode) {
+      console.warn('Cannot save printer configuration: both receipt and barcode printers must be selected.');
+      return false;
+    }
+
+    // Verify both selected printers exist in discovered list if printers were discovered
+    const printers = this.discoveryService.printers();
+    if (printers.length > 0) {
+      const receiptExists = printers.some(p => p.name === receipt);
+      const barcodeExists = printers.some(p => p.name === barcode);
+      if (!receiptExists || !barcodeExists) {
+        console.warn('Selected printer does not exist in discovered printer list.');
+        return false;
+      }
     }
 
     try {
       const current = this.settings();
       const updated: PrinterSettings = {
         ...current,
-        ...(partialSettings || {}),
+        schemaVersion: CURRENT_PRINTER_CONFIG_SCHEMA_VERSION,
+        receiptPrinterName: receipt,
+        barcodePrinterName: barcode,
+        receiptPaperWidthMm: config.receiptPaperWidthMm ?? current.receiptPaperWidthMm ?? 80,
+        receiptCopies: Math.max(1, Math.min(10, config.receiptCopies ?? current.receiptCopies ?? 1)),
+        barcodeRollSize: config.barcodeRollSize ?? current.barcodeRollSize ?? '38x25-double',
+        barcodeCopies: Math.max(1, Math.min(100, config.barcodeCopies ?? current.barcodeCopies ?? 1)),
+        silentPrintingEnabled: true,
+        isConfirmed: true,
+        configuredAt: new Date().toISOString(),
         lastSavedAt: new Date().toISOString()
       };
 
       localStorage.setItem(PrintingConfigurationService.STORAGE_KEY, JSON.stringify(updated));
       this.settings.set(updated);
+      this.setupState.set('CONFIGURED');
+      this.missingPrinterRole.set(null);
+      this.missingPrinterDetails.set({});
       this.isDirty.set(false);
+      this.isSetupModalOpen.set(false);
       return true;
     } catch (err) {
       console.error('Failed to save printer configuration to localStorage:', err);
@@ -107,51 +188,122 @@ export class PrintingConfigurationService {
   }
 
   /**
-   * Update selected receipt printer name.
+   * Save printer settings directly (e.g. from Settings overview page).
    */
-  setReceiptPrinter(name: string | null): void {
-    this.settings.update(s => ({ ...s, receiptPrinterName: name }));
-    this.isDirty.set(true);
+  saveSettings(partialSettings?: Partial<PrinterSettings>): boolean {
+    if (!partialSettings?.receiptPrinterName || !partialSettings?.barcodePrinterName) {
+      return false;
+    }
+    return this.saveConfirmedConfiguration({
+      receiptPrinterName: partialSettings.receiptPrinterName,
+      barcodePrinterName: partialSettings.barcodePrinterName,
+      receiptPaperWidthMm: partialSettings.receiptPaperWidthMm,
+      receiptCopies: partialSettings.receiptCopies,
+      barcodeRollSize: partialSettings.barcodeRollSize,
+      barcodeCopies: partialSettings.barcodeCopies
+    });
   }
 
   /**
-   * Update selected barcode label printer name.
+   * Application Startup Initialization Workflow
+   * Handles Scenario A (First Visit), Scenario B (Subsequent Visit),
+   * Scenario C (Missing Printer), Scenario D (QZ Tray Offline), and Scenario E (No Printers Found).
+   * Idempotent: Deduplicates simultaneous executions.
    */
-  setBarcodePrinter(name: string | null): void {
-    this.settings.update(s => ({ ...s, barcodePrinterName: name }));
-    this.isDirty.set(true);
+  async initializeSetupWorkflow(force = false): Promise<PrinterSetupState> {
+    if (this.startupPromise && !force) {
+      return this.startupPromise;
+    }
+
+    this.startupPromise = this.executeSetupWorkflow();
+    try {
+      return await this.startupPromise;
+    } finally {
+      this.startupPromise = null;
+    }
+  }
+
+  private async executeSetupWorkflow(): Promise<PrinterSetupState> {
+    // 1. Check local configuration
+    this.loadSettings();
+
+    // 2. Connect to QZ Tray
+    this.setupState.set('CONNECTING');
+    const isConnected = await this.qzTrayService.connect();
+    if (!isConnected) {
+      // Scenario D: QZ Tray is not running
+      this.setupState.set('DISCOVERY_ERROR');
+      // Do not open setup modal on subsequent visits if already configured and idle,
+      // but if unconfigured, open modal to guide the user.
+      if (!this.settings().isConfirmed) {
+        this.isSetupModalOpen.set(true);
+      }
+      return 'DISCOVERY_ERROR';
+    }
+
+    // 3. Discover installed Windows printers
+    this.setupState.set('DISCOVERING');
+    const printers = await this.discoveryService.discoverPrinters(true);
+
+    if (printers.length === 0) {
+      // Scenario E: No printers found in Windows Spooler
+      this.setupState.set('NO_PRINTERS_FOUND');
+      this.isSetupModalOpen.set(true);
+      return 'NO_PRINTERS_FOUND';
+    }
+
+    // 4. Evaluate configuration
+    const current = this.settings();
+    if (!current.isConfirmed || !current.receiptPrinterName || !current.barcodePrinterName) {
+      // Scenario A: First Visit — require explicit cashier selection and confirmation
+      this.setupState.set('AWAITING_CONFIRMATION');
+      this.isSetupModalOpen.set(true);
+      return 'AWAITING_CONFIRMATION';
+    }
+
+    // 5. Subsequent visits: verify availability of both saved printers
+    const receiptAvailable = this.discoveryService.isPrinterAvailable(current.receiptPrinterName);
+    const barcodeAvailable = this.discoveryService.isPrinterAvailable(current.barcodePrinterName);
+
+    if (receiptAvailable && barcodeAvailable) {
+      // Scenario B: Both printers present and ready
+      this.setupState.set('CONFIGURED');
+      this.isSetupModalOpen.set(false);
+      return 'CONFIGURED';
+    }
+
+    // Scenario C: A saved printer is missing
+    this.setupState.set('PRINTER_MISSING');
+    let missingRole: MissingPrinterRole;
+    if (!receiptAvailable && !barcodeAvailable) {
+      missingRole = 'both';
+    } else if (!receiptAvailable) {
+      missingRole = 'receipt';
+    } else {
+      missingRole = 'barcode';
+    }
+
+    this.missingPrinterRole.set(missingRole);
+    this.missingPrinterDetails.set({
+      receiptName: current.receiptPrinterName || undefined,
+      barcodeName: current.barcodePrinterName || undefined
+    });
+    this.isSetupModalOpen.set(true);
+    return 'PRINTER_MISSING';
   }
 
   /**
-   * Update receipt printer options (paper width, copies).
+   * Open the printer setup modal dialog.
    */
-  setReceiptOptions(paperWidthMm: number, copies: number): void {
-    this.settings.update(s => ({
-      ...s,
-      receiptPaperWidthMm: paperWidthMm,
-      receiptCopies: Math.max(1, Math.min(10, copies))
-    }));
-    this.isDirty.set(true);
+  openSetupModal(): void {
+    this.isSetupModalOpen.set(true);
   }
 
   /**
-   * Update barcode printer options (roll size layout, copies).
+   * Close the printer setup modal dialog.
    */
-  setBarcodeOptions(rollSize: string, copies: number): void {
-    this.settings.update(s => ({
-      ...s,
-      barcodeRollSize: rollSize,
-      barcodeCopies: Math.max(1, Math.min(100, copies))
-    }));
-    this.isDirty.set(true);
-  }
-
-  /**
-   * Toggle silent printing mode.
-   */
-  setSilentPrintingEnabled(enabled: boolean): void {
-    this.settings.update(s => ({ ...s, silentPrintingEnabled: enabled }));
-    this.isDirty.set(true);
+  closeSetupModal(): void {
+    this.isSetupModalOpen.set(false);
   }
 
   /**
@@ -162,89 +314,20 @@ export class PrintingConfigurationService {
       localStorage.removeItem(PrintingConfigurationService.STORAGE_KEY);
     }
     this.settings.set(DEFAULT_PRINTER_SETTINGS);
+    this.setupState.set('NOT_CONFIGURED');
     this.isDirty.set(false);
   }
 
   /**
-   * Smart auto-assignment on initial terminal setup:
-   * Maps discovered printers to matching roles if not yet assigned.
-   */
-  autoAssignDiscoveredPrinters(): boolean {
-    const current = this.settings();
-    let changed = false;
-    let newReceipt = current.receiptPrinterName;
-    let newBarcode = current.barcodePrinterName;
-
-    const printers = this.discoveryService.printers();
-
-    // Auto-map receipt printer if unset
-    if (!newReceipt) {
-      const receiptCandidate = printers.find(p => p.suggestedRole === 'receipt');
-      if (receiptCandidate) {
-        newReceipt = receiptCandidate.name;
-        changed = true;
-      } else {
-        const virtualCandidate = printers.find(p => p.isVirtual);
-        if (virtualCandidate) {
-          newReceipt = virtualCandidate.name;
-          changed = true;
-        }
-      }
-    }
-
-    // Auto-map barcode printer if unset
-    if (!newBarcode) {
-      const barcodeCandidate = printers.find(p => p.suggestedRole === 'barcode');
-      if (barcodeCandidate) {
-        newBarcode = barcodeCandidate.name;
-        changed = true;
-      } else {
-        const virtualCandidate = printers.find(p => p.isVirtual);
-        if (virtualCandidate) {
-          newBarcode = virtualCandidate.name;
-          changed = true;
-        }
-      }
-    }
-
-    if (changed) {
-      this.settings.update(s => ({
-        ...s,
-        receiptPrinterName: newReceipt,
-        barcodePrinterName: newBarcode
-      }));
-      this.isDirty.set(true);
-    }
-
-    return changed;
-  }
-
-  /**
-   * Proactively ensures printers are discovered and auto-assigned if currently unconfigured.
-   * If either receipt or barcode printer is not configured:
-   * 1. Discovers printers via discoveryService if printer list is empty.
-   * 2. Auto-assigns discovered printers to unconfigured roles.
-   * 3. Saves settings to localStorage if auto-assignment changed the configuration.
-   * Returns true if both are configured (or at least one was assigned), false otherwise.
+   * Proactively ensures printers are initialized and ready for printing.
+   * If unconfigured or missing, prompts the setup workflow.
    */
   async ensurePrintersConfigured(): Promise<boolean> {
     if (this.isReceiptPrinterConfigured() && this.isBarcodePrinterConfigured()) {
       return true;
     }
 
-    try {
-      if (this.discoveryService.printers().length === 0) {
-        await this.discoveryService.discoverPrinters();
-      }
-
-      const assigned = this.autoAssignDiscoveredPrinters();
-      if (assigned) {
-        this.saveSettings();
-      }
-    } catch (e) {
-      console.warn('Auto-printer configuration discovery failed:', e);
-    }
-
-    return this.isReceiptPrinterConfigured() || this.isBarcodePrinterConfigured();
+    await this.initializeSetupWorkflow();
+    return this.isReceiptPrinterConfigured() && this.isBarcodePrinterConfigured();
   }
 }

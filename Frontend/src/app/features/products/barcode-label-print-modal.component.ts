@@ -813,14 +813,15 @@ export class BarcodeLabelPrintModalComponent {
     const data = this.labelData();
     if (!data) return;
 
-    // Proactively auto-discover & auto-assign printers if currently unconfigured
+    // Proactively check printer configuration
     if (!this.isBarcodeConfigured()) {
       await this.configService?.ensurePrintersConfigured();
     }
 
-    // If still unconfigured after discovery, inform cashier and STOP (never trigger browser print dialog)
+    // If still unconfigured, prompt setup modal and notify cashier
     if (!this.isBarcodeConfigured()) {
-      this.toast.showWarning('لم يتم تحديد طابعة الباركود بعد. يرجى اختيار طابعة الباركود من شاشة الإعدادات.');
+      this.toast.showWarning('لم يتم إعداد طابعة الباركود بعد. يرجى إعداد الطابعات أولاً.');
+      this.configService?.openSetupModal();
       return;
     }
 
