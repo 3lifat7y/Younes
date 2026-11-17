@@ -40,6 +40,11 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
   };
 }
 
+export interface ProductSelectEvent {
+  product: ProductDto;
+  source: 'barcode' | 'manual';
+}
+
 /**
  * Unified Product Search & Barcode Scanning Component
  * Provides seamless, high-speed product selection via:
@@ -165,7 +170,7 @@ export function barcodeLookupToProductDto(lookup: BarcodeLookupDto): ProductDto 
             <div class="overflow-y-auto divide-y divide-[#453157]/40 flex-1 hide-scrollbar">
               @for (item of searchResults(); track item.id; let idx = $index) {
                 <div
-                  (click)="selectProduct(item)"
+                  (click)="selectProduct(item, 'manual')"
                   (mouseenter)="activeIndex.set(idx)"
                   class="p-2.5 flex items-center justify-between transition-colors cursor-pointer"
                   [ngClass]="{
@@ -240,8 +245,11 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   @Input() autofocus: boolean = false;
   @Input() disabled: boolean = false;
   @Input() enableMobileCamera: boolean = true;
+  @Input() refocusOnSelect: boolean = true;
+  @Input() refocusOnBarcodeScan: boolean = true;
 
   @Output() productSelect = new EventEmitter<ProductDto>();
+  @Output() productSelectEvent = new EventEmitter<ProductSelectEvent>();
   @Output() unknownBarcode = new EventEmitter<string>();
   @Output() searchQueryChange = new EventEmitter<string>();
   @Output() searchCleared = new EventEmitter<void>();
@@ -397,29 +405,31 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
    * Handle Enter key pressed in search input
    */
   handleEnterSubmit(): void {
+    if (this.disabled || this.isLoading()) return;
+
     const results = this.searchResults();
     const idx = this.activeIndex();
 
     // 1. If an item in dropdown is actively highlighted, select it
     if (this.isOpen() && idx >= 0 && idx < results.length) {
-      this.selectProduct(results[idx]);
+      this.selectProduct(results[idx], 'manual');
       return;
     }
 
-    // 2. If results have exactly 1 item, select it directly
-    if (results.length === 1) {
-      this.selectProduct(results[0]);
+    // 2. If results have exactly 1 item and user didn't enter numeric barcode
+    if (results.length === 1 && !this.isNumericQuery()) {
+      this.selectProduct(results[0], 'manual');
       return;
     }
 
     const query = this.searchQuery().trim();
     if (!query) return;
 
-    // 3. Lookup barcode or exact product match
+    // 3. Lookup barcode or exact product match (treated as barcode scan)
     this.isLoading.set(true);
     this.lookupBarcodeOrExact(query).subscribe({
       next: (product) => {
-        this.selectProduct(product);
+        this.selectProduct(product, 'barcode');
       },
       error: () => {
         this.handleUnknownBarcode(query);
@@ -431,15 +441,16 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
    * Handle hardware barcode scan from BarcodeScannerService
    */
   handleHardwareBarcodeScan(barcode: string): void {
+    if (this.disabled) return;
     const trimmed = barcode.trim();
-    if (!trimmed) return;
+    if (!trimmed || this.isLoading()) return;
 
     this.isLoading.set(true);
     this.unknownBarcodeError.set(null);
 
     this.lookupBarcodeOrExact(trimmed).subscribe({
       next: (product) => {
-        this.selectProduct(product);
+        this.selectProduct(product, 'barcode');
       },
       error: () => {
         this.handleUnknownBarcode(trimmed);
@@ -491,19 +502,26 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   /**
    * Selected product action: emits event and resets for consecutive scans
    */
-  selectProduct(product: ProductDto): void {
+  selectProduct(product: ProductDto, source: 'barcode' | 'manual' = 'manual'): void {
+    this.isLoading.set(false);
     this.playAudioCue();
     this.productSelect.emit(product);
+    this.productSelectEvent.emit({ product, source });
+
+    const shouldRefocus = source === 'barcode' ? this.refocusOnBarcodeScan : this.refocusOnSelect;
 
     if (this.autoClearOnSelect) {
-      this.clearSearch();
+      this.clearSearch(false);
     } else {
       this.searchQuery.set(product.name);
       this.closeDropdown();
     }
 
-    // Retain focus for consecutive scans without requiring manual mouse clicks
-    this.focusInput();
+    if (shouldRefocus) {
+      this.focusInput();
+    } else {
+      this.searchInputRef?.nativeElement.blur();
+    }
   }
 
   /**
@@ -523,7 +541,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
     }
   }
 
-  clearSearch(): void {
+  clearSearch(refocus: boolean = true): void {
     this.searchQuery.set('');
     this.searchResults.set([]);
     this.isOpen.set(false);
@@ -531,7 +549,9 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
     this.activeIndex.set(-1);
     this.unknownBarcodeError.set(null);
     this.searchCleared.emit();
-    this.focusInput();
+    if (refocus) {
+      this.focusInput();
+    }
   }
 
   closeDropdown(): void {
@@ -582,6 +602,10 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   }
 
   focusInput(): void {
+    if (this.searchInputRef) {
+      this.searchInputRef.nativeElement.focus();
+      this.searchInputRef.nativeElement.select();
+    }
     setTimeout(() => {
       if (this.searchInputRef) {
         this.searchInputRef.nativeElement.focus();

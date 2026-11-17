@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, signal, computed, ViewChildren, ViewChild, QueryList, ElementRef, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -16,13 +16,20 @@ import {
 } from '../../core/models/purchase.models';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
-import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
+import { ProductSearchComponent, ProductSelectEvent } from '../../shared/components/product-search/product-search.component';
+
+export type PurchaseWorkflowState =
+  | 'READY_FOR_BARCODE'
+  | 'PRODUCT_ADDED'
+  | 'WAITING_FOR_QUANTITY'
+  | 'QUANTITY_VALIDATION_ERROR'
+  | 'READY_FOR_NEXT_PRODUCT';
 
 interface LineItemView {
   productId: number;
   productName: string;
   barcodeNumber: string | null;
-  quantity: number;
+  quantity: number | null;
   actualPurchasePricePerUnit: number;
   lineTotal: number;
 }
@@ -181,7 +188,7 @@ interface LineItemView {
         </div>
 
         <!-- Line Items Intake & Scanner Bar -->
-        <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
+        <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-3.5 sm:p-6 shadow-xl space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#453157] pb-3">
             <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2">
               
@@ -192,24 +199,106 @@ interface LineItemView {
             </span>
           </div>
 
+          <!-- Workflow State Guidance Banner (Desktop & Mobile) -->
+          @if (pendingQuantityProductId(); as pendingId) {
+            <!-- Desktop Guidance Banner -->
+            <div class="hidden md:flex p-3 rounded-xl bg-[#F2BE45]/15 border border-[#F2BE45]/60 text-xs text-[#F2BE45] items-center justify-between gap-3 shadow-md animate-fade-in">
+              <div class="flex items-center gap-2">
+                <span class="text-base font-bold animate-pulse">⌨️</span>
+                <span>
+                  يرجى كتابة كمية الصنف المضاف 
+                  <strong class="text-white font-bold">[{{ getPendingProductName() }}]</strong>
+                  ثم الضغط على <kbd class="px-1.5 py-0.5 rounded bg-[#30213D] border border-[#F2BE45]/40 text-[#F2BE45] font-mono font-bold">Enter</kbd> لتأكيد الكمية ومسح الصنف التالي.
+                </span>
+              </div>
+              <button
+                type="button"
+                (click)="focusQuantityInput(pendingId)"
+                class="text-[11px] px-2.5 py-1 rounded-lg bg-[#F2BE45] text-[#1C1426] font-bold hover:bg-[#D99B32] transition-colors cursor-pointer"
+              >
+                الانتقال لحقل الكمية
+              </button>
+            </div>
+
+            <!-- Mobile Guidance Banner -->
+            <div class="flex md:hidden p-3 rounded-xl bg-[#F2BE45]/15 border border-[#F2BE45]/60 text-xs text-[#F2BE45] flex-col gap-2 shadow-md animate-fade-in">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-base font-bold animate-pulse">📱</span>
+                  <span>
+                    أدخل كمية الصنف 
+                    <strong class="text-white font-bold">[{{ getPendingProductName() }}]</strong>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  (click)="focusQuantityInput(pendingId)"
+                  class="text-[11px] px-2.5 py-1 rounded-lg bg-[#F2BE45] text-[#1C1426] font-bold hover:bg-[#D99B32] transition-colors cursor-pointer"
+                >
+                  حقل الكمية
+                </button>
+              </div>
+              <p class="text-[11px] text-[#F4EFF8]/90">
+                ثم اضغط على زر <span class="font-bold text-[#F2BE45]">"تأكيد الكمية والمنتج التالي"</span> في بطاقة الصنف بالأسفل.
+              </p>
+            </div>
+          }
+
+          <!-- Mobile Next Product Ready Action Bar -->
+          @if (workflowState() === 'READY_FOR_NEXT_PRODUCT' && !pendingQuantityProductId() && lineItems().length > 0) {
+            <div class="block md:hidden p-3 rounded-xl bg-[#30213D] border border-[#F2BE45]/60 text-xs shadow-lg animate-fade-in space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 text-[#86EFAC] font-bold text-xs">
+                  <span class="w-2 h-2 rounded-full bg-[#22C55E] animate-pulse"></span>
+                  <span>تم تأكيد الكمية — جاهز للمنتج التالي</span>
+                </div>
+                <span class="text-[10px] text-[#B9AFC2]">الخطوة التالية</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  (click)="startNextScan(false)"
+                  class="mobile-next-scan-btn h-11 px-3 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-transform active:scale-[0.98] cursor-pointer"
+                >
+                  <span>🔍</span>
+                  <span>مسح منتج جديد</span>
+                </button>
+
+                <button
+                  type="button"
+                  (click)="startNextScan(true)"
+                  class="mobile-camera-scan-btn h-11 px-3 rounded-xl bg-[#1C1426] hover:bg-[#251A30] active:bg-[#150F1D] border border-[#F2BE45]/60 text-[#F2BE45] font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-transform active:scale-[0.98] cursor-pointer"
+                  title="مسح الباركود باستخدام كاميرا الهاتف"
+                >
+                  <span>📷</span>
+                  <span>مسح بالكاميرا</span>
+                </button>
+              </div>
+            </div>
+          }
+
           <!-- Fast Unified Barcode / Catalog Search Intake Input -->
           <div class="p-3.5 rounded-xl bg-[#30213D]/60 border border-[#453157]">
             <app-product-search
               placeholder="امسح باركود العطر أو اكتب اسمه لإدراجه فورياً في فاتورة التوريد..."
               [priceType]="'purchase'"
               [autoClearOnSelect]="true"
-              (productSelect)="addProductToLines($event)"
+              [refocusOnBarcodeScan]="false"
+              [disabled]="isBarcodeDisabled()"
+              (productSelectEvent)="onProductSelect($event)"
             />
           </div>
 
-          <!-- Line Items Table -->
+          <!-- Line Items Display (Empty State / Desktop Table / Mobile Cards) -->
           @if (lineItems().length === 0) {
             <div class="p-8 text-center border-2 border-dashed border-[#453157] rounded-xl text-xs text-[#B9AFC2]">
               <p class="text-base mb-1">لا توجد أصناف في الفاتورة بعد</p>
               <p>امسح باركود أول عبوة عطر أو ابحث في الدليل لإدراج البنود وحساب التكلفة</p>
             </div>
           } @else {
-            <div class="overflow-x-auto rounded-xl border border-[#453157]">
+            <!-- Desktop Table (md and above) -->
+            <div class="hidden md:block overflow-x-auto rounded-xl border border-[#453157]">
               <table class="w-full text-right text-xs">
                 <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold">
                   <tr>
@@ -233,12 +322,21 @@ interface LineItemView {
                       </td>
                       <td class="px-3 py-2.5">
                         <input
+                          #qtyInput
+                          [attr.data-product-id]="item.productId"
                           type="number"
                           min="1"
-                          [value]="item.quantity"
-                          (change)="updateQuantity(idx, $event)"
-                          class="w-20 rounded-md bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-2 py-1 text-center font-bold focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                          step="any"
+                          [value]="item.quantity !== null && item.quantity !== undefined ? item.quantity : ''"
+                          (input)="updateQuantity(item.productId, $event)"
+                          (keydown)="onQuantityKeydown(item.productId, $event)"
+                          placeholder="أدخل الكمية"
+                          class="w-24 rounded-md bg-[#30213D] border text-[#F4EFF8] px-2 py-1 text-center font-bold focus:outline-none focus:ring-1"
+                          [ngClass]="isQuantityInvalid(item.quantity) ? 'border-[#EF4444] focus:ring-[#EF4444]' : 'border-[#453157] focus:ring-[#F2BE45]'"
                         />
+                        @if (isQuantityInvalid(item.quantity)) {
+                          <p class="text-[10px] text-[#EF4444] font-semibold mt-1">الكمية مطلوبة (> 0)</p>
+                        }
                       </td>
                       <td class="px-3 py-2.5">
                         <div class="relative flex items-center">
@@ -247,7 +345,8 @@ interface LineItemView {
                             min="0"
                             step="0.01"
                             [value]="item.actualPurchasePricePerUnit"
-                            (change)="updateActualPrice(idx, $event)"
+                            (change)="updateActualPrice(item.productId, $event)"
+                            (input)="updateActualPrice(item.productId, $event)"
                             class="w-28 rounded-md bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-2 pr-7 py-1 text-right font-bold focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
                           />
                           <span class="absolute right-2 text-[10px] text-[#D99B32] pointer-events-none font-semibold">
@@ -261,8 +360,8 @@ interface LineItemView {
                       <td class="px-3 py-2.5 text-center">
                         <button
                           type="button"
-                          (click)="removeLineItem(idx)"
-                          class="p-1 rounded-md text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors"
+                          (click)="removeLineItem(item.productId)"
+                          class="p-1 rounded-md text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer"
                           title="حذف هذا الصنف من الفاتورة"
                         >
                           ✕
@@ -272,6 +371,116 @@ interface LineItemView {
                   }
                 </tbody>
               </table>
+            </div>
+
+            <!-- Mobile Responsive Cards List (Screen width < md) -->
+            <div class="block md:hidden space-y-3">
+              @for (item of lineItems(); track item.productId; let idx = $index) {
+                <div 
+                  class="mobile-product-card rounded-xl border p-3.5 space-y-3 transition-colors shadow-sm"
+                  [ngClass]="pendingQuantityProductId() === item.productId 
+                    ? 'bg-[#30213D]/90 border-[#F2BE45] ring-1 ring-[#F2BE45]/60' 
+                    : 'bg-[#22192E] border-[#453157]'"
+                  [attr.data-card-product-id]="item.productId"
+                >
+                  <!-- Card Header: Product Name, Barcode & Remove button -->
+                  <div class="flex items-start justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
+                    <div class="flex items-start gap-2 min-w-0">
+                      <span class="text-xs font-mono text-[#B9AFC2] bg-[#30213D] px-2 py-0.5 rounded flex-shrink-0">
+                        #{{ idx + 1 }}
+                      </span>
+                      <div class="min-w-0">
+                        <h3 class="text-sm font-bold text-[#F4EFF8] truncate" [title]="item.productName">
+                          {{ item.productName }}
+                        </h3>
+                        @if (item.barcodeNumber) {
+                          <p class="text-[11px] font-mono text-[#F2BE45] mt-0.5">{{ item.barcodeNumber }}</p>
+                        }
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="removeLineItem(item.productId)"
+                      class="p-2 -mr-1 -mt-1 text-[#EF4444] hover:bg-[#7F1D1D]/30 active:bg-[#7F1D1D]/50 rounded-lg transition-colors cursor-pointer flex-shrink-0"
+                      title="حذف هذا الصنف من الفاتورة"
+                      aria-label="حذف الصنف"
+                    >
+                      <span class="text-base font-bold leading-none">✕</span>
+                    </button>
+                  </div>
+
+                  <!-- Inputs Grid: Quantity & Purchase Price -->
+                  <div class="grid grid-cols-2 gap-2.5 items-start">
+                    <!-- Quantity Input -->
+                    <div>
+                      <label class="block text-[11px] font-medium text-[#B9AFC2] mb-1">
+                        الكمية الموردة <span class="text-[#EF4444]">*</span>
+                      </label>
+                      <input
+                        #qtyInput
+                        [attr.data-product-id]="item.productId"
+                        type="number"
+                        min="1"
+                        step="any"
+                        inputmode="decimal"
+                        [value]="item.quantity !== null && item.quantity !== undefined ? item.quantity : ''"
+                        (input)="updateQuantity(item.productId, $event)"
+                        (keydown)="onQuantityKeydown(item.productId, $event)"
+                        placeholder="الكمية"
+                        class="mobile-qty-input w-full h-11 rounded-lg bg-[#30213D] border text-[#F4EFF8] px-2 text-center text-sm font-bold focus:outline-none focus:ring-2"
+                        [ngClass]="isQuantityInvalid(item.quantity) && (pendingQuantityProductId() === item.productId || item.quantity !== null) ? 'border-[#EF4444] focus:ring-[#EF4444]' : 'border-[#453157] focus:ring-[#F2BE45]'"
+                      />
+                      @if (isQuantityInvalid(item.quantity) && (pendingQuantityProductId() === item.productId || item.quantity !== null)) {
+                        <p class="text-[10px] text-[#EF4444] font-semibold mt-1">الكمية مطلوبة (> 0)</p>
+                      }
+                    </div>
+
+                    <!-- Price Input -->
+                    <div>
+                      <label class="block text-[11px] font-medium text-[#B9AFC2] mb-1">
+                        سعر الشراء للوحدة
+                      </label>
+                      <div class="relative flex items-center">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          inputmode="decimal"
+                          [value]="item.actualPurchasePricePerUnit"
+                          (change)="updateActualPrice(item.productId, $event)"
+                          (input)="updateActualPrice(item.productId, $event)"
+                          class="w-full h-11 rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-2 pr-7 text-right text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                        />
+                        <span class="absolute right-2 text-xs text-[#D99B32] pointer-events-none font-semibold">
+                          ج.م
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Total Item Amount & Line Summary -->
+                  <div class="flex items-center justify-between pt-2 border-t border-[#453157]/40 text-xs">
+                    <span class="text-[#B9AFC2]">إجمالي البند:</span>
+                    <span class="font-bold text-[#F2BE45] font-mono text-sm">
+                      {{ item.lineTotal | number:'1.2-2' }} ج.م
+                    </span>
+                  </div>
+
+                  <!-- Mobile Quantity Confirmation Button for Pending Product -->
+                  @if (pendingQuantityProductId() === item.productId) {
+                    <div class="pt-1">
+                      <button
+                        type="button"
+                        (click)="confirmCurrentProductQuantity()"
+                        class="mobile-confirm-qty-btn w-full h-11 px-4 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-[0.98] cursor-pointer"
+                      >
+                        <span class="text-sm font-bold">✓</span>
+                        <span>تأكيد الكمية والمنتج التالي</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
             </div>
           }
         </div>
@@ -360,6 +569,18 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
   readonly scannerInput = signal<string>('');
   readonly searchResults = signal<ProductDto[]>([]);
 
+  readonly isMobile = signal<boolean>(false);
+  readonly workflowState = signal<PurchaseWorkflowState>('READY_FOR_BARCODE');
+  readonly pendingQuantityProductId = signal<number | null>(null);
+
+  readonly isBarcodeDisabled = computed(() => {
+    return this.pendingQuantityProductId() !== null || this.isSubmitting();
+  });
+
+  @ViewChildren('qtyInput') qtyInputs!: QueryList<ElementRef<HTMLInputElement>>;
+  @ViewChild(ProductSearchComponent) productSearchComponent?: ProductSearchComponent;
+  private readonly cdr = inject(ChangeDetectorRef);
+
   readonly purchaseForm: FormGroup = this.fb.group({
     invoiceNumber: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
     supplierId: [null, [Validators.required]],
@@ -367,14 +588,15 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
   });
 
   readonly calculatedTotalAmount = computed(() => {
-    return this.lineItems().reduce((acc, curr) => acc + curr.lineTotal, 0);
+    return this.lineItems().reduce((acc, curr) => acc + (curr.lineTotal || 0), 0);
   });
 
   readonly totalQuantities = computed(() => {
-    return this.lineItems().reduce((acc, curr) => acc + curr.quantity, 0);
+    return this.lineItems().reduce((acc, curr) => acc + (curr.quantity && curr.quantity > 0 ? curr.quantity : 0), 0);
   });
 
   ngOnInit(): void {
+    this.checkViewport();
     this.loadSuppliers();
 
     const idParam = this.route.snapshot.paramMap.get('id');
@@ -385,6 +607,17 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
         this.editingInvoiceId.set(id);
         this.loadInvoiceForEdit(id);
       }
+    }
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.checkViewport();
+  }
+
+  checkViewport(): void {
+    if (typeof window !== 'undefined') {
+      this.isMobile.set(window.innerWidth < 768);
     }
   }
 
@@ -426,6 +659,8 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
           lineTotal: it.lineTotal
         }));
         this.lineItems.set(lines);
+        this.pendingQuantityProductId.set(null);
+        this.workflowState.set('READY_FOR_BARCODE');
       },
       error: (err) => {
         this.isLoadingDetails.set(false);
@@ -441,8 +676,90 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
     this.scannerInput.set(input.value);
   }
 
-  handleScannerSearch(event: Event): void {
-    event.preventDefault();
+  onProductSelect(event: ProductSelectEvent): void {
+    this.addProductToLines(event.product, event.source === 'barcode');
+  }
+
+  getPendingProductName(): string {
+    const id = this.pendingQuantityProductId();
+    if (!id) return '';
+    const item = this.lineItems().find((it) => it.productId === id);
+    return item ? item.productName : '';
+  }
+
+  onQuantityKeydown(productId: number, event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.confirmQuantity(productId);
+    }
+  }
+
+  confirmCurrentProductQuantity(): void {
+    const pendingId = this.pendingQuantityProductId();
+    if (pendingId !== null) {
+      this.confirmQuantity(pendingId);
+    }
+  }
+
+  confirmQuantity(productId: number): void {
+    const item = this.lineItems().find((it) => it.productId === productId);
+    if (!item) return;
+
+    if (this.isQuantityInvalid(item.quantity)) {
+      this.workflowState.set('QUANTITY_VALIDATION_ERROR');
+      this.toastService.showError(`يرجى إدخال كمية صحيحة أكبر من صفر للصنف "${item.productName}"`);
+      this.focusQuantityInput(productId);
+      return;
+    }
+
+    // Valid quantity entered and confirmed
+    this.pendingQuantityProductId.set(null);
+    this.workflowState.set('READY_FOR_NEXT_PRODUCT');
+    this.toastService.showSuccess(`تم تأكيد كمية "${item.productName}" (${item.quantity}) بنجاح`);
+
+    // On desktop: return focus to barcode input for next scan
+    // On mobile: avoid aggressive auto-focus to prevent unexpected keyboard flash; cashier uses touch action "مسح منتج جديد"
+    if (!this.isMobile()) {
+      this.focusBarcodeInput();
+    }
+  }
+
+  startNextScan(openCamera: boolean = false): void {
+    if (this.pendingQuantityProductId() !== null) {
+      this.toastService.showError('يرجى إدخال وتأكيد كمية الصنف الحالي أولاً');
+      return;
+    }
+
+    if (openCamera) {
+      this.productSearchComponent?.openCameraScanner();
+    } else {
+      this.focusBarcodeInput();
+      if (typeof document !== 'undefined') {
+        const barcodeEl = document.querySelector('app-product-search');
+        if (barcodeEl && typeof barcodeEl.scrollIntoView === 'function') {
+          barcodeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+  }
+
+  focusBarcodeInput(): void {
+    this.cdr.detectChanges();
+    this.productSearchComponent?.focusInput();
+    setTimeout(() => {
+      this.productSearchComponent?.focusInput();
+    }, 0);
+  }
+
+  handleScannerSearch(event?: Event): void {
+    if (event) event.preventDefault();
+    if (this.pendingQuantityProductId() !== null) {
+      this.toastService.showError('يرجى إدخال وتأكيد كمية الصنف الحالي أولاً بالضغط على Enter قبل مسح صنف جديد');
+      this.focusQuantityInput(this.pendingQuantityProductId()!);
+      return;
+    }
+
     const query = this.scannerInput().trim();
     if (!query) return;
 
@@ -452,7 +769,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
           this.toastService.showError(`لم يتم العثور على أي منتج يطابق "${query}"`);
           this.searchResults.set([]);
         } else if (products.length === 1) {
-          this.addProductToLines(products[0]);
+          this.addProductToLines(products[0], true);
           this.scannerInput.set('');
           this.searchResults.set([]);
         } else {
@@ -466,7 +783,13 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
     });
   }
 
-  addProductToLines(product: ProductDto): void {
+  addProductToLines(product: ProductDto, isBarcodeScan: boolean = false): void {
+    if (this.pendingQuantityProductId() !== null) {
+      this.toastService.showError('يرجى إدخال وتأكيد كمية الصنف الحالي أولاً بالضغط على Enter قبل مسح صنف جديد');
+      this.focusQuantityInput(this.pendingQuantityProductId()!);
+      return;
+    }
+
     const existingIndex = this.lineItems().findIndex((i) => i.productId === product.id);
 
     if (existingIndex >= 0) {
@@ -474,7 +797,10 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
       this.lineItems.update((items) => {
         const copy = [...items];
         const existing = copy[existingIndex];
-        const updatedQty = existing.quantity + 1;
+        const currentQty = (existing.quantity !== null && existing.quantity !== undefined && !isNaN(existing.quantity))
+          ? existing.quantity
+          : 0;
+        const updatedQty = currentQty + 1;
         copy[existingIndex] = {
           ...existing,
           quantity: updatedQty,
@@ -483,68 +809,155 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
         return copy;
       });
       this.toastService.showInfo(`تمت زيادة كمية "${product.name}" إلى ${this.lineItems()[existingIndex].quantity}`);
+      this.workflowState.set('READY_FOR_NEXT_PRODUCT');
+
+      if (isBarcodeScan && !this.isMobile()) {
+        this.focusBarcodeInput();
+      }
     } else {
-      // Append new line with product's default purchase price
+      // Prepend new line (newest product first) with empty quantity
       const newLine: LineItemView = {
         productId: product.id,
         productName: product.name,
         barcodeNumber: product.barcodeNumber || null,
-        quantity: 1,
+        quantity: null,
         actualPurchasePricePerUnit: product.defaultPurchasePrice,
-        lineTotal: product.defaultPurchasePrice
+        lineTotal: 0
       };
-      this.lineItems.update((items) => [...items, newLine]);
+      this.lineItems.update((items) => [newLine, ...items]);
       this.toastService.showSuccess(`تمت إضافة "${product.name}" إلى الفاتورة`);
+
+      this.workflowState.set('WAITING_FOR_QUANTITY');
+      this.pendingQuantityProductId.set(product.id);
+
+      this.focusQuantityInput(product.id);
     }
 
     this.scannerInput.set('');
     this.searchResults.set([]);
   }
 
-  updateQuantity(index: number, event: Event): void {
+  focusQuantityInput(productId: number): void {
+    this.cdr.detectChanges();
+
+    const doFocus = () => {
+      const matchingInputs = this.qtyInputs?.filter(
+        (el) => el.nativeElement.getAttribute('data-product-id') === String(productId)
+      ) || [];
+
+      if (matchingInputs.length === 0) return false;
+
+      // Find visible input according to current viewport layout
+      let targetInput = matchingInputs.find((el) => el.nativeElement.offsetParent !== null);
+
+      if (!targetInput) {
+        // Fallback for unit tests or before styles calculate
+        targetInput = this.isMobile() && matchingInputs.length > 1 ? matchingInputs[1] : matchingInputs[0];
+      }
+
+      if (targetInput?.nativeElement) {
+        if (this.isMobile() && typeof targetInput.nativeElement.scrollIntoView === 'function') {
+          targetInput.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        targetInput.nativeElement.focus();
+        targetInput.nativeElement.select();
+        return true;
+      }
+      return false;
+    };
+
+    if (!doFocus()) {
+      setTimeout(() => {
+        doFocus();
+      }, 0);
+    }
+  }
+
+  isQuantityInvalid(qty: number | null | undefined): boolean {
+    return qty === null || qty === undefined || isNaN(qty) || qty <= 0;
+  }
+
+  updateQuantity(target: number, event: Event): void {
     const input = event.target as HTMLInputElement;
-    const qty = parseInt(input.value, 10);
-    const validQty = isNaN(qty) || qty <= 0 ? 1 : qty;
+    const rawValue = input.value.trim();
+
+    let parsedQty: number | null = null;
+    if (rawValue !== '') {
+      const val = parseFloat(rawValue);
+      if (!isNaN(val)) {
+        parsedQty = val;
+      }
+    }
 
     this.lineItems.update((items) => {
+      const index = items.findIndex((it, i) => it.productId === target || (i === target && !items.some((x) => x.productId === target)));
+      if (index === -1) return items;
+
       const copy = [...items];
       const item = copy[index];
+      const validForCalculation = parsedQty !== null && parsedQty > 0 ? parsedQty : 0;
       copy[index] = {
         ...item,
-        quantity: validQty,
-        lineTotal: validQty * item.actualPurchasePricePerUnit
+        quantity: parsedQty,
+        lineTotal: validForCalculation * item.actualPurchasePricePerUnit
       };
       return copy;
     });
   }
 
-  updateActualPrice(index: number, event: Event): void {
+  updateActualPrice(target: number, event: Event): void {
     const input = event.target as HTMLInputElement;
     const price = parseFloat(input.value);
     const validPrice = isNaN(price) || price < 0 ? 0 : price;
 
     this.lineItems.update((items) => {
+      const index = items.findIndex((it, i) => it.productId === target || (i === target && !items.some((x) => x.productId === target)));
+      if (index === -1) return items;
+
       const copy = [...items];
       const item = copy[index];
+      const qty = item.quantity !== null && item.quantity > 0 ? item.quantity : 0;
       copy[index] = {
         ...item,
         actualPurchasePricePerUnit: validPrice,
-        lineTotal: item.quantity * validPrice
+        lineTotal: qty * validPrice
       };
       return copy;
     });
   }
 
-  removeLineItem(index: number): void {
-    this.lineItems.update((items) => items.filter((_, i) => i !== index));
+  removeLineItem(target: number): void {
+    const item = this.lineItems().find((it) => it.productId === target);
+    const targetId = item ? item.productId : target;
+
+    this.lineItems.update((items) => {
+      const byId = items.filter((it) => it.productId !== target);
+      if (byId.length < items.length) return byId;
+      return items.filter((_, i) => i !== target);
+    });
+
+    if (this.pendingQuantityProductId() === targetId) {
+      this.pendingQuantityProductId.set(null);
+      this.workflowState.set('READY_FOR_BARCODE');
+      if (!this.isMobile()) {
+        this.focusBarcodeInput();
+      }
+    }
   }
 
   isSaveDisabled(): boolean {
-    return this.purchaseForm.invalid || this.lineItems().length === 0 || this.isSubmitting();
+    const hasInvalidQuantity = this.lineItems().some((it) => this.isQuantityInvalid(it.quantity));
+    const isWaiting = this.pendingQuantityProductId() !== null;
+    return this.purchaseForm.invalid || this.lineItems().length === 0 || hasInvalidQuantity || isWaiting || this.isSubmitting();
   }
 
   saveInvoice(confirmReceivingDirectly: boolean): void {
-    if (this.isSaveDisabled()) return;
+    if (this.isSaveDisabled()) {
+      if (this.lineItems().some((it) => this.isQuantityInvalid(it.quantity))) {
+        this.toastService.showError('يرجى إدخال كميات صحيحة أكبر من صفر لجميع الأصناف قبل الحفظ');
+      }
+      return;
+    }
 
     this.isSubmitting.set(true);
     this.confirmingAfterSave.set(confirmReceivingDirectly);
@@ -553,7 +966,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
     const formRaw = this.purchaseForm.getRawValue();
     const itemsPayload: PurchaseItemInputDto[] = this.lineItems().map((it) => ({
       productId: it.productId,
-      quantity: it.quantity,
+      quantity: it.quantity!,
       actualPurchasePricePerUnit: it.actualPurchasePricePerUnit
     }));
 
