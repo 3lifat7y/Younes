@@ -1,0 +1,197 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { SilentPrintingService } from './silent-printing.service';
+import { QzTrayService } from './qz-tray.service';
+import { PrinterDiscoveryService } from './printer-discovery.service';
+import { PrintingConfigurationService } from './printing-configuration.service';
+import { SimpleSalesReceiptDto } from '../models/pos.models';
+import { BarcodeLabelDto } from '../models/product.models';
+import * as qz from 'qz-tray';
+
+describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
+  let service: SilentPrintingService;
+  let mockQzTrayService: {
+    connect: jasmine.Spy;
+    getQz: jasmine.Spy;
+  };
+  let mockDiscoveryService: {
+    isVirtualPrinterName: jasmine.Spy;
+  };
+  let mockConfigService: {
+    receiptPrinterName: ReturnType<typeof signal<string>>;
+    barcodePrinterName: ReturnType<typeof signal<string>>;
+    receiptPaperWidthMm: ReturnType<typeof signal<number>>;
+    barcodeRollSize: ReturnType<typeof signal<string>>;
+  };
+
+  const sampleReceipt: SimpleSalesReceiptDto = {
+    storeName: 'يونس للعطور ومستحضرات التجميل',
+    invoiceNumber: 'INV-20261117-001',
+    dateTimeLocal: '17/11/2026 01:00',
+    items: [
+      { productName: 'مسك الطهارة 100مل', quantity: 2, unitSellingPrice: 300 }
+    ],
+    totalAmount: 600,
+    paidAmount: 600,
+    remainingAmount: 0
+  };
+
+  const sampleBarcode: BarcodeLabelDto = {
+    productName: 'مسك الطهارة 100مل',
+    sellingPrice: 300,
+    barcodeNumber: '20261117001',
+    barcodeImageBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+  };
+
+  beforeEach(() => {
+    mockQzTrayService = {
+      connect: jasmine.createSpy('connect').and.returnValue(Promise.resolve(true)),
+      getQz: jasmine.createSpy('getQz').and.returnValue(qz)
+    };
+
+    mockDiscoveryService = {
+      isVirtualPrinterName: jasmine.createSpy('isVirtualPrinterName').and.callFake((name: string) =>
+        name.toLowerCase().includes('pdf')
+      )
+    };
+
+    mockConfigService = {
+      receiptPrinterName: signal('الفاتوره'),
+      barcodePrinterName: signal('Barcode'),
+      receiptPaperWidthMm: signal(80),
+      barcodeRollSize: signal('38x25-double')
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        SilentPrintingService,
+        { provide: QzTrayService, useValue: mockQzTrayService },
+        { provide: PrinterDiscoveryService, useValue: mockDiscoveryService },
+        { provide: PrintingConfigurationService, useValue: mockConfigService }
+      ]
+    });
+
+    service = TestBed.inject(SilentPrintingService);
+  });
+
+  afterEach(() => {
+    jasmine.getEnv().allowRespy(true);
+  });
+
+  it('should successfully submit a test receipt print job to QZ Tray', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'الفاتوره', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    const printSpy = spyOn(qz, 'print').and.returnValue(Promise.resolve());
+
+    const result = await service.testPrintReceipt('الفاتوره', 80, 1);
+
+    expect(result.success).toBeTrue();
+    expect(result.printerName).toBe('الفاتوره');
+    expect(result.messageAr).toContain('تم إرسال مهمة الاختبار بنجاح إلى طابعة الفواتير');
+    expect(qz.configs.create).toHaveBeenCalledWith('الفاتوره', jasmine.objectContaining({
+      copies: 1,
+      size: { width: 72 },
+      units: 'mm'
+    }));
+    expect(printSpy).toHaveBeenCalledWith(mockConfig as any, jasmine.any(Array));
+  });
+
+  it('should reject test receipt print when printer name is empty', async () => {
+    const result = await service.testPrintReceipt('', 80, 1);
+    expect(result.success).toBeFalse();
+    expect(result.messageAr).toBe('لم يتم تحديد طابعة الفواتير لإجراء الاختبار');
+    expect(mockQzTrayService.connect).not.toHaveBeenCalled();
+  });
+
+  it('should reject test receipt print when QZ Tray fails to connect', async () => {
+    mockQzTrayService.connect.and.returnValue(Promise.resolve(false));
+
+    const result = await service.testPrintReceipt('الفاتوره', 80, 1);
+    expect(result.success).toBeFalse();
+    expect(result.messageAr).toContain('خدمة الطباعة غير متصلة');
+  });
+
+  it('should handle QZ Tray print rejection gracefully for test receipt', async () => {
+    spyOn(qz.configs, 'create').and.returnValue({} as any);
+    spyOn(qz, 'print').and.returnValue(Promise.reject(new Error('Printer paper out')));
+
+    const result = await service.testPrintReceipt('الفاتوره', 80, 1);
+    expect(result.success).toBeFalse();
+    expect(result.messageAr).toContain('فشل إرسال مهمة اختبار الفاتورة');
+    expect(result.error).toContain('Printer paper out');
+  });
+
+  it('should successfully submit a test barcode label print job to QZ Tray', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    const printSpy = spyOn(qz, 'print').and.returnValue(Promise.resolve());
+
+    const result = await service.testPrintBarcode('Barcode', '38x25-double', 2);
+
+    expect(result.success).toBeTrue();
+    expect(result.printerName).toBe('Barcode');
+    expect(result.messageAr).toContain('تم إرسال ملصق الاختبار بنجاح إلى طابعة الباركود');
+    expect(qz.configs.create).toHaveBeenCalledWith('Barcode', jasmine.objectContaining({
+      copies: 2,
+      size: { width: 38, height: 25 },
+      units: 'mm'
+    }));
+    expect(printSpy).toHaveBeenCalled();
+  });
+
+  it('should format 50x30 dimensions when 50x30 rollSize is selected for barcode test', async () => {
+    spyOn(qz.configs, 'create').and.returnValue({} as any);
+    spyOn(qz, 'print').and.returnValue(Promise.resolve());
+
+    await service.testPrintBarcode('Barcode', '50x30', 1);
+
+    expect(qz.configs.create).toHaveBeenCalledWith('Barcode', jasmine.objectContaining({
+      size: { width: 50, height: 30 }
+    }));
+  });
+
+  it('should badge message as virtual printer when printing to Microsoft Print to PDF', async () => {
+    spyOn(qz.configs, 'create').and.returnValue({} as any);
+    spyOn(qz, 'print').and.returnValue(Promise.resolve());
+
+    const result = await service.testPrintReceipt('Microsoft Print to PDF', 80, 1);
+    expect(result.success).toBeTrue();
+    expect(result.messageAr).toContain('الطابعة الافتراضية');
+  });
+
+  it('should print actual thermal receipt silently using configured printer', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'الفاتوره', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    const printSpy = spyOn(qz, 'print').and.returnValue(Promise.resolve());
+
+    const result = await service.printThermalReceipt(sampleReceipt);
+
+    expect(result.success).toBeTrue();
+    expect(result.printerName).toBe('الفاتوره');
+    expect(result.messageAr).toContain('تمت طباعة الفاتورة (INV-20261117-001) بنجاح');
+    expect(qz.configs.create).toHaveBeenCalledWith('الفاتوره', jasmine.objectContaining({
+      size: { width: 72 },
+      units: 'mm',
+      jobName: 'Receipt-INV-20261117-001'
+    }));
+    expect(printSpy).toHaveBeenCalled();
+  });
+
+  it('should print actual barcode labels silently using configured printer', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    const printSpy = spyOn(qz, 'print').and.returnValue(Promise.resolve());
+
+    const result = await service.printBarcodeLabels(sampleBarcode, { copies: 5 });
+
+    expect(result.success).toBeTrue();
+    expect(result.printerName).toBe('Barcode');
+    expect(result.messageAr).toContain('تمت طباعة 5 ملصق باركود بنجاح');
+    expect(qz.configs.create).toHaveBeenCalledWith('Barcode', jasmine.objectContaining({
+      copies: 5,
+      size: { width: 38, height: 25 },
+      jobName: 'Barcode-20261117001'
+    }));
+    expect(printSpy).toHaveBeenCalled();
+  });
+});

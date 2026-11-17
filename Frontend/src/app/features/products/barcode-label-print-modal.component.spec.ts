@@ -20,7 +20,7 @@ describe('BarcodeLabelPrintModalComponent', () => {
 
   beforeEach(async () => {
     productsServiceSpy = jasmine.createSpyObj('ProductsService', ['getBarcodeLabel']);
-    toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError']);
+    toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showWarning']);
 
     productsServiceSpy.getBarcodeLabel.and.returnValue(of(mockLabel));
 
@@ -265,11 +265,156 @@ describe('BarcodeLabelPrintModalComponent', () => {
     expect(component.copies()).toBe(1);
   });
 
-  it('should trigger print, show confirmation toast, and execute print manager', () => {
+  it('should trigger manual browser print, show confirmation toast, and execute print manager', () => {
     component.labelData.set(mockLabel);
     component.copies.set(25);
-    component.printLabels();
+    component.manualBrowserPrint();
 
     expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('تم إرسال أمر طباعة 25 ملصق حراري بنجاح');
+  });
+
+  it('should print silently via SilentPrintingService when barcode printer is configured', async () => {
+    const silentSpy = jasmine.createSpyObj('SilentPrintingService', ['printBarcodeLabels']);
+    silentSpy.printBarcodeLabels.and.returnValue(Promise.resolve({
+      success: true,
+      printerName: 'Barcode',
+      messageAr: 'تمت طباعة 25 ملصق باركود بنجاح'
+    }));
+
+    const configSpy = {
+      isBarcodePrinterConfigured: jasmine.createSpy('isBarcodePrinterConfigured').and.returnValue(true),
+      silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
+      barcodePrinterName: jasmine.createSpy('barcodePrinterName').and.returnValue('Barcode'),
+      barcodeRollSize: jasmine.createSpy('barcodeRollSize').and.returnValue('38x25-double')
+    };
+
+    (component as any).silentPrintingService = silentSpy;
+    (component as any).configService = configSpy;
+
+    component.labelData.set(mockLabel);
+    component.copies.set(25);
+    await component.printLabels();
+
+    expect(silentSpy.printBarcodeLabels).toHaveBeenCalledWith(mockLabel, {
+      rollSize: '38x25-double',
+      copies: 25
+    });
+    expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('تمت طباعة 25 ملصق باركود بنجاح');
+  });
+
+  it('should warn and stop without triggering browser print if silent printing fails', async () => {
+    const silentSpy = jasmine.createSpyObj('SilentPrintingService', ['printBarcodeLabels']);
+    silentSpy.printBarcodeLabels.and.returnValue(Promise.resolve({
+      success: false,
+      printerName: 'Barcode',
+      messageAr: 'خدمة الطباعة غير متصلة'
+    }));
+
+    const configSpy = {
+      isBarcodePrinterConfigured: jasmine.createSpy('isBarcodePrinterConfigured').and.returnValue(true),
+      silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
+      barcodePrinterName: jasmine.createSpy('barcodePrinterName').and.returnValue('Barcode'),
+      barcodeRollSize: jasmine.createSpy('barcodeRollSize').and.returnValue('38x25-double'),
+      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(true))
+    };
+
+    (component as any).silentPrintingService = silentSpy;
+    (component as any).configService = configSpy;
+    spyOn(component, 'manualBrowserPrint');
+
+    component.labelData.set(mockLabel);
+    component.copies.set(10);
+    await component.printLabels();
+
+    expect(silentSpy.printBarcodeLabels).toHaveBeenCalled();
+    expect(toastServiceSpy.showWarning).toHaveBeenCalled();
+    // Invariant: manualBrowserPrint must NEVER be triggered automatically from primary print button
+    expect(component.manualBrowserPrint).not.toHaveBeenCalled();
+  });
+
+  it('should attempt ensurePrintersConfigured and stop without browser print when printer is unconfigured', async () => {
+    const silentSpy = jasmine.createSpyObj('SilentPrintingService', ['printBarcodeLabels']);
+    const configSpy = {
+      isBarcodePrinterConfigured: jasmine.createSpy('isBarcodePrinterConfigured').and.returnValue(false),
+      silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
+      barcodePrinterName: jasmine.createSpy('barcodePrinterName').and.returnValue(null),
+      barcodeRollSize: jasmine.createSpy('barcodeRollSize').and.returnValue('38x25-double'),
+      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(false))
+    };
+
+    (component as any).silentPrintingService = silentSpy;
+    (component as any).configService = configSpy;
+    spyOn(component, 'manualBrowserPrint');
+
+    component.labelData.set(mockLabel);
+    component.copies.set(10);
+    await component.printLabels();
+
+    expect(configSpy.ensurePrintersConfigured).toHaveBeenCalled();
+    expect(silentSpy.printBarcodeLabels).not.toHaveBeenCalled();
+    expect(toastServiceSpy.showWarning).toHaveBeenCalled();
+    expect(component.manualBrowserPrint).not.toHaveBeenCalled();
+  });
+
+  it('should ignore duplicate print clicks while printing is actively in progress', async () => {
+    let resolvePrint!: (value: any) => void;
+    const printPromise = new Promise((resolve) => {
+      resolvePrint = resolve;
+    });
+
+    const silentSpy = jasmine.createSpyObj('SilentPrintingService', ['printBarcodeLabels']);
+    silentSpy.printBarcodeLabels.and.returnValue(printPromise);
+
+    const configSpy = {
+      isBarcodePrinterConfigured: jasmine.createSpy('isBarcodePrinterConfigured').and.returnValue(true),
+      silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
+      barcodePrinterName: jasmine.createSpy('barcodePrinterName').and.returnValue('Barcode'),
+      barcodeRollSize: jasmine.createSpy('barcodeRollSize').and.returnValue('38x25-double'),
+      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(true))
+    };
+
+    (component as any).silentPrintingService = silentSpy;
+    (component as any).configService = configSpy;
+
+    component.labelData.set(mockLabel);
+    component.copies.set(10);
+
+    const call1 = component.printLabels();
+    const call2 = component.printLabels(); // Rapid duplicate click
+
+    expect(component.isPrinting()).toBeTrue();
+    expect(silentSpy.printBarcodeLabels).toHaveBeenCalledTimes(1);
+
+    resolvePrint({ success: true, printerName: 'Barcode', messageAr: 'تمت الطباعة' });
+    await Promise.all([call1, call2]);
+
+    expect(component.isPrinting()).toBeFalse();
+  });
+
+  it('should reset isPrinting and warn without triggering browser print on unexpected exception', async () => {
+    const silentSpy = jasmine.createSpyObj('SilentPrintingService', ['printBarcodeLabels']);
+    silentSpy.printBarcodeLabels.and.returnValue(Promise.reject(new Error('Label motor jam')));
+
+    const configSpy = {
+      isBarcodePrinterConfigured: jasmine.createSpy('isBarcodePrinterConfigured').and.returnValue(true),
+      silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
+      barcodePrinterName: jasmine.createSpy('barcodePrinterName').and.returnValue('Barcode'),
+      barcodeRollSize: jasmine.createSpy('barcodeRollSize').and.returnValue('38x25-double'),
+      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(true))
+    };
+
+    (component as any).silentPrintingService = silentSpy;
+    (component as any).configService = configSpy;
+    spyOn(component, 'manualBrowserPrint');
+
+    component.labelData.set(mockLabel);
+    component.copies.set(10);
+
+    await component.printLabels();
+
+    expect(component.isPrinting()).toBeFalse();
+    expect(toastServiceSpy.showError).toHaveBeenCalled();
+    // Invariant: manualBrowserPrint must NEVER be triggered automatically from primary print button
+    expect(component.manualBrowserPrint).not.toHaveBeenCalled();
   });
 });

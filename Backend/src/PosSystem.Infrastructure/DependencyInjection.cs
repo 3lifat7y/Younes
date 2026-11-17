@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<ISalesInvoiceNumberGenerator, SalesInvoiceNumberGenerator>();
         services.AddScoped<IReturnInvoiceNumberGenerator, ReturnInvoiceNumberGenerator>();
+        services.AddSingleton<IQzTraySigningService, QzTraySigningService>();
 
         // Interceptors
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();

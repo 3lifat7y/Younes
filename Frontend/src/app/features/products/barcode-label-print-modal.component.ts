@@ -1,9 +1,11 @@
-import { Component, inject, input, output, effect, signal, ViewEncapsulation } from '@angular/core';
+import { Component, inject, input, output, effect, signal, computed, ViewEncapsulation } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { SilentPrintingService } from '../../core/services/silent-printing.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
 import { BarcodeLabelDto, formatBarcodeImageSrc } from '../../core/models/product.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
@@ -244,26 +246,47 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         </div>
       }
 
-      <div modal-footer class="flex items-center justify-end gap-3 w-full">
-        <app-button
-          variant="secondary"
-          size="md"
-          (btnClick)="onClose()"
-        >
-          إلغاء
-        </app-button>
+      <div modal-footer class="flex items-center justify-between w-full">
+        <div>
+          <button
+            type="button"
+            id="manual-barcode-browser-print-btn"
+            (click)="manualBrowserPrint()"
+            title="طباعة يدوية عبر المتصفح في حال تعذر الطباعة الصامتة"
+            class="px-3 py-2 rounded-xl text-[11px] font-semibold text-[#B9AFC2] hover:text-white bg-[#30213D] hover:bg-[#453157] transition-all border border-[#453157] cursor-pointer"
+          >
+            طباعة يدوية (عبر المتصفح)
+          </button>
+        </div>
 
-        <app-button
-          variant="print"
-          size="md"
-          [disabled]="isLoading() || !!error() || !labelData()"
-          (btnClick)="printLabels()"
-        >
-          <div class="flex items-center gap-2">
-            <span>🖨️</span>
-            <span>تأكيد الطباعة ({{ copies() }} ملصق)</span>
-          </div>
-        </app-button>
+        <div class="flex items-center gap-3">
+          <app-button
+            variant="secondary"
+            size="md"
+            (btnClick)="onClose()"
+          >
+            إلغاء
+          </app-button>
+
+          <app-button
+            variant="print"
+            size="md"
+            [disabled]="isLoading() || !!error() || !labelData() || isPrinting()"
+            (btnClick)="printLabels()"
+          >
+            <div class="flex items-center gap-2">
+              @if (isPrinting()) {
+                <span class="animate-spin text-sm">⏳</span>
+                <span>جاري إرسال الملصقات...</span>
+              } @else {
+                <span>🖨️</span>
+                <span>
+                  {{ 'طباعة صامتة فورية (' + copies() + ' ملصق)' }}
+                </span>
+              }
+            </div>
+          </app-button>
+        </div>
       </div>
     </app-modal>
 
@@ -693,6 +716,8 @@ export class BarcodeLabelPrintModalComponent {
   private readonly productsService = inject(ProductsService);
   private readonly toast = inject(ToastService);
   private readonly printManager = inject(PrintManagerService);
+  private readonly silentPrintingService = inject(SilentPrintingService, { optional: true });
+  readonly configService = inject(PrintingConfigurationService, { optional: true });
 
   readonly isOpen = input<boolean>(false);
   readonly productId = input<number | null>(null);
@@ -704,6 +729,8 @@ export class BarcodeLabelPrintModalComponent {
   readonly error = signal<string | null>(null);
 
   readonly copies = signal<number>(10);
+  readonly isPrinting = signal<boolean>(false);
+  readonly isBarcodeConfigured = computed(() => this.configService?.isBarcodePrinterConfigured() ?? false);
   selectedRollSize: string = '38x25-double';
 
   constructor() {
@@ -780,7 +807,51 @@ export class BarcodeLabelPrintModalComponent {
     this.closed.emit();
   }
 
-  printLabels(): void {
+  async printLabels(): Promise<void> {
+    if (this.isPrinting()) return;
+
+    const data = this.labelData();
+    if (!data) return;
+
+    // Proactively auto-discover & auto-assign printers if currently unconfigured
+    if (!this.isBarcodeConfigured()) {
+      await this.configService?.ensurePrintersConfigured();
+    }
+
+    // If still unconfigured after discovery, inform cashier and STOP (never trigger browser print dialog)
+    if (!this.isBarcodeConfigured()) {
+      this.toast.showWarning('لم يتم تحديد طابعة الباركود بعد. يرجى اختيار طابعة الباركود من شاشة الإعدادات.');
+      return;
+    }
+
+    if (!this.silentPrintingService) {
+      this.toast.showError('خدمة الطباعة الصامتة غير متوفرة في هذا المتصفح.');
+      return;
+    }
+
+    const count = this.copies();
+    this.isPrinting.set(true);
+    try {
+      const result = await this.silentPrintingService.printBarcodeLabels(data, {
+        rollSize: this.selectedRollSize,
+        copies: count
+      });
+
+      if (result.success) {
+        this.toast.showSuccess(result.messageAr);
+      } else {
+        // Disconnected from browser print! Direct cashier to the explicit manual button
+        this.toast.showWarning(`${result.messageAr} - يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.`);
+      }
+    } catch (err: any) {
+      // Disconnected from browser print! Direct cashier to the explicit manual button
+      this.toast.showError('حدث خطأ أثناء الطباعة الصامتة. يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.');
+    } finally {
+      this.isPrinting.set(false);
+    }
+  }
+
+  manualBrowserPrint(): void {
     const data = this.labelData();
     if (!data) return;
 

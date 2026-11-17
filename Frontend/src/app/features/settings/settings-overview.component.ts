@@ -12,12 +12,16 @@ import { InactivityLockService } from '../../core/services/inactivity-lock.servi
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
 import { UserProfileDto } from '../../core/models/settings.models';
+import { QzTrayService } from '../../core/services/qz-tray.service';
+import { PrinterDiscoveryService } from '../../core/services/printer-discovery.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
+import { SilentPrintingService } from '../../core/services/silent-printing.service';
 
 /**
  * Settings Overview Screen Component
- * Central navigation hub for system security and operational parameters.
+ * Central navigation hub for system security, operational parameters, and printer management.
  * Displays active system operator status (Admin), navigates to Shared System PIN mutation,
- * and provides configurable inactivity auto-lock duration management.
+ * manages inactivity auto-lock duration, and provides complete QZ Tray printer management.
  * Reference: Implementation-Plans/Frontend/16-SETTINGS/SCREENS/SETTINGS-OVERVIEW-SCREEN.md
  */
 @Component({
@@ -33,7 +37,7 @@ import { UserProfileDto } from '../../core/models/settings.models';
           <span>إعدادات النظام والأمان</span>
         </h1>
         <p class="text-xs md:text-sm text-[#B9AFC2] mt-1">
-          إدارة إعدادات الأمان وضبط مدة القفل التلقائي للمحطة (يونس للعطور ومستحضرات التجميل)
+          إدارة إعدادات الأمان، الطابعات والطباعة الصامتة، وضبط مدة القفل التلقائي (يونس للعطور ومستحضرات التجميل)
         </p>
       </div>
 
@@ -89,7 +93,7 @@ import { UserProfileDto } from '../../core/models/settings.models';
         </div>
       </div>
 
-      <!-- Settings Navigation Cards Grid -->
+      <!-- Settings Cards Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <!-- Card 1: Super Admin / General Manager Profile (Admin Only) -->
         @if (isAdmin()) {
@@ -207,9 +211,273 @@ import { UserProfileDto } from '../../core/models/settings.models';
                 <span>جاري الحفظ...</span>
               } @else {
                 <span>حفظ وتفعيل المدة</span>
-                
               }
             </button>
+          </div>
+        </div>
+
+        <!-- Card 3: Dedicated Printer Management & Silent Printing Section (إعدادات الطباعة) -->
+        <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg space-y-6 text-xs md:col-span-2">
+          <!-- Section Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#453157]/60 pb-4">
+            <div class="flex items-center gap-3">
+              <span class="text-3xl p-2.5 rounded-xl bg-[#30213D] text-[#F2BE45]">🖨️</span>
+              <div>
+                <h2 class="text-base font-bold text-[#F4EFF8]">إعدادات الطباعة وإدارة الطابعات</h2>
+                <span class="text-[11px] text-[#D99B32] font-semibold">إدارة الاتصال والطباعة المباشرة الصامتة عبر محرك QZ Tray</span>
+              </div>
+            </div>
+
+            <!-- QZ Connection Status & Actions -->
+            <div class="flex items-center gap-2 flex-wrap">
+              @if (qzStatus() === 'connected') {
+                <span class="px-3 py-1.5 rounded-full bg-[#14532D] text-[#4ADE80] font-bold border border-[#22C55E]/40 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#4ADE80] animate-pulse"></span>
+                  <span>خدمة الطباعة متصلة (QZ Tray)</span>
+                </span>
+              } @else if (qzStatus() === 'connecting') {
+                <span class="px-3 py-1.5 rounded-full bg-[#78350F] text-[#FCD34D] font-bold border border-[#F59E0B]/40 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#FCD34D] animate-ping"></span>
+                  <span>جاري الاتصال بخدمة الطباعة...</span>
+                </span>
+              } @else {
+                <span class="px-3 py-1.5 rounded-full bg-[#7F1D1D]/30 text-[#FCA5A5] font-bold border border-[#EF4444]/40 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#EF4444]"></span>
+                  <span>خدمة الطباعة غير متصلة</span>
+                </span>
+              }
+
+              <button
+                type="button"
+                id="btn-reconnect-qz"
+                (click)="reconnectQz()"
+                [disabled]="qzStatus() === 'connecting'"
+                class="px-3 py-1.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold border border-[#453157] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <span>🔄</span>
+                <span>إعادة الاتصال</span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-refresh-printers"
+                (click)="refreshPrinters()"
+                [disabled]="isRefreshingPrinters()"
+                class="px-3 py-1.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-semibold border border-[#453157] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <span>🔍</span>
+                <span>تحديث الطابعات</span>
+              </button>
+            </div>
+          </div>
+
+          @if (qzStatus() === 'error') {
+            <div class="p-3.5 rounded-xl bg-[#7F1D1D]/30 border border-[#EF4444] text-[#FCA5A5] text-xs flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-base">⚠️</span>
+                <span>تعذر الاتصال ببرنامج QZ Tray. يرجى التأكد من تشغيل البرنامج على هذا الجهاز ثم النقر على "إعادة الاتصال".</span>
+              </div>
+            </div>
+          }
+
+          <!-- Grid: Receipt Printer & Barcode Printer -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- B. Receipt Printer Configuration (طابعة الفواتير) -->
+            <div class="p-4 rounded-xl bg-[#100B18] border border-[#453157] space-y-4">
+              <div class="flex items-center justify-between border-b border-[#453157]/40 pb-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">🧾</span>
+                  <h3 class="font-bold text-[#F4EFF8] text-sm">طابعة الفواتير (Thermal Receipt 80mm)</h3>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
+                  DEC-07 (80مم)
+                </span>
+              </div>
+
+              <!-- Select Receipt Printer -->
+              <div class="space-y-1.5">
+                <label for="receiptPrinterSelect" class="block text-[11px] font-semibold text-[#B9AFC2]">
+                  اختر طابعة إيصالات المبيعات:
+                </label>
+                <select
+                  id="receiptPrinterSelect"
+                  [value]="selectedReceiptPrinter() || ''"
+                  (change)="onReceiptPrinterChange($event)"
+                  class="w-full px-3 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
+                >
+                  <option value="" disabled>-- حدد طابعة الفواتير --</option>
+                  @for (printer of discoveredPrinters(); track printer.name) {
+                    <option [value]="printer.name">
+                      {{ printer.name }} {{ printer.isVirtual ? '(طابعة افتراضية / تجريبية)' : '' }}
+                    </option>
+                  }
+                </select>
+                @if (selectedReceiptPrinter()) {
+                  <div class="flex items-center justify-between text-[11px] text-[#B9AFC2] pt-1">
+                    <span>الطابعة المحددة: <strong class="text-[#F2BE45]">{{ selectedReceiptPrinter() }}</strong></span>
+                    @if (isReceiptVirtual()) {
+                      <span class="text-sky-400 font-semibold">(وضع افتراضي / PDF)</span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Additional Receipt Options -->
+              <div class="grid grid-cols-2 gap-3 pt-1 text-[11px]">
+                <div>
+                  <label class="block font-semibold text-[#B9AFC2] mb-1">عرض ورق الإيصال:</label>
+                  <input
+                    type="text"
+                    readonly
+                    value="80 مم (المعتمد)"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-[#1C1426] border border-[#453157] text-[#B9AFC2] text-xs font-semibold cursor-not-allowed"
+                  />
+                </div>
+                <div>
+                  <label for="receiptCopiesInput" class="block font-semibold text-[#B9AFC2] mb-1">عدد النسخ:</label>
+                  <input
+                    id="receiptCopiesInput"
+                    type="number"
+                    min="1"
+                    max="5"
+                    [value]="selectedReceiptCopies()"
+                    (input)="onReceiptCopiesChange($event)"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-bold focus:border-[#F2BE45] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <!-- Test Receipt Print Button -->
+              <div class="pt-2">
+                <button
+                  type="button"
+                  id="btn-test-receipt-print"
+                  (click)="testReceiptPrint()"
+                  [disabled]="isTestingReceipt() || !selectedReceiptPrinter() || qzStatus() !== 'connected'"
+                  class="w-full py-2 px-3 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  @if (isTestingReceipt()) {
+                    <span class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span>جاري إرسال الاختبار...</span>
+                  } @else {
+                    <span>📄</span>
+                    <span>اختبار طباعة الفاتورة</span>
+                  }
+                </button>
+              </div>
+            </div>
+
+            <!-- C. Barcode Printer Configuration (طابعة الباركود) -->
+            <div class="p-4 rounded-xl bg-[#100B18] border border-[#453157] space-y-4">
+              <div class="flex items-center justify-between border-b border-[#453157]/40 pb-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">🏷️</span>
+                  <h3 class="font-bold text-[#F4EFF8] text-sm">طابعة الباركود (Thermal Label)</h3>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
+                  DEC-01 (38×25 مم)
+                </span>
+              </div>
+
+              <!-- Select Barcode Printer -->
+              <div class="space-y-1.5">
+                <label for="barcodePrinterSelect" class="block text-[11px] font-semibold text-[#B9AFC2]">
+                  اختر طابعة ملصقات الباركود:
+                </label>
+                <select
+                  id="barcodePrinterSelect"
+                  [value]="selectedBarcodePrinter() || ''"
+                  (change)="onBarcodePrinterChange($event)"
+                  class="w-full px-3 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
+                >
+                  <option value="" disabled>-- حدد طابعة الباركود --</option>
+                  @for (printer of discoveredPrinters(); track printer.name) {
+                    <option [value]="printer.name">
+                      {{ printer.name }} {{ printer.isVirtual ? '(طابعة افتراضية / تجريبية)' : '' }}
+                    </option>
+                  }
+                </select>
+                @if (selectedBarcodePrinter()) {
+                  <div class="flex items-center justify-between text-[11px] text-[#B9AFC2] pt-1">
+                    <span>الطابعة المحددة: <strong class="text-[#F2BE45]">{{ selectedBarcodePrinter() }}</strong></span>
+                    @if (isBarcodeVirtual()) {
+                      <span class="text-sky-400 font-semibold">(وضع افتراضي / PDF)</span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Additional Barcode Options -->
+              <div class="grid grid-cols-2 gap-3 pt-1 text-[11px]">
+                <div>
+                  <label for="barcodeRollSizeSelect" class="block font-semibold text-[#B9AFC2] mb-1">مقاس ونمط الملصق:</label>
+                  <select
+                    id="barcodeRollSizeSelect"
+                    [value]="selectedBarcodeRollSize()"
+                    (change)="onBarcodeRollSizeChange($event)"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
+                  >
+                    <option value="38x25-double">38×25 مم (ملصقان مدمجان)</option>
+                    <option value="38x25-single">38×25 مم (ملصق فردي)</option>
+                    <option value="50x30">50×30 مم (علب كرتونية)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="barcodeCopiesInput" class="block font-semibold text-[#B9AFC2] mb-1">العدد الافتراضي للنسخ:</label>
+                  <input
+                    id="barcodeCopiesInput"
+                    type="number"
+                    min="1"
+                    max="100"
+                    [value]="selectedBarcodeCopies()"
+                    (input)="onBarcodeCopiesChange($event)"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-bold focus:border-[#F2BE45] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <!-- Test Barcode Print Button -->
+              <div class="pt-2">
+                <button
+                  type="button"
+                  id="btn-test-barcode-print"
+                  (click)="testBarcodePrint()"
+                  [disabled]="isTestingBarcode() || !selectedBarcodePrinter() || qzStatus() !== 'connected'"
+                  class="w-full py-2 px-3 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  @if (isTestingBarcode()) {
+                    <span class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span>جاري إرسال الاختبار...</span>
+                  } @else {
+                    <span>🏷️</span>
+                    <span>اختبار طباعة الباركود</span>
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- D. Save Configuration Button -->
+          <div class="flex items-center justify-between pt-2 border-t border-[#453157]/60 flex-wrap gap-3">
+            <div class="text-[11px] text-[#B9AFC2]">
+              @if (lastSavedTime()) {
+                <span>آخر حفظ للإعدادات: {{ lastSavedTime() }}</span>
+              } @else {
+                <span>يتم حفظ تعيينات الطابعات محلياً على هذا الجهاز (Workstation Storage).</span>
+              }
+            </div>
+
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                id="btn-save-printer-settings"
+                (click)="savePrinterSettings()"
+                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+              >
+                <span>💾</span>
+                <span>حفظ إعدادات الطباعة</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -221,6 +489,10 @@ export class SettingsOverviewComponent implements OnInit {
   private readonly inactivityLockService = inject(InactivityLockService);
   private readonly toastService = inject(ToastService);
   private readonly authService = inject(AuthService);
+  private readonly qzTrayService = inject(QzTrayService);
+  private readonly printerDiscoveryService = inject(PrinterDiscoveryService);
+  private readonly printingConfigService = inject(PrintingConfigurationService);
+  private readonly silentPrintingService = inject(SilentPrintingService);
 
   readonly currentUser = this.settingsService.currentUser;
   readonly isAdmin = computed(() => this.authService.isAdmin());
@@ -231,11 +503,37 @@ export class SettingsOverviewComponent implements OnInit {
   readonly validationError = signal<string | null>(null);
   readonly isSaving = signal<boolean>(false);
 
+  // QZ & Printer Management Signals
+  readonly qzStatus = this.qzTrayService.status;
+  readonly discoveredPrinters = this.printerDiscoveryService.printers;
+  readonly isRefreshingPrinters = this.printerDiscoveryService.isLoading;
+
+  readonly selectedReceiptPrinter = signal<string | null>(null);
+  readonly selectedBarcodePrinter = signal<string | null>(null);
+  readonly selectedReceiptCopies = signal<number>(1);
+  readonly selectedBarcodeCopies = signal<number>(1);
+  readonly selectedBarcodeRollSize = signal<string>('38x25-double');
+  readonly selectedPaperWidth = signal<number>(80);
+
+  readonly isTestingReceipt = signal<boolean>(false);
+  readonly isTestingBarcode = signal<boolean>(false);
+  readonly lastSavedTime = signal<string | null>(null);
+
+  readonly isReceiptVirtual = computed(() => {
+    const name = this.selectedReceiptPrinter();
+    return name ? this.printerDiscoveryService.isVirtualPrinterName(name) : false;
+  });
+
+  readonly isBarcodeVirtual = computed(() => {
+    const name = this.selectedBarcodePrinter();
+    return name ? this.printerDiscoveryService.isVirtualPrinterName(name) : false;
+  });
+
   ngOnInit(): void {
     this.settingsService.getCurrentUser().subscribe();
     this.selectedDuration.set(this.inactivityLockService.timeoutMinutes());
 
-    // Sync latest from backend if available
+    // Sync auto-lock from backend
     this.settingsService.getAutoLockSetting().subscribe({
       next: (setting) => {
         if (setting?.autoLockTimeoutMinutes) {
@@ -243,10 +541,14 @@ export class SettingsOverviewComponent implements OnInit {
           this.inactivityLockService.updateDuration(setting.autoLockTimeoutMinutes, true);
         }
       },
-      error: () => {
-        // Fallback to active duration
-      }
+      error: () => {}
     });
+
+    // Initialize printer configuration from workstation storage
+    this.syncPrinterSettingsFromStorage();
+
+    // Connect to QZ Tray & discover installed printers
+    this.initQzAndPrinters();
   }
 
   selectPredefined(minutes: number): void {
@@ -294,5 +596,149 @@ export class SettingsOverviewComponent implements OnInit {
         this.toastService.showError('تعذر حفظ إعداد القفل التلقائي في الخادم. يرجى المحاولة مرة أخرى.');
       }
     });
+  }
+
+  // Printer Management Actions
+  async initQzAndPrinters(): Promise<void> {
+    try {
+      await this.qzTrayService.connect();
+      const discovered = await this.printerDiscoveryService.discoverPrinters();
+
+      // If no printer is configured yet, auto-assign
+      if (!this.selectedReceiptPrinter() || !this.selectedBarcodePrinter()) {
+        const changed = this.printingConfigService.autoAssignDiscoveredPrinters();
+        if (changed) {
+          this.syncPrinterSettingsFromStorage();
+        }
+      }
+    } catch {
+      // Handled gracefully in signals
+    }
+  }
+
+  async reconnectQz(): Promise<void> {
+    const connected = await this.qzTrayService.reconnect();
+    if (connected) {
+      this.toastService.showSuccess('تم الاتصال بخدمة QZ Tray بنجاح');
+      await this.printerDiscoveryService.refreshPrinters();
+    } else {
+      this.toastService.showError('تعذر الاتصال ببرنامج QZ Tray. يرجى التأكد من تشغيله.');
+    }
+  }
+
+  async refreshPrinters(): Promise<void> {
+    const printers = await this.printerDiscoveryService.refreshPrinters();
+    this.toastService.showSuccess(`تم تحديث قائمة الطابعات (${printers.length} طابعة مكتشفة)`);
+  }
+
+  onReceiptPrinterChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.selectedReceiptPrinter.set(select.value || null);
+  }
+
+  onBarcodePrinterChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.selectedBarcodePrinter.set(select.value || null);
+  }
+
+  onReceiptCopiesChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const copies = Math.max(1, Math.min(5, parseInt(input.value, 10) || 1));
+    this.selectedReceiptCopies.set(copies);
+  }
+
+  onBarcodeCopiesChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const copies = Math.max(1, Math.min(100, parseInt(input.value, 10) || 1));
+    this.selectedBarcodeCopies.set(copies);
+  }
+
+  onBarcodeRollSizeChange(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    this.selectedBarcodeRollSize.set(select.value);
+  }
+
+  savePrinterSettings(): void {
+    const receiptPrinter = this.selectedReceiptPrinter();
+    const barcodePrinter = this.selectedBarcodePrinter();
+
+    this.printingConfigService.saveSettings({
+      receiptPrinterName: receiptPrinter,
+      barcodePrinterName: barcodePrinter,
+      receiptPaperWidthMm: 80,
+      receiptCopies: this.selectedReceiptCopies(),
+      barcodeRollSize: this.selectedBarcodeRollSize(),
+      barcodeCopies: this.selectedBarcodeCopies(),
+      silentPrintingEnabled: true
+    });
+
+    this.lastSavedTime.set(new Date().toLocaleTimeString('ar-EG'));
+    this.toastService.showSuccess('تم حفظ إعدادات الطابعات بنجاح على هذه المحطة');
+  }
+
+  async testReceiptPrint(): Promise<void> {
+    const printer = this.selectedReceiptPrinter();
+    if (!printer) {
+      this.toastService.showError('لم يتم تحديد طابعة الفواتير');
+      return;
+    }
+
+    this.isTestingReceipt.set(true);
+    try {
+      const res = await this.silentPrintingService.testPrintReceipt(
+        printer,
+        80,
+        this.selectedReceiptCopies()
+      );
+      if (res.success) {
+        this.toastService.showSuccess(res.messageAr);
+      } else {
+        this.toastService.showError(res.messageAr);
+      }
+    } finally {
+      this.isTestingReceipt.set(false);
+    }
+  }
+
+  async testBarcodePrint(): Promise<void> {
+    const printer = this.selectedBarcodePrinter();
+    if (!printer) {
+      this.toastService.showError('لم يتم تحديد طابعة الباركود');
+      return;
+    }
+
+    this.isTestingBarcode.set(true);
+    try {
+      const res = await this.silentPrintingService.testPrintBarcode(
+        printer,
+        this.selectedBarcodeRollSize(),
+        this.selectedBarcodeCopies()
+      );
+      if (res.success) {
+        this.toastService.showSuccess(res.messageAr);
+      } else {
+        this.toastService.showError(res.messageAr);
+      }
+    } finally {
+      this.isTestingBarcode.set(false);
+    }
+  }
+
+  private syncPrinterSettingsFromStorage(): void {
+    const s = this.printingConfigService.settings();
+    this.selectedReceiptPrinter.set(s.receiptPrinterName);
+    this.selectedBarcodePrinter.set(s.barcodePrinterName);
+    this.selectedReceiptCopies.set(s.receiptCopies);
+    this.selectedBarcodeCopies.set(s.barcodeCopies);
+    this.selectedBarcodeRollSize.set(s.barcodeRollSize);
+    this.selectedPaperWidth.set(s.receiptPaperWidthMm);
+
+    if (s.lastSavedAt) {
+      try {
+        this.lastSavedTime.set(new Date(s.lastSavedAt).toLocaleTimeString('ar-EG'));
+      } catch {
+        this.lastSavedTime.set(null);
+      }
+    }
   }
 }
