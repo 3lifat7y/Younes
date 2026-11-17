@@ -41,9 +41,11 @@ describe('PurchaseDraftsDrawerComponent', () => {
   beforeEach(async () => {
     purchasesServiceSpy = jasmine.createSpyObj('PurchasesService', [
       'getPurchases',
+      'getPendingDrafts',
       'deletePurchase'
     ]);
     purchasesServiceSpy.getPurchases.and.returnValue(of(mockDrafts));
+    purchasesServiceSpy.getPendingDrafts.and.returnValue(of(mockDrafts));
     purchasesServiceSpy.deletePurchase.and.returnValue(of(void 0));
 
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showInfo']);
@@ -73,14 +75,14 @@ describe('PurchaseDraftsDrawerComponent', () => {
     fixture.componentRef.setInput('isOpen', true);
     fixture.detectChanges();
 
-    expect(purchasesServiceSpy.getPurchases).toHaveBeenCalledWith({ status: 'Draft' });
+    expect(purchasesServiceSpy.getPendingDrafts).toHaveBeenCalled();
     expect(component.drafts().length).toBe(2);
     expect(component.drafts()[0].invoiceNumber).toBe('DFT-001');
     expect(component.drafts()[1].invoiceNumber).toBe('DFT-002');
   });
 
   it('Drawer 3: Displays empty state when no drafts are found', () => {
-    purchasesServiceSpy.getPurchases.and.returnValue(of([]));
+    purchasesServiceSpy.getPendingDrafts.and.returnValue(of([]));
     fixture.componentRef.setInput('isOpen', true);
     fixture.detectChanges();
 

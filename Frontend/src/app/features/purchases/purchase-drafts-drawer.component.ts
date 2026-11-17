@@ -29,26 +29,26 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
   template: `
     <app-drawer
       [isOpen]="isOpen()"
-      [title]="'مسودات فواتير المشتريات المعلقة'"
-      [width]="'md'"
+      [title]="'استكمال فواتير المشتريات (المسودات المعلقة)'"
+      [width]="'lg'"
       (closed)="onClose()"
     >
       <div class="space-y-4 select-none" dir="rtl">
         <!-- Invariant Notice Banner -->
-        <div class="p-3 rounded-xl bg-[#1E1B4B]/60 border border-[#4338CA]/60 text-xs text-[#C7D2FE]">
+        <div class="p-3.5 rounded-xl bg-[#1E1B4B]/60 border border-[#4338CA]/60 text-xs text-[#C7D2FE]">
           <span class="font-bold text-[#A5B4FC]">مسودات المشتريات المعلقة:</span>
           <p class="text-[11px] text-[#E0E7FF] mt-0.5">
-            حفظ المسودة لا يزيد أرصدة المخزون ولا ينشئ التزامات نهائية حتى يتم تأكيد الاستلام الفعلي.
+            حفظ أو استكمال المسودة لا يغير أرصدة المخزون ولا يسجل مدفوعات، وتبقى الفاتورة قابلة للتعديل حتى تأكيد الاستلام الفعلي.
           </p>
         </div>
 
         @if (isLoading()) {
           <div class="flex flex-col items-center justify-center p-12">
-            <app-loading-spinner size="md" message="جاري استرجاع مسودات المشتريات..." />
+            <app-loading-spinner size="md" message="جاري استرجاع مسودات فواتير المشتريات..." />
           </div>
         } @else if (drafts().length === 0) {
           <app-empty-state
-            title="لا توجد مسودات مشتريات معلقة"
+            title="لا توجد مسودات فواتير مشتريات معلقة"
             description="جميع فواتير المشتريات مكتملة ومستلمة، أو لم يتم حفظ مسودات سابقة."
           />
         } @else {
@@ -57,7 +57,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] shadow-md hover:border-[#F2BE45]/60 transition-all space-y-3">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2">
-                    <span class="text-xs px-2 py-0.5 rounded-md bg-[#78350F] text-[#FCD34D] font-mono font-bold">
+                    <span class="text-xs px-2.5 py-0.5 rounded-md bg-[#78350F] text-[#FCD34D] font-mono font-bold">
                       مسودة
                     </span>
                     <div class="inline-flex items-center gap-1.5">
@@ -68,26 +68,39 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     </div>
                   </div>
 
-                  <span class="text-[11px] text-[#B9AFC2]">
-                    {{ draft.createdAtUtc | date:'yyyy/MM/dd HH:mm' }}
-                  </span>
+                  <div class="text-right">
+                    <span class="text-[10px] text-[#B9AFC2] block">آخر تعديل:</span>
+                    <span class="text-xs font-mono text-[#F4EFF8]">
+                      {{ (draft.lastModifiedAtUtc || draft.createdAtUtc) | date:'yyyy/MM/dd HH:mm:ss' }}
+                    </span>
+                  </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2 text-xs border-y border-[#453157]/60 py-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs border-y border-[#453157]/60 py-2.5 bg-[#1C1426]/40 px-3 rounded-lg">
                   <div>
-                    <span class="text-[#B9AFC2] text-[11px]">المورد: </span>
-                    <span class="font-medium text-[#F4EFF8]">{{ draft.supplierName || 'غير محدد' }}</span>
+                    <span class="text-[#B9AFC2] text-[11px] block">الشركة الموردة:</span>
+                    <span class="font-medium text-[#F4EFF8] truncate block" [title]="draft.supplierName">
+                      {{ draft.supplierName || 'غير محدد' }}
+                    </span>
                   </div>
                   <div>
-                    <span class="text-[#B9AFC2] text-[11px]">عدد الأصناف: </span>
-                    <span class="font-mono font-bold text-[#F4EFF8]">{{ draft.totalItemsCount }} صنفاً</span>
+                    <span class="text-[#B9AFC2] text-[11px] block">تاريخ الفاتورة:</span>
+                    <span class="font-mono text-[#F4EFF8] block">
+                      {{ draft.invoiceDate | date:'yyyy/MM/dd' }}
+                    </span>
+                  </div>
+                  <div>
+                    <span class="text-[#B9AFC2] text-[11px] block">عدد المنتجات:</span>
+                    <span class="font-mono font-bold text-[#F2BE45] block">
+                      {{ draft.totalItemsCount }} صنفاً
+                    </span>
                   </div>
                 </div>
 
                 <div class="flex items-center justify-between pt-1">
                   <div>
-                    <span class="text-[11px] text-[#B9AFC2]">إجمالي المسودة: </span>
-                    <span class="font-mono font-bold text-[#F2BE45] text-sm">
+                    <span class="text-[11px] text-[#B9AFC2] block">إجمالي المسودة:</span>
+                    <span class="font-mono font-bold text-[#F2BE45] text-base">
                       {{ draft.totalAmount | number:'1.2-2' }} ج.م
                     </span>
                   </div>
@@ -98,14 +111,15 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       type="button"
                       (click)="deleteDraft(draft)"
                       [disabled]="deletingDraftId() === draft.id"
-                      class="btn-cancel-invoice px-2.5 py-1.5 rounded-lg text-xs font-bold"
+                      class="btn-cancel-invoice px-3 py-2 rounded-xl text-xs font-bold"
                       title="إلغاء وحذف الفاتورة المسودة"
                       aria-label="إلغاء وحذف الفاتورة المسودة"
                     >
                       @if (deletingDraftId() === draft.id) {
                         <span class="inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
                       } @else {
-                        <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <svg class="w-4 h-4 inline-block ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <span>حذف</span>
                       }
                     </button>
 
@@ -113,7 +127,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     <button
                       type="button"
                       (click)="onSelectDraft(draft.id)"
-                      class="px-3 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-colors shadow-sm cursor-pointer flex items-center gap-1.5"
+                      class="px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] text-xs font-bold transition-all shadow-md cursor-pointer flex items-center gap-1.5"
                     >
                       <span>استكمال الفاتورة</span>
                       <span>←</span>
@@ -151,7 +165,11 @@ export class PurchaseDraftsDrawerComponent {
 
   loadDrafts(): void {
     this.isLoading.set(true);
-    this.purchasesService.getPurchases({ status: 'Draft' }).subscribe({
+    const fetch$ = typeof this.purchasesService.getPendingDrafts === 'function'
+      ? this.purchasesService.getPendingDrafts()
+      : this.purchasesService.getPurchases({ status: 'Draft' });
+
+    fetch$.subscribe({
       next: (data) => {
         this.drafts.set(data);
         this.isLoading.set(false);

@@ -1,5 +1,5 @@
 import { Injectable, inject, signal, OnDestroy } from '@angular/core';
-import { Subject, Subscription, of } from 'rxjs';
+import { Subject, Subscription, of, Observable } from 'rxjs';
 import { debounceTime, switchMap, catchError, tap } from 'rxjs/operators';
 import { PurchasesService } from './purchases.service';
 import {
@@ -11,7 +11,7 @@ import {
   PurchaseInvoiceSummaryDto
 } from '../models/purchase.models';
 
-export type AutoSaveState = 'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' | 'LOCAL_ONLY';
+export type AutoSaveState = 'UNSAVED' | 'SAVING' | 'SAVED' | 'SAVE_FAILED' | 'LOCAL_ONLY' | 'IDLE' | 'ERROR';
 
 /**
  * Purchase Draft Persistence & Auto-Save Service
@@ -24,6 +24,7 @@ export type AutoSaveState = 'IDLE' | 'SAVING' | 'SAVED' | 'ERROR' | 'LOCAL_ONLY'
 export class PurchaseDraftService implements OnDestroy {
   private readonly purchasesService = inject(PurchasesService);
   private readonly snapshotStorageKey = 'younes_purchase_draft_snapshot';
+  private readonly multiDraftStorageKey = 'younes_purchase_drafts_multi_v1';
 
   readonly activeDraftId = signal<number | null>(null);
   readonly activeDraftInvoiceNumber = signal<string | null>(null);
@@ -38,6 +39,8 @@ export class PurchaseDraftService implements OnDestroy {
   private readonly subscriptions = new Subscription();
 
   private currentVersion = 0;
+  private isSaveInFlight = false;
+  private pendingSnapshotToSave: { snapshot: PurchaseDraftSnapshot; version: number; isExplicitSave: boolean } | null = null;
   private onDraftCreatedCallback?: (draft: PurchaseInvoiceDto) => void;
 
   constructor() {
@@ -110,9 +113,31 @@ export class PurchaseDraftService implements OnDestroy {
 
     this.saveWorkingSnapshotLocally(snapshot);
     this.hasUnsavedChanges.set(true);
+    this.autoSaveStatus.set('UNSAVED');
 
     // Queue server auto-save
     this.autoSaveTrigger$.next({ snapshot, version });
+  }
+
+  private getMultiDraftMap(): Record<string, PurchaseDraftSnapshot> {
+    if (typeof window === 'undefined') return {};
+    try {
+      const raw = sessionStorage.getItem(this.multiDraftStorageKey) || localStorage.getItem(this.multiDraftStorageKey);
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private saveMultiDraftMap(map: Record<string, PurchaseDraftSnapshot>): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const serialized = JSON.stringify(map);
+      sessionStorage.setItem(this.multiDraftStorageKey, serialized);
+      localStorage.setItem(this.multiDraftStorageKey, serialized);
+    } catch {
+      // Fallback
+    }
   }
 
   /**
@@ -132,10 +157,34 @@ export class PurchaseDraftService implements OnDestroy {
         const serialized = JSON.stringify(snapshot);
         sessionStorage.setItem(this.snapshotStorageKey, serialized);
         localStorage.setItem(this.snapshotStorageKey, serialized);
+
+        // Update multi-draft store without overwriting other drafts
+        const draftKey = snapshot.draftId
+          ? `id_${snapshot.draftId}`
+          : (snapshot.invoiceNumber && snapshot.invoiceNumber.trim() ? `num_${snapshot.invoiceNumber.trim()}` : 'temp_current');
+        const map = this.getMultiDraftMap();
+        map[draftKey] = snapshot;
+        this.saveMultiDraftMap(map);
       } catch {
         // Fallback for restricted storage environments
       }
     }
+  }
+
+  /**
+   * Get all cached local draft snapshots.
+   */
+  getAllLocalDraftSnapshots(): PurchaseDraftSnapshot[] {
+    const map = this.getMultiDraftMap();
+    return Object.values(map);
+  }
+
+  /**
+   * Retrieve cached local draft snapshot by ID.
+   */
+  getDraftSnapshotById(id: number): PurchaseDraftSnapshot | null {
+    const map = this.getMultiDraftMap();
+    return map[`id_${id}`] || null;
   }
 
   /**
@@ -201,7 +250,7 @@ export class PurchaseDraftService implements OnDestroy {
     supplierId: number,
     invoiceDate: string,
     items: PurchaseDraftLineItem[]
-  ) {
+  ): Observable<PurchaseInvoiceDto | null> {
     this.currentVersion++;
     const version = this.currentVersion;
 
@@ -220,9 +269,25 @@ export class PurchaseDraftService implements OnDestroy {
   }
 
   /**
-   * Execute server save logic for both debounced auto-save and explicit manual save.
+   * Flush pending auto-save operations immediately before navigation or unmount.
    */
-  private executeServerSave(snapshot: PurchaseDraftSnapshot, version: number, isExplicitSave = false) {
+  flushPendingSave(
+    draftId: number | null,
+    invoiceNumber: string,
+    supplierId: number,
+    invoiceDate: string,
+    items: PurchaseDraftLineItem[]
+  ): Observable<PurchaseInvoiceDto | null> {
+    this.isSaveInFlight = false;
+    this.pendingSnapshotToSave = null;
+    return this.saveNow(draftId, invoiceNumber, supplierId, invoiceDate, items);
+  }
+
+  /**
+   * Execute server save logic for both debounced auto-save and explicit manual save.
+   * Serializes requests and ensures race-condition-free updates (Requirement 9).
+   */
+  private executeServerSave(snapshot: PurchaseDraftSnapshot, version: number, isExplicitSave = false): Observable<PurchaseInvoiceDto | null> {
     // Validate minimum requirements for backend persistence:
     // Requires supplierId, at least 1 item with quantity > 0
     const hasValidItems = snapshot.items.length > 0 && snapshot.items.every((it) => it.quantity !== null && it.quantity > 0);
@@ -235,9 +300,16 @@ export class PurchaseDraftService implements OnDestroy {
       return of(null);
     }
 
+    if (this.isSaveInFlight && !isExplicitSave) {
+      this.pendingSnapshotToSave = { snapshot, version, isExplicitSave };
+      this.autoSaveStatus.set('SAVING');
+      return of(null);
+    }
+
     // Auto-generate a fallback draft reference if invoice number is not provided yet
     const resolvedInvoiceNumber = snapshot.invoiceNumber.trim() || `DFT-${Date.now().toString().slice(-6)}`;
 
+    this.isSaveInFlight = true;
     this.isAutoSaving.set(true);
     this.autoSaveStatus.set('SAVING');
     this.saveError.set(null);
@@ -248,49 +320,46 @@ export class PurchaseDraftService implements OnDestroy {
       actualPurchasePricePerUnit: it.actualPurchasePricePerUnit
     }));
 
-    if (snapshot.draftId) {
-      // Existing draft -> Update
-      const updateReq: UpdatePurchaseInvoiceRequest = {
-        supplierId: snapshot.supplierId!,
-        invoiceDate: new Date(snapshot.invoiceDate).toISOString(),
-        items: itemsPayload,
-        invoiceNumber: resolvedInvoiceNumber
-      };
-
-      return this.purchasesService.updatePurchase(snapshot.draftId, updateReq).pipe(
-        tap((updated) => {
-          if (version === this.currentVersion || isExplicitSave) {
-            this.handleSaveSuccess(updated, snapshot, version);
-          }
-        }),
-        catchError((err) => {
-          this.handleSaveError(err, version);
-          return of(null);
+    const save$ = snapshot.draftId
+      ? this.purchasesService.updatePurchase(snapshot.draftId, {
+          supplierId: snapshot.supplierId!,
+          invoiceDate: new Date(snapshot.invoiceDate).toISOString(),
+          items: itemsPayload,
+          invoiceNumber: resolvedInvoiceNumber
         })
-      );
-    } else {
-      // New draft -> Create
-      const createReq: CreatePurchaseInvoiceRequest = {
-        invoiceNumber: resolvedInvoiceNumber,
-        supplierId: snapshot.supplierId!,
-        invoiceDate: new Date(snapshot.invoiceDate).toISOString(),
-        items: itemsPayload
-      };
+      : this.purchasesService.createPurchase({
+          invoiceNumber: resolvedInvoiceNumber,
+          supplierId: snapshot.supplierId!,
+          invoiceDate: new Date(snapshot.invoiceDate).toISOString(),
+          items: itemsPayload
+        });
 
-      return this.purchasesService.createPurchase(createReq).pipe(
-        tap((created) => {
-          if (version === this.currentVersion || isExplicitSave) {
-            this.handleSaveSuccess(created, snapshot, version);
-            if (this.onDraftCreatedCallback) {
-              this.onDraftCreatedCallback(created);
-            }
+    return save$.pipe(
+      tap((res) => {
+        this.isSaveInFlight = false;
+        const isInitialCreate = !snapshot.draftId;
+        if (version >= this.currentVersion || isExplicitSave) {
+          this.handleSaveSuccess(res, snapshot, version);
+          if (isInitialCreate && this.onDraftCreatedCallback) {
+            this.onDraftCreatedCallback(res);
           }
-        }),
-        catchError((err) => {
-          this.handleSaveError(err, version);
-          return of(null);
-        })
-      );
+        }
+        this.processNextPendingSave();
+      }),
+      catchError((err) => {
+        this.isSaveInFlight = false;
+        this.handleSaveError(err, version);
+        this.processNextPendingSave();
+        return of(null);
+      })
+    );
+  }
+
+  private processNextPendingSave(): void {
+    if (this.pendingSnapshotToSave) {
+      const next = this.pendingSnapshotToSave;
+      this.pendingSnapshotToSave = null;
+      this.executeServerSave(next.snapshot, next.version, next.isExplicitSave).subscribe();
     }
   }
 
@@ -313,7 +382,7 @@ export class PurchaseDraftService implements OnDestroy {
 
   private handleSaveError(err: any, version: number): void {
     this.isAutoSaving.set(false);
-    this.autoSaveStatus.set('ERROR');
+    this.autoSaveStatus.set('SAVE_FAILED');
     const msg = err?.parsedError?.detail || err?.message || 'تعذر الحفظ على السيرفر - التغييرات محفوظة محلياً';
     this.saveError.set(msg);
   }
@@ -322,7 +391,8 @@ export class PurchaseDraftService implements OnDestroy {
    * Clear local draft snapshot and active working state
    * (e.g. when invoice is received, deleted, or user starts a fresh new invoice).
    */
-  clearWorkingDraft(): void {
+  clearWorkingDraft(draftId?: number | null): void {
+    const targetId = draftId ?? this.activeDraftId();
     this.activeDraftId.set(null);
     this.activeDraftInvoiceNumber.set(null);
     this.latestSnapshot.set(null);
@@ -335,6 +405,12 @@ export class PurchaseDraftService implements OnDestroy {
       try {
         sessionStorage.removeItem(this.snapshotStorageKey);
         localStorage.removeItem(this.snapshotStorageKey);
+
+        if (targetId) {
+          const map = this.getMultiDraftMap();
+          delete map[`id_${targetId}`];
+          this.saveMultiDraftMap(map);
+        }
       } catch {
         // Fallback
       }
@@ -345,6 +421,8 @@ export class PurchaseDraftService implements OnDestroy {
    * Fetch all open draft invoices from the backend.
    */
   getOpenDrafts() {
-    return this.purchasesService.getPurchases({ status: 'Draft' });
+    return typeof this.purchasesService.getPendingDrafts === 'function'
+      ? this.purchasesService.getPendingDrafts()
+      : this.purchasesService.getPurchases({ status: 'Draft' });
   }
 }

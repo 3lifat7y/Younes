@@ -22,6 +22,7 @@ export interface PurchaseInvoiceItemDto {
   quantity: number;
   actualPurchasePricePerUnit: number;
   lineTotal: number;
+  barcodeNumber?: string | null;
 }
 
 export interface PurchaseInvoiceDto {
@@ -37,6 +38,7 @@ export interface PurchaseInvoiceDto {
   cancelledByUserId?: number | null;
   cancellationReason?: string | null;
   createdAtUtc: string;
+  lastModifiedAtUtc?: string | null;
   items: PurchaseInvoiceItemDto[];
   recordedByUserId?: number | null;
   recordedByUserName?: string | null;
@@ -55,6 +57,7 @@ export interface PurchaseInvoiceSummaryDto {
   status: PurchaseStatus;
   totalItemsCount: number;
   createdAtUtc: string;
+  lastModifiedAtUtc?: string | null;
 }
 
 export interface CreatePurchaseInvoiceRequest {

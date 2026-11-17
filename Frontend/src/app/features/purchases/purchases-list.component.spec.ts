@@ -141,4 +141,22 @@ describe('PurchasesListComponent', () => {
     expect(purchasesServiceSpy.deletePurchase).toHaveBeenCalledWith(1);
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
   });
+
+  it('Scenario D: Opening and closing the Resume Invoices drawer does not mutate or clear the main purchases list', () => {
+    expect(component.purchases().length).toBe(2);
+    expect(component.showDraftsDrawer()).toBeFalse();
+
+    // Open drawer
+    component.showDraftsDrawer.set(true);
+    fixture.detectChanges();
+    expect(component.showDraftsDrawer()).toBeTrue();
+    expect(component.purchases().length).toBe(2);
+
+    // Close drawer without selecting anything
+    component.showDraftsDrawer.set(false);
+    fixture.detectChanges();
+    expect(component.showDraftsDrawer()).toBeFalse();
+    // Main list remains unchanged and fully visible!
+    expect(component.purchases().length).toBe(2);
+  });
 });

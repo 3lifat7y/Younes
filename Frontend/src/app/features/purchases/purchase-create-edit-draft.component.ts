@@ -2,11 +2,13 @@ import { Component, inject, OnInit, signal, computed, ViewChildren, ViewChild, Q
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Observable, of, map, catchError } from 'rxjs';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { PurchaseDraftService } from '../../core/services/purchase-draft.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CanComponentDeactivate } from '../../core/guards/purchase-draft-deactivate.guard';
 import { LookupDto } from '../../core/models/lookup.model';
 import { ProductDto } from '../../core/models/product.models';
 import {
@@ -221,13 +223,19 @@ interface LineItemView {
                 @case ('SAVING') {
                   <span class="flex items-center gap-1.5 text-[#F2BE45] font-medium animate-pulse">
                     <span class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
-                    <span>جاري الحفظ التلقائي...</span>
+                    <span>جاري الحفظ على السيرفر...</span>
                   </span>
                 }
                 @case ('SAVED') {
                   <span class="flex items-center gap-1 text-[#86EFAC] font-medium">
                     <span>✓</span>
-                    <span>تم الحفظ تلقائياً {{ lastSavedAt() | date:'HH:mm:ss' }}</span>
+                    <span>تم الحفظ على السيرفر {{ lastSavedAt() | date:'HH:mm:ss' }}</span>
+                  </span>
+                }
+                @case ('UNSAVED') {
+                  <span class="flex items-center gap-1.5 text-[#FCD34D] font-medium">
+                    <span class="inline-block w-2 h-2 rounded-full bg-[#FCD34D] animate-ping"></span>
+                    <span>تغييرات غير محفوظة (قيد الحفظ...)</span>
                   </span>
                 }
                 @case ('LOCAL_ONLY') {
@@ -236,10 +244,17 @@ interface LineItemView {
                     <span>محفوظة محلياً (اختر المورد للحفظ على السيرفر)</span>
                   </span>
                 }
+                @case ('SAVE_FAILED') {
+                  <span class="flex items-center gap-1.5 text-[#F87171] font-medium">
+                    <span>⚠️</span>
+                    <span class="truncate max-w-xs">{{ saveError() || 'فشل الحفظ على السيرفر' }}</span>
+                    <button type="button" (click)="retryAutoSave()" class="underline text-white font-bold ml-1 cursor-pointer">إعادة المحاولة</button>
+                  </span>
+                }
                 @case ('ERROR') {
                   <span class="flex items-center gap-1.5 text-[#F87171] font-medium">
                     <span>⚠️</span>
-                    <span class="truncate max-w-xs">{{ saveError() }}</span>
+                    <span class="truncate max-w-xs">{{ saveError() || 'فشل الحفظ على السيرفر' }}</span>
                     <button type="button" (click)="retryAutoSave()" class="underline text-white font-bold ml-1 cursor-pointer">إعادة المحاولة</button>
                   </span>
                 }
@@ -673,7 +688,7 @@ interface LineItemView {
     </div>
   `
 })
-export class PurchaseCreateEditDraftComponent implements OnInit {
+export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDeactivate {
   private readonly purchasesService = inject(PurchasesService);
   private readonly purchaseDraftService = inject(PurchaseDraftService);
   private readonly suppliersService = inject(SuppliersService);
@@ -686,6 +701,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
   readonly isEditMode = signal<boolean>(false);
   readonly editingInvoiceId = signal<number | null>(null);
   readonly isLoadingDetails = signal<boolean>(false);
+  private isPatchingOrLoading = false;
   readonly isSubmitting = signal<boolean>(false);
   readonly confirmingAfterSave = signal<boolean>(false);
   readonly conflictError = signal<string | null>(null);
@@ -748,6 +764,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
       this.triggerAutoSave();
     });
 
+    const isNewRequested = this.route.snapshot.queryParamMap.get('new') === 'true';
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) {
       const id = parseInt(idParam, 10);
@@ -757,6 +774,20 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
         this.purchaseDraftService.setActiveDraft(id);
         this.loadInvoiceForEdit(id);
       }
+    } else if (isNewRequested) {
+      // Button 1: Start a completely fresh purchase invoice draft
+      // Do not overwrite or delete existing drafts, start with a blank form
+      this.isEditMode.set(false);
+      this.editingInvoiceId.set(null);
+      this.hasActiveResumableDraft.set(false);
+      this.activeResumableSnapshot.set(null);
+      this.lineItems.set([]);
+      this.purchaseDraftService.setActiveDraft(null, null);
+      this.purchaseForm.reset({
+        invoiceNumber: '',
+        supplierId: null,
+        invoiceDate: new Date().toISOString().substring(0, 10)
+      }, { emitEvent: false });
     } else {
       // Check for active local draft snapshot
       if (this.purchaseDraftService.hasResumableDraft()) {
@@ -797,37 +828,60 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
 
   loadInvoiceForEdit(id: number): void {
     this.isLoadingDetails.set(true);
+    this.isPatchingOrLoading = true;
     this.purchasesService.getPurchaseById(id).subscribe({
       next: (invoice) => {
-        this.isLoadingDetails.set(false);
         if (invoice.status === 'Cancelled') {
+          this.isLoadingDetails.set(false);
+          this.isPatchingOrLoading = false;
           this.toastService.showError('لا يمكن تعديل الفواتير الملغاة');
           this.router.navigate(['/purchases', id]);
           return;
         }
 
-        this.purchaseForm.patchValue({
-          invoiceNumber: invoice.invoiceNumber,
-          supplierId: invoice.supplierId,
-          invoiceDate: invoice.invoiceDate.substring(0, 10)
-        });
-
-        // If Received, disable invoiceNumber to preserve identity
-        if (invoice.status === 'Received') {
-          this.purchaseForm.get('invoiceNumber')?.disable();
-        }
-
-        const lines: LineItemView[] = invoice.items.map((it) => ({
+        const localSnap = this.purchaseDraftService.getDraftSnapshotById(id);
+        const serverLines: LineItemView[] = (invoice.items || []).map((it) => ({
           productId: it.productId,
           productName: it.productName,
-          barcodeNumber: null,
+          barcodeNumber: it.barcodeNumber || null,
           quantity: it.quantity,
           actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
           lineTotal: it.lineTotal
         }));
-        this.lineItems.set(lines);
+
+        let linesToUse = serverLines;
+        if (localSnap && localSnap.draftId === id && localSnap.items && localSnap.items.length >= serverLines.length && localSnap.items.length > 0) {
+          linesToUse = localSnap.items.map((it) => ({
+            productId: it.productId,
+            productName: it.productName,
+            barcodeNumber: it.barcodeNumber || null,
+            quantity: it.quantity,
+            actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+            lineTotal: it.lineTotal
+          }));
+        }
+
+        // Set line items first so they are immediately available
+        this.lineItems.set(linesToUse);
+
+        // Patch form values without emitting valueChanges to avoid premature auto-save overwrite
+        this.purchaseForm.patchValue({
+          invoiceNumber: invoice.invoiceNumber,
+          supplierId: invoice.supplierId,
+          invoiceDate: invoice.invoiceDate ? invoice.invoiceDate.substring(0, 10) : new Date().toISOString().substring(0, 10)
+        }, { emitEvent: false });
+
+        // If Received, disable invoiceNumber to preserve identity
+        if (invoice.status === 'Received') {
+          this.purchaseForm.get('invoiceNumber')?.disable();
+        } else {
+          this.purchaseForm.get('invoiceNumber')?.enable();
+        }
+
         this.pendingQuantityProductId.set(null);
         this.workflowState.set('READY_FOR_BARCODE');
+        this.isPatchingOrLoading = false;
+        this.isLoadingDetails.set(false);
 
         // Sync with draft service
         if (invoice.status === 'Draft') {
@@ -836,14 +890,15 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
             draftId: invoice.id,
             invoiceNumber: invoice.invoiceNumber,
             supplierId: invoice.supplierId,
-            invoiceDate: invoice.invoiceDate.substring(0, 10),
-            items: lines.map((it) => ({ ...it })),
+            invoiceDate: invoice.invoiceDate ? invoice.invoiceDate.substring(0, 10) : new Date().toISOString().substring(0, 10),
+            items: linesToUse.map((it) => ({ ...it })),
             savedAtUtc: new Date().toISOString(),
             version: 1
           });
         }
       },
       error: (err) => {
+        this.isPatchingOrLoading = false;
         this.isLoadingDetails.set(false);
         const msg = err.parsedError?.detail || 'فشل في استرجاع تفاصيل الفاتورة';
         this.toastService.showError(msg);
@@ -862,13 +917,8 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
       this.router.navigate(['/purchases', snap.draftId, 'edit'], { replaceUrl: true });
     }
 
-    this.purchaseForm.patchValue({
-      invoiceNumber: snap.invoiceNumber || '',
-      supplierId: snap.supplierId ?? null,
-      invoiceDate: snap.invoiceDate || new Date().toISOString().substring(0, 10)
-    });
-
-    const lines: LineItemView[] = snap.items.map((it) => ({
+    this.isPatchingOrLoading = true;
+    const lines: LineItemView[] = (snap.items || []).map((it) => ({
       productId: it.productId,
       productName: it.productName,
       barcodeNumber: it.barcodeNumber,
@@ -876,8 +926,15 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
       actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
       lineTotal: it.lineTotal
     }));
-
     this.lineItems.set(lines);
+
+    this.purchaseForm.patchValue({
+      invoiceNumber: snap.invoiceNumber || '',
+      supplierId: snap.supplierId ?? null,
+      invoiceDate: snap.invoiceDate || new Date().toISOString().substring(0, 10)
+    }, { emitEvent: false });
+
+    this.isPatchingOrLoading = false;
     this.hasActiveResumableDraft.set(false);
     this.toastService.showSuccess('تم استكمال مسودة الفاتورة بنجاح');
   }
@@ -903,12 +960,80 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
     this.router.navigate(['/purchases', id, 'edit']);
   }
 
+  /**
+   * CanDeactivate implementation (Requirement 3: Save Before Navigation)
+   * Flushes pending saves to the backend, awaits confirmation, and prevents navigation
+   * on failure unless the user explicitly acknowledges the risk.
+   */
+  canDeactivate(): Observable<boolean> | boolean {
+    if (this.isSubmitting()) {
+      return false;
+    }
+
+    const hasItems = this.lineItems().length > 0;
+    const formRaw = this.purchaseForm.getRawValue();
+    const hasSupplier = !!formRaw.supplierId;
+    const hasInvoiceNumber = !!(formRaw.invoiceNumber && formRaw.invoiceNumber.trim().length > 0);
+    const hasAnyData = hasItems || hasSupplier || hasInvoiceNumber;
+
+    // Empty draft: free to navigate
+    if (!hasAnyData) {
+      return true;
+    }
+
+    const isSaved = this.autoSaveStatus() === 'SAVED';
+    const hasUnsaved = this.purchaseDraftService.hasUnsavedChanges();
+    const isAutoSaving = this.isAutoSaving();
+
+    if (isSaved && !hasUnsaved && !isAutoSaving) {
+      return true;
+    }
+
+    // Flush pending changes to backend if requirements are met
+    const hasValidItems = hasItems && this.lineItems().every((it) => it.quantity !== null && it.quantity > 0);
+
+    if (hasSupplier && hasValidItems) {
+      const invoiceNumber = formRaw.invoiceNumber ? formRaw.invoiceNumber.trim() : '';
+      const lines = this.lineItems().map((it) => ({
+        productId: it.productId,
+        productName: it.productName,
+        barcodeNumber: it.barcodeNumber,
+        quantity: it.quantity,
+        actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+        lineTotal: it.lineTotal
+      }));
+
+      return this.purchaseDraftService.flushPendingSave(
+        this.editingInvoiceId(),
+        invoiceNumber,
+        formRaw.supplierId,
+        formRaw.invoiceDate,
+        lines
+      ).pipe(
+        map((res) => {
+          if (res) {
+            const invoiceNum = (res as any)?.invoiceNumber || '';
+            this.toastService.showSuccess(`تم حفظ مسودة الفاتورة ${invoiceNum} بنجاح قبل الانتقال`);
+            return true;
+          }
+          return confirm('تعذر تأكيد حفظ الفاتورة على السيرفر. التغييرات محفوظة محلياً على هذا الجهاز. هل ترغب في المغادرة؟');
+        }),
+        catchError(() => {
+          return of(confirm('حدث خطأ أثناء حفظ الفاتورة على السيرفر. التغييرات محفوظة محلياً. هل ترغب في المغادرة؟'));
+        })
+      );
+    }
+
+    // Incomplete draft data for server save
+    return confirm('توجد بيانات أو أصناف غير مكتملة لم يتم حفظها على السيرفر (مثل اختيار المورد أو تحديد الكميات). التغييرات محفوظة محلياً كمسودة. هل ترغب في المغادرة؟');
+  }
+
   retryAutoSave(): void {
     this.triggerAutoSave();
   }
 
   triggerAutoSave(): void {
-    if (this.isLoadingDetails()) return;
+    if (this.isLoadingDetails() || this.isPatchingOrLoading) return;
     const formRaw = this.purchaseForm.getRawValue();
     this.purchaseDraftService.notifyChange(
       this.editingInvoiceId(),
@@ -1283,6 +1408,18 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
           } else {
             this.isSubmitting.set(false);
             this.purchaseDraftService.setActiveDraft(invoiceId, updatedInvoice.invoiceNumber);
+            this.purchaseDraftService.saveWorkingSnapshotLocally({
+              draftId: invoiceId,
+              invoiceNumber: updatedInvoice.invoiceNumber,
+              supplierId: updatedInvoice.supplierId,
+              invoiceDate: updatedInvoice.invoiceDate ? updatedInvoice.invoiceDate.substring(0, 10) : new Date().toISOString().substring(0, 10),
+              items: this.lineItems().map((it) => ({ ...it })),
+              savedAtUtc: new Date().toISOString(),
+              version: 1
+            });
+            this.purchaseDraftService.autoSaveStatus.set('SAVED');
+            this.purchaseDraftService.lastSavedAt.set(new Date());
+            this.purchaseDraftService.hasUnsavedChanges.set(false);
             this.toastService.showSuccess(`تم حفظ مسودة الفاتورة ${updatedInvoice.invoiceNumber} بنجاح`);
           }
         },
@@ -1305,6 +1442,18 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
             this.isEditMode.set(true);
             this.editingInvoiceId.set(createdInvoice.id);
             this.purchaseDraftService.setActiveDraft(createdInvoice.id, createdInvoice.invoiceNumber);
+            this.purchaseDraftService.saveWorkingSnapshotLocally({
+              draftId: createdInvoice.id,
+              invoiceNumber: createdInvoice.invoiceNumber,
+              supplierId: createdInvoice.supplierId,
+              invoiceDate: createdInvoice.invoiceDate ? createdInvoice.invoiceDate.substring(0, 10) : new Date().toISOString().substring(0, 10),
+              items: this.lineItems().map((it) => ({ ...it })),
+              savedAtUtc: new Date().toISOString(),
+              version: 1
+            });
+            this.purchaseDraftService.autoSaveStatus.set('SAVED');
+            this.purchaseDraftService.lastSavedAt.set(new Date());
+            this.purchaseDraftService.hasUnsavedChanges.set(false);
             this.router.navigate(['/purchases', createdInvoice.id, 'edit'], { replaceUrl: true });
             this.toastService.showSuccess(`تم حفظ مسودة الفاتورة ${createdInvoice.invoiceNumber} بنجاح`);
           }

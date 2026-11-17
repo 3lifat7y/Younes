@@ -56,8 +56,16 @@ public class GetPurchaseInvoicesQueryHandler : IRequestHandler<GetPurchaseInvoic
             query = query.Where(p => p.InvoiceDate <= request.ToDate.Value);
         }
 
+        if (string.Equals(request.Status, "Draft", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.OrderByDescending(p => p.LastModifiedAtUtc ?? p.CreatedAtUtc);
+        }
+        else
+        {
+            query = query.OrderByDescending(p => p.InvoiceDate);
+        }
+
         return await query
-            .OrderByDescending(p => p.InvoiceDate)
             .Select(p => new PurchaseInvoiceSummaryDto(
                 p.Id,
                 p.InvoiceNumber,
@@ -67,7 +75,8 @@ public class GetPurchaseInvoicesQueryHandler : IRequestHandler<GetPurchaseInvoic
                 p.TotalAmount,
                 p.Status,
                 p.Items.Count,
-                p.CreatedAtUtc))
+                p.CreatedAtUtc,
+                p.LastModifiedAtUtc))
             .ToListAsync(cancellationToken);
     }
 }

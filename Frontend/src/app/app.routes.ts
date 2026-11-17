@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { sectionGuard, adminGuard } from './core/guards/section.guard';
+import { purchaseDraftDeactivateGuard } from './core/guards/purchase-draft-deactivate.guard';
 import { AppShellComponent } from './layout/shell/app-shell.component';
 
 // Eagerly loaded feature components for optimized single/compact bundle production
@@ -162,6 +163,7 @@ export const routes: Routes = [
           {
             path: 'create',
             component: PurchaseCreateEditDraftComponent,
+            canDeactivate: [purchaseDraftDeactivateGuard]
           },
           {
             path: ':id',
@@ -170,6 +172,7 @@ export const routes: Routes = [
           {
             path: ':id/edit',
             component: PurchaseCreateEditDraftComponent,
+            canDeactivate: [purchaseDraftDeactivateGuard]
           }
         ]
       },

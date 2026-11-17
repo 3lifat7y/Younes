@@ -55,25 +55,28 @@ import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.componen
         </div>
 
         <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
-          @if (draftsCount() > 0) {
-            <button
-              type="button"
-              (click)="showDraftsDrawer.set(true)"
-              class="h-10 px-3.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/60 hover:bg-[#3C2B4D] text-[#F2BE45] text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
-              title="عرض واسترجاع مسودات فواتير المشتريات المعلقة"
-            >
-              <span>📁</span>
-              <span>المسودات المعلقة</span>
+          <!-- Button 2: Continue Purchase Invoice / استكمال الفواتير -->
+          <button
+            type="button"
+            (click)="showDraftsDrawer.set(true)"
+            class="h-10 px-3.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/60 hover:bg-[#3C2B4D] active:bg-[#251A30] text-[#F2BE45] text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+            title="عرض واسترجاع كافة مسودات فواتير المشتريات غير المكتملة"
+          >
+            <span>📁</span>
+            <span>استكمال الفواتير</span>
+            @if (draftsCount() > 0) {
               <span class="px-1.5 py-0.2 rounded-full bg-[#F2BE45] text-[#1C1426] text-[10px] font-mono font-bold">
                 {{ draftsCount() }}
               </span>
-            </button>
-          }
+            }
+          </button>
 
+          <!-- Button 1: Register New Purchase Invoice / تسجيل فاتورة مشتريات جديدة -->
           <app-button
             variant="primary"
             size="md"
-            routerLink="/purchases/create"
+            [routerLink]="['/purchases/create']"
+            [queryParams]="{ new: 'true' }"
           >
             <div class="flex items-center gap-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -536,7 +539,11 @@ export class PurchasesListComponent implements OnInit {
   readonly error = this.purchasesService.error;
 
   readonly showDraftsDrawer = signal<boolean>(false);
-  readonly draftsCount = computed(() => this.purchases().filter((p) => p.status === 'Draft').length);
+  readonly draftsCount = computed(() => {
+    const pending = this.purchasesService.pendingPurchaseDrafts ? this.purchasesService.pendingPurchaseDrafts().length : 0;
+    if (pending > 0) return pending;
+    return this.purchases().filter((p) => p.status === 'Draft').length;
+  });
 
   readonly suppliersLookup = signal<LookupDto[]>([]);
 
@@ -558,6 +565,17 @@ export class PurchasesListComponent implements OnInit {
   ngOnInit(): void {
     this.loadSuppliers();
     this.loadPurchases();
+    this.loadDraftsCount();
+  }
+
+  loadDraftsCount(): void {
+    if (typeof this.purchasesService.getPendingDrafts === 'function') {
+      this.purchasesService.getPendingDrafts().subscribe({
+        error: () => {
+          // Silent fallback to purchases filter
+        }
+      });
+    }
   }
 
   onSelectDraft(id: number): void {

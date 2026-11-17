@@ -909,4 +909,137 @@ describe('PurchaseCreateEditDraftComponent', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/purchases', 55, 'edit']);
     });
   });
+
+  describe('CanDeactivate & Navigation Persistence (Requirement 3)', () => {
+    beforeEach(() => {
+      spyOn(window, 'confirm').and.returnValue(true);
+    });
+
+    it('Navigation 1: Allows navigation when form is completely blank', () => {
+      expect(component.canDeactivate()).toBeTrue();
+    });
+
+    it('Navigation 2: Blocks navigation while submitting', () => {
+      component.isSubmitting.set(true);
+      expect(component.canDeactivate()).toBeFalse();
+    });
+
+    it('Navigation 3: Allows navigation when invoice is already SAVED with no pending changes', () => {
+      component.purchaseForm.patchValue({
+        invoiceNumber: 'DFT-SAVED',
+        supplierId: 5,
+        invoiceDate: '2026-11-17'
+      }, { emitEvent: false });
+      component.lineItems.set([
+        {
+          productId: 1,
+          productName: 'عطر رويال',
+          barcodeNumber: '100001',
+          quantity: 2,
+          actualPurchasePricePerUnit: 500,
+          lineTotal: 1000
+        }
+      ]);
+      purchaseDraftService.autoSaveStatus.set('SAVED');
+      purchaseDraftService.hasUnsavedChanges.set(false);
+
+      expect(component.canDeactivate()).toBeTrue();
+    });
+
+    it('Navigation 4: Flushes pending save before navigation and allows navigation when backend confirms save', (done) => {
+      component.purchaseForm.patchValue({
+        invoiceNumber: 'DFT-FLUSH',
+        supplierId: 5,
+        invoiceDate: '2026-11-17'
+      }, { emitEvent: false });
+      component.lineItems.set([
+        {
+          productId: 1,
+          productName: 'عطر رويال',
+          barcodeNumber: '100001',
+          quantity: 2,
+          actualPurchasePricePerUnit: 500,
+          lineTotal: 1000
+        }
+      ]);
+      purchaseDraftService.hasUnsavedChanges.set(true);
+
+      const mockSavedInvoice: PurchaseInvoiceDto = {
+        id: 77,
+        invoiceNumber: 'DFT-FLUSH',
+        supplierId: 5,
+        supplierName: 'شركة الأمل',
+        invoiceDate: '2026-11-17T00:00:00Z',
+        totalAmount: 1000,
+        status: 'Draft',
+        receivedAtUtc: null,
+        cancelledAtUtc: null,
+        cancelledByUserId: null,
+        cancellationReason: null,
+        createdAtUtc: '2026-11-17T10:00:00Z',
+        items: []
+      };
+
+      purchasesServiceSpy.createPurchase.and.returnValue(of(mockSavedInvoice));
+
+      const result = component.canDeactivate();
+      expect(typeof result).not.toBe('boolean');
+
+      (result as any).subscribe((allowed: boolean) => {
+        expect(allowed).toBeTrue();
+        expect(purchasesServiceSpy.createPurchase).toHaveBeenCalled();
+        expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith(jasmine.stringContaining('DFT-FLUSH'));
+        done();
+      });
+    });
+
+    it('Navigation 5: Warns user on incomplete draft (e.g. no supplier) and respects cancel confirmation', () => {
+      (window.confirm as jasmine.Spy).and.returnValue(false);
+      component.lineItems.set([
+        {
+          productId: 1,
+          productName: 'عطر رويال',
+          barcodeNumber: '100001',
+          quantity: 2,
+          actualPurchasePricePerUnit: 500,
+          lineTotal: 1000
+        }
+      ]);
+      // No supplierId selected
+      component.purchaseForm.patchValue({ supplierId: null }, { emitEvent: false });
+
+      const allowed = component.canDeactivate();
+      expect(window.confirm).toHaveBeenCalled();
+      expect(allowed).toBeFalse();
+    });
+
+    it('Navigation 6: Handles save failure on navigation, preserves local storage, and prompts user', (done) => {
+      (window.confirm as jasmine.Spy).and.returnValue(true); // User accepts to proceed with local recovery
+      component.purchaseForm.patchValue({
+        invoiceNumber: 'DFT-ERR',
+        supplierId: 5,
+        invoiceDate: '2026-11-17'
+      }, { emitEvent: false });
+      component.lineItems.set([
+        {
+          productId: 1,
+          productName: 'عطر رويال',
+          barcodeNumber: '100001',
+          quantity: 2,
+          actualPurchasePricePerUnit: 500,
+          lineTotal: 1000
+        }
+      ]);
+      purchaseDraftService.hasUnsavedChanges.set(true);
+
+      purchasesServiceSpy.createPurchase.and.returnValue(throwError(() => new Error('Server connection failure')));
+
+      const result = component.canDeactivate();
+      (result as any).subscribe((allowed: boolean) => {
+        expect(allowed).toBeTrue();
+        expect(window.confirm).toHaveBeenCalled();
+        done();
+      });
+    });
+  });
 });

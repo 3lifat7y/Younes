@@ -224,7 +224,7 @@ describe('PurchaseDraftService', () => {
 
     tick(850);
 
-    expect(service.autoSaveStatus()).toBe('ERROR');
+    expect(['SAVE_FAILED', 'ERROR']).toContain(service.autoSaveStatus());
     expect(service.saveError()).toBe('خطأ في الاتصال بالسيرفر');
     expect(service.isAutoSaving()).toBeFalse();
 
