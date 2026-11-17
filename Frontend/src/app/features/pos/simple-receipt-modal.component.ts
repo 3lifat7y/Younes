@@ -42,7 +42,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         @if (isCompletedSale()) {
           <div class="p-3.5 rounded-xl bg-[#14532D]/40 border border-[#22C55E]/60 text-xs text-[#BBF7D0] flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-              <span class="text-lg text-[#4ADE80]">✅</span>
+              <svg class="w-5 h-5 text-[#4ADE80] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+              </svg>
               <div class="flex items-center gap-2">
                 <span class="font-bold">تم إتمام عملية البيع وخصم المخزون بنجاح</span>
                 @if (receipt()?.invoiceNumber) {
@@ -60,7 +62,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         } @else {
           <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/40 text-xs text-[#E5DEEC] flex items-center justify-between">
             <div class="flex items-center gap-2.5">
-              <span class="text-lg text-[#F2BE45]">📄</span>
+              <svg class="w-5 h-5 text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
               <span class="font-bold">معاينة إيصال المبيعات الحراري (80مم)</span>
             </div>
             <span class="text-[10px] px-2 py-0.5 rounded-full bg-[#F2BE45]/20 text-[#F2BE45] font-semibold border border-[#F2BE45]/30">
@@ -183,13 +187,15 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           id="confirm-print-thermal-receipt-btn"
           (click)="printReceipt()"
           [disabled]="isPrinting()"
-          class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm flex items-center gap-2 cursor-pointer"
+          class="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
         >
           @if (isPrinting()) {
-            <span class="animate-spin text-sm">⏳</span>
+            <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
             <span>جاري إرسال الفاتورة للطابعة...</span>
           } @else {
-            <span>🖨️</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
             <span>
               طباعة صامتة فورية (80مم)
             </span>

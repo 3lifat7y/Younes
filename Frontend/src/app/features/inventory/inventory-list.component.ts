@@ -60,12 +60,12 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
           <!-- Refresh Button -->
           <app-button
             variant="secondary"
-            size="sm"
+            size="md"
             (btnClick)="loadInventory()"
             [disabled]="isLoading()"
           >
-            <div class="flex items-center gap-1.5">
-              <span>🔄</span>
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-[#A69AA8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
               <span>تحديث الأرصدة</span>
             </div>
           </app-button>
@@ -73,11 +73,11 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
           <!-- Quick Action to Purchases Intake -->
           <app-button
             variant="primary"
-            size="sm"
+            size="md"
             routerLink="/purchases/create"
           >
-            <div class="flex items-center gap-1.5">
-              
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
               <span>توريد بضاعة للمخزن</span>
             </div>
           </app-button>
@@ -86,7 +86,7 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
       <!-- Invariant Info Banner (DEC-11) -->
       <div class="p-3.5 rounded-xl bg-[#1E1B4B]/60 border border-[#4338CA]/60 text-xs text-[#C7D2FE] flex items-start gap-2.5 shadow-md">
-        <span class="text-base text-[#F2BE45]">ℹ️</span>
+        <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         <div>
           <span class="font-bold text-[#A5B4FC]">معيار الرقابة المخزنية المعتمد (DEC-11):</span>
           <p class="text-[11px] text-[#E0E7FF] mt-0.5">
@@ -140,7 +140,10 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
           <div class="flex items-center justify-between">
             <p class="text-[11px] text-[#FCD34D]">أصناف قرب ينفذ مخزونها (≤ 5)</p>
             @if (activeStockFilter() === 'LOW_STOCK') {
-              <span class="px-1.5 py-0.5 rounded bg-[#F59E0B] text-[#1C1426] text-[10px] font-bold">نشط ✓</span>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F59E0B] text-[#1C1426] text-[10px] font-bold">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <span>نشط</span>
+              </span>
             }
           </div>
           <p class="text-lg md:text-xl font-bold text-[#F59E0B] font-mono mt-0.5">
@@ -161,7 +164,10 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
           <div class="flex items-center justify-between">
             <p class="text-[11px] text-[#FCA5A5]">أصناف نافدة أو بالعجز (≤ 0)</p>
             @if (activeStockFilter() === 'OUT_OF_STOCK') {
-              <span class="px-1.5 py-0.5 rounded bg-[#EF4444] text-white text-[10px] font-bold">نشط ✓</span>
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EF4444] text-white text-[10px] font-bold">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                <span>نشط</span>
+              </span>
             }
           </div>
           <p class="text-lg md:text-xl font-bold text-[#EF4444] font-mono mt-0.5">
@@ -215,10 +221,10 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
             <button
               type="button"
               (click)="clearFilters()"
-              class="p-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors focus:outline-none"
+              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors focus:outline-none cursor-pointer"
               title="مسح محددات البحث"
             >
-              ✕
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
           }
         </div>
@@ -236,10 +242,10 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
           <button
             type="button"
             (click)="setStockFilter('ALL')"
-            class="p-1 text-[#B9AFC2] hover:text-white transition-colors cursor-pointer font-bold"
+            class="min-w-[24px] min-h-[24px] inline-flex items-center justify-center p-1 text-[#B9AFC2] hover:text-white transition-colors cursor-pointer rounded"
             title="إلغاء تصفية الإحصائيات وعرض الكل"
           >
-            ✕
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
         </div>
       }
@@ -369,19 +375,19 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                     <!-- View Stock Details -->
                     <a
                       [routerLink]="['/inventory', item.productId]"
-                      class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors border border-[#453157]"
                       title="متابعة وتفاصيل رصيد الصنف"
                     >
-                      <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                     </a>
 
                     <!-- View Product in Catalog -->
                     <a
                       [routerLink]="['/products', item.productId]"
-                      class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors"
+                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-[#F4EFF8] transition-colors border border-[#453157]"
                       title="عرض بطاقة المنتج في الدليل التجاري"
                     >
-                      <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     </a>
                   </div>
                 </td>
@@ -454,14 +460,14 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                 <div class="flex items-center gap-2 pt-1">
                   <a
                     [routerLink]="['/inventory', item.productId]"
-                    class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
+                    class="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                     <span>متابعة الرصيد</span>
                   </a>
                   <a
                     [routerLink]="['/products', item.productId]"
-                    class="flex-1 min-h-[38px] px-3 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
+                    class="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] hover:text-[#F2BE45] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 border border-[#453157]"
                   >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     <span>بطاقة المنتج</span>

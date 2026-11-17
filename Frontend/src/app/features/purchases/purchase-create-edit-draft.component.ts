@@ -83,10 +83,10 @@ interface LineItemView {
           <button
             type="button"
             (click)="showDraftsDrawer.set(true)"
-            class="h-9 px-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-[#F2BE45] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-[#F2BE45] text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-sm whitespace-nowrap"
             title="عرض واسترجاع مسودات فواتير المشتريات المعلقة"
           >
-            <span>📁</span>
+            <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/></svg>
             <span>المسودات المعلقة</span>
             @if (serverDraftsCount() > 0) {
               <span class="px-1.5 py-0.2 rounded-full bg-[#F2BE45] text-[#1C1426] text-[10px] font-bold">
@@ -97,7 +97,7 @@ interface LineItemView {
 
           <app-button
             variant="secondary"
-            size="sm"
+            size="md"
             routerLink="/purchases"
           >
             العودة للقائمة
@@ -109,7 +109,9 @@ interface LineItemView {
       @if (hasActiveResumableDraft() && !isEditMode()) {
         <div class="p-4 rounded-2xl bg-[#30213D] border-2 border-[#F2BE45] text-xs text-[#F4EFF8] shadow-2xl flex flex-col md:flex-row md:items-center md:justify-between gap-4 animate-fade-in">
           <div class="flex items-start md:items-center gap-3">
-            <span class="text-2xl p-2 rounded-xl bg-[#F2BE45]/20 text-[#F2BE45] flex-shrink-0">📋</span>
+            <div class="p-2.5 rounded-xl bg-[#F2BE45]/20 text-[#F2BE45] flex-shrink-0 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+            </div>
             <div>
               <div class="flex items-center gap-2">
                 <span class="font-bold text-[#F2BE45] text-sm md:text-base">تم العثور على فاتورة مشتريات غير مكتملة</span>
@@ -129,22 +131,22 @@ interface LineItemView {
             <button
               type="button"
               (click)="resumeActiveDraft()"
-              class="h-10 px-4 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+              class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center gap-2"
             >
               <span>استكمال الفاتورة</span>
-              <span>←</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
             </button>
             <button
               type="button"
               (click)="discardDraftAndStartNew()"
-              class="h-10 px-3.5 rounded-xl bg-[#1C1426] border border-[#453157] hover:bg-[#251A30] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-medium transition-colors cursor-pointer"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#1C1426] border border-[#453157] hover:bg-[#251A30] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-semibold transition-colors cursor-pointer"
             >
               بدء فاتورة جديدة
             </button>
             <button
               type="button"
               (click)="showDraftsDrawer.set(true)"
-              class="h-10 px-3.5 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-[#F2BE45] text-xs font-medium transition-colors cursor-pointer"
+              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-[#F2BE45] text-xs font-semibold transition-colors cursor-pointer"
             >
               كافة المسودات
             </button>
@@ -153,7 +155,7 @@ interface LineItemView {
       } @else if (hasServerDraftsAvailable() && !isEditMode() && lineItems().length === 0) {
         <div class="p-3.5 rounded-xl bg-[#1E1B4B]/60 border border-[#4338CA]/60 text-xs text-[#C7D2FE] flex items-center justify-between gap-3 shadow-md animate-fade-in">
           <div class="flex items-center gap-2.5">
-            <span class="text-lg">📁</span>
+            <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z"/></svg>
             <span>
               توجد <strong class="text-[#F2BE45] font-bold">{{ serverDraftsCount() }}</strong> مسودات فواتير مشتريات معلقة يمكنك استكمالها.
             </span>
@@ -161,7 +163,7 @@ interface LineItemView {
           <button
             type="button"
             (click)="showDraftsDrawer.set(true)"
-            class="px-3 py-1.5 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white text-xs font-bold transition-colors cursor-pointer"
+            class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#4338CA] hover:bg-[#3730A3] text-white text-xs font-bold transition-colors cursor-pointer shadow-sm"
           >
             استعراض المسودات
           </button>
@@ -202,7 +204,7 @@ interface LineItemView {
         <!-- Global Conflict or Validation Error Alert -->
         @if (conflictError()) {
           <div class="p-4 rounded-xl bg-[#7F1D1D]/70 border border-[#EF4444] text-xs text-[#FCA5A5] flex items-start gap-3 shadow-md animate-fade-in">
-            <span class="text-xl text-[#F87171]">⚠️</span>
+            <svg class="w-5 h-5 text-[#F87171] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <div>
               <p class="font-bold text-[#FECACA]">تعذر حفظ الفاتورة (تعارض أرقام الفواتير - DEC-05):</p>
               <p class="mt-0.5">{{ conflictError() }}</p>
@@ -228,7 +230,7 @@ interface LineItemView {
                 }
                 @case ('SAVED') {
                   <span class="flex items-center gap-1 text-[#86EFAC] font-medium">
-                    <span>✓</span>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>تم الحفظ على السيرفر {{ lastSavedAt() | date:'HH:mm:ss' }}</span>
                   </span>
                 }
@@ -240,20 +242,20 @@ interface LineItemView {
                 }
                 @case ('LOCAL_ONLY') {
                   <span class="flex items-center gap-1 text-[#A5B4FC]">
-                    <span>💾</span>
+                    <svg class="w-3.5 h-3.5 text-[#A5B4FC]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
                     <span>محفوظة محلياً (اختر المورد للحفظ على السيرفر)</span>
                   </span>
                 }
                 @case ('SAVE_FAILED') {
                   <span class="flex items-center gap-1.5 text-[#F87171] font-medium">
-                    <span>⚠️</span>
+                    <svg class="w-3.5 h-3.5 text-[#F87171] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     <span class="truncate max-w-xs">{{ saveError() || 'فشل الحفظ على السيرفر' }}</span>
                     <button type="button" (click)="retryAutoSave()" class="underline text-white font-bold ml-1 cursor-pointer">إعادة المحاولة</button>
                   </span>
                 }
                 @case ('ERROR') {
                   <span class="flex items-center gap-1.5 text-[#F87171] font-medium">
-                    <span>⚠️</span>
+                    <svg class="w-3.5 h-3.5 text-[#F87171] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     <span class="truncate max-w-xs">{{ saveError() || 'فشل الحفظ على السيرفر' }}</span>
                     <button type="button" (click)="retryAutoSave()" class="underline text-white font-bold ml-1 cursor-pointer">إعادة المحاولة</button>
                   </span>
@@ -356,7 +358,7 @@ interface LineItemView {
             <div class="flex md:hidden p-3 rounded-xl bg-[#F2BE45]/15 border border-[#F2BE45]/60 text-xs text-[#F2BE45] flex-col gap-2 shadow-md animate-fade-in">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="text-base font-bold animate-pulse">📱</span>
+                  <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                   <span>
                     أدخل كمية الصنف 
                     <strong class="text-white font-bold">[{{ getPendingProductName() }}]</strong>
@@ -391,19 +393,19 @@ interface LineItemView {
                 <button
                   type="button"
                   (click)="startNextScan(false)"
-                  class="mobile-next-scan-btn h-11 px-3 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-transform active:scale-[0.98] cursor-pointer"
+                  class="mobile-next-scan-btn min-h-[40px] px-3 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
                 >
-                  <span>🔍</span>
+                  <svg class="w-4 h-4 text-[#1C1426]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                   <span>مسح منتج جديد</span>
                 </button>
 
                 <button
                   type="button"
                   (click)="startNextScan(true)"
-                  class="mobile-camera-scan-btn h-11 px-3 rounded-xl bg-[#1C1426] hover:bg-[#251A30] active:bg-[#150F1D] border border-[#F2BE45]/60 text-[#F2BE45] font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-transform active:scale-[0.98] cursor-pointer"
+                  class="mobile-camera-scan-btn min-h-[40px] px-3 py-2 rounded-xl bg-[#1C1426] hover:bg-[#251A30] active:bg-[#150F1D] border border-[#F2BE45]/60 text-[#F2BE45] font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-colors cursor-pointer"
                   title="مسح الباركود باستخدام كاميرا الهاتف"
                 >
-                  <span>📷</span>
+                  <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                   <span>مسح بالكاميرا</span>
                 </button>
               </div>
@@ -493,10 +495,10 @@ interface LineItemView {
                         <button
                           type="button"
                           (click)="removeLineItem(item.productId)"
-                          class="p-1 rounded-md text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer"
+                          class="min-w-[28px] min-h-[28px] inline-flex items-center justify-center p-1 rounded-md text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer"
                           title="حذف هذا الصنف من الفاتورة"
                         >
-                          ✕
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                         </button>
                       </td>
                     </tr>
@@ -533,11 +535,11 @@ interface LineItemView {
                     <button
                       type="button"
                       (click)="removeLineItem(item.productId)"
-                      class="p-2 -mr-1 -mt-1 text-[#EF4444] hover:bg-[#7F1D1D]/30 active:bg-[#7F1D1D]/50 rounded-lg transition-colors cursor-pointer flex-shrink-0"
+                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 -mr-1 -mt-1 text-[#EF4444] hover:bg-[#7F1D1D]/30 active:bg-[#7F1D1D]/50 rounded-lg transition-colors cursor-pointer flex-shrink-0"
                       title="حذف هذا الصنف من الفاتورة"
                       aria-label="حذف الصنف"
                     >
-                      <span class="text-base font-bold leading-none">✕</span>
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                     </button>
                   </div>
 
@@ -604,9 +606,9 @@ interface LineItemView {
                       <button
                         type="button"
                         (click)="confirmCurrentProductQuantity()"
-                        class="mobile-confirm-qty-btn w-full h-11 px-4 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-[0.98] cursor-pointer"
+                        class="mobile-confirm-qty-btn w-full min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-colors cursor-pointer"
                       >
-                        <span class="text-sm font-bold">✓</span>
+                        <svg class="w-4 h-4 text-[#1C1426]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                         <span>تأكيد الكمية والمنتج التالي</span>
                       </button>
                     </div>

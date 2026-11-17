@@ -104,11 +104,13 @@ export interface ProductSelectEvent {
           <button
             type="button"
             (click)="clearSearch()"
-            class="px-2.5 py-1 text-[#B9AFC2] hover:text-[#EF4444] transition-colors focus:outline-none flex-shrink-0 cursor-pointer"
+            class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 text-[#B9AFC2] hover:text-[#EF4444] transition-colors focus:outline-none flex-shrink-0 cursor-pointer"
             title="مسح البحث"
             aria-label="مسح البحث"
           >
-            ✕
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         }
 
@@ -117,7 +119,7 @@ export interface ProductSelectEvent {
           <button
             type="button"
             (click)="openCameraScanner($event)"
-            class="camera-scanner-btn inline-flex md:hidden items-center justify-center p-2 text-[#F2BE45] hover:text-[#F6D075] hover:bg-[#453157]/50 active:scale-95 rounded-lg transition-all flex-shrink-0 cursor-pointer ml-1.5"
+            class="camera-scanner-btn inline-flex md:hidden items-center justify-center min-w-[36px] min-h-[36px] p-2 text-[#F2BE45] hover:text-[#F6D075] hover:bg-[#453157]/50 active:scale-95 rounded-lg transition-all flex-shrink-0 cursor-pointer ml-1.5"
             title="مسح الباركود بكاميرا الهاتف"
             aria-label="مسح الباركود بكاميرا الهاتف"
             [disabled]="disabled"
@@ -142,13 +144,15 @@ export interface ProductSelectEvent {
       @if (unknownBarcodeError(); as errCode) {
         <div class="absolute top-full right-0 left-0 mt-1.5 p-2.5 rounded-xl bg-[#7F1D1D]/90 border border-[#EF4444] text-xs text-[#FCA5A5] shadow-xl z-50 flex items-center justify-between animate-fade-in">
           <div class="flex items-center gap-2">
-            <span class="text-base">⚠️</span>
+            <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
             <span>الباركود <strong class="font-mono text-white">[{{ errCode }}]</strong> غير مسجل في النظام.</span>
           </div>
           <button
             type="button"
             (click)="unknownBarcodeError.set(null)"
-            class="text-[11px] text-white/80 hover:text-white px-2 py-0.5 rounded bg-black/20"
+            class="min-h-[28px] text-[11px] text-white/80 hover:text-white px-2.5 py-1 rounded-lg bg-black/20 hover:bg-black/30 transition-colors cursor-pointer"
           >
             إغلاق
           </button>

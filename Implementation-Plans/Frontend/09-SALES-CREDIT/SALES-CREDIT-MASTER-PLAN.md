@@ -31,7 +31,7 @@ graph TD
 ### Core Approved Invariants:
 1. **No New Sale Created**: Settle payments against the **original completed invoice**. It is strictly prohibited to create a new sale to record an outstanding debt payment.
 2. **Subsequent Payment API**: Payments are added via `POST /api/v1/pos/invoices/{id}/payments` (`AddPaymentToInvoiceCommand`).
-3. **Decoupled Customer Balance (DEC-08)**: Collecting a subsequent payment on an invoice does NOT modify `Customer.OutstandingBalance`. The invoice's `RemainingAmount` belongs strictly to the commercial invoice entity.
+3. **Integrated Customer Balance (Superseding DEC-08)**: Collecting a subsequent payment on an invoice reduces `SalesInvoice.RemainingAmount` and automatically reduces `Customer.OutstandingBalance` by the amount paid. Credit sales checkout automatically increases `Customer.OutstandingBalance` by the unpaid remaining amount.
 4. **Overpayment Rejection**: Backend rejects any payment where $\text{Amount} > \text{RemainingAmount}$ with 400 Bad Request.
 5. **State Transition**: When `RemainingAmount` reaches $0.00$, the invoice automatically transitions to `Paid`.
 

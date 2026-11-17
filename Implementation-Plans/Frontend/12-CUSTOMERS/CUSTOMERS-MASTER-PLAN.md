@@ -29,8 +29,8 @@ graph TD
 
 ### Core Approved Invariants:
 1. **Customer Record Attributes**: Captures Customer Name, unique Phone Number, and `OutstandingBalance`.
-2. **Decoupled Balance Management (DEC-08)**: `Customers.OutstandingBalance` is managed independently through dedicated manual operations. It is **never** automatically increased or decreased when sales invoices are created, partially paid, completed, or settled via subsequent payments.
-3. **Mandatory Audit Reason on Adjustments**: Adjusting a customer balance requires a non-empty `Reason` string, permanently recorded in `CustomerBalanceAdjustments` alongside the authorizing user's ID.
+2. **Integrated Outstanding Balance (Superseding DEC-08)**: `Customers.OutstandingBalance` automatically reflects unpaid amounts from completed sales invoices, subsequent payments, valid returns, cancellations, and separately recorded manual balance adjustments.
+3. **Mandatory Audit Reason on Adjustments**: Adjusting a customer balance manually requires a non-empty `Reason` string, permanently recorded in `CustomerBalanceAdjustments` alongside the authorizing user's ID.
 4. **Fast POS Autocomplete**: Provides high-speed customer lookup via `GET /api/v1/customers/lookup?query=...` for cashier register linking.
 5. **No Marketing or Loyalty Tiers**: The system strictly excludes marketing campaigns, loyalty points, or VIP tiers.
 

@@ -273,7 +273,7 @@ describe('InventoryListComponent', () => {
       fixture.detectChanges();
 
       expect(component.activeStockFilter()).toBe('LOW_STOCK');
-      expect(lowStockButton.textContent).toContain('نشط ✓');
+      expect(lowStockButton.textContent).toContain('نشط');
 
       // Check active pill is rendered
       const pillCloseBtn = compiled.querySelector<HTMLButtonElement>('button[title="إلغاء تصفية الإحصائيات وعرض الكل"]');

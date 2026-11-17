@@ -20,7 +20,7 @@ The system baseline is firmly grounded in 12 authoritative business decisions th
 5. **DEC-05 (Purchase Number Uniqueness)**: Globally unique purchase invoice numbers across all suppliers.
 6. **DEC-06 (Purchase Cancellation vs Deletion)**: Received purchases cannot be deleted (returns 400 Bad Request); must be cancelled by Admin, reversing stock atomically. Draft purchases can be deleted cleanly.
 7. **DEC-07 (Simple Sales Receipt)**: Exactly 9 items: Store Name, Inv Number, Date/Time, Items, Qty, Unit Price, Total, Paid, Remaining. (No cashier, customer, or payment breakdown on simple receipt).
-8. **DEC-08 (Customer Balance Decoupled)**: Kept; managed independently via manual operations; not modified by sales or subsequent payments.
+8. **DEC-08 (Customer Outstanding Balance Integration - SUPERSEDED)**: Officially superseded. Customer `OutstandingBalance` automatically reflects unpaid credit amounts from completed sales invoices, subsequent payments, valid returns, cancellations, and separately recorded manual adjustments.
 9. **DEC-09 (Purchase Permissions & System Roles)**: The system operates with exactly one system role: `Admin`. All authenticated POS sessions hold the `Admin` role and have permission to edit or cancel received purchase invoices. Unauthenticated requests are rejected with `401 Unauthorized`.
 10. **DEC-10 (Barcode Historical Reuse)**: Assigned barcode numbers are permanently reserved; previously used codes are never reassigned. Old codes archived in `BarcodeHistories`.
 11. **DEC-11 (Inventory Initialization)**: Product creation does not create inventory records. First confirmed receiving initializes inventory with received quantity. Negative stock prevented.

@@ -44,7 +44,9 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
         <!-- Header Info & Explanation -->
         <div class="p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] flex items-center justify-between gap-3 flex-wrap">
           <div class="flex items-center gap-2.5">
-            <span class="text-2xl p-2 rounded-xl bg-[#30213D] text-[#F2BE45]">🖨️</span>
+            <div class="w-10 h-10 rounded-xl bg-[#30213D] text-[#F2BE45] flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            </div>
             <div>
               <h3 class="text-sm font-bold text-[#F4EFF8]">تهيئة طابعات نقطة البيع</h3>
               <p class="text-[11px] text-[#B9AFC2]">
@@ -77,9 +79,9 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
               (click)="onRefreshPrinters()"
               [disabled]="isRefreshing()"
               title="تحديث قائمة الطابعات المكتشفة"
-              class="p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] border border-[#453157] transition-all cursor-pointer disabled:opacity-50"
+              class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] border border-[#453157] transition-all cursor-pointer disabled:opacity-50"
             >
-              <span [class.animate-spin]="isRefreshing()">🔄</span>
+              <svg class="w-4 h-4" [class.animate-spin]="isRefreshing()" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
             </button>
           </div>
         </div>
@@ -88,7 +90,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
         @if (setupState() === 'DISCOVERY_ERROR') {
           <div class="p-4 rounded-xl bg-[#7F1D1D]/30 border border-[#EF4444] text-[#FCA5A5] space-y-3">
             <div class="flex items-center gap-2 text-sm font-bold text-red-200">
-              <span>⚠️</span>
+              <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>برنامج QZ Tray غير متصل</span>
             </div>
             <p class="text-xs text-[#FCA5A5] leading-relaxed">
@@ -100,13 +102,13 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
                 id="btn-retry-qz-connection"
                 (click)="onRetryConnection()"
                 [disabled]="isRetrying()"
-                class="px-4 py-2 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white text-xs font-bold transition-all shadow flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                class="min-h-[40px] px-4 py-2 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white text-xs sm:text-sm font-bold transition-all shadow inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 @if (isRetrying()) {
-                  <span class="animate-spin text-sm">⏳</span>
+                  <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                   <span>جاري إعادة المحاولة...</span>
                 } @else {
-                  <span>🔄</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                   <span>إعادة الاتصال والمحاولة</span>
                 }
               </button>
@@ -118,7 +120,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
         @if (setupState() === 'NO_PRINTERS_FOUND') {
           <div class="p-4 rounded-xl bg-[#78350F]/30 border border-[#F59E0B] text-[#FCD34D] space-y-3">
             <div class="flex items-center gap-2 text-sm font-bold text-amber-200">
-              <span>🔍</span>
+              <svg class="w-4 h-4 text-[#F59E0B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
               <span>لم يتم العثور على أي طابعات مثبتة</span>
             </div>
             <p class="text-xs text-[#FCD34D] leading-relaxed">
@@ -130,9 +132,9 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
                 id="btn-refresh-no-printers"
                 (click)="onRefreshPrinters()"
                 [disabled]="isRefreshing()"
-                class="px-4 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#1C1426] text-xs font-bold transition-all shadow flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] text-[#1C1426] text-xs sm:text-sm font-bold transition-all shadow inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <span>🔄</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                 <span>تحديث قائمة الطابعات</span>
               </button>
             </div>
@@ -143,7 +145,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
         @if (setupState() === 'PRINTER_MISSING') {
           <div class="p-4 rounded-xl bg-[#B45309]/20 border border-[#F59E0B] text-[#FDE68A] space-y-2">
             <div class="flex items-center gap-2 text-sm font-bold text-amber-300">
-              <span>⚠️</span>
+              <svg class="w-4 h-4 text-[#F59E0B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <span>تنبيه: طابعة مثبتة مسبقاً غير متصلة</span>
             </div>
             <p class="text-xs leading-relaxed text-[#FDE68A]">
@@ -169,7 +171,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
             >
               <div class="flex items-center justify-between border-b border-[#453157]/40 pb-2">
                 <div class="flex items-center gap-2">
-                  <span class="text-lg">🧾</span>
+                  <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                   <h4 class="font-bold text-[#F4EFF8] text-xs sm:text-sm">طابعة الفواتير (Thermal Receipt 80mm)</h4>
                 </div>
                 <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
@@ -245,7 +247,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
             >
               <div class="flex items-center justify-between border-b border-[#453157]/40 pb-2">
                 <div class="flex items-center gap-2">
-                  <span class="text-lg">🏷️</span>
+                  <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                   <h4 class="font-bold text-[#F4EFF8] text-xs sm:text-sm">طابعة الباركود (Thermal Label)</h4>
                 </div>
                 <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
@@ -321,7 +323,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
           <!-- Confirmation Summary Box -->
           <div class="p-3.5 rounded-xl bg-[#1C1426]/70 border border-[#F2BE45]/30 space-y-2">
             <div class="text-[11px] font-bold text-[#F2BE45] flex items-center gap-1.5">
-              <span>📋</span>
+              <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
               <span>ملخص التعيينات المطلوب تأكيدها:</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -340,7 +342,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
             </div>
             @if (selectedReceiptPrinter() && selectedBarcodePrinter() && selectedReceiptPrinter() === selectedBarcodePrinter()) {
               <div class="text-[11px] text-amber-300 font-semibold flex items-center gap-1 pt-1">
-                <span>ℹ️</span>
+                <svg class="w-3.5 h-3.5 text-amber-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 <span>تنبيه: تم اختيار نفس الطابعة لكلا الدورين (الفواتير والباركود).</span>
               </div>
             }
@@ -353,7 +355,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
         <button
           type="button"
           (click)="onClose()"
-          class="px-4 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-white text-xs font-semibold transition-all border border-[#453157] cursor-pointer"
+          class="min-h-[40px] px-4 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#B9AFC2] hover:text-white text-xs sm:text-sm font-semibold transition-all border border-[#453157] cursor-pointer"
         >
           إلغاء / لاحقاً
         </button>
@@ -363,13 +365,13 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
           id="btn-confirm-save-printers"
           (click)="onSave()"
           [disabled]="!canSave()"
-          class="px-5 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
+          class="min-h-[40px] px-5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold transition-all shadow-md inline-flex items-center gap-2 cursor-pointer"
         >
           @if (isSaving()) {
-            <span class="animate-spin text-sm">⏳</span>
+            <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
             <span>جاري حفظ وتأكيد الإعدادات...</span>
           } @else {
-            <span>💾</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
             <span>حفظ إعدادات الطابعات</span>
           }
         </button>

@@ -1476,5 +1476,84 @@ describe('PosCashierRegisterComponent', () => {
       expect(mockInventoryService.getStockByProductId).toHaveBeenCalledWith(101);
       expect(component.cart().length).toBe(1);
     });
+
+    it('15. Dedicated mobile product cards render all required details and touch controls', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      const mobileCardsContainer = fixture.nativeElement.querySelector('#pos-cart-mobile-cards');
+      expect(mobileCardsContainer).toBeTruthy();
+
+      const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
+      expect(mobileCard).toBeTruthy();
+      expect(mobileCard.textContent).toContain('بودرة خمس خمسات');
+      expect(mobileCard.textContent).toContain('622001');
+      expect(mobileCard.textContent).toContain('المخزون الحالي:');
+      expect(mobileCard.textContent).toContain('25');
+      expect(mobileCard.textContent).toContain('المتبقي بعد البيع:');
+      expect(mobileCard.textContent).toContain('سعر الوحدة:');
+      expect(mobileCard.textContent).toContain('35.00');
+      expect(mobileCard.textContent).toContain('الإجمالي:');
+
+      // Verify touch controls
+      const decBtn = mobileCard.querySelector('.mobile-qty-dec');
+      const incBtn = mobileCard.querySelector('.mobile-qty-inc');
+      const removeBtn = mobileCard.querySelector('.mobile-remove-btn');
+      const qtyInput = mobileCard.querySelector('.mobile-qty-input');
+
+      expect(decBtn).toBeTruthy();
+      expect(incBtn).toBeTruthy();
+      expect(removeBtn).toBeTruthy();
+      expect(qtyInput).toBeTruthy();
+    });
+
+    it('16. Mobile card quantity increment and decrement buttons update totals immediately', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
+      const incBtn: HTMLButtonElement = mobileCard.querySelector('.mobile-qty-inc');
+      const decBtn: HTMLButtonElement = mobileCard.querySelector('.mobile-qty-dec');
+
+      // Tap + button
+      incBtn.click();
+      fixture.detectChanges();
+
+      expect(component.cart()[0].quantity).toBe(2);
+      expect(component.cart()[0].lineTotal).toBe(70);
+      expect(component.grandTotal()).toBe(70);
+
+      // Tap - button
+      decBtn.click();
+      fixture.detectChanges();
+
+      expect(component.cart()[0].quantity).toBe(1);
+      expect(component.cart()[0].lineTotal).toBe(35);
+      expect(component.grandTotal()).toBe(35);
+    });
+
+    it('17. Mobile card remove button removes the item from the cart', () => {
+      component.addProductToCart(prodStock25);
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(1);
+      const removeBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.pos-mobile-card .mobile-remove-btn');
+      expect(removeBtn).toBeTruthy();
+
+      removeBtn.click();
+      fixture.detectChanges();
+
+      expect(component.cart().length).toBe(0);
+      expect(fixture.nativeElement.querySelector('.pos-mobile-card')).toBeNull();
+    });
+
+    it('18. Mobile card renders negative stock shortage warning when expected stock < 0', () => {
+      component.addProductToCart(prodStock5);
+      component.onQuantityInputChange(0, { type: 'change', target: { value: '8' } } as unknown as Event);
+      fixture.detectChanges();
+
+      const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
+      expect(mobileCard.textContent).toContain('تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ 3 قطع.');
+    });
   });
 });

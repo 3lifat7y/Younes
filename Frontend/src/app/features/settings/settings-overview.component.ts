@@ -33,7 +33,7 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
       <!-- Screen Header -->
       <div class="border-b border-[#453157] pb-4">
         <h1 class="text-xl md:text-2xl font-bold text-[#F4EFF8] flex items-center gap-2.5">
-          <span class="text-[#F2BE45]">⚙️</span>
+          <svg class="w-6 h-6 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           <span>إعدادات النظام والأمان</span>
         </h1>
         <p class="text-xs md:text-sm text-[#B9AFC2] mt-1">
@@ -56,10 +56,10 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 </p>
                 <a
                   routerLink="/settings/profile"
-                  class="px-2.5 py-1 rounded-lg bg-[#F2BE45]/15 text-[#F2BE45] hover:bg-[#F2BE45]/25 border border-[#F2BE45]/30 text-[11px] font-semibold transition-colors flex items-center gap-1 cursor-pointer"
+                  class="min-h-[32px] px-3 py-1 rounded-lg bg-[#F2BE45]/15 text-[#F2BE45] hover:bg-[#F2BE45]/25 border border-[#F2BE45]/30 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                   title="تعديل الاسم والبيانات الشخصية"
                 >
-                  <span>✏️</span>
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                   <span>تعديل الاسم والبيانات</span>
                 </a>
               </div>
@@ -100,7 +100,9 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
           <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4">
             <div class="space-y-3">
               <div class="flex items-center gap-3">
-                <span class="text-3xl p-2 rounded-xl bg-[#30213D] text-[#F2BE45]">👤</span>
+                <div class="w-10 h-10 rounded-xl bg-[#30213D] text-[#F2BE45] flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </div>
                 <div>
                   <h2 class="text-base font-bold text-[#F4EFF8]">بيانات المدير العام</h2>
                   <span class="text-[11px] text-[#D99B32] font-semibold">تعديل الاسم المعروض والحساب</span>
@@ -114,10 +116,10 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
             <div class="pt-2">
               <a
                 [routerLink]="['/settings/users', currentUser()?.id || 1, 'edit']"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-black transition-colors shadow-md cursor-pointer"
+                class="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs sm:text-sm font-bold transition-colors shadow-md cursor-pointer"
               >
                 <span>تعديل بيانات المدير العام</span>
-                <span>←</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
               </a>
             </div>
           </div>
@@ -129,7 +131,9 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
             <!-- Header -->
             <div class="flex items-center justify-between gap-3 flex-wrap">
               <div class="flex items-center gap-3">
-                <span class="text-3xl p-2 rounded-xl bg-[#30213D] text-[#F2BE45]">⏱️</span>
+                <div class="w-10 h-10 rounded-xl bg-[#30213D] text-[#F2BE45] flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
                 <div>
                   <h2 class="text-base font-bold text-[#F4EFF8]">مدة القفل التلقائي بعد عدم النشاط</h2>
                   <span class="text-[11px] text-[#D99B32] font-semibold">حماية محطة نقطة البيع</span>
@@ -190,8 +194,8 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 <span class="absolute left-3 text-xs text-[#B9AFC2] pointer-events-none">دقيقة</span>
               </div>
               @if (validationError()) {
-                <p class="validation-error-msg text-[11px] text-[#EF4444] font-medium flex items-center gap-1">
-                  <span>⚠️</span>
+                <p class="validation-error-msg text-[11px] text-[#EF4444] font-medium flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                   <span>{{ validationError() }}</span>
                 </p>
               }
@@ -204,10 +208,10 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
               type="button"
               (click)="saveAutoLockDuration()"
               [disabled]="isSaving() || !!validationError()"
-              class="btn-save-duration w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              class="btn-save-duration w-full sm:w-auto min-h-[40px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
             >
               @if (isSaving()) {
-                <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 <span>جاري الحفظ...</span>
               } @else {
                 <span>حفظ وتفعيل المدة</span>
@@ -221,7 +225,9 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
           <!-- Section Header -->
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#453157]/60 pb-4">
             <div class="flex items-center gap-3">
-              <span class="text-3xl p-2.5 rounded-xl bg-[#30213D] text-[#F2BE45]">🖨️</span>
+              <div class="w-10 h-10 rounded-xl bg-[#30213D] text-[#F2BE45] flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+              </div>
               <div>
                 <h2 class="text-base font-bold text-[#F4EFF8]">إعدادات الطباعة وإدارة الطابعات</h2>
                 <span class="text-[11px] text-[#D99B32] font-semibold">إدارة الاتصال والطباعة المباشرة الصامتة عبر محرك QZ Tray</span>
@@ -252,9 +258,9 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 id="btn-reconnect-qz"
                 (click)="reconnectQz()"
                 [disabled]="qzStatus() === 'connecting'"
-                class="px-3 py-1.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold border border-[#453157] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold border border-[#453157] transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <span>🔄</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                 <span>إعادة الاتصال</span>
               </button>
 
@@ -263,9 +269,9 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 id="btn-refresh-printers"
                 (click)="refreshPrinters()"
                 [disabled]="isRefreshingPrinters()"
-                class="px-3 py-1.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-semibold border border-[#453157] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-semibold border border-[#453157] transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <span>🔍</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <span>تحديث الطابعات</span>
               </button>
 
@@ -273,9 +279,9 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 type="button"
                 id="btn-open-setup-wizard"
                 (click)="openSetupWizard()"
-                class="px-3 py-1.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
               >
-                <span>⚙️</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                 <span>معالج إعداد الطابعات</span>
               </button>
             </div>
@@ -284,7 +290,7 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
           @if (qzStatus() === 'error') {
             <div class="p-3.5 rounded-xl bg-[#7F1D1D]/30 border border-[#EF4444] text-[#FCA5A5] text-xs flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <span class="text-base">⚠️</span>
+                <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 <span>تعذر الاتصال ببرنامج QZ Tray. يرجى التأكد من تشغيل البرنامج على هذا الجهاز ثم النقر على "إعادة الاتصال".</span>
               </div>
             </div>
@@ -296,7 +302,7 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
             <div class="p-4 rounded-xl bg-[#100B18] border border-[#453157] space-y-4">
               <div class="flex items-center justify-between border-b border-[#453157]/40 pb-2">
                 <div class="flex items-center gap-2">
-                  <span class="text-lg">🧾</span>
+                  <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                   <h3 class="font-bold text-[#F4EFF8] text-sm">طابعة الفواتير (Thermal Receipt 80mm)</h3>
                 </div>
                 <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
@@ -364,13 +370,13 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                   id="btn-test-receipt-print"
                   (click)="testReceiptPrint()"
                   [disabled]="isTestingReceipt() || !selectedReceiptPrinter() || qzStatus() !== 'connected'"
-                  class="w-full py-2 px-3 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  class="w-full min-h-[40px] py-2 px-4 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   @if (isTestingReceipt()) {
-                    <span class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                     <span>جاري إرسال الاختبار...</span>
                   } @else {
-                    <span>📄</span>
+                    <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                     <span>اختبار طباعة الفاتورة</span>
                   }
                 </button>
@@ -381,7 +387,7 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
             <div class="p-4 rounded-xl bg-[#100B18] border border-[#453157] space-y-4">
               <div class="flex items-center justify-between border-b border-[#453157]/40 pb-2">
                 <div class="flex items-center gap-2">
-                  <span class="text-lg">🏷️</span>
+                  <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                   <h3 class="font-bold text-[#F4EFF8] text-sm">طابعة الباركود (Thermal Label)</h3>
                 </div>
                 <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
@@ -453,13 +459,13 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                   id="btn-test-barcode-print"
                   (click)="testBarcodePrint()"
                   [disabled]="isTestingBarcode() || !selectedBarcodePrinter() || qzStatus() !== 'connected'"
-                  class="w-full py-2 px-3 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  class="w-full min-h-[40px] py-2 px-4 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   @if (isTestingBarcode()) {
-                    <span class="inline-block w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                     <span>جاري إرسال الاختبار...</span>
                   } @else {
-                    <span>🏷️</span>
+                    <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
                     <span>اختبار طباعة الباركود</span>
                   }
                 </button>
@@ -482,9 +488,9 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 type="button"
                 id="btn-save-printer-settings"
                 (click)="savePrinterSettings()"
-                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+                class="min-h-[40px] inline-flex items-center gap-2 px-6 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-all shadow-md cursor-pointer"
               >
-                <span>💾</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
                 <span>حفظ إعدادات الطباعة</span>
               </button>
             </div>
