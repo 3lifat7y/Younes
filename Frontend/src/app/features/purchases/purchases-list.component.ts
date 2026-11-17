@@ -1,7 +1,7 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -13,6 +13,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component';
+import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.component';
 
 /**
  * Purchases List Component
@@ -34,7 +35,8 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
     BadgeComponent,
     EmptyStateComponent,
     LoadingSpinnerComponent,
-    PurchaseCancelModalComponent
+    PurchaseCancelModalComponent,
+    PurchaseDraftsDrawerComponent
   ],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
@@ -52,18 +54,35 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
           </p>
         </div>
 
-        <app-button
-          variant="primary"
-          size="md"
-          routerLink="/purchases/create"
-        >
-          <div class="flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            <span>تسجيل فاتورة مشتريات جديدة</span>
-          </div>
-        </app-button>
+        <div class="flex items-center gap-2.5 flex-wrap sm:flex-nowrap">
+          @if (draftsCount() > 0) {
+            <button
+              type="button"
+              (click)="showDraftsDrawer.set(true)"
+              class="h-10 px-3.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/60 hover:bg-[#3C2B4D] text-[#F2BE45] text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+              title="عرض واسترجاع مسودات فواتير المشتريات المعلقة"
+            >
+              <span>📁</span>
+              <span>المسودات المعلقة</span>
+              <span class="px-1.5 py-0.2 rounded-full bg-[#F2BE45] text-[#1C1426] text-[10px] font-mono font-bold">
+                {{ draftsCount() }}
+              </span>
+            </button>
+          }
+
+          <app-button
+            variant="primary"
+            size="md"
+            routerLink="/purchases/create"
+          >
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>تسجيل فاتورة مشتريات جديدة</span>
+            </div>
+          </app-button>
+        </div>
       </div>
 
       <!-- Multi-Criteria Filter Bar -->
@@ -496,6 +515,13 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
         (closed)="closeCancelModal()"
         (cancelled)="onInvoiceCancelled($event)"
       />
+
+      <!-- Active Purchase Drafts Drawer -->
+      <app-purchase-drafts-drawer
+        [isOpen]="showDraftsDrawer()"
+        (closed)="showDraftsDrawer.set(false)"
+        (selectDraft)="onSelectDraft($event)"
+      />
     </div>
   `
 })
@@ -503,10 +529,14 @@ export class PurchasesListComponent implements OnInit {
   private readonly purchasesService = inject(PurchasesService);
   private readonly suppliersService = inject(SuppliersService);
   private readonly toastService = inject(ToastService);
+  private readonly router = inject(Router);
 
   readonly purchases = this.purchasesService.purchases;
   readonly isLoading = this.purchasesService.isLoading;
   readonly error = this.purchasesService.error;
+
+  readonly showDraftsDrawer = signal<boolean>(false);
+  readonly draftsCount = computed(() => this.purchases().filter((p) => p.status === 'Draft').length);
 
   readonly suppliersLookup = signal<LookupDto[]>([]);
 
@@ -528,6 +558,11 @@ export class PurchasesListComponent implements OnInit {
   ngOnInit(): void {
     this.loadSuppliers();
     this.loadPurchases();
+  }
+
+  onSelectDraft(id: number): void {
+    this.showDraftsDrawer.set(false);
+    this.router.navigate(['/purchases', id, 'edit']);
   }
 
   loadSuppliers(): void {

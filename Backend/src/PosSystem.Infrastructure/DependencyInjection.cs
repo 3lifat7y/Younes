@@ -186,6 +186,15 @@ public static class DependencyInjection
                         c.Value == Sections.Suppliers ||
                         c.Value == Sections.Purchases ||
                         c.Value == Sections.Products))));
+
+            options.AddPolicy("Query.ProductStock", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Inventory ||
+                        c.Value == Sections.Sales ||
+                        c.Value == Sections.Products ||
+                        c.Value == Sections.Purchases))));
         });
 
         return services;

@@ -16,6 +16,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, combineLatest } from 'rxjs';
 import { PosService } from '../../core/services/pos.service';
 import { ProductsService } from '../../core/services/products.service';
+import { InventoryService } from '../../core/services/inventory.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { PwaService } from '../../core/services/pwa.service';
@@ -372,6 +373,35 @@ export interface LookupProductDisplay {
                             @if (item.barcodeNumber) {
                               <p class="text-[10px] text-[#D99B32] font-mono">{{ item.barcodeNumber }}</p>
                             }
+
+                            <!-- Real-Time Stock Status & Expected Remaining Calculation -->
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] select-none">
+                              <span class="text-[#B9AFC2]">
+                                المخزون الحالي: <strong class="font-mono text-[#F4EFF8]">{{ item.availableStock ?? 0 }}</strong>
+                              </span>
+                              <span class="text-[#453157] font-bold">|</span>
+                              <span class="text-[#B9AFC2]">
+                                كمية البيع: <strong class="font-mono text-[#F2BE45]">{{ item.quantity }}</strong>
+                              </span>
+                              <span class="text-[#453157] font-bold">|</span>
+                              <span [ngClass]="getExpectedStock(item) < 0 ? 'text-[#EF4444]' : 'text-[#4ADE80]'">
+                                المتبقي بعد البيع:
+                                <strong
+                                  class="font-mono px-1.5 py-0.5 rounded text-xs"
+                                  [ngClass]="getExpectedStock(item) < 0 ? 'bg-[#7F1D1D]/60 text-[#FCA5A5] border border-[#EF4444]/60' : 'bg-[#14532D]/40 text-[#86EFAC] border border-[#22C55E]/40'"
+                                >
+                                  {{ getExpectedStock(item) }}
+                                </strong>
+                              </span>
+                            </div>
+
+                            <!-- Negative Stock Warning (Critical Business Rule) -->
+                            @if (getExpectedStock(item) < 0) {
+                              <div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#7F1D1D]/40 border border-[#EF4444]/50 text-[#FCA5A5] text-[10px] font-semibold animate-pulse">
+                                <span>⚠️</span>
+                                <span>تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ {{ getShortageQuantity(item) }} قطع.</span>
+                              </div>
+                            }
                           </td>
                           <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F4EFF8]">
                             {{ item.sellingPrice | number:'1.2-2' }}
@@ -391,6 +421,7 @@ export interface LookupProductDisplay {
                                 type="number"
                                 min="1"
                                 [value]="item.quantity"
+                                (input)="onQuantityInputChange(idx, $event)"
                                 (change)="onQuantityInputChange(idx, $event)"
                                 class="w-12 text-center bg-transparent text-[#F2BE45] font-bold font-mono text-xs focus:outline-none"
                               />
@@ -729,11 +760,14 @@ export interface LookupProductDisplay {
 export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private readonly posService = inject(PosService);
   private readonly productsService = inject(ProductsService);
+  private readonly inventoryService = inject(InventoryService);
   private readonly toastService = inject(ToastService);
   private readonly sessionRestoration = inject(SessionRestorationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly pwaService = inject(PwaService);
+
+  private readonly productStockCache = new Map<number, number>();
 
   private routeSubscription?: Subscription;
   readonly isLoadingDraft = signal<boolean>(false);
@@ -834,6 +868,57 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
     return false;
   });
+
+  /**
+   * Calculate expected remaining stock after completing the current invoice.
+   * Expected Remaining Stock = Current Available Stock - Current Invoice Quantity
+   */
+  getExpectedStock(item: CartLineItem): number {
+    const currentStock = typeof item.availableStock === 'number' ? item.availableStock : 0;
+    const qty = typeof item.quantity === 'number' && !isNaN(item.quantity) && item.quantity > 0 ? item.quantity : 0;
+    return currentStock - qty;
+  }
+
+  /**
+   * Calculate shortage quantity when expected remaining stock drops below zero.
+   */
+  getShortageQuantity(item: CartLineItem): number {
+    const expected = this.getExpectedStock(item);
+    return expected < 0 ? Math.abs(expected) : 0;
+  }
+
+  /**
+   * Fetches and updates physical stock for a specific product ID.
+   * Reuses existing inventory API endpoint (/api/v1/inventory/by-product/{id}).
+   * Unreceived catalog products (DEC-11 404) are treated as 0 physical stock.
+   */
+  fetchStockForProduct(productId: number): void {
+    if (this.productStockCache.has(productId)) {
+      const cachedStock = this.productStockCache.get(productId)!;
+      this.updateCartItemStock(productId, cachedStock);
+      return;
+    }
+
+    this.inventoryService.getStockByProductId(productId).subscribe({
+      next: (stock) => {
+        const qty = stock.availableQuantity;
+        this.productStockCache.set(productId, qty);
+        this.updateCartItemStock(productId, qty);
+      },
+      error: () => {
+        this.productStockCache.set(productId, 0);
+        this.updateCartItemStock(productId, 0);
+      }
+    });
+  }
+
+  private updateCartItemStock(productId: number, stock: number): void {
+    this.cart.update((items) =>
+      items.map((item) =>
+        item.productId === productId ? { ...item, availableStock: stock } : item
+      )
+    );
+  }
 
   constructor() {
     effect(() => {
@@ -1156,17 +1241,23 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       });
       this.toastService.showInfo(`تمت زيادة كمية "${name}" في السلة (${this.cart()[existingIndex].quantity})`);
     } else {
-      // Append new line with unit selling price
+      // Append new line with unit selling price and initial stock
+      const initialStock = this.productStockCache.get(id);
       const newLine: CartLineItem = {
         productId: id,
         productName: name,
         barcodeNumber: barcode,
         sellingPrice: price,
         quantity: 1,
-        lineTotal: price
+        lineTotal: price,
+        availableStock: initialStock
       };
       this.cart.update((items) => [newLine, ...items]);
       this.toastService.showSuccess(`تمت إضافة "${name}" إلى السلة`);
+
+      if (initialStock === undefined) {
+        this.fetchStockForProduct(id);
+      }
     }
 
     this.playChirpSound();
@@ -1203,15 +1294,15 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.clearCompletedSaleStateIfAny();
     const input = event.target as HTMLInputElement;
     const qty = parseInt(input.value, 10);
-    if (isNaN(qty) || qty <= 0) {
-      this.removeCartItem(index);
-    } else {
+    if (!isNaN(qty) && qty > 0) {
       this.cart.update((items) => {
         const copy = [...items];
         const item = copy[index];
         copy[index] = { ...item, quantity: qty, lineTotal: qty * item.sellingPrice };
         return copy;
       });
+    } else if (event.type === 'change') {
+      this.removeCartItem(index);
     }
   }
 
@@ -1365,10 +1456,16 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
           barcodeNumber: i.barcodeNumber || null,
           sellingPrice: i.sellingPricePerUnit,
           quantity: i.quantitySold,
-          lineTotal: i.lineTotal
+          lineTotal: i.lineTotal,
+          availableStock: this.productStockCache.get(i.productId)
         }));
 
         this.cart.set(lines);
+        for (const item of lines) {
+          if (item.availableStock === undefined) {
+            this.fetchStockForProduct(item.productId);
+          }
+        }
         this.setFullCash();
         this.posMode.set('Invoice');
         this.closeDraftsDrawer();
@@ -1591,6 +1688,11 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     if (temp && Array.isArray(temp.cart) && temp.cart.length > 0) {
       this.posMode.set('Invoice');
       this.cart.set(temp.cart);
+      for (const item of temp.cart) {
+        if (typeof item.availableStock !== 'number') {
+          this.fetchStockForProduct(item.productId);
+        }
+      }
       if (temp.customer) {
         this.selectedCustomer.set(temp.customer);
       }

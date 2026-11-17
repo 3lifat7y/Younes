@@ -68,6 +68,26 @@ export interface UpdatePurchaseInvoiceRequest {
   supplierId: number;
   invoiceDate: string;
   items: PurchaseItemInputDto[];
+  invoiceNumber?: string;
+}
+
+export interface PurchaseDraftLineItem {
+  productId: number;
+  productName: string;
+  barcodeNumber: string | null;
+  quantity: number | null;
+  actualPurchasePricePerUnit: number;
+  lineTotal: number;
+}
+
+export interface PurchaseDraftSnapshot {
+  draftId: number | null;
+  invoiceNumber: string;
+  supplierId: number | null;
+  invoiceDate: string;
+  items: PurchaseDraftLineItem[];
+  savedAtUtc: string;
+  version: number;
 }
 
 export interface CancelPurchaseInvoiceRequest {

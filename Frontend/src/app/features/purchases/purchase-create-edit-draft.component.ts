@@ -1,8 +1,9 @@
 import { Component, inject, OnInit, signal, computed, ViewChildren, ViewChild, QueryList, ElementRef, ChangeDetectorRef, HostListener } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PurchasesService } from '../../core/services/purchases.service';
+import { PurchaseDraftService } from '../../core/services/purchase-draft.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -12,11 +13,13 @@ import {
   CreatePurchaseInvoiceRequest,
   UpdatePurchaseInvoiceRequest,
   PurchaseInvoiceDto,
-  PurchaseItemInputDto
+  PurchaseItemInputDto,
+  PurchaseDraftSnapshot
 } from '../../core/models/purchase.models';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
 import { ProductSearchComponent, ProductSelectEvent } from '../../shared/components/product-search/product-search.component';
+import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.component';
 
 export type PurchaseWorkflowState =
   | 'READY_FOR_BARCODE'
@@ -47,11 +50,13 @@ interface LineItemView {
   imports: [
     CommonModule,
     DecimalPipe,
+    DatePipe,
     ReactiveFormsModule,
     RouterLink,
     ButtonComponent,
     LoadingSpinnerComponent,
-    ProductSearchComponent
+    ProductSearchComponent,
+    PurchaseDraftsDrawerComponent
   ],
   template: `
     <div class="max-w-5xl mx-auto space-y-6 select-none" dir="rtl">
@@ -72,14 +77,94 @@ interface LineItemView {
           </h1>
         </div>
 
-        <app-button
-          variant="secondary"
-          size="sm"
-          routerLink="/purchases"
-        >
-          العودة للقائمة
-        </app-button>
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            (click)="showDraftsDrawer.set(true)"
+            class="h-9 px-3 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-[#F2BE45] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            title="عرض واسترجاع مسودات فواتير المشتريات المعلقة"
+          >
+            <span>📁</span>
+            <span>المسودات المعلقة</span>
+            @if (serverDraftsCount() > 0) {
+              <span class="px-1.5 py-0.2 rounded-full bg-[#F2BE45] text-[#1C1426] text-[10px] font-bold">
+                {{ serverDraftsCount() }}
+              </span>
+            }
+          </button>
+
+          <app-button
+            variant="secondary"
+            size="sm"
+            routerLink="/purchases"
+          >
+            العودة للقائمة
+          </app-button>
+        </div>
       </div>
+
+      <!-- Resume Active Draft Prompt Banner -->
+      @if (hasActiveResumableDraft() && !isEditMode()) {
+        <div class="p-4 rounded-2xl bg-[#30213D] border-2 border-[#F2BE45] text-xs text-[#F4EFF8] shadow-2xl flex flex-col md:flex-row md:items-center md:justify-between gap-4 animate-fade-in">
+          <div class="flex items-start md:items-center gap-3">
+            <span class="text-2xl p-2 rounded-xl bg-[#F2BE45]/20 text-[#F2BE45] flex-shrink-0">📋</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-[#F2BE45] text-sm md:text-base">تم العثور على فاتورة مشتريات غير مكتملة</span>
+                @if (activeResumableSnapshot()?.invoiceNumber) {
+                  <span class="px-2 py-0.5 rounded bg-[#1C1426] font-mono text-[#F4EFF8] text-xs border border-[#453157]">
+                    {{ activeResumableSnapshot()?.invoiceNumber }}
+                  </span>
+                }
+              </div>
+              <p class="text-xs text-[#B9AFC2] mt-1">
+                تتضمن المسودة <strong class="text-[#F2BE45]">{{ activeResumableSnapshot()?.items?.length || 0 }}</strong> أصناف مسجلة مسبقاً يمكنك استكمالها أو البدء بفاتورة جديدة.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-end flex-shrink-0">
+            <button
+              type="button"
+              (click)="resumeActiveDraft()"
+              class="h-10 px-4 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+            >
+              <span>استكمال الفاتورة</span>
+              <span>←</span>
+            </button>
+            <button
+              type="button"
+              (click)="discardDraftAndStartNew()"
+              class="h-10 px-3.5 rounded-xl bg-[#1C1426] border border-[#453157] hover:bg-[#251A30] text-[#B9AFC2] hover:text-[#F4EFF8] text-xs font-medium transition-colors cursor-pointer"
+            >
+              بدء فاتورة جديدة
+            </button>
+            <button
+              type="button"
+              (click)="showDraftsDrawer.set(true)"
+              class="h-10 px-3.5 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/60 text-[#F2BE45] text-xs font-medium transition-colors cursor-pointer"
+            >
+              كافة المسودات
+            </button>
+          </div>
+        </div>
+      } @else if (hasServerDraftsAvailable() && !isEditMode() && lineItems().length === 0) {
+        <div class="p-3.5 rounded-xl bg-[#1E1B4B]/60 border border-[#4338CA]/60 text-xs text-[#C7D2FE] flex items-center justify-between gap-3 shadow-md animate-fade-in">
+          <div class="flex items-center gap-2.5">
+            <span class="text-lg">📁</span>
+            <span>
+              توجد <strong class="text-[#F2BE45] font-bold">{{ serverDraftsCount() }}</strong> مسودات فواتير مشتريات معلقة يمكنك استكمالها.
+            </span>
+          </div>
+          <button
+            type="button"
+            (click)="showDraftsDrawer.set(true)"
+            class="px-3 py-1.5 rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white text-xs font-bold transition-colors cursor-pointer"
+          >
+            استعراض المسودات
+          </button>
+        </div>
+      }
 
       <!-- Invariant Info Banners -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -125,10 +210,42 @@ interface LineItemView {
 
         <!-- Invoice Header Metadata Form Card -->
         <div class="rounded-2xl bg-[#1C1426] border border-[#453157] p-6 shadow-xl space-y-4">
-          <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2 border-b border-[#453157] pb-3">
-            
-            <span>بيانات الفاتورة والمورد</span>
-          </h2>
+          <div class="flex items-center justify-between border-b border-[#453157] pb-3">
+            <h2 class="text-sm font-bold text-[#F4EFF8] flex items-center gap-2">
+              <span>بيانات الفاتورة والمورد</span>
+            </h2>
+
+            <!-- Auto-Save Status Indicator -->
+            <div class="flex items-center gap-2 text-xs">
+              @switch (autoSaveStatus()) {
+                @case ('SAVING') {
+                  <span class="flex items-center gap-1.5 text-[#F2BE45] font-medium animate-pulse">
+                    <span class="inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+                    <span>جاري الحفظ التلقائي...</span>
+                  </span>
+                }
+                @case ('SAVED') {
+                  <span class="flex items-center gap-1 text-[#86EFAC] font-medium">
+                    <span>✓</span>
+                    <span>تم الحفظ تلقائياً {{ lastSavedAt() | date:'HH:mm:ss' }}</span>
+                  </span>
+                }
+                @case ('LOCAL_ONLY') {
+                  <span class="flex items-center gap-1 text-[#A5B4FC]">
+                    <span>💾</span>
+                    <span>محفوظة محلياً (اختر المورد للحفظ على السيرفر)</span>
+                  </span>
+                }
+                @case ('ERROR') {
+                  <span class="flex items-center gap-1.5 text-[#F87171] font-medium">
+                    <span>⚠️</span>
+                    <span class="truncate max-w-xs">{{ saveError() }}</span>
+                    <button type="button" (click)="retryAutoSave()" class="underline text-white font-bold ml-1 cursor-pointer">إعادة المحاولة</button>
+                  </span>
+                }
+              }
+            </div>
+          </div>
 
           <form [formGroup]="purchaseForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <!-- Invoice Number -->
@@ -517,8 +634,9 @@ interface LineItemView {
             <button
               type="button"
               (click)="saveInvoice(false)"
-              [disabled]="isSaveDisabled()"
+              [disabled]="isSaveDraftDisabled()"
               class="w-full sm:w-auto h-10 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#EA580C] hover:bg-[#C2410C] active:bg-[#9A3412] disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+              title="حفظ كافة البيانات والأصناف كمسودة واستكمال التعديل لاحقاً"
             >
               @if (isSubmitting() && !confirmingAfterSave()) {
                 <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
@@ -532,7 +650,7 @@ interface LineItemView {
             <button
               type="button"
               (click)="saveInvoice(true)"
-              [disabled]="isSaveDisabled()"
+              [disabled]="isConfirmReceivingDisabled()"
               class="w-full sm:w-auto h-10 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#15803D] hover:bg-[#166534] active:bg-[#14532D] border border-[#22C55E]/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
             >
               @if (isSubmitting() && confirmingAfterSave()) {
@@ -545,11 +663,19 @@ interface LineItemView {
           </div>
         </div>
       }
+
+      <!-- Active Purchase Drafts Drawer -->
+      <app-purchase-drafts-drawer
+        [isOpen]="showDraftsDrawer()"
+        (closed)="showDraftsDrawer.set(false)"
+        (selectDraft)="onSelectDraftFromDrawer($event)"
+      />
     </div>
   `
 })
 export class PurchaseCreateEditDraftComponent implements OnInit {
   private readonly purchasesService = inject(PurchasesService);
+  private readonly purchaseDraftService = inject(PurchaseDraftService);
   private readonly suppliersService = inject(SuppliersService);
   private readonly productsService = inject(ProductsService);
   private readonly toastService = inject(ToastService);
@@ -563,6 +689,17 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
   readonly isSubmitting = signal<boolean>(false);
   readonly confirmingAfterSave = signal<boolean>(false);
   readonly conflictError = signal<string | null>(null);
+
+  readonly showDraftsDrawer = signal<boolean>(false);
+  readonly hasActiveResumableDraft = signal<boolean>(false);
+  readonly hasServerDraftsAvailable = signal<boolean>(false);
+  readonly serverDraftsCount = signal<number>(0);
+  readonly activeResumableSnapshot = signal<PurchaseDraftSnapshot | null>(null);
+
+  readonly autoSaveStatus = this.purchaseDraftService.autoSaveStatus;
+  readonly isAutoSaving = this.purchaseDraftService.isAutoSaving;
+  readonly lastSavedAt = this.purchaseDraftService.lastSavedAt;
+  readonly saveError = this.purchaseDraftService.saveError;
 
   readonly suppliersLookup = signal<LookupDto[]>([]);
   readonly lineItems = signal<LineItemView[]>([]);
@@ -599,13 +736,43 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
     this.checkViewport();
     this.loadSuppliers();
 
+    // Hook auto-save router sync callback
+    this.purchaseDraftService.setOnDraftCreated((created) => {
+      this.isEditMode.set(true);
+      this.editingInvoiceId.set(created.id);
+      this.router.navigate(['/purchases', created.id, 'edit'], { replaceUrl: true });
+    });
+
+    // Listen to form value changes for auto-save
+    this.purchaseForm.valueChanges.subscribe(() => {
+      this.triggerAutoSave();
+    });
+
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) {
       const id = parseInt(idParam, 10);
       if (!isNaN(id)) {
         this.isEditMode.set(true);
         this.editingInvoiceId.set(id);
+        this.purchaseDraftService.setActiveDraft(id);
         this.loadInvoiceForEdit(id);
+      }
+    } else {
+      // Check for active local draft snapshot
+      if (this.purchaseDraftService.hasResumableDraft()) {
+        const snap = this.purchaseDraftService.getWorkingSnapshot();
+        this.activeResumableSnapshot.set(snap);
+        this.hasActiveResumableDraft.set(true);
+      } else {
+        // Query backend for open drafts
+        this.purchaseDraftService.getOpenDrafts().subscribe({
+          next: (drafts) => {
+            if (drafts.length > 0) {
+              this.serverDraftsCount.set(drafts.length);
+              this.hasServerDraftsAvailable.set(true);
+            }
+          }
+        });
       }
     }
   }
@@ -661,6 +828,20 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
         this.lineItems.set(lines);
         this.pendingQuantityProductId.set(null);
         this.workflowState.set('READY_FOR_BARCODE');
+
+        // Sync with draft service
+        if (invoice.status === 'Draft') {
+          this.purchaseDraftService.setActiveDraft(invoice.id, invoice.invoiceNumber);
+          this.purchaseDraftService.saveWorkingSnapshotLocally({
+            draftId: invoice.id,
+            invoiceNumber: invoice.invoiceNumber,
+            supplierId: invoice.supplierId,
+            invoiceDate: invoice.invoiceDate.substring(0, 10),
+            items: lines.map((it) => ({ ...it })),
+            savedAtUtc: new Date().toISOString(),
+            version: 1
+          });
+        }
       },
       error: (err) => {
         this.isLoadingDetails.set(false);
@@ -669,6 +850,80 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
         this.router.navigate(['/purchases']);
       }
     });
+  }
+
+  resumeActiveDraft(): void {
+    const snap = this.purchaseDraftService.getWorkingSnapshot();
+    if (!snap) return;
+
+    if (snap.draftId) {
+      this.isEditMode.set(true);
+      this.editingInvoiceId.set(snap.draftId);
+      this.router.navigate(['/purchases', snap.draftId, 'edit'], { replaceUrl: true });
+    }
+
+    this.purchaseForm.patchValue({
+      invoiceNumber: snap.invoiceNumber || '',
+      supplierId: snap.supplierId ?? null,
+      invoiceDate: snap.invoiceDate || new Date().toISOString().substring(0, 10)
+    });
+
+    const lines: LineItemView[] = snap.items.map((it) => ({
+      productId: it.productId,
+      productName: it.productName,
+      barcodeNumber: it.barcodeNumber,
+      quantity: it.quantity,
+      actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+      lineTotal: it.lineTotal
+    }));
+
+    this.lineItems.set(lines);
+    this.hasActiveResumableDraft.set(false);
+    this.toastService.showSuccess('تم استكمال مسودة الفاتورة بنجاح');
+  }
+
+  discardDraftAndStartNew(): void {
+    this.purchaseDraftService.clearWorkingDraft();
+    this.hasActiveResumableDraft.set(false);
+    this.hasServerDraftsAvailable.set(false);
+    this.activeResumableSnapshot.set(null);
+    this.lineItems.set([]);
+    this.purchaseForm.reset({
+      invoiceNumber: '',
+      supplierId: null,
+      invoiceDate: new Date().toISOString().substring(0, 10)
+    });
+    this.isEditMode.set(false);
+    this.editingInvoiceId.set(null);
+    this.toastService.showInfo('تم بدء فاتورة مشتريات جديدة فارغة');
+  }
+
+  onSelectDraftFromDrawer(id: number): void {
+    this.showDraftsDrawer.set(false);
+    this.router.navigate(['/purchases', id, 'edit']);
+  }
+
+  retryAutoSave(): void {
+    this.triggerAutoSave();
+  }
+
+  triggerAutoSave(): void {
+    if (this.isLoadingDetails()) return;
+    const formRaw = this.purchaseForm.getRawValue();
+    this.purchaseDraftService.notifyChange(
+      this.editingInvoiceId(),
+      formRaw.invoiceNumber,
+      formRaw.supplierId,
+      formRaw.invoiceDate,
+      this.lineItems().map((it) => ({
+        productId: it.productId,
+        productName: it.productName,
+        barcodeNumber: it.barcodeNumber,
+        quantity: it.quantity,
+        actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+        lineTotal: it.lineTotal
+      }))
+    );
   }
 
   onScannerInputChange(event: Event): void {
@@ -717,6 +972,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
     this.pendingQuantityProductId.set(null);
     this.workflowState.set('READY_FOR_NEXT_PRODUCT');
     this.toastService.showSuccess(`تم تأكيد كمية "${item.productName}" (${item.quantity}) بنجاح`);
+    this.triggerAutoSave();
 
     // On desktop: return focus to barcode input for next scan
     // On mobile: avoid aggressive auto-focus to prevent unexpected keyboard flash; cashier uses touch action "مسح منتج جديد"
@@ -835,6 +1091,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
 
     this.scannerInput.set('');
     this.searchResults.set([]);
+    this.triggerAutoSave();
   }
 
   focusQuantityInput(productId: number): void {
@@ -903,6 +1160,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
       };
       return copy;
     });
+    this.triggerAutoSave();
   }
 
   updateActualPrice(target: number, event: Event): void {
@@ -924,6 +1182,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
       };
       return copy;
     });
+    this.triggerAutoSave();
   }
 
   removeLineItem(target: number): void {
@@ -943,20 +1202,58 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
         this.focusBarcodeInput();
       }
     }
+    this.triggerAutoSave();
   }
 
   isSaveDisabled(): boolean {
+    return this.isConfirmReceivingDisabled();
+  }
+
+  isConfirmReceivingDisabled(): boolean {
     const hasInvalidQuantity = this.lineItems().some((it) => this.isQuantityInvalid(it.quantity));
     const isWaiting = this.pendingQuantityProductId() !== null;
     return this.purchaseForm.invalid || this.lineItems().length === 0 || hasInvalidQuantity || isWaiting || this.isSubmitting();
   }
 
+  isSaveDraftDisabled(): boolean {
+    const hasInvalidQuantity = this.lineItems().some((it) => this.isQuantityInvalid(it.quantity));
+    return this.lineItems().length === 0 || hasInvalidQuantity || this.isSubmitting();
+  }
+
   saveInvoice(confirmReceivingDirectly: boolean): void {
-    if (this.isSaveDisabled()) {
-      if (this.lineItems().some((it) => this.isQuantityInvalid(it.quantity))) {
-        this.toastService.showError('يرجى إدخال كميات صحيحة أكبر من صفر لجميع الأصناف قبل الحفظ');
+    if (confirmReceivingDirectly) {
+      if (this.isConfirmReceivingDisabled()) {
+        if (this.purchaseForm.get('supplierId')?.invalid) {
+          this.toastService.showError('يرجى تحديد المورد قبل تأكيد الاستلام');
+          this.purchaseForm.get('supplierId')?.markAsTouched();
+        } else if (this.purchaseForm.get('invoiceNumber')?.invalid) {
+          this.toastService.showError('يرجى إدخال رقم فاتورة المورد قبل تأكيد الاستلام');
+          this.purchaseForm.get('invoiceNumber')?.markAsTouched();
+        } else if (this.lineItems().some((it) => this.isQuantityInvalid(it.quantity))) {
+          this.toastService.showError('يرجى إدخال كميات صحيحة أكبر من صفر لجميع الأصناف قبل الاستلام');
+        }
+        return;
       }
-      return;
+    } else {
+      if (this.isSaveDraftDisabled()) {
+        if (this.lineItems().some((it) => this.isQuantityInvalid(it.quantity))) {
+          this.toastService.showError('يرجى إدخال كميات صحيحة أكبر من صفر لجميع الأصناف قبل الحفظ كمسودة');
+        }
+        return;
+      }
+
+      if (!this.purchaseForm.get('supplierId')?.value) {
+        this.toastService.showError('يرجى تحديد الشركة الموردة لحفظ المسودة على السيرفر');
+        this.purchaseForm.get('supplierId')?.markAsTouched();
+        return;
+      }
+
+      // If user clicked Save as Draft without an invoice number, auto-generate a draft reference
+      const currentInvoiceNumber = this.purchaseForm.get('invoiceNumber')?.value?.trim();
+      if (!currentInvoiceNumber) {
+        const autoDraftNumber = `DFT-${Date.now().toString().slice(-6)}`;
+        this.purchaseForm.patchValue({ invoiceNumber: autoDraftNumber });
+      }
     }
 
     this.isSubmitting.set(true);
@@ -975,7 +1272,8 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
       const updateReq: UpdatePurchaseInvoiceRequest = {
         supplierId: formRaw.supplierId,
         invoiceDate: new Date(formRaw.invoiceDate).toISOString(),
-        items: itemsPayload
+        items: itemsPayload,
+        invoiceNumber: formRaw.invoiceNumber.trim()
       };
 
       this.purchasesService.updatePurchase(invoiceId, updateReq).subscribe({
@@ -984,8 +1282,8 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
             this.confirmReceivingAfterSave(invoiceId, updatedInvoice.invoiceNumber);
           } else {
             this.isSubmitting.set(false);
-            this.toastService.showSuccess(`تم حفظ تعديلات الفاتورة ${updatedInvoice.invoiceNumber} بنجاح`);
-            this.router.navigate(['/purchases', invoiceId]);
+            this.purchaseDraftService.setActiveDraft(invoiceId, updatedInvoice.invoiceNumber);
+            this.toastService.showSuccess(`تم حفظ مسودة الفاتورة ${updatedInvoice.invoiceNumber} بنجاح`);
           }
         },
         error: (err) => this.handleSaveError(err)
@@ -1004,8 +1302,11 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
             this.confirmReceivingAfterSave(createdInvoice.id, createdInvoice.invoiceNumber);
           } else {
             this.isSubmitting.set(false);
+            this.isEditMode.set(true);
+            this.editingInvoiceId.set(createdInvoice.id);
+            this.purchaseDraftService.setActiveDraft(createdInvoice.id, createdInvoice.invoiceNumber);
+            this.router.navigate(['/purchases', createdInvoice.id, 'edit'], { replaceUrl: true });
             this.toastService.showSuccess(`تم حفظ مسودة الفاتورة ${createdInvoice.invoiceNumber} بنجاح`);
-            this.router.navigate(['/purchases']);
           }
         },
         error: (err) => this.handleSaveError(err)
@@ -1017,6 +1318,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit {
     this.purchasesService.confirmReceiving(invoiceId).subscribe({
       next: () => {
         this.isSubmitting.set(false);
+        this.purchaseDraftService.clearWorkingDraft();
         this.toastService.showSuccess(
           `تم إنشاء الفاتورة ${invoiceNumber} وتأكيد استلامها وإيداع كمياتها في المخزن الفعلي بنجاح (DEC-11)`
         );

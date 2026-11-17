@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PurchaseCreateEditDraftComponent } from './purchase-create-edit-draft.component';
 import { PurchasesService } from '../../core/services/purchases.service';
+import { PurchaseDraftService } from '../../core/services/purchase-draft.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -13,6 +14,7 @@ describe('PurchaseCreateEditDraftComponent', () => {
   let component: PurchaseCreateEditDraftComponent;
   let fixture: ComponentFixture<PurchaseCreateEditDraftComponent>;
   let purchasesServiceSpy: jasmine.SpyObj<PurchasesService>;
+  let purchaseDraftService: PurchaseDraftService;
   let suppliersServiceSpy: jasmine.SpyObj<SuppliersService>;
   let productsServiceSpy: jasmine.SpyObj<ProductsService>;
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
@@ -62,16 +64,21 @@ describe('PurchaseCreateEditDraftComponent', () => {
 
   beforeEach(async () => {
     purchasesServiceSpy = jasmine.createSpyObj('PurchasesService', [
+      'getPurchases',
       'createPurchase',
       'updatePurchase',
       'getPurchaseById',
       'confirmReceiving'
     ]);
+    purchasesServiceSpy.getPurchases.and.returnValue(of([]));
     suppliersServiceSpy = jasmine.createSpyObj('SuppliersService', ['getLookup']);
     suppliersServiceSpy.getLookup.and.returnValue(of([{ id: 5, name: 'شركة الأمل' }]));
 
     productsServiceSpy = jasmine.createSpyObj('ProductsService', ['getProducts']);
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showInfo', 'showError']);
+
+    localStorage.clear();
+    sessionStorage.clear();
 
     await TestBed.configureTestingModule({
       imports: [PurchaseCreateEditDraftComponent],
@@ -85,12 +92,18 @@ describe('PurchaseCreateEditDraftComponent', () => {
     }).compileComponents();
 
     router = TestBed.inject(Router);
+    purchaseDraftService = TestBed.inject(PurchaseDraftService);
     spyOn(router, 'navigate');
 
     fixture = TestBed.createComponent(PurchaseCreateEditDraftComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
     component.isMobile.set(false);
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
   describe('Form Initialization & Baseline', () => {
@@ -392,7 +405,7 @@ describe('PurchaseCreateEditDraftComponent', () => {
 
       expect(purchasesServiceSpy.createPurchase).toHaveBeenCalled();
       expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
-      expect(router.navigate).toHaveBeenCalledWith(['/purchases']);
+      expect(router.navigate).toHaveBeenCalledWith(['/purchases', 99, 'edit'], { replaceUrl: true });
     });
   });
 
@@ -636,6 +649,264 @@ describe('PurchaseCreateEditDraftComponent', () => {
       expect(card.querySelector('input[type="number"][step="0.01"]')).toBeTruthy();
       expect(card.querySelector('button[title="حذف هذا الصنف من الفاتورة"]')).toBeTruthy();
       expect(card.querySelector('.mobile-confirm-qty-btn')).toBeTruthy();
+    });
+  });
+
+  describe('Draft Persistence, Auto-Save, and Resume Workflow', () => {
+    it('Draft 1: Detects active draft snapshot on init and displays the resume prompt banner', () => {
+      purchaseDraftService.saveWorkingSnapshotLocally({
+        draftId: 42,
+        invoiceNumber: 'DFT-TEST-001',
+        supplierId: 5,
+        invoiceDate: '2026-11-17',
+        items: [
+          {
+            productId: 1,
+            productName: 'عطر رويال عود 100مل',
+            barcodeNumber: '100001',
+            quantity: 3,
+            actualPurchasePricePerUnit: 500,
+            lineTotal: 1500
+          }
+        ],
+        savedAtUtc: new Date().toISOString(),
+        version: 1
+      });
+
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      expect(component.hasActiveResumableDraft()).toBeTrue();
+      expect(component.activeResumableSnapshot()?.invoiceNumber).toBe('DFT-TEST-001');
+
+      const banner = fixture.nativeElement.querySelector('.animate-fade-in');
+      expect(banner).toBeTruthy();
+      expect(banner.textContent).toContain('تم العثور على فاتورة مشتريات غير مكتملة');
+      expect(banner.textContent).toContain('DFT-TEST-001');
+    });
+
+    it('Draft 2: Clicking "استكمال الفاتورة" restores products, quantities, prices, supplier, and invoice number', () => {
+      purchaseDraftService.saveWorkingSnapshotLocally({
+        draftId: 42,
+        invoiceNumber: 'DFT-TEST-001',
+        supplierId: 5,
+        invoiceDate: '2026-11-17',
+        items: [
+          {
+            productId: 1,
+            productName: 'عطر رويال عود 100مل',
+            barcodeNumber: '100001',
+            quantity: 3,
+            actualPurchasePricePerUnit: 500,
+            lineTotal: 1500
+          },
+          {
+            productId: 2,
+            productName: 'مسك الختام 50مل',
+            barcodeNumber: '100002',
+            quantity: 2,
+            actualPurchasePricePerUnit: 250,
+            lineTotal: 500
+          }
+        ],
+        savedAtUtc: new Date().toISOString(),
+        version: 1
+      });
+
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      component.resumeActiveDraft();
+      fixture.detectChanges();
+
+      expect(component.hasActiveResumableDraft()).toBeFalse();
+      expect(component.purchaseForm.get('invoiceNumber')?.value).toBe('DFT-TEST-001');
+      expect(component.purchaseForm.get('supplierId')?.value).toBe(5);
+      expect(component.lineItems().length).toBe(2);
+      expect(component.lineItems()[0].quantity).toBe(3);
+      expect(component.lineItems()[1].quantity).toBe(2);
+      expect(component.calculatedTotalAmount()).toBe(2000);
+      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith(
+        jasmine.stringContaining('تم استكمال مسودة الفاتورة بنجاح')
+      );
+      expect(router.navigate).toHaveBeenCalledWith(['/purchases', 42, 'edit'], { replaceUrl: true });
+    });
+
+    it('Draft 3: Clicking "بدء فاتورة جديدة" discards working draft state and resets the form to blank', () => {
+      purchaseDraftService.saveWorkingSnapshotLocally({
+        draftId: 42,
+        invoiceNumber: 'DFT-TEST-001',
+        supplierId: 5,
+        invoiceDate: '2026-11-17',
+        items: [
+          {
+            productId: 1,
+            productName: 'عطر رويال عود 100مل',
+            barcodeNumber: '100001',
+            quantity: 3,
+            actualPurchasePricePerUnit: 500,
+            lineTotal: 1500
+          }
+        ],
+        savedAtUtc: new Date().toISOString(),
+        version: 1
+      });
+
+      component.ngOnInit();
+      fixture.detectChanges();
+
+      component.discardDraftAndStartNew();
+      fixture.detectChanges();
+
+      expect(component.hasActiveResumableDraft()).toBeFalse();
+      expect(component.activeResumableSnapshot()).toBeNull();
+      expect(component.lineItems().length).toBe(0);
+      expect(component.purchaseForm.get('invoiceNumber')?.value).toBe('');
+      expect(component.purchaseForm.get('supplierId')?.value).toBeNull();
+      expect(toastServiceSpy.showInfo).toHaveBeenCalledWith(
+        jasmine.stringContaining('تم بدء فاتورة مشتريات جديدة فارغة')
+      );
+    });
+
+    it('Draft 4: Auto-save triggers upon product add, quantity update, price update, and product remove', () => {
+      const triggerAutoSaveSpy = spyOn(component, 'triggerAutoSave').and.callThrough();
+      const notifyChangeSpy = spyOn(purchaseDraftService, 'notifyChange');
+
+      // 1. Add product
+      component.addProductToLines(mockProduct1);
+      expect(triggerAutoSaveSpy).toHaveBeenCalled();
+      expect(notifyChangeSpy).toHaveBeenCalled();
+
+      triggerAutoSaveSpy.calls.reset();
+      notifyChangeSpy.calls.reset();
+
+      // 2. Quantity update
+      component.updateQuantity(mockProduct1.id, { target: { value: '5' } } as unknown as Event);
+      expect(triggerAutoSaveSpy).toHaveBeenCalled();
+      expect(notifyChangeSpy).toHaveBeenCalled();
+
+      triggerAutoSaveSpy.calls.reset();
+      notifyChangeSpy.calls.reset();
+
+      // 3. Price update
+      component.updateActualPrice(mockProduct1.id, { target: { value: '550' } } as unknown as Event);
+      expect(triggerAutoSaveSpy).toHaveBeenCalled();
+      expect(notifyChangeSpy).toHaveBeenCalled();
+
+      triggerAutoSaveSpy.calls.reset();
+      notifyChangeSpy.calls.reset();
+
+      // 4. Remove item
+      component.removeLineItem(mockProduct1.id);
+      expect(triggerAutoSaveSpy).toHaveBeenCalled();
+      expect(notifyChangeSpy).toHaveBeenCalled();
+    });
+
+    it('Draft 5: "حفظ كمسودة" in create mode persists draft, sets active draft ID, switches to edit route, and does NOT navigate to list', () => {
+      component.purchaseForm.patchValue({
+        invoiceNumber: 'INV-NEW-99',
+        supplierId: 5,
+        invoiceDate: '2026-11-17'
+      });
+
+      component.addProductToLines(mockProduct1);
+      component.updateQuantity(mockProduct1.id, { target: { value: '2' } } as unknown as Event);
+      component.confirmCurrentProductQuantity();
+
+      const createdInvoice: PurchaseInvoiceDto = {
+        id: 77,
+        invoiceNumber: 'INV-NEW-99',
+        supplierId: 5,
+        supplierName: 'شركة الأمل',
+        invoiceDate: '2026-11-17T00:00:00Z',
+        totalAmount: 1000,
+        status: 'Draft',
+        receivedAtUtc: null,
+        cancelledAtUtc: null,
+        cancelledByUserId: null,
+        cancellationReason: null,
+        createdAtUtc: '2026-11-17T10:00:00Z',
+        items: [
+          {
+            id: 101,
+            productId: 1,
+            productName: 'عطر رويال عود 100مل',
+            quantity: 2,
+            actualPurchasePricePerUnit: 500,
+            lineTotal: 1000
+          }
+        ]
+      };
+
+      purchasesServiceSpy.createPurchase.and.returnValue(of(createdInvoice));
+
+      component.saveInvoice(false);
+
+      expect(purchasesServiceSpy.createPurchase).toHaveBeenCalled();
+      expect(component.isEditMode()).toBeTrue();
+      expect(component.editingInvoiceId()).toBe(77);
+      expect(router.navigate).toHaveBeenCalledWith(['/purchases', 77, 'edit'], { replaceUrl: true });
+      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith(
+        jasmine.stringContaining('تم حفظ مسودة الفاتورة INV-NEW-99 بنجاح')
+      );
+      expect(router.navigate).not.toHaveBeenCalledWith(['/purchases']);
+    });
+
+    it('Draft 6: "تأكيد الاستلام الفعلي" confirms receiving and clears working draft from storage', () => {
+      component.purchaseForm.patchValue({
+        invoiceNumber: 'INV-RCV-100',
+        supplierId: 5,
+        invoiceDate: '2026-11-17'
+      });
+
+      component.addProductToLines(mockProduct1);
+      component.updateQuantity(mockProduct1.id, { target: { value: '4' } } as unknown as Event);
+      component.confirmCurrentProductQuantity();
+
+      const createdInvoice: PurchaseInvoiceDto = {
+        id: 88,
+        invoiceNumber: 'INV-RCV-100',
+        supplierId: 5,
+        supplierName: 'شركة الأمل',
+        invoiceDate: '2026-11-17T00:00:00Z',
+        totalAmount: 2000,
+        status: 'Draft',
+        receivedAtUtc: null,
+        cancelledAtUtc: null,
+        cancelledByUserId: null,
+        cancellationReason: null,
+        createdAtUtc: '2026-11-17T10:00:00Z',
+        items: [
+          {
+            id: 102,
+            productId: 1,
+            productName: 'عطر رويال عود 100مل',
+            quantity: 4,
+            actualPurchasePricePerUnit: 500,
+            lineTotal: 2000
+          }
+        ]
+      };
+
+      const clearSpy = spyOn(purchaseDraftService, 'clearWorkingDraft').and.callThrough();
+      purchasesServiceSpy.createPurchase.and.returnValue(of(createdInvoice));
+      purchasesServiceSpy.confirmReceiving.and.returnValue(of({} as any));
+
+      component.saveInvoice(true);
+
+      expect(purchasesServiceSpy.createPurchase).toHaveBeenCalled();
+      expect(purchasesServiceSpy.confirmReceiving).toHaveBeenCalledWith(88);
+      expect(clearSpy).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalledWith(['/purchases', 88]);
+      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith(
+        jasmine.stringContaining('DEC-11')
+      );
+    });
+
+    it('Draft 7: Open drafts drawer navigation opens draft in edit mode', () => {
+      component.onSelectDraftFromDrawer(55);
+      expect(component.showDraftsDrawer()).toBeFalse();
+      expect(router.navigate).toHaveBeenCalledWith(['/purchases', 55, 'edit']);
     });
   });
 });
