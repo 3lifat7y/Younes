@@ -22,8 +22,16 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
     {
         _logger = logger;
 
-        var certConfigPath = configuration["Printing:CertificatePath"] ?? "certs/qz-signing.pfx";
-        var certPassword = configuration["Printing:CertificatePassword"] ?? "YounesPosQzSecret2026!";
+        const string defaultPersistentPath = @"C:\ProgramData\YounesPos\certs\qz-signing.pfx";
+
+        var configuredPath = configuration["Printing:CertificatePath"];
+        var certConfigPath = !string.IsNullOrWhiteSpace(configuredPath)
+            ? configuredPath
+            : (File.Exists(defaultPersistentPath) ? defaultPersistentPath : "certs/qz-signing.pfx");
+
+        var certPassword = Environment.GetEnvironmentVariable("PRINTING__CERTIFICATEPASSWORD")
+            ?? configuration["Printing:CertificatePassword"]
+            ?? "YounesPosQzSecret2026!";
 
         var resolvedPath = Path.IsPathRooted(certConfigPath)
             ? certConfigPath

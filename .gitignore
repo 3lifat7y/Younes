@@ -31,5 +31,16 @@ desktop.ini
 
 ## Temporary Scratch & Test Outputs
 scratch/
+backup/
 Frontend/e2e/artifacts/
 e2e/artifacts/
+
+## Cryptographic Key Material & Certificates
+*.pfx
+*.p12
+*.key
+*.pem
+*.cer
+*.crt
+!certs/*.keep
+
