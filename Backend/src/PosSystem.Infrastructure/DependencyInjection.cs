@@ -39,8 +39,19 @@ public static class DependencyInjection
         // Interceptors
         services.AddScoped<AuditableEntitySaveChangesInterceptor>();
 
-        // Database Configuration
-        var dbProvider = configuration["DatabaseProvider"] ?? "SqlServer";
+        // Database Configuration - Explicit and Environment-Aware Provider Selection
+        // Step 1: Resolve provider explicitly BEFORE any provider-specific configuration
+        string dbProvider;
+        if (environment.IsProduction())
+        {
+            // Production MUST always use SQL Server. SQLite is strictly prohibited in Production.
+            dbProvider = "SqlServer";
+        }
+        else
+        {
+            dbProvider = configuration["DatabaseProvider"] ?? "SqlServer";
+        }
+
         var connectionString = configuration.GetConnectionString("DefaultConnection");
 
         services.AddDbContext<ApplicationDbContext>((sp, options) =>
@@ -51,8 +62,31 @@ public static class DependencyInjection
                 options.UseInMemoryDatabase(dbName);
                 options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning));
             }
+            else if (dbProvider.Equals("Sqlite", StringComparison.OrdinalIgnoreCase))
+            {
+                // Safety Assertion: SQLite is strictly forbidden in Production
+                if (environment.IsProduction())
+                {
+                    throw new InvalidOperationException(
+                        "SQLite provider is strictly prohibited in Production environment. Production must use SQL Server.");
+                }
+
+                if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("%LocalAppData%", StringComparison.OrdinalIgnoreCase))
+                {
+                    var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                    var appDataDir = Path.Combine(localAppData, "YounesPos");
+                    var dataDir = Path.Combine(appDataDir, "data");
+                    Directory.CreateDirectory(dataDir);
+                    var dbPath = Path.Combine(dataDir, "pos.db");
+                    connectionString = $"Data Source={dbPath}";
+                }
+
+                options.UseSqlite(connectionString);
+            }
             else
             {
+                // Production & Default: SQL Server only
+                // NEVER executes SQLite local directory creation or calls SpecialFolder.LocalApplicationData
                 if (string.IsNullOrWhiteSpace(connectionString))
                 {
                     throw new InvalidOperationException(
