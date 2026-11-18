@@ -38,6 +38,7 @@ export class SilentPrintingService {
     if (!printerName || printerName.trim().length === 0) {
       return {
         success: false,
+        state: 'PRINTER_NOT_FOUND',
         printerName: '',
         messageAr: 'لم يتم تحديد طابعة الفواتير. يرجى تحديد طابعة الفواتير في الإعدادات.'
       };
@@ -47,6 +48,7 @@ export class SilentPrintingService {
     if (!isConnected) {
       return {
         success: false,
+        state: 'DISCONNECTED',
         printerName,
         messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray على هذا الجهاز'
       };
@@ -71,7 +73,8 @@ export class SilentPrintingService {
       const data: qz.PrintData[] = [
         {
           type: 'pixel',
-          format: 'plain',
+          format: 'html',
+          flavor: 'plain',
           data: html
         }
       ];
@@ -81,10 +84,11 @@ export class SilentPrintingService {
       const isVirtual = this.discoveryService.isVirtualPrinterName(printerName);
       const messageAr = isVirtual
         ? `تم إرسال الفاتورة (${receipt.invoiceNumber}) إلى الطابعة الافتراضية (${printerName}) بنجاح`
-        : `تمت طباعة الفاتورة (${receipt.invoiceNumber}) بنجاح على طابعة الفواتير (${printerName})`;
+        : `تم إرسال الفاتورة (${receipt.invoiceNumber}) بنجاح إلى طابور الطباعة (${printerName})`;
 
       return {
         success: true,
+        state: 'SUBMITTED',
         printerName,
         messageAr
       };
@@ -92,6 +96,7 @@ export class SilentPrintingService {
       const errorMsg = err?.message || String(err);
       return {
         success: false,
+        state: 'FAILED',
         printerName,
         messageAr: `فشل إرسال الفاتورة إلى (${printerName}): ${errorMsg}`,
         error: errorMsg
@@ -111,6 +116,7 @@ export class SilentPrintingService {
     if (!printerName || printerName.trim().length === 0) {
       return {
         success: false,
+        state: 'PRINTER_NOT_FOUND',
         printerName: '',
         messageAr: 'لم يتم تحديد طابعة الباركود. يرجى تحديد طابعة الباركود في الإعدادات.'
       };
@@ -120,6 +126,7 @@ export class SilentPrintingService {
     if (!isConnected) {
       return {
         success: false,
+        state: 'DISCONNECTED',
         printerName,
         messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray على هذا الجهاز'
       };
@@ -146,7 +153,8 @@ export class SilentPrintingService {
       const data: qz.PrintData[] = [
         {
           type: 'pixel',
-          format: 'plain',
+          format: 'html',
+          flavor: 'plain',
           data: html
         }
       ];
@@ -156,10 +164,11 @@ export class SilentPrintingService {
       const isVirtual = this.discoveryService.isVirtualPrinterName(printerName);
       const messageAr = isVirtual
         ? `تم إرسال ${copies} ملصق باركود بنجاح إلى الطابعة الافتراضية (${printerName})`
-        : `تمت طباعة ${copies} ملصق باركود بنجاح على (${printerName})`;
+        : `تم إرسال ${copies} ملصق باركود بنجاح إلى طابور الطباعة (${printerName})`;
 
       return {
         success: true,
+        state: 'SUBMITTED',
         printerName,
         messageAr
       };
@@ -167,6 +176,7 @@ export class SilentPrintingService {
       const errorMsg = err?.message || String(err);
       return {
         success: false,
+        state: 'FAILED',
         printerName,
         messageAr: `فشل إرسال ملصقات الباركود إلى (${printerName}): ${errorMsg}`,
         error: errorMsg
@@ -182,6 +192,7 @@ export class SilentPrintingService {
     if (!printerName || printerName.trim().length === 0) {
       return {
         success: false,
+        state: 'PRINTER_NOT_FOUND',
         printerName: '',
         messageAr: 'لم يتم تحديد طابعة الفواتير لإجراء الاختبار'
       };
@@ -191,6 +202,7 @@ export class SilentPrintingService {
     if (!isConnected) {
       return {
         success: false,
+        state: 'DISCONNECTED',
         printerName,
         messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray'
       };
@@ -213,7 +225,8 @@ export class SilentPrintingService {
       const data: qz.PrintData[] = [
         {
           type: 'pixel',
-          format: 'plain',
+          format: 'html',
+          flavor: 'plain',
           data: testHtml
         }
       ];
@@ -223,10 +236,11 @@ export class SilentPrintingService {
       const isVirtual = this.discoveryService.isVirtualPrinterName(printerName);
       const messageAr = isVirtual
         ? `تم إرسال مهمة الاختبار بنجاح إلى الطابعة الافتراضية (${printerName})`
-        : `تم إرسال مهمة الاختبار بنجاح إلى طابعة الفواتير (${printerName})`;
+        : `تم إرسال مهمة الاختبار بنجاح إلى طابور الطباعة (${printerName})`;
 
       return {
         success: true,
+        state: 'SUBMITTED',
         printerName,
         messageAr
       };
@@ -234,6 +248,7 @@ export class SilentPrintingService {
       const errorMsg = err?.message || String(err);
       return {
         success: false,
+        state: 'FAILED',
         printerName,
         messageAr: `فشل إرسال مهمة اختبار الفاتورة إلى (${printerName}): ${errorMsg}`,
         error: errorMsg
@@ -249,6 +264,7 @@ export class SilentPrintingService {
     if (!printerName || printerName.trim().length === 0) {
       return {
         success: false,
+        state: 'PRINTER_NOT_FOUND',
         printerName: '',
         messageAr: 'لم يتم تحديد طابعة الباركود لإجراء الاختبار'
       };
@@ -258,6 +274,7 @@ export class SilentPrintingService {
     if (!isConnected) {
       return {
         success: false,
+        state: 'DISCONNECTED',
         printerName,
         messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray'
       };
@@ -282,7 +299,8 @@ export class SilentPrintingService {
       const data: qz.PrintData[] = [
         {
           type: 'pixel',
-          format: 'plain',
+          format: 'html',
+          flavor: 'plain',
           data: testHtml
         }
       ];
@@ -292,10 +310,11 @@ export class SilentPrintingService {
       const isVirtual = this.discoveryService.isVirtualPrinterName(printerName);
       const messageAr = isVirtual
         ? `تم إرسال ملصق الاختبار بنجاح إلى الطابعة الافتراضية (${printerName})`
-        : `تم إرسال ملصق الاختبار بنجاح إلى طابعة الباركود (${printerName})`;
+        : `تم إرسال ملصق الاختبار بنجاح إلى طابور الطباعة (${printerName})`;
 
       return {
         success: true,
+        state: 'SUBMITTED',
         printerName,
         messageAr
       };
@@ -303,6 +322,7 @@ export class SilentPrintingService {
       const errorMsg = err?.message || String(err);
       return {
         success: false,
+        state: 'FAILED',
         printerName,
         messageAr: `فشل إرسال مهمة اختبار الباركود إلى (${printerName}): ${errorMsg}`,
         error: errorMsg

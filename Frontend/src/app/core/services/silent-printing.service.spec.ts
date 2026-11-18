@@ -86,14 +86,21 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     const result = await service.testPrintReceipt('الفاتوره', 80, 1);
 
     expect(result.success).toBeTrue();
+    expect(result.state).toBe('SUBMITTED');
     expect(result.printerName).toBe('الفاتوره');
-    expect(result.messageAr).toContain('تم إرسال مهمة الاختبار بنجاح إلى طابعة الفواتير');
+    expect(result.messageAr).toContain('تم إرسال مهمة الاختبار بنجاح إلى طابور الطباعة');
     expect(qz.configs.create).toHaveBeenCalledWith('الفاتوره', jasmine.objectContaining({
       copies: 1,
       size: { width: 72 },
       units: 'mm'
     }));
-    expect(printSpy).toHaveBeenCalledWith(mockConfig as any, jasmine.any(Array));
+    expect(printSpy).toHaveBeenCalledWith(mockConfig as any, [
+      jasmine.objectContaining({
+        type: 'pixel',
+        format: 'html',
+        flavor: 'plain'
+      })
+    ]);
   });
 
   it('should reject test receipt print when printer name is empty', async () => {
@@ -129,8 +136,9 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     const result = await service.testPrintBarcode('Barcode', '38x25-double', 2);
 
     expect(result.success).toBeTrue();
+    expect(result.state).toBe('SUBMITTED');
     expect(result.printerName).toBe('Barcode');
-    expect(result.messageAr).toContain('تم إرسال ملصق الاختبار بنجاح إلى طابعة الباركود');
+    expect(result.messageAr).toContain('تم إرسال ملصق الاختبار بنجاح إلى طابور الطباعة');
     expect(qz.configs.create).toHaveBeenCalledWith('Barcode', jasmine.objectContaining({
       copies: 2,
       size: { width: 38, height: 25 },
@@ -167,8 +175,9 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     const result = await service.printThermalReceipt(sampleReceipt);
 
     expect(result.success).toBeTrue();
+    expect(result.state).toBe('SUBMITTED');
     expect(result.printerName).toBe('الفاتوره');
-    expect(result.messageAr).toContain('تمت طباعة الفاتورة (INV-20261117-001) بنجاح');
+    expect(result.messageAr).toContain('تم إرسال الفاتورة (INV-20261117-001) بنجاح');
     expect(qz.configs.create).toHaveBeenCalledWith('الفاتوره', jasmine.objectContaining({
       size: { width: 72 },
       units: 'mm',
@@ -185,8 +194,9 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     const result = await service.printBarcodeLabels(sampleBarcode, { copies: 5 });
 
     expect(result.success).toBeTrue();
+    expect(result.state).toBe('SUBMITTED');
     expect(result.printerName).toBe('Barcode');
-    expect(result.messageAr).toContain('تمت طباعة 5 ملصق باركود بنجاح');
+    expect(result.messageAr).toContain('تم إرسال 5 ملصق باركود بنجاح');
     expect(qz.configs.create).toHaveBeenCalledWith('Barcode', jasmine.objectContaining({
       copies: 5,
       size: { width: 38, height: 25 },

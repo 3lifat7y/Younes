@@ -70,8 +70,20 @@ export const DEFAULT_PRINTER_SETTINGS: PrinterSettings = {
   configuredAt: null
 };
 
+export type PrintExecutionState =
+  | 'IDLE'
+  | 'CONNECTING'
+  | 'VERIFYING_CERTIFICATE'
+  | 'READY'
+  | 'PRINTING'
+  | 'SUBMITTED'
+  | 'FAILED'
+  | 'PRINTER_NOT_FOUND'
+  | 'DISCONNECTED';
+
 export interface PrintJobResult {
   success: boolean;
+  state?: PrintExecutionState;
   jobId?: string;
   printerName: string;
   messageAr: string;

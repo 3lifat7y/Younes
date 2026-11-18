@@ -15,7 +15,8 @@ declare module 'qz-tray' {
 
   export namespace security {
     export function setCertificatePromise(
-      promiseFn: (resolve: (cert: string) => void, reject: (err: any) => void) => void
+      promiseFn: (resolve: (cert: string) => void, reject: (err: any) => void) => void,
+      options?: { rejectOnFailure?: boolean }
     ): void;
     export function setSignatureAlgorithm(algorithm: string): void;
     export function setSignaturePromise(
@@ -75,9 +76,9 @@ declare module 'qz-tray' {
   }
 
   export interface PrintData {
-    type: 'raw' | 'pixel' | 'pdf' | 'image' | 'html';
-    format?: 'plain' | 'base64' | 'hex' | 'file';
-    flavor?: 'plain' | 'base64' | 'hex';
+    type?: 'raw' | 'pixel' | 'pdf' | 'image' | 'html';
+    format?: 'plain' | 'base64' | 'hex' | 'file' | 'html' | 'image' | 'pdf' | 'command' | string;
+    flavor?: 'plain' | 'base64' | 'hex' | 'file' | 'xml' | string;
     data: string | object[];
     options?: any;
   }

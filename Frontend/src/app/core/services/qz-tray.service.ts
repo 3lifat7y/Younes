@@ -100,19 +100,40 @@ export class QzTrayService implements OnDestroy {
       if (typeof qz !== 'undefined' && qz.security) {
         qz.security.setSignatureAlgorithm('SHA512');
 
-        // Set certificate retrieval promise
-        qz.security.setCertificatePromise((resolve, reject) => {
-          this.fetchCertificate()
-            .then(cert => resolve(cert))
-            .catch(err => reject(err));
-        });
+        // Set certificate retrieval promise with strict security (never fall back to unsigned)
+        qz.security.setCertificatePromise(
+          (resolve, reject) => {
+            this.fetchCertificate()
+              .then(cert => {
+                if (!cert || cert.trim().length === 0) {
+                  reject(new Error('الشهادة الرقمية فارغة أو غير متوفرة من الخادم'));
+                } else {
+                  resolve(cert.trim());
+                }
+              })
+              .catch(err => {
+                console.error('Failed to retrieve signing certificate from backend:', err);
+                reject(err);
+              });
+          },
+          { rejectOnFailure: true }
+        );
 
         // Set signature calculation factory
         qz.security.setSignaturePromise((toSign: string) => {
           return (resolve: (signature: string) => void, reject: (err: any) => void) => {
             this.signPayload(toSign)
-              .then(signature => resolve(signature))
-              .catch(err => reject(err));
+              .then(signature => {
+                if (!signature || signature.trim().length === 0) {
+                  reject(new Error('التوقيع الرقمي فارغ أو غير صالح'));
+                } else {
+                  resolve(signature.trim());
+                }
+              })
+              .catch(err => {
+                console.error('Cryptographic signing request failed:', err);
+                reject(err);
+              });
           };
         });
       }
