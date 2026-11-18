@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CustomersService } from '../../core/services/customers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { CustomerDto } from '../../core/models/customer.models';
 import { CustomerCreateEditModalComponent } from './customer-create-edit-modal.component';
 import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adjustment-modal.component';
@@ -344,6 +345,7 @@ import { CustomerBalanceAdjustmentModalComponent } from './customer-balance-adju
 export class CustomersListComponent implements OnInit {
   private readonly customersService = inject(CustomersService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly customers = this.customersService.customers;
   readonly isLoading = this.customersService.isLoading;
@@ -415,12 +417,20 @@ export class CustomersListComponent implements OnInit {
     this.loadCustomers();
   }
 
-  deleteCustomer(customer: CustomerDto): void {
-    if (confirm(`هل أنت متأكد من حذف العميل "${customer.name}"؟`)) {
-      this.customersService.deleteCustomer(customer.id).subscribe({
-        next: () => this.toastService.showSuccess(`تم حذف العميل "${customer.name}" بنجاح`),
-        error: () => this.toastService.showError('فشل في حذف العميل')
-      });
-    }
+  async deleteCustomer(customer: CustomerDto): Promise<void> {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد حذف العميل',
+      message: `هل أنت متأكد من حذف العميل "${customer.name}"؟`,
+      confirmText: 'نعم، احذف',
+      cancelText: 'إلغاء',
+      variant: 'danger'
+    });
+
+    if (!confirmed) return;
+
+    this.customersService.deleteCustomer(customer.id).subscribe({
+      next: () => this.toastService.showSuccess(`تم حذف العميل "${customer.name}" بنجاح`),
+      error: () => this.toastService.showError('فشل في حذف العميل')
+    });
   }
 }

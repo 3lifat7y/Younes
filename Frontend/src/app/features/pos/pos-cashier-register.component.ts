@@ -19,6 +19,7 @@ import { PosService } from '../../core/services/pos.service';
 import { ProductsService } from '../../core/services/products.service';
 import { InventoryService } from '../../core/services/inventory.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { PwaService } from '../../core/services/pwa.service';
 import {
@@ -586,7 +587,7 @@ export interface LookupProductDisplay {
               <div class="p-2.5 border-t border-[#453157] bg-[#30213D]/40 flex flex-wrap items-center justify-between gap-2 flex-shrink-0">
                 <button
                   type="button"
-                  (click)="clearCart()"
+                  (click)="confirmClearCart()"
                   [disabled]="cart().length === 0"
                   class="flex-1 sm:flex-none min-h-[40px] px-3.5 py-2 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold transition-colors disabled:opacity-40 cursor-pointer shadow-sm text-center"
                 >
@@ -902,6 +903,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly inventoryService = inject(InventoryService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly sessionRestoration = inject(SessionRestorationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -1449,6 +1451,20 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   removeCartItem(index: number): void {
     this.clearCompletedSaleStateIfAny();
     this.cart.update((items) => items.filter((_, i) => i !== index));
+  }
+
+  async confirmClearCart(): Promise<void> {
+    if (this.cart().length > 0) {
+      const confirmed = await this.confirmationService.confirm({
+        title: 'تأكيد إفراغ السلة',
+        message: 'هل أنت متأكد من رغبتك في تفريغ سلة المبيعات الحالية بالكامل؟',
+        confirmText: 'نعم، أفرغ السلة',
+        cancelText: 'تراجع',
+        variant: 'warning'
+      });
+      if (!confirmed) return;
+    }
+    this.clearCart();
   }
 
   clearCart(): void {

@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { PurchaseInvoiceSummaryDto, PurchaseInvoiceDto, PurchaseStatus } from '../../core/models/purchase.models';
 import { LookupDto } from '../../core/models/lookup.model';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
@@ -533,6 +534,7 @@ export class PurchasesListComponent implements OnInit {
   private readonly purchasesService = inject(PurchasesService);
   private readonly suppliersService = inject(SuppliersService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
 
   readonly purchases = this.purchasesService.purchases;
@@ -650,8 +652,16 @@ export class PurchasesListComponent implements OnInit {
     this.loadPurchases();
   }
 
-  confirmReceiving(invoice: PurchaseInvoiceSummaryDto): void {
-    if (!confirm(`هل أنت متأكد من تأكيد استلام الفاتورة ${invoice.invoiceNumber} وإدخال كمياتها للمخزن؟`)) {
+  async confirmReceiving(invoice: PurchaseInvoiceSummaryDto): Promise<void> {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد استلام الفاتورة',
+      message: `هل أنت متأكد من تأكيد استلام الفاتورة ${invoice.invoiceNumber} وإدخال كمياتها للمخزن؟`,
+      confirmText: 'نعم، استلم وأودع',
+      cancelText: 'إلغاء',
+      variant: 'primary'
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -669,8 +679,16 @@ export class PurchasesListComponent implements OnInit {
     });
   }
 
-  deleteDraft(invoice: PurchaseInvoiceSummaryDto): void {
-    if (!confirm(`هل أنت متأكد من حذف مسودة الفاتورة ${invoice.invoiceNumber} نهائياً؟`)) {
+  async deleteDraft(invoice: PurchaseInvoiceSummaryDto): Promise<void> {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد حذف مسودة الفاتورة',
+      message: `هل أنت متأكد من حذف مسودة الفاتورة ${invoice.invoiceNumber} نهائياً؟`,
+      confirmText: 'نعم، احذف',
+      cancelText: 'إلغاء',
+      variant: 'danger'
+    });
+
+    if (!confirmed) {
       return;
     }
 

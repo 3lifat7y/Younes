@@ -3,6 +3,7 @@ import { PurchasesListComponent } from './purchases-list.component';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { signal } from '@angular/core';
@@ -14,6 +15,7 @@ describe('PurchasesListComponent', () => {
   let purchasesServiceSpy: jasmine.SpyObj<PurchasesService>;
   let suppliersServiceSpy: jasmine.SpyObj<SuppliersService>;
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
+  let confirmationServiceSpy: jasmine.SpyObj<ConfirmationService>;
 
   const mockPurchases: PurchaseInvoiceSummaryDto[] = [
     {
@@ -56,6 +58,8 @@ describe('PurchasesListComponent', () => {
     suppliersServiceSpy.getLookup.and.returnValue(of([{ id: 5, name: 'شركة الأمل' }]));
 
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError']);
+    confirmationServiceSpy = jasmine.createSpyObj('ConfirmationService', ['confirm']);
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
 
     await TestBed.configureTestingModule({
       imports: [PurchasesListComponent],
@@ -63,7 +67,8 @@ describe('PurchasesListComponent', () => {
         provideRouter([]),
         { provide: PurchasesService, useValue: purchasesServiceSpy },
         { provide: SuppliersService, useValue: suppliersServiceSpy },
-        { provide: ToastService, useValue: toastServiceSpy }
+        { provide: ToastService, useValue: toastServiceSpy },
+        { provide: ConfirmationService, useValue: confirmationServiceSpy }
       ]
     }).compileComponents();
 
@@ -112,8 +117,8 @@ describe('PurchasesListComponent', () => {
     expect(component.selectedInvoiceForCancel()).toEqual(receivedInvoice);
   });
 
-  it('should confirm receiving draft invoice on confirmation', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+  it('should confirm receiving draft invoice on confirmation', async () => {
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
     const draftInvoice = mockPurchases[0];
     purchasesServiceSpy.confirmReceiving.and.returnValue(of({
       ...draftInvoice,
@@ -125,19 +130,21 @@ describe('PurchasesListComponent', () => {
       items: []
     }));
 
-    component.confirmReceiving(draftInvoice);
+    await component.confirmReceiving(draftInvoice);
 
+    expect(confirmationServiceSpy.confirm).toHaveBeenCalled();
     expect(purchasesServiceSpy.confirmReceiving).toHaveBeenCalledWith(1);
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
   });
 
-  it('should delete draft invoice on confirmation', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+  it('should delete draft invoice on confirmation', async () => {
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
     const draftInvoice = mockPurchases[0];
     purchasesServiceSpy.deletePurchase.and.returnValue(of(undefined as unknown as void));
 
-    component.deleteDraft(draftInvoice);
+    await component.deleteDraft(draftInvoice);
 
+    expect(confirmationServiceSpy.confirm).toHaveBeenCalled();
     expect(purchasesServiceSpy.deletePurchase).toHaveBeenCalledWith(1);
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
   });

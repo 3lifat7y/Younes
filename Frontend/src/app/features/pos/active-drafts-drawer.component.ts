@@ -2,6 +2,7 @@ import { Component, inject, input, output, effect, signal } from '@angular/core'
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { PosService } from '../../core/services/pos.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { AuthService } from '../../core/services/auth.service';
 import { SalesInvoiceDraftSummaryDto } from '../../core/models/pos.models';
 import { DrawerComponent } from '../../shared/components/drawer/drawer.component';
@@ -157,6 +158,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 export class ActiveDraftsDrawerComponent {
   private readonly posService = inject(PosService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly authService = inject(AuthService);
 
   readonly isOpen = input<boolean>(false);
@@ -206,8 +208,16 @@ export class ActiveDraftsDrawerComponent {
     this.onClose();
   }
 
-  deleteDraft(draft: SalesInvoiceDraftSummaryDto): void {
-    if (!confirm(`هل أنت متأكد من حذف مسودة الفاتورة ${draft.invoiceNumber}؟`)) {
+  async deleteDraft(draft: SalesInvoiceDraftSummaryDto): Promise<void> {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد حذف مسودة الفاتورة',
+      message: `هل أنت متأكد من حذف مسودة الفاتورة ${draft.invoiceNumber}؟`,
+      confirmText: 'نعم، احذف',
+      cancelText: 'إلغاء',
+      variant: 'danger'
+    });
+
+    if (!confirmed) {
       return;
     }
 

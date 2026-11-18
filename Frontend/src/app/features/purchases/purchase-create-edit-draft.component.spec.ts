@@ -5,6 +5,7 @@ import { PurchaseDraftService } from '../../core/services/purchase-draft.service
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ProductDto } from '../../core/models/product.models';
@@ -18,6 +19,7 @@ describe('PurchaseCreateEditDraftComponent', () => {
   let suppliersServiceSpy: jasmine.SpyObj<SuppliersService>;
   let productsServiceSpy: jasmine.SpyObj<ProductsService>;
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
+  let confirmationServiceSpy: jasmine.SpyObj<ConfirmationService>;
   let router: Router;
 
   const mockProduct1: ProductDto = {
@@ -76,6 +78,8 @@ describe('PurchaseCreateEditDraftComponent', () => {
 
     productsServiceSpy = jasmine.createSpyObj('ProductsService', ['getProducts']);
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showInfo', 'showError']);
+    confirmationServiceSpy = jasmine.createSpyObj('ConfirmationService', ['confirm']);
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
 
     localStorage.clear();
     sessionStorage.clear();
@@ -87,7 +91,8 @@ describe('PurchaseCreateEditDraftComponent', () => {
         { provide: PurchasesService, useValue: purchasesServiceSpy },
         { provide: SuppliersService, useValue: suppliersServiceSpy },
         { provide: ProductsService, useValue: productsServiceSpy },
-        { provide: ToastService, useValue: toastServiceSpy }
+        { provide: ToastService, useValue: toastServiceSpy },
+        { provide: ConfirmationService, useValue: confirmationServiceSpy }
       ]
     }).compileComponents();
 
@@ -912,7 +917,7 @@ describe('PurchaseCreateEditDraftComponent', () => {
 
   describe('CanDeactivate & Navigation Persistence (Requirement 3)', () => {
     beforeEach(() => {
-      spyOn(window, 'confirm').and.returnValue(true);
+      confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
     });
 
     it('Navigation 1: Allows navigation when form is completely blank', () => {
@@ -993,8 +998,8 @@ describe('PurchaseCreateEditDraftComponent', () => {
       });
     });
 
-    it('Navigation 5: Warns user on incomplete draft (e.g. no supplier) and respects cancel confirmation', () => {
-      (window.confirm as jasmine.Spy).and.returnValue(false);
+    it('Navigation 5: Warns user on incomplete draft (e.g. no supplier) and respects cancel confirmation', async () => {
+      confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(false));
       component.lineItems.set([
         {
           productId: 1,
@@ -1008,13 +1013,13 @@ describe('PurchaseCreateEditDraftComponent', () => {
       // No supplierId selected
       component.purchaseForm.patchValue({ supplierId: null }, { emitEvent: false });
 
-      const allowed = component.canDeactivate();
-      expect(window.confirm).toHaveBeenCalled();
+      const allowed = await component.canDeactivate();
+      expect(confirmationServiceSpy.confirm).toHaveBeenCalled();
       expect(allowed).toBeFalse();
     });
 
     it('Navigation 6: Handles save failure on navigation, preserves local storage, and prompts user', (done) => {
-      (window.confirm as jasmine.Spy).and.returnValue(true); // User accepts to proceed with local recovery
+      confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true)); // User accepts to proceed with local recovery
       component.purchaseForm.patchValue({
         invoiceNumber: 'DFT-ERR',
         supplierId: 5,
@@ -1037,7 +1042,7 @@ describe('PurchaseCreateEditDraftComponent', () => {
       const result = component.canDeactivate();
       (result as any).subscribe((allowed: boolean) => {
         expect(allowed).toBeTrue();
-        expect(window.confirm).toHaveBeenCalled();
+        expect(confirmationServiceSpy.confirm).toHaveBeenCalled();
         done();
       });
     });

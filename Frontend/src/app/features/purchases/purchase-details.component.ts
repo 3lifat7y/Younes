@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { CairoDateService } from '../../core/services/cairo-date.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { PurchaseInvoiceDto } from '../../core/models/purchase.models';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
@@ -307,6 +308,7 @@ export class PurchaseDetailsComponent implements OnInit {
   private readonly purchasesService = inject(PurchasesService);
   private readonly cairoDateService = inject(CairoDateService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -353,11 +355,19 @@ export class PurchaseDetailsComponent implements OnInit {
     }
   }
 
-  confirmReceiving(): void {
+  async confirmReceiving(): Promise<void> {
     const inv = this.invoice();
     if (!inv) return;
 
-    if (!confirm(`هل أنت متأكد من تأكيد استلام الفاتورة ${inv.invoiceNumber} وإيداع الكميات في المخزن؟`)) {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد استلام الفاتورة',
+      message: `هل أنت متأكد من تأكيد استلام الفاتورة ${inv.invoiceNumber} وإيداع الكميات في المخزن؟`,
+      confirmText: 'نعم، استلم وأودع',
+      cancelText: 'إلغاء',
+      variant: 'primary'
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -376,11 +386,19 @@ export class PurchaseDetailsComponent implements OnInit {
     });
   }
 
-  deleteDraft(): void {
+  async deleteDraft(): Promise<void> {
     const inv = this.invoice();
     if (!inv) return;
 
-    if (!confirm(`هل أنت متأكد من حذف مسودة الفاتورة ${inv.invoiceNumber} نهائياً؟`)) {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد حذف مسودة الفاتورة',
+      message: `هل أنت متأكد من حذف مسودة الفاتورة ${inv.invoiceNumber} نهائياً؟`,
+      confirmText: 'نعم، احذف',
+      cancelText: 'إلغاء',
+      variant: 'danger'
+    });
+
+    if (!confirmed) {
       return;
     }
 

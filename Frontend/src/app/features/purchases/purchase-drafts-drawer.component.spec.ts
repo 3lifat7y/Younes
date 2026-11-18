@@ -3,6 +3,7 @@ import { PurchaseDraftsDrawerComponent } from './purchase-drafts-drawer.componen
 import { PurchasesService } from '../../core/services/purchases.service';
 import { PurchaseDraftService } from '../../core/services/purchase-draft.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { of, throwError } from 'rxjs';
 import { PurchaseInvoiceSummaryDto } from '../../core/models/purchase.models';
 
@@ -12,6 +13,7 @@ describe('PurchaseDraftsDrawerComponent', () => {
   let purchasesServiceSpy: jasmine.SpyObj<PurchasesService>;
   let purchaseDraftService: PurchaseDraftService;
   let toastServiceSpy: jasmine.SpyObj<ToastService>;
+  let confirmationServiceSpy: jasmine.SpyObj<ConfirmationService>;
 
   const mockDrafts: PurchaseInvoiceSummaryDto[] = [
     {
@@ -49,6 +51,8 @@ describe('PurchaseDraftsDrawerComponent', () => {
     purchasesServiceSpy.deletePurchase.and.returnValue(of(void 0));
 
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showInfo']);
+    confirmationServiceSpy = jasmine.createSpyObj('ConfirmationService', ['confirm']);
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
 
     localStorage.clear();
     sessionStorage.clear();
@@ -57,7 +61,8 @@ describe('PurchaseDraftsDrawerComponent', () => {
       imports: [PurchaseDraftsDrawerComponent],
       providers: [
         { provide: PurchasesService, useValue: purchasesServiceSpy },
-        { provide: ToastService, useValue: toastServiceSpy }
+        { provide: ToastService, useValue: toastServiceSpy },
+        { provide: ConfirmationService, useValue: confirmationServiceSpy }
       ]
     }).compileComponents();
 
@@ -104,8 +109,8 @@ describe('PurchaseDraftsDrawerComponent', () => {
     expect(component.closed.emit).toHaveBeenCalled();
   });
 
-  it('Drawer 5: Confirms and deletes draft, updating drafts list and notifying user', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+  it('Drawer 5: Confirms and deletes draft, updating drafts list and notifying user', async () => {
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
     fixture.componentRef.setInput('isOpen', true);
     fixture.detectChanges();
 
@@ -114,8 +119,9 @@ describe('PurchaseDraftsDrawerComponent', () => {
     // Set active draft to 10
     purchaseDraftService.setActiveDraft(10, 'DFT-001');
 
-    component.deleteDraft(mockDrafts[0]);
+    await component.deleteDraft(mockDrafts[0]);
 
+    expect(confirmationServiceSpy.confirm).toHaveBeenCalled();
     expect(purchasesServiceSpy.deletePurchase).toHaveBeenCalledWith(10);
     expect(component.drafts().length).toBe(1);
     expect(component.drafts()[0].id).toBe(11);
@@ -126,8 +132,8 @@ describe('PurchaseDraftsDrawerComponent', () => {
     expect(purchaseDraftService.activeDraftId()).toBeNull();
   });
 
-  it('Drawer 6: Handles delete error gracefully', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+  it('Drawer 6: Handles delete error gracefully', async () => {
+    confirmationServiceSpy.confirm.and.returnValue(Promise.resolve(true));
     purchasesServiceSpy.deletePurchase.and.returnValue(
       throwError(() => ({ parsedError: { detail: 'فشل الحذف' } }))
     );
@@ -135,8 +141,9 @@ describe('PurchaseDraftsDrawerComponent', () => {
     fixture.componentRef.setInput('isOpen', true);
     fixture.detectChanges();
 
-    component.deleteDraft(mockDrafts[0]);
+    await component.deleteDraft(mockDrafts[0]);
 
+    expect(confirmationServiceSpy.confirm).toHaveBeenCalled();
     expect(toastServiceSpy.showError).toHaveBeenCalledWith('فشل الحذف');
     expect(component.drafts().length).toBe(2); // Not removed on error
   });

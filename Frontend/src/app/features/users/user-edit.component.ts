@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UsersService } from '../../core/services/users.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { AuthService } from '../../core/services/auth.service';
 import { UserSummaryDto, SectionMetadataDto, UpdateUserRequest } from '../../core/models/users.models';
 
@@ -378,6 +379,7 @@ export class UserEditComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly authService = inject(AuthService);
 
   readonly isLoading = signal<boolean>(true);
@@ -494,9 +496,15 @@ export class UserEditComponent implements OnInit {
     this.selectedSections.set([]);
   }
 
-  onCancel(): void {
+  async onCancel(): Promise<void> {
     if (this.form.dirty) {
-      const confirmLeave = confirm('هل أنت متأكد من إلغاء التعديلات غير المحفوظة؟');
+      const confirmLeave = await this.confirmationService.confirm({
+        title: 'تأكيد إلغاء التعديلات',
+        message: 'هل أنت متأكد من إلغاء التعديلات غير المحفوظة؟',
+        confirmText: 'نعم، ألغِ التعديلات',
+        cancelText: 'البقاء',
+        variant: 'warning'
+      });
       if (!confirmLeave) return;
     }
     this.router.navigate(['/settings/users']);

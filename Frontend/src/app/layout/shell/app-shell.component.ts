@@ -5,7 +5,6 @@ import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { HeaderComponent } from '../topbar/header.component';
-import { ToastContainerComponent } from '../../shared/components/toast/toast-container.component';
 import { ActiveDraftsDrawerComponent } from '../../features/pos/active-drafts-drawer.component';
 import { IosInstallModalComponent } from '../../shared/components/pwa/ios-install-modal.component';
 import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to-refresh/pull-to-refresh-indicator.component';
@@ -33,7 +32,6 @@ import { PrintingConfigurationService } from '../../core/services/printing-confi
     RouterOutlet,
     SidebarComponent,
     HeaderComponent,
-    ToastContainerComponent,
     ActiveDraftsDrawerComponent,
     IosInstallModalComponent,
     PullToRefreshIndicatorComponent,
@@ -41,9 +39,6 @@ import { PrintingConfigurationService } from '../../core/services/printing-confi
   ],
   template: `
     <div class="h-full min-h-screen h-[100dvh] w-full bg-[#100B18] text-[#F4EFF8] flex overflow-hidden select-none" dir="rtl">
-      <!-- Toast Notifications Host -->
-      <app-toast-container />
-
       <!-- First-Time Printer Setup & Hardware Reconfiguration Modal -->
       <app-printer-setup-modal
         [isOpen]="printingConfigService.isSetupModalOpen()"

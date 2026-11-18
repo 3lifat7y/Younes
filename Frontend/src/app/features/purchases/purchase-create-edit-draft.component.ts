@@ -2,12 +2,13 @@ import { Component, inject, OnInit, signal, computed, ViewChildren, ViewChild, Q
 import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, of, map, catchError } from 'rxjs';
+import { Observable, of, from, map, switchMap, catchError } from 'rxjs';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { PurchaseDraftService } from '../../core/services/purchase-draft.service';
 import { SuppliersService } from '../../core/services/suppliers.service';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { CanComponentDeactivate } from '../../core/guards/purchase-draft-deactivate.guard';
 import { LookupDto } from '../../core/models/lookup.model';
 import { ProductDto } from '../../core/models/product.models';
@@ -697,6 +698,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
   private readonly suppliersService = inject(SuppliersService);
   private readonly productsService = inject(ProductsService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -968,7 +970,7 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
    * Flushes pending saves to the backend, awaits confirmation, and prevents navigation
    * on failure unless the user explicitly acknowledges the risk.
    */
-  canDeactivate(): Observable<boolean> | boolean {
+  canDeactivate(): Observable<boolean> | Promise<boolean> | boolean {
     if (this.isSubmitting()) {
       return false;
     }
@@ -1013,22 +1015,40 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
         formRaw.invoiceDate,
         lines
       ).pipe(
-        map((res) => {
+        switchMap((res) => {
           if (res) {
             const invoiceNum = (res as any)?.invoiceNumber || '';
             this.toastService.showSuccess(`تم حفظ مسودة الفاتورة ${invoiceNum} بنجاح قبل الانتقال`);
-            return true;
+            return of(true);
           }
-          return confirm('تعذر تأكيد حفظ الفاتورة على السيرفر. التغييرات محفوظة محلياً على هذا الجهاز. هل ترغب في المغادرة؟');
+          return from(this.confirmationService.confirm({
+            title: 'تأكيد مغادرة الصفحة',
+            message: 'تعذر تأكيد حفظ الفاتورة على السيرفر. التغييرات محفوظة محلياً على هذا الجهاز. هل ترغب في المغادرة؟',
+            confirmText: 'مغادرة',
+            cancelText: 'البقاء',
+            variant: 'warning'
+          }));
         }),
         catchError(() => {
-          return of(confirm('حدث خطأ أثناء حفظ الفاتورة على السيرفر. التغييرات محفوظة محلياً. هل ترغب في المغادرة؟'));
+          return from(this.confirmationService.confirm({
+            title: 'تأكيد مغادرة الصفحة',
+            message: 'حدث خطأ أثناء حفظ الفاتورة على السيرفر. التغييرات محفوظة محلياً. هل ترغب في المغادرة؟',
+            confirmText: 'مغادرة',
+            cancelText: 'البقاء',
+            variant: 'warning'
+          }));
         })
       );
     }
 
     // Incomplete draft data for server save
-    return confirm('توجد بيانات أو أصناف غير مكتملة لم يتم حفظها على السيرفر (مثل اختيار المورد أو تحديد الكميات). التغييرات محفوظة محلياً كمسودة. هل ترغب في المغادرة؟');
+    return this.confirmationService.confirm({
+      title: 'بيانات غير مكتملة',
+      message: 'توجد بيانات أو أصناف غير مكتملة لم يتم حفظها على السيرفر (مثل اختيار المورد أو تحديد الكميات). التغييرات محفوظة محلياً كمسودة. هل ترغب في المغادرة؟',
+      confirmText: 'مغادرة',
+      cancelText: 'البقاء',
+      variant: 'warning'
+    });
   }
 
   retryAutoSave(): void {

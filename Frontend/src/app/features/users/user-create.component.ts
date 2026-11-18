@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterModule } from '@angular/router';
 import { UsersService } from '../../core/services/users.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { SectionMetadataDto } from '../../core/models/users.models';
 
 @Component({
@@ -291,6 +292,7 @@ export class UserCreateComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly isSubmitting = signal<boolean>(false);
   readonly isLoadingSections = signal<boolean>(false);
@@ -370,9 +372,15 @@ export class UserCreateComponent implements OnInit {
     this.selectedSections.set([]);
   }
 
-  onCancel(): void {
+  async onCancel(): Promise<void> {
     if (this.form.dirty) {
-      const confirmLeave = confirm('هل أنت متأكد من إلغاء العملية؟ سيتم فقد أي بيانات قمت بإدخالها.');
+      const confirmLeave = await this.confirmationService.confirm({
+        title: 'تأكيد إلغاء العملية',
+        message: 'هل أنت متأكد من إلغاء العملية؟ سيتم فقد أي بيانات قمت بإدخالها.',
+        confirmText: 'نعم، ألغِ العملية',
+        cancelText: 'متابعة الإدخال',
+        variant: 'warning'
+      });
       if (!confirmLeave) return;
     }
     this.router.navigate(['/settings/users']);

@@ -3,6 +3,7 @@ import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { PurchasesService } from '../../core/services/purchases.service';
 import { PurchaseDraftService } from '../../core/services/purchase-draft.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { PurchaseInvoiceSummaryDto } from '../../core/models/purchase.models';
 import { DrawerComponent } from '../../shared/components/drawer/drawer.component';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner/loading-spinner.component';
@@ -146,6 +147,7 @@ export class PurchaseDraftsDrawerComponent {
   private readonly purchasesService = inject(PurchasesService);
   private readonly purchaseDraftService = inject(PurchaseDraftService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly isOpen = input<boolean>(false);
   readonly closed = output<void>();
@@ -186,8 +188,16 @@ export class PurchaseDraftsDrawerComponent {
     this.onClose();
   }
 
-  deleteDraft(draft: PurchaseInvoiceSummaryDto): void {
-    if (!confirm(`هل أنت متأكد من حذف مسودة الفاتورة "${draft.invoiceNumber}"؟`)) {
+  async deleteDraft(draft: PurchaseInvoiceSummaryDto): Promise<void> {
+    const confirmed = await this.confirmationService.confirm({
+      title: 'تأكيد حذف مسودة الفاتورة',
+      message: `هل أنت متأكد من حذف مسودة الفاتورة "${draft.invoiceNumber}"؟`,
+      confirmText: 'نعم، احذف',
+      cancelText: 'إلغاء',
+      variant: 'danger'
+    });
+
+    if (!confirmed) {
       return;
     }
 

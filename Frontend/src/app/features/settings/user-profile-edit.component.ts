@@ -4,6 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { UserProfileDto, UpdatePersonalProfileRequest } from '../../core/models/auth.models';
 
 @Component({
@@ -219,6 +220,7 @@ export class UserProfileEditComponent implements OnInit {
   private readonly router = inject(Router);
   readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly isLoading = signal<boolean>(true);
   readonly isSubmitting = signal<boolean>(false);
@@ -265,9 +267,15 @@ export class UserProfileEditComponent implements OnInit {
     });
   }
 
-  onCancel(): void {
+  async onCancel(): Promise<void> {
     if (this.form.dirty) {
-      const confirmLeave = confirm('هل أنت متأكد من إلغاء التعديلات غير المحفوظة؟');
+      const confirmLeave = await this.confirmationService.confirm({
+        title: 'تأكيد إلغاء التعديلات',
+        message: 'هل أنت متأكد من إلغاء التعديلات غير المحفوظة؟',
+        confirmText: 'نعم، ألغِ التعديلات',
+        cancelText: 'البقاء',
+        variant: 'warning'
+      });
       if (!confirmLeave) return;
     }
     this.router.navigate(['/settings']);

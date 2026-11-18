@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { UsersService } from '../../core/services/users.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { UserSummaryDto, SectionMetadataDto } from '../../core/models/users.models';
 
 @Component({
@@ -265,6 +266,7 @@ export class UserPermissionsComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly usersService = inject(UsersService);
   private readonly toast = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   readonly isLoading = signal<boolean>(true);
   readonly loadFailed = signal<boolean>(false);
@@ -372,9 +374,15 @@ export class UserPermissionsComponent implements OnInit {
     return JSON.stringify(cur) !== JSON.stringify(init);
   }
 
-  onCancel(): void {
+  async onCancel(): Promise<void> {
     if (this.isDirty()) {
-      const confirmLeave = confirm('هل أنت متأكد من إلغاء تعديل الصلاحيات غير المحفوظة؟');
+      const confirmLeave = await this.confirmationService.confirm({
+        title: 'تأكيد إلغاء تعديل الصلاحيات',
+        message: 'هل أنت متأكد من إلغاء تعديل الصلاحيات غير المحفوظة؟',
+        confirmText: 'نعم، ألغِ التعديلات',
+        cancelText: 'البقاء',
+        variant: 'warning'
+      });
       if (!confirmLeave) return;
     }
     this.router.navigate(['/settings/users']);
