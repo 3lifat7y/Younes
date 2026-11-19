@@ -29,11 +29,15 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
         const string defaultPersistentPath = @"C:\ProgramData\YounesPos\certs\qz-signing.pfx";
 
         var certPassword = Environment.GetEnvironmentVariable("PRINTING__CERTIFICATEPASSWORD")
-            ?? configuration["Printing:CertificatePassword"]
-            ?? "YounesPosQzSecret2026!";
+            ?? configuration["Printing:CertificatePassword"];
 
         var isProduction = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Production", StringComparison.OrdinalIgnoreCase)
             || string.Equals(configuration["Environment"], "Production", StringComparison.OrdinalIgnoreCase);
+
+        if (string.IsNullOrEmpty(certPassword) && !isProduction)
+        {
+            certPassword = string.Empty;
+        }
 
         string? base64FailureReason = null;
 
@@ -83,10 +87,27 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
         if (!string.IsNullOrWhiteSpace(configuredPath))
         {
             candidatePaths.Add(Path.IsPathRooted(configuredPath) ? configuredPath : Path.Combine(AppContext.BaseDirectory, configuredPath));
+
+            // Also check relative to parent directory if AppContext.BaseDirectory is an IIS subfolder (e.g. wwwroot)
+            if (!Path.IsPathRooted(configuredPath))
+            {
+                try
+                {
+                    var parentDir = Directory.GetParent(AppContext.BaseDirectory)?.FullName;
+                    if (!string.IsNullOrEmpty(parentDir))
+                    {
+                        candidatePaths.Add(Path.Combine(parentDir, configuredPath));
+                    }
+                }
+                catch
+                {
+                    // Suppress directory traversal exceptions
+                }
+            }
         }
         else
         {
-            // When no explicit path is configured, scan standard protected and persistent conventions
+            // When no explicit path is configured, scan standard protected App_Data conventions
             candidatePaths.Add(Path.Combine(AppContext.BaseDirectory, "App_Data", "certs", "qz-signing.pfx"));
 
             // Check outside wwwroot if running under IIS wwwroot subfolder
@@ -96,7 +117,6 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
                 if (!string.IsNullOrEmpty(parentDir))
                 {
                     candidatePaths.Add(Path.Combine(parentDir, "App_Data", "certs", "qz-signing.pfx"));
-                    candidatePaths.Add(Path.Combine(parentDir, "certs", "qz-signing.pfx"));
                 }
             }
             catch
@@ -104,11 +124,10 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
                 // Suppress directory traversal exceptions
             }
 
-            candidatePaths.Add(Path.Combine(AppContext.BaseDirectory, "certs", "qz-signing.pfx"));
-            candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "certs", "qz-signing.pfx"));
-
             if (!isProduction)
             {
+                candidatePaths.Add(Path.Combine(AppContext.BaseDirectory, "certs", "qz-signing.pfx"));
+                candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "certs", "qz-signing.pfx"));
                 candidatePaths.Add(defaultPersistentPath);
             }
         }
@@ -142,6 +161,7 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
             diagnostics.AppendLine("CRITICAL: QZ Tray signing certificate could not be loaded from configuration or disk in Production.");
             diagnostics.AppendLine("Dynamic regeneration is disabled in Production to protect client QZ Tray trust.");
             diagnostics.AppendLine($"- Base64 Configured: {(!string.IsNullOrWhiteSpace(certBase64) ? $"Yes (Length={certBase64.Trim().Length})" : "No")}");
+            diagnostics.AppendLine($"- Password Configured: {(!string.IsNullOrWhiteSpace(certPassword) ? "Yes" : "No")}");
             if (!string.IsNullOrWhiteSpace(base64FailureReason))
             {
                 diagnostics.AppendLine($"- Base64 Failure Reason: {base64FailureReason}");
@@ -151,7 +171,7 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
             {
                 diagnostics.AppendLine($"    * '{path}' (Exists: {File.Exists(path)})");
             }
-            diagnostics.AppendLine("Remediation: Configure 'Printing__CertificateBase64Pfx' and 'Printing__CertificatePassword' environment variables in hosting portal, or deploy 'qz-signing.pfx' to 'App_Data/certs/'.");
+            diagnostics.AppendLine("Remediation: Configure 'PRINTING__CERTIFICATEPASSWORD' (or 'Printing__CertificatePassword') and optionally 'PRINTING__CERTIFICATEBASE64PFX' (or 'Printing__CertificateBase64Pfx') environment variables in hosting portal, or deploy 'qz-signing.pfx' to 'App_Data/certs/'.");
 
             throw new InvalidOperationException(diagnostics.ToString());
         }
@@ -181,7 +201,7 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
                 Directory.CreateDirectory(targetDir);
             }
 
-            var pfxBytes = _certificate.Export(X509ContentType.Pfx, certPassword);
+            var pfxBytes = _certificate.Export(X509ContentType.Pfx, certPassword ?? string.Empty);
             File.WriteAllBytes(savePath, pfxBytes);
             _logger.LogInformation("Persisted development QZ Tray signing certificate to {CertPath}", savePath);
         }
@@ -195,7 +215,7 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
     /// Loads a PKCS#12 (PFX) certificate using flags safe for IIS application pools.
     /// Prioritizes in-memory EphemeralKeySet to avoid disk keystore access, with standard fallbacks.
     /// </summary>
-    private static X509Certificate2 LoadPkcs12Robust(byte[] rawBytes, string password)
+    private static X509Certificate2 LoadPkcs12Robust(byte[] rawBytes, string? password)
     {
         // 1. Try EphemeralKeySet: completely in-memory, never writes to disk/user profile, optimal for IIS & cloud
         try

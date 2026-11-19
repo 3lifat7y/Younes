@@ -29,6 +29,8 @@ export class QzTrayService implements OnDestroy {
 
   private connectingPromise: Promise<boolean> | null = null;
   private isDestroyed = false;
+  private lastSecurityStage: 'websocket' | 'certificate' | 'signing' = 'websocket';
+  private securityErrorDetail: string | null = null;
 
   readonly status = signal<QzConnectionStatus>('disconnected');
   readonly connectionState = signal<QzConnectionState>({
@@ -103,16 +105,20 @@ export class QzTrayService implements OnDestroy {
         // Set certificate retrieval promise with strict security (never fall back to unsigned)
         qz.security.setCertificatePromise(
           (resolve, reject) => {
+            this.lastSecurityStage = 'certificate';
             this.fetchCertificate()
               .then(cert => {
                 if (!cert || cert.trim().length === 0) {
+                  this.securityErrorDetail = 'CERT_EMPTY';
                   reject(new Error('الشهادة الرقمية فارغة أو غير متوفرة من الخادم'));
                 } else {
+                  this.securityErrorDetail = null;
                   resolve(cert.trim());
                 }
               })
               .catch(err => {
                 console.error('Failed to retrieve signing certificate from backend:', err);
+                this.securityErrorDetail = 'CERT_FETCH_FAILED';
                 reject(err);
               });
           },
@@ -122,16 +128,20 @@ export class QzTrayService implements OnDestroy {
         // Set signature calculation factory
         qz.security.setSignaturePromise((toSign: string) => {
           return (resolve: (signature: string) => void, reject: (err: any) => void) => {
+            this.lastSecurityStage = 'signing';
             this.signPayload(toSign)
               .then(signature => {
                 if (!signature || signature.trim().length === 0) {
+                  this.securityErrorDetail = 'SIGN_EMPTY';
                   reject(new Error('التوقيع الرقمي فارغ أو غير صالح'));
                 } else {
+                  this.securityErrorDetail = null;
                   resolve(signature.trim());
                 }
               })
               .catch(err => {
                 console.error('Cryptographic signing request failed:', err);
+                this.securityErrorDetail = 'SIGN_FETCH_FAILED';
                 reject(err);
               });
           };
@@ -247,12 +257,16 @@ export class QzTrayService implements OnDestroy {
       keepAlive: 60
     };
 
+    this.lastSecurityStage = 'websocket';
+    this.securityErrorDetail = null;
+
     try {
       await qz.websocket.connect(connectOptions);
 
       this.status.set('connected');
       this.connectionState.set({
         status: 'connected',
+        detailStage: 'ready',
         messageAr: 'خدمة الطباعة متصلة (QZ Tray)',
         version: qz.version,
         connectedAt: new Date()
@@ -261,9 +275,26 @@ export class QzTrayService implements OnDestroy {
     } catch (err: any) {
       const errMsg = err?.message || String(err);
       this.status.set('error');
+
+      let userMsg = 'تعذر الاتصال ببرنامج QZ Tray. يرجى التأكد من تشغيل البرنامج على هذا الجهاز ثم النقر على "إعادة الاتصال".';
+      let stage: 'websocket' | 'certificate' | 'signing' = 'websocket';
+      const stageObserved = this.lastSecurityStage as 'websocket' | 'certificate' | 'signing';
+
+      if (stageObserved === 'certificate' || this.securityErrorDetail === 'CERT_FETCH_FAILED') {
+        stage = 'certificate';
+        userMsg = 'برنامج QZ Tray يعمل محلياً، ولكن تعذر استرجاع شهادة التوقيع الرقمي من الخادم السحابي (خطأ في استجابة الخادم).';
+      } else if (this.securityErrorDetail === 'CERT_EMPTY') {
+        stage = 'certificate';
+        userMsg = 'برنامج QZ Tray يعمل محلياً، ولكن شهادة التوقيع المستلمة من الخادم فارغة.';
+      } else if (stageObserved === 'signing' || this.securityErrorDetail === 'SIGN_FETCH_FAILED') {
+        stage = 'signing';
+        userMsg = 'برنامج QZ Tray متصل، ولكن تعذر التوقيع الرقمي لحزم الطباعة عبر الخادم.';
+      }
+
       this.connectionState.set({
         status: 'error',
-        messageAr: 'تعذر الاتصال بخدمة الطباعة. يرجى التأكد من تشغيل برنامج QZ Tray على هذا الجهاز',
+        detailStage: stage,
+        messageAr: userMsg,
         errorMessage: errMsg
       });
       return false;

@@ -11,6 +11,7 @@ export interface QzConnectionState {
   errorMessage?: string;
   version?: string;
   connectedAt?: Date;
+  detailStage?: 'websocket' | 'certificate' | 'signing' | 'ready';
 }
 
 export type PrinterRole = 'receipt' | 'barcode';

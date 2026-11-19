@@ -94,7 +94,7 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
               <span>برنامج QZ Tray غير متصل</span>
             </div>
             <p class="text-xs text-[#FCA5A5] leading-relaxed">
-              تعذر الاتصال ببرنامج إدارة الطباعة (QZ Tray) على هذا الجهاز. يرجى التأكد من تشغيل البرنامج أولاً من شريط المهام في Windows، ثم النقر على زر "إعادة الاتصال والمحاولة".
+              {{ qzStatusMessage() }}
             </p>
             <div class="pt-1">
               <button
@@ -394,6 +394,7 @@ export class PrinterSetupModalComponent {
   readonly missingDetails = this.configService.missingPrinterDetails;
   readonly discoveredPrinters = this.discoveryService.printers;
   readonly qzStatus = this.qzTrayService.status;
+  readonly qzStatusMessage = this.qzTrayService.statusMessage;
 
   readonly selectedReceiptPrinter = signal<string | null>(null);
   readonly selectedBarcodePrinter = signal<string | null>(null);

@@ -209,4 +209,22 @@ public class QzTraySigningServiceTests
         var isValid = pubKey.VerifyData(Encoding.UTF8.GetBytes(payload), Convert.FromBase64String(signature), HashAlgorithmName.SHA512, RSASignaturePadding.Pkcs1);
         Assert.True(isValid);
     }
+
+    [Fact]
+    public void ProductionMode_WithoutPasswordConfigured_ReportsPasswordConfiguredNoInDiagnostics()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Environment"] = "Production",
+                ["Printing:CertificatePath"] = "non-existent-dir/non-existent.pfx"
+            })
+            .Build();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            new QzTraySigningService(config, NullLogger<QzTraySigningService>.Instance));
+
+        Assert.Contains("- Password Configured: No", ex.Message);
+        Assert.DoesNotContain("YounesPosQzSecret2026!", ex.Message);
+    }
 }

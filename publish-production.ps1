@@ -27,16 +27,17 @@ if ($LASTEXITCODE -ne 0) {
     throw "Backend publish failed!"
 }
 
-# Ensure persistent QZ Tray certificate is packaged in publish directories (App_Data & certs)
-$sourcePfx = "Backend/src/PosSystem.Api/certs/qz-signing.pfx"
+# Ensure persistent QZ Tray certificate is packaged in publish directory (App_Data)
+$sourcePfx = "Backend/src/PosSystem.Api/App_Data/certs/qz-signing.pfx"
+if (-not (Test-Path $sourcePfx)) {
+    $sourcePfx = "Backend/src/PosSystem.Api/certs/qz-signing.pfx"
+}
 if (-not (Test-Path $sourcePfx)) {
     $sourcePfx = "C:/ProgramData/YounesPos/certs/qz-signing.pfx"
 }
 if (Test-Path $sourcePfx) {
     New-Item -ItemType Directory -Path "$backendPublishDir/App_Data/certs" -Force | Out-Null
     Copy-Item $sourcePfx "$backendPublishDir/App_Data/certs/qz-signing.pfx" -Force
-    New-Item -ItemType Directory -Path "$backendPublishDir/certs" -Force | Out-Null
-    Copy-Item $sourcePfx "$backendPublishDir/certs/qz-signing.pfx" -Force
 }
 Write-Host "  Backend published successfully to $backendPublishDir" -ForegroundColor Green
 
@@ -52,7 +53,7 @@ Write-Host "  Generated $backendPublishDir/migrations.sql" -ForegroundColor Gree
 Write-Host "`n[4/5] Building Frontend for Production..." -ForegroundColor Yellow
 Push-Location Frontend
 try {
-    npm run build:prod
+    cmd /c "npm run build:prod"
     if ($LASTEXITCODE -ne 0) {
         throw "Frontend production build failed!"
     }
@@ -70,7 +71,16 @@ $backendWebConfig = "$backendPublishDir/web.config"
 if (-not (Test-Path $backendWebConfig)) {
     throw "Verification FAILED: $backendWebConfig is missing!"
 }
-Write-Host "  [OK] Backend web.config exists (AspNetCoreModuleV2 in-process hosting)." -ForegroundColor Green
+[xml]$parsedWebConfig = Get-Content $backendWebConfig
+$rf = $parsedWebConfig.configuration.location.'system.webServer'.security.requestFiltering
+if (-not $rf) {
+    throw "Verification FAILED: $backendWebConfig is missing security/requestFiltering!"
+}
+$hiddenSegs = $rf.hiddenSegments
+if (-not $hiddenSegs.remove -or -not ($hiddenSegs.remove | Where-Object { $_.segment -eq "App_Data" })) {
+    throw "Verification FAILED: $backendWebConfig must contain <remove segment=""App_Data"" /> to avoid IIS 500.19 duplicate collection errors!"
+}
+Write-Host "  [OK] Backend web.config exists (AspNetCoreModuleV2 in-process hosting with idempotent requestFiltering)." -ForegroundColor Green
 
 # Verify Backend appsettings.Production.json
 $backendAppsettings = "$backendPublishDir/appsettings.Production.json"
