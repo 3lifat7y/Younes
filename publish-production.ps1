@@ -27,16 +27,16 @@ if ($LASTEXITCODE -ne 0) {
     throw "Backend publish failed!"
 }
 
-# Ensure persistent QZ Tray certificate is packaged in publish directory
-if (-not (Test-Path "$backendPublishDir/certs/qz-signing.pfx")) {
-    $sourcePfx = "Backend/src/PosSystem.Api/certs/qz-signing.pfx"
-    if (-not (Test-Path $sourcePfx)) {
-        $sourcePfx = "C:/ProgramData/YounesPos/certs/qz-signing.pfx"
-    }
-    if (Test-Path $sourcePfx) {
-        New-Item -ItemType Directory -Path "$backendPublishDir/certs" -Force | Out-Null
-        Copy-Item $sourcePfx "$backendPublishDir/certs/qz-signing.pfx" -Force
-    }
+# Ensure persistent QZ Tray certificate is packaged in publish directories (App_Data & certs)
+$sourcePfx = "Backend/src/PosSystem.Api/certs/qz-signing.pfx"
+if (-not (Test-Path $sourcePfx)) {
+    $sourcePfx = "C:/ProgramData/YounesPos/certs/qz-signing.pfx"
+}
+if (Test-Path $sourcePfx) {
+    New-Item -ItemType Directory -Path "$backendPublishDir/App_Data/certs" -Force | Out-Null
+    Copy-Item $sourcePfx "$backendPublishDir/App_Data/certs/qz-signing.pfx" -Force
+    New-Item -ItemType Directory -Path "$backendPublishDir/certs" -Force | Out-Null
+    Copy-Item $sourcePfx "$backendPublishDir/certs/qz-signing.pfx" -Force
 }
 Write-Host "  Backend published successfully to $backendPublishDir" -ForegroundColor Green
 
@@ -81,19 +81,25 @@ $appsettingsContent = Get-Content $backendAppsettings -Raw
 if (-not $appsettingsContent.Contains("https://younespos.runasp.net")) {
     throw "Verification FAILED: $backendAppsettings does not contain https://younespos.runasp.net CORS origin!"
 }
-Write-Host "  [OK] Backend appsettings.Production.json contains CORS origin https://younespos.runasp.net." -ForegroundColor Green
+if ($appsettingsContent.Contains("CertificateBase64Pfx")) {
+    throw "Security Verification FAILED: $backendAppsettings contains hardcoded CertificateBase64Pfx! Private keys must NOT be committed to source control."
+}
+Write-Host "  [OK] Backend appsettings.Production.json contains CORS origin and zero hardcoded private key secrets." -ForegroundColor Green
 
-# Verify Backend QZ Tray Certificate and Private Key
-$backendCertPfx = "$backendPublishDir/certs/qz-signing.pfx"
+# Verify Backend QZ Tray Certificate and Private Key (App_Data & certs)
+$backendCertPfx = "$backendPublishDir/App_Data/certs/qz-signing.pfx"
 if (-not (Test-Path $backendCertPfx)) {
-    throw "Verification FAILED: $backendCertPfx is missing from published files!"
+    $backendCertPfx = "$backendPublishDir/certs/qz-signing.pfx"
+}
+if (-not (Test-Path $backendCertPfx)) {
+    throw "Verification FAILED: QZ Tray certificate is missing from publish output!"
 }
 $pfxBytes = [System.IO.File]::ReadAllBytes($backendCertPfx)
 $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($pfxBytes, "YounesPosQzSecret2026!")
 if ($cert.Thumbprint -ne "883683036174D61BFFFC1609FB32AD0DB779320A") {
     throw "Verification FAILED: $backendCertPfx thumbprint ($($cert.Thumbprint)) does not match QZ Tray trusted thumbprint (883683036174D61BFFFC1609FB32AD0DB779320A)!"
 }
-Write-Host "  [OK] Backend QZ Tray certificate validated (Thumbprint: $($cert.Thumbprint))." -ForegroundColor Green
+Write-Host "  [OK] Backend QZ Tray certificate validated in $backendCertPfx (Thumbprint: $($cert.Thumbprint))." -ForegroundColor Green
 
 # Verify Frontend web.config
 $frontendWebConfig = "Frontend/dist/frontend/browser/web.config"

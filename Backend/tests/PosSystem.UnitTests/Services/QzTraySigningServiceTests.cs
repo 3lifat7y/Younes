@@ -87,4 +87,126 @@ public class QzTraySigningServiceTests
 
         Assert.Throws<ArgumentException>(() => service.SignData(invalidToSign!));
     }
+
+    [Fact]
+    public void Startup_CryptographicSelfVerification_ComputesValidFingerprints()
+    {
+        using var service = new QzTraySigningService(_emptyConfig, NullLogger<QzTraySigningService>.Instance);
+
+        Assert.False(string.IsNullOrWhiteSpace(service.Sha256Fingerprint));
+        Assert.Equal(64, service.Sha256Fingerprint.Length); // 32 bytes in hex = 64 hex chars
+
+        Assert.False(string.IsNullOrWhiteSpace(service.Sha1Thumbprint));
+        Assert.Equal(40, service.Sha1Thumbprint.Length); // 20 bytes in hex = 40 hex chars
+    }
+
+    [Fact]
+    public void LoadFromBase64_WithEphemeralKeySet_SignsAndVerifiesCorrectly()
+    {
+        // 1. Generate a temporary test PKCS#12 in memory
+        using var rsa = RSA.Create(2048);
+        var certRequest = new CertificateRequest("CN=Test QZ Cert", rsa, HashAlgorithmName.SHA512, RSASignaturePadding.Pkcs1);
+        using var testCert = certRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        var pfxBytes = testCert.Export(X509ContentType.Pfx, "TestPassword123!");
+        var base64Pfx = Convert.ToBase64String(pfxBytes);
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Printing:CertificateBase64Pfx"] = base64Pfx,
+                ["Printing:CertificatePassword"] = "TestPassword123!"
+            })
+            .Build();
+
+        using var service = new QzTraySigningService(config, NullLogger<QzTraySigningService>.Instance);
+
+        var pem = service.GetPublicCertificatePem();
+        using var loadedCert = X509Certificate2.CreateFromPem(pem);
+        Assert.Equal(testCert.Thumbprint, loadedCert.Thumbprint);
+
+        var toSign = "hello_qz_tray";
+        var signature = service.SignData(toSign);
+        using var pubKey = loadedCert.GetRSAPublicKey()!;
+        var verified = pubKey.VerifyData(Encoding.UTF8.GetBytes(toSign), Convert.FromBase64String(signature), HashAlgorithmName.SHA512, RSASignaturePadding.Pkcs1);
+        Assert.True(verified);
+    }
+
+    [Fact]
+    public void ProductionMode_WithoutAnyCertificate_ThrowsDescriptiveDiagnosticException()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Environment"] = "Production",
+                ["Printing:CertificatePath"] = "non-existent-dir/non-existent.pfx"
+            })
+            .Build();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            new QzTraySigningService(config, NullLogger<QzTraySigningService>.Instance));
+
+        Assert.Contains("CRITICAL: QZ Tray signing certificate could not be loaded", ex.Message);
+        Assert.Contains("Dynamic regeneration is disabled in Production", ex.Message);
+        Assert.Contains("non-existent-dir", ex.Message);
+        Assert.Contains("Printing__CertificateBase64Pfx", ex.Message);
+    }
+
+    [Fact]
+    public void ProductionMode_WithCorruptBase64_ReportsBase64FailureInDiagnostics()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Environment"] = "Production",
+                ["Printing:CertificateBase64Pfx"] = "ThisIsNotValidBase64@@@!!!",
+                ["Printing:CertificatePath"] = "non-existent-dir/non-existent.pfx"
+            })
+            .Build();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            new QzTraySigningService(config, NullLogger<QzTraySigningService>.Instance));
+
+        Assert.Contains("Base64 Failure Reason", ex.Message);
+        Assert.Contains("FormatException", ex.Message);
+    }
+
+    [Fact]
+    public void TrustedCertificate_WhenLoaded_MatchesWorkstationFingerprints()
+    {
+        string? certPath = null;
+        if (File.Exists(@"C:\ProgramData\YounesPos\certs\qz-signing.pfx"))
+        {
+            certPath = @"C:\ProgramData\YounesPos\certs\qz-signing.pfx";
+        }
+        else if (File.Exists(@"Backend/src/PosSystem.Api/certs/qz-signing.pfx"))
+        {
+            certPath = @"Backend/src/PosSystem.Api/certs/qz-signing.pfx";
+        }
+
+        if (certPath == null)
+        {
+            return; // Skip if test environment does not contain the production certificate
+        }
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Printing:CertificatePath"] = certPath,
+                ["Printing:CertificatePassword"] = "YounesPosQzSecret2026!"
+            })
+            .Build();
+
+        using var service = new QzTraySigningService(config, NullLogger<QzTraySigningService>.Instance);
+
+        Assert.Equal("883683036174D61BFFFC1609FB32AD0DB779320A", service.Sha1Thumbprint, ignoreCase: true);
+        Assert.Equal("ADCC3AC2212C8B5E591362937CC2CA1F75222820540A7F47AD6678B2FFD0847C", service.Sha256Fingerprint, ignoreCase: true);
+
+        // Sign data and verify
+        var payload = "Younes_POS_Receipt_Print_Verification";
+        var signature = service.SignData(payload);
+        using var cert = X509Certificate2.CreateFromPem(service.GetPublicCertificatePem());
+        using var pubKey = cert.GetRSAPublicKey()!;
+        var isValid = pubKey.VerifyData(Encoding.UTF8.GetBytes(payload), Convert.FromBase64String(signature), HashAlgorithmName.SHA512, RSASignaturePadding.Pkcs1);
+        Assert.True(isValid);
+    }
 }
