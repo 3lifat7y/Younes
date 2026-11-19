@@ -52,6 +52,7 @@ describe('PrinterSetupModalComponent (First-Time Setup UI Workflow)', () => {
 
     mockQzTrayService = {
       status: qzStatusSignal,
+      statusMessage: signal('خدمة الطباعة متصلة'),
       reconnect: jasmine.createSpy('reconnect').and.returnValue(Promise.resolve(true))
     };
 

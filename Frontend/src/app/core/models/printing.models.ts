@@ -3,7 +3,7 @@
  * Younes Perfumes & Cosmetics POS System
  */
 
-export type QzConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
+export type QzConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error';
 
 export interface QzConnectionState {
   status: QzConnectionStatus;

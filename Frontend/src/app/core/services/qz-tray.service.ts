@@ -9,16 +9,18 @@ import {
 } from '../models/printing.models';
 
 /**
- * Low-Level QZ Tray WebSocket Connection & Security Service
+ * Centralized QZ Tray WebSocket Connection & Security Manager
  * Younes Perfumes & Cosmetics POS System
  *
  * Responsibilities:
- * - Establishes and manages persistent WebSocket connection to local QZ Tray (ports 8181/8182).
- * - Exposes connection status via Angular Signals for reactive UI binding.
- * - Prevents duplicate connection attempts across multiple components.
- * - Detects connection drops and handles reconnection gracefully.
+ * - Singleton Angular service managing a single shared connection state machine:
+ *   'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'error'.
+ * - Eliminates duplicate concurrent connection attempts across all components via shared promise.
+ * - Reuses healthy active WebSocket connections without unnecessary disconnect/reconnect cycles.
+ * - Caches public X.509 PEM certificate in-memory to prevent handshake timeouts and anonymous fallbacks.
  * - Configures QZ Tray cryptographic certificate and SHA-512 signing promises via .NET backend.
- * - Ensures the browser POS application remains 100% usable even if QZ Tray is offline.
+ * - Handles WebSocket close events and reconnects safely.
+ * - Keeps certificate and digital signature configuration strictly enforced (rejectOnFailure = true).
  */
 @Injectable({
   providedIn: 'root'
@@ -27,7 +29,8 @@ export class QzTrayService implements OnDestroy {
   private readonly http = inject(HttpClient, { optional: true });
   private readonly printingApiUrl = `${environment.apiBaseUrl}/printing`;
 
-  private connectingPromise: Promise<boolean> | null = null;
+  private connectPromise: Promise<boolean> | null = null;
+  private cachedCertificate: string | null = null;
   private isDestroyed = false;
   private lastSecurityStage: 'websocket' | 'certificate' | 'signing' = 'websocket';
   private securityErrorDetail: string | null = null;
@@ -39,7 +42,8 @@ export class QzTrayService implements OnDestroy {
   });
 
   readonly isConnected = computed(() => this.status() === 'connected');
-  readonly isConnecting = computed(() => this.status() === 'connecting');
+  readonly isConnecting = computed(() => this.status() === 'connecting' || this.status() === 'reconnecting');
+  readonly isReconnecting = computed(() => this.status() === 'reconnecting');
   readonly hasError = computed(() => this.status() === 'error');
   readonly statusMessage = computed(() => this.connectionState().messageAr);
 
@@ -72,12 +76,29 @@ export class QzTrayService implements OnDestroy {
 
   /**
    * Fetch public X.509 PEM certificate from .NET backend.
+   * Caches certificate in memory to avoid repetitive HTTP calls during subsequent connections.
    */
-  async fetchCertificate(): Promise<string> {
+  async fetchCertificate(forceRefresh = false): Promise<string> {
+    if (!forceRefresh && this.cachedCertificate && this.cachedCertificate.trim().length > 0) {
+      return this.cachedCertificate;
+    }
+
     if (!this.http) return '';
-    return firstValueFrom(
+    const cert = await firstValueFrom(
       this.http.get(`${this.printingApiUrl}/certificate`, { responseType: 'text' })
     );
+
+    if (cert && cert.trim().length > 0) {
+      this.cachedCertificate = cert.trim();
+    }
+    return this.cachedCertificate || '';
+  }
+
+  /**
+   * Invalidate cached certificate (e.g. if certificate was rotated on server).
+   */
+  invalidateCertificateCache(): void {
+    this.cachedCertificate = null;
   }
 
   /**
@@ -93,8 +114,9 @@ export class QzTrayService implements OnDestroy {
 
   /**
    * Configure cryptographic signing and certificate validation promises with QZ Tray.
+   * Strictly configured with rejectOnFailure: true to prevent anonymous fallbacks.
    */
-  private setupQzSecurity(): void {
+  setupQzSecurity(): void {
     if (!this.http) {
       return;
     }
@@ -157,37 +179,45 @@ export class QzTrayService implements OnDestroy {
    * Reuses ongoing connection promise or active connection to prevent duplicate requests.
    */
   async connect(): Promise<boolean> {
+    // 1. If already active and healthy, reuse existing connection immediately
     if (this.isActive()) {
-      this.status.set('connected');
-      this.connectionState.set({
-        status: 'connected',
-        messageAr: 'خدمة الطباعة متصلة (QZ Tray)',
-        version: qz.version,
-        connectedAt: this.connectionState().connectedAt || new Date()
-      });
+      if (this.status() !== 'connected') {
+        this.status.set('connected');
+        this.connectionState.set({
+          status: 'connected',
+          detailStage: 'ready',
+          messageAr: 'خدمة الطباعة متصلة (QZ Tray)',
+          version: qz.version,
+          connectedAt: this.connectionState().connectedAt || new Date()
+        });
+      }
       return true;
     }
 
-    if (this.connectingPromise) {
-      return this.connectingPromise;
+    // 2. If a connection attempt is already in-flight, return the shared promise
+    if (this.connectPromise) {
+      return this.connectPromise;
     }
 
-    this.status.set('connecting');
-    this.connectionState.set({
-      status: 'connecting',
-      messageAr: 'جاري الاتصال بخدمة الطباعة...'
-    });
+    // 3. Initiate single managed connection
+    if (this.status() !== 'reconnecting') {
+      this.status.set('connecting');
+      this.connectionState.set({
+        status: 'connecting',
+        messageAr: 'جاري الاتصال بخدمة الطباعة...'
+      });
+    }
 
-    this.connectingPromise = this.executeConnect();
+    this.connectPromise = this.executeConnect();
     try {
-      return await this.connectingPromise;
+      return await this.connectPromise;
     } finally {
-      this.connectingPromise = null;
+      this.connectPromise = null;
     }
   }
 
   /**
-   * Disconnect the active QZ Tray WebSocket session.
+   * Disconnect the active QZ Tray WebSocket session cleanly.
    */
   async disconnect(): Promise<void> {
     try {
@@ -206,10 +236,28 @@ export class QzTrayService implements OnDestroy {
   }
 
   /**
-   * Safely reconnect to QZ Tray (disconnect first if active, then connect).
+   * Safely reconnect to QZ Tray.
+   * Manages transition state to 'reconnecting' and avoids duplicate teardown cycles.
    */
   async reconnect(): Promise<boolean> {
-    await this.disconnect();
+    if (this.status() === 'reconnecting' && this.connectPromise) {
+      return this.connectPromise;
+    }
+
+    this.status.set('reconnecting');
+    this.connectionState.set({
+      status: 'reconnecting',
+      messageAr: 'جاري إعادة الاتصال بخدمة الطباعة...'
+    });
+
+    try {
+      if (this.isActive()) {
+        await qz.websocket.disconnect();
+      }
+    } catch (err) {
+      console.warn('QZ Tray disconnect during reconnect warning:', err);
+    }
+
     return this.connect();
   }
 
@@ -225,6 +273,9 @@ export class QzTrayService implements OnDestroy {
       if (typeof qz !== 'undefined' && qz.websocket) {
         qz.websocket.setClosedCallbacks((evt?: any) => {
           if (this.isDestroyed) return;
+          // If in reconnecting transition, do not clobber reconnect state
+          if (this.status() === 'reconnecting') return;
+
           this.status.set('disconnected');
           this.connectionState.set({
             status: 'disconnected',
@@ -261,6 +312,9 @@ export class QzTrayService implements OnDestroy {
     this.securityErrorDetail = null;
 
     try {
+      // Proactively ensure security promises are registered prior to handshake
+      this.setupQzSecurity();
+
       await qz.websocket.connect(connectOptions);
 
       this.status.set('connected');
@@ -276,7 +330,7 @@ export class QzTrayService implements OnDestroy {
       const errMsg = err?.message || String(err);
       this.status.set('error');
 
-      let userMsg = 'تعذر الاتصال ببرنامج QZ Tray. يرجى التأكد من تشغيل البرنامج على هذا الجهاز ثم النقر على "إعادة الاتصال".';
+      let userMsg = 'تعذر الاتصال بخدمة الطباعة. يرجى التأكد من تشغيل برنامج QZ Tray على هذا الجهاز';
       let stage: 'websocket' | 'certificate' | 'signing' = 'websocket';
       const stageObserved = this.lastSecurityStage as 'websocket' | 'certificate' | 'signing';
 

@@ -158,7 +158,7 @@ describe('QzTrayService (Phase 01 & 04 Connection & Cryptographic Signing)', () 
     expect(rawQz.printers).toBeDefined();
   });
 
-  it('should fetch public certificate from backend', async () => {
+  it('should fetch public certificate from backend and cache it in memory', async () => {
     const mockPem = '-----BEGIN CERTIFICATE-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A\n-----END CERTIFICATE-----';
     const certPromise = service.fetchCertificate();
 
@@ -168,6 +168,26 @@ describe('QzTrayService (Phase 01 & 04 Connection & Cryptographic Signing)', () 
 
     const cert = await certPromise;
     expect(cert).toBe(mockPem);
+
+    // Second call should return from in-memory cache without emitting an HTTP request
+    const cachedCert = await service.fetchCertificate();
+    expect(cachedCert).toBe(mockPem);
+    httpTesting.expectNone(`${environment.apiBaseUrl}/printing/certificate`);
+  });
+
+  it('should invalidate certificate cache when requested', async () => {
+    const mockPem = '-----BEGIN CERTIFICATE-----\nCERT1\n-----END CERTIFICATE-----';
+    const firstPromise = service.fetchCertificate();
+    httpTesting.expectOne(`${environment.apiBaseUrl}/printing/certificate`).flush(mockPem);
+    await firstPromise;
+
+    service.invalidateCertificateCache();
+
+    const secondPromise = service.fetchCertificate();
+    const req2 = httpTesting.expectOne(`${environment.apiBaseUrl}/printing/certificate`);
+    req2.flush('-----BEGIN CERTIFICATE-----\nCERT2\n-----END CERTIFICATE-----');
+    const cert2 = await secondPromise;
+    expect(cert2).toContain('CERT2');
   });
 
   it('should request backend to sign payload and return signature', async () => {

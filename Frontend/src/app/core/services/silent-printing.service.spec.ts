@@ -91,14 +91,14 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     expect(result.messageAr).toContain('تم إرسال مهمة الاختبار بنجاح إلى طابور الطباعة');
     expect(qz.configs.create).toHaveBeenCalledWith('الفاتوره', jasmine.objectContaining({
       copies: 1,
-      size: { width: 72 },
+      size: jasmine.objectContaining({ width: 72 }),
       units: 'mm'
     }));
     expect(printSpy).toHaveBeenCalledWith(mockConfig as any, [
       jasmine.objectContaining({
         type: 'pixel',
-        format: 'html',
-        flavor: 'plain'
+        format: 'image',
+        flavor: 'base64'
       })
     ]);
   });
@@ -144,7 +144,13 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
       size: { width: 38, height: 25 },
       units: 'mm'
     }));
-    expect(printSpy).toHaveBeenCalled();
+    expect(printSpy).toHaveBeenCalledWith(mockConfig as any, [
+      jasmine.objectContaining({
+        type: 'pixel',
+        format: 'image',
+        flavor: 'base64'
+      })
+    ]);
   });
 
   it('should format 50x30 dimensions when 50x30 rollSize is selected for barcode test', async () => {
@@ -179,11 +185,17 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     expect(result.printerName).toBe('الفاتوره');
     expect(result.messageAr).toContain('تم إرسال الفاتورة (INV-20261117-001) بنجاح');
     expect(qz.configs.create).toHaveBeenCalledWith('الفاتوره', jasmine.objectContaining({
-      size: { width: 72 },
+      size: jasmine.objectContaining({ width: 72 }),
       units: 'mm',
       jobName: 'Receipt-INV-20261117-001'
     }));
-    expect(printSpy).toHaveBeenCalled();
+    expect(printSpy).toHaveBeenCalledWith(mockConfig as any, [
+      jasmine.objectContaining({
+        type: 'pixel',
+        format: 'image',
+        flavor: 'base64'
+      })
+    ]);
   });
 
   it('should print actual barcode labels silently using configured printer', async () => {
@@ -202,6 +214,42 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
       size: { width: 38, height: 25 },
       jobName: 'Barcode-20261117001'
     }));
-    expect(printSpy).toHaveBeenCalled();
+    expect(printSpy).toHaveBeenCalledWith(mockConfig as any, [
+      jasmine.objectContaining({
+        type: 'pixel',
+        format: 'image',
+        flavor: 'base64'
+      })
+    ]);
+  });
+
+  it('should prevent concurrent duplicate receipt print job submissions for the same invoice', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'الفاتوره', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.callFake(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+    const firstPromise = service.printThermalReceipt(sampleReceipt);
+    const secondPromise = service.printThermalReceipt(sampleReceipt);
+
+    const [firstResult, secondResult] = await Promise.all([firstPromise, secondPromise]);
+
+    expect(firstResult.success).toBeTrue();
+    expect(secondResult.success).toBeFalse();
+    expect(secondResult.messageAr).toContain('بالفعل إلى الطابعة');
+  });
+
+  it('should prevent concurrent duplicate barcode print job submissions for the same barcode', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.callFake(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+    const firstPromise = service.printBarcodeLabels(sampleBarcode, { copies: 2 });
+    const secondPromise = service.printBarcodeLabels(sampleBarcode, { copies: 2 });
+
+    const [firstResult, secondResult] = await Promise.all([firstPromise, secondPromise]);
+
+    expect(firstResult.success).toBeTrue();
+    expect(secondResult.success).toBeFalse();
+    expect(secondResult.messageAr).toContain('بالفعل إلى الطابعة');
   });
 });
