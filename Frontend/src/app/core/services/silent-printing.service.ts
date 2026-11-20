@@ -31,9 +31,13 @@ export class SilentPrintingService {
   private readonly configService = inject(PrintingConfigurationService, { optional: true });
 
   /**
-   * Concurrency protection: set of in-flight print job keys to prevent duplicate submissions.
+   * Concurrency protection:
+   * 1. inFlightJobs: set of in-flight print job payload keys to prevent duplicate submissions of the exact same job.
+   * 2. activePrinterLocks: set of printer keys currently locked by an active print job to prevent two different products
+   *    or receipts from overlapping/colliding on the same physical device queue.
    */
   private readonly inFlightJobs = new Set<string>();
+  private readonly activePrinterLocks = new Set<string>();
 
   /**
    * High-performance in-memory cache for rasterized barcode labels with LRU eviction.
@@ -375,6 +379,14 @@ export class SilentPrintingService {
     // Yield to the event loop so the browser can paint loading indicators and process UI events
     await new Promise(resolve => setTimeout(resolve, 0));
 
+    // 1. Wait for web fonts (e.g. IBM Plex Sans Arabic) to finish loading
+    if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+      await Promise.race([
+        document.fonts.ready,
+        new Promise(resolve => setTimeout(resolve, 500))
+      ]);
+    }
+
     // Calculate exact pixel dimensions at 203 DPI (standard 8 dots/mm for thermal printers)
     const dpmm = 8;
     const canvasWidth = Math.round(widthMm * dpmm);
@@ -492,6 +504,7 @@ export class SilentPrintingService {
     ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
     // 2. Barcode Number
+    ctx.direction = 'ltr';
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -499,7 +512,8 @@ export class SilentPrintingService {
     const numY = offsetY + drawH + 11;
     ctx.fillText(barcodeNumber, width / 2, numY);
 
-    // 3. Price (Arabic Connected Text)
+    // 3. Price (Arabic Connected Text with RTL Shaping)
+    ctx.direction = 'rtl';
     ctx.font = 'bold 13px "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     const priceY = offsetY + sectionHeight - 7;
     ctx.fillText(priceText, width / 2, priceY);
@@ -528,6 +542,7 @@ export class SilentPrintingService {
     ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
     // 2. Barcode Number
+    ctx.direction = 'ltr';
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -535,7 +550,8 @@ export class SilentPrintingService {
     const numY = drawY + drawH + 18;
     ctx.fillText(barcodeNumber, width / 2, numY);
 
-    // 3. Price
+    // 3. Price (Arabic RTL)
+    ctx.direction = 'rtl';
     ctx.font = 'bold 18px "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     const priceY = height - 16;
     ctx.fillText(priceText, width / 2, priceY);
@@ -564,6 +580,7 @@ export class SilentPrintingService {
     ctx.drawImage(img, drawX, drawY, drawW, drawH);
 
     // 2. Barcode Number
+    ctx.direction = 'ltr';
     ctx.fillStyle = '#000000';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -571,7 +588,8 @@ export class SilentPrintingService {
     const numY = drawY + drawH + 22;
     ctx.fillText(barcodeNumber, width / 2, numY);
 
-    // 3. Price
+    // 3. Price (Arabic RTL)
+    ctx.direction = 'rtl';
     ctx.font = 'bold 20px "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     const priceY = height - 18;
     ctx.fillText(priceText, width / 2, priceY);
@@ -644,7 +662,18 @@ export class SilentPrintingService {
       };
     }
 
+    const printerLockKey = printerName.trim().toLowerCase();
+    if (this.activePrinterLocks.has(printerLockKey)) {
+      return {
+        success: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: `طابعة الفواتير (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
+      };
+    }
+
     this.inFlightJobs.add(jobKey);
+    this.activePrinterLocks.add(printerLockKey);
 
     try {
       if (options?.signal?.aborted) {
@@ -782,6 +811,7 @@ export class SilentPrintingService {
       };
     } finally {
       this.inFlightJobs.delete(jobKey);
+      this.activePrinterLocks.delete(printerLockKey);
       if (this.activePrintStage() !== 'CANCELLED') {
         this.activePrintStage.set('IDLE');
         this.activePrintMessage.set('');
@@ -856,7 +886,18 @@ export class SilentPrintingService {
       };
     }
 
+    const printerLockKey = printerName.trim().toLowerCase();
+    if (this.activePrinterLocks.has(printerLockKey)) {
+      return {
+        success: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: `طابعة الباركود (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
+      };
+    }
+
     this.inFlightJobs.add(jobKey);
+    this.activePrinterLocks.add(printerLockKey);
 
     try {
       if (options?.signal?.aborted) {
@@ -1047,6 +1088,7 @@ export class SilentPrintingService {
       };
     } finally {
       this.inFlightJobs.delete(jobKey);
+      this.activePrinterLocks.delete(printerLockKey);
       if (this.activePrintStage() !== 'CANCELLED') {
         this.activePrintStage.set('IDLE');
         this.activePrintMessage.set('');
@@ -1068,25 +1110,37 @@ export class SilentPrintingService {
       };
     }
 
-    const preValidation = await this.validatePrePrint(printerName, 'receipt', {
-      copies,
-      widthMm
-    });
-
-    if (!preValidation.valid) {
+    const printerLockKey = printerName.trim().toLowerCase();
+    if (this.activePrinterLocks.has(printerLockKey)) {
       return {
         success: false,
-        state: preValidation.state || 'FAILED',
+        state: 'FAILED',
         printerName,
-        messageAr: preValidation.messageAr
+        messageAr: `طابعة الفواتير (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
       };
     }
 
-    const printableWidth = widthMm === 80 ? 72 : widthMm;
-    const testHtml = this.generateTestReceiptHtml();
-    const { base64Data, heightMm } = await this.rasterizeHtmlToImage(testHtml, printableWidth);
+    this.activePrinterLocks.add(printerLockKey);
 
     try {
+      const preValidation = await this.validatePrePrint(printerName, 'receipt', {
+        copies,
+        widthMm
+      });
+
+      if (!preValidation.valid) {
+        return {
+          success: false,
+          state: preValidation.state || 'FAILED',
+          printerName,
+          messageAr: preValidation.messageAr
+        };
+      }
+
+      const printableWidth = widthMm === 80 ? 72 : widthMm;
+      const testHtml = this.generateTestReceiptHtml();
+      const { base64Data, heightMm } = await this.rasterizeHtmlToImage(testHtml, printableWidth);
+
       const qz = this.qzTrayService.getQz();
       const config = qz.configs.create(printerName, {
         copies,
@@ -1132,6 +1186,8 @@ export class SilentPrintingService {
         messageAr: `فشل إرسال مهمة اختبار الفاتورة إلى (${printerName}): ${errorMsg}`,
         error: errorMsg
       };
+    } finally {
+      this.activePrinterLocks.delete(printerLockKey);
     }
   }
 
@@ -1149,31 +1205,43 @@ export class SilentPrintingService {
       };
     }
 
-    const is50 = rollSize === '50x30';
-    const labelWidthMm = is50 ? 50 : 38;
-    const labelHeightMm = is50 ? 30 : 25;
-
-    const preValidation = await this.validatePrePrint(printerName, 'barcode', {
-      copies,
-      widthMm: labelWidthMm,
-      heightMm: labelHeightMm
-    });
-
-    if (!preValidation.valid) {
+    const printerLockKey = printerName.trim().toLowerCase();
+    if (this.activePrinterLocks.has(printerLockKey)) {
       return {
         success: false,
-        state: preValidation.state || 'FAILED',
+        state: 'FAILED',
         printerName,
-        messageAr: preValidation.messageAr
+        messageAr: `طابعة الباركود (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
       };
     }
 
-    const testHtml = this.generateTestBarcodeHtml(rollSize);
-    const { base64Data } = await this.rasterizeHtmlToImage(testHtml, labelWidthMm, {
-      fixedHeightMm: labelHeightMm
-    });
+    this.activePrinterLocks.add(printerLockKey);
 
     try {
+      const is50 = rollSize === '50x30';
+      const labelWidthMm = is50 ? 50 : 38;
+      const labelHeightMm = is50 ? 30 : 25;
+
+      const preValidation = await this.validatePrePrint(printerName, 'barcode', {
+        copies,
+        widthMm: labelWidthMm,
+        heightMm: labelHeightMm
+      });
+
+      if (!preValidation.valid) {
+        return {
+          success: false,
+          state: preValidation.state || 'FAILED',
+          printerName,
+          messageAr: preValidation.messageAr
+        };
+      }
+
+      const testHtml = this.generateTestBarcodeHtml(rollSize);
+      const { base64Data } = await this.rasterizeHtmlToImage(testHtml, labelWidthMm, {
+        fixedHeightMm: labelHeightMm
+      });
+
       const qz = this.qzTrayService.getQz();
       const config = qz.configs.create(printerName, {
         copies,
@@ -1219,6 +1287,8 @@ export class SilentPrintingService {
         messageAr: `فشل إرسال مهمة اختبار الباركود إلى (${printerName}): ${errorMsg}`,
         error: errorMsg
       };
+    } finally {
+      this.activePrinterLocks.delete(printerLockKey);
     }
   }
 

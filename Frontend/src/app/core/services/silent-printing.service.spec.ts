@@ -458,4 +458,80 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     const key = service.getBarcodeCacheKey(sampleBarcode, '38x25-double', 38, 25);
     expect(key).toBe('v2_20261117001_300_38x25-double_38x25_dpi203_مسك الطهارة 100مل');
   });
+
+  it('should prevent two different products from colliding on the same physical printer via activePrinterLocks', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.callFake(() => new Promise(resolve => setTimeout(resolve, 60)));
+
+    const productA: BarcodeLabelDto = {
+      ...sampleBarcode,
+      barcodeNumber: 'PROD_AAA_111',
+      productName: 'منتج أ'
+    };
+
+    const productB: BarcodeLabelDto = {
+      ...sampleBarcode,
+      barcodeNumber: 'PROD_BBB_222',
+      productName: 'منتج ب'
+    };
+
+    const promiseA = service.printBarcodeLabels(productA, { copies: 2, printerName: 'Barcode' });
+    const promiseB = service.printBarcodeLabels(productB, { copies: 2, printerName: 'Barcode' });
+
+    const [resA, resB] = await Promise.all([promiseA, promiseB]);
+
+    expect(resA.success).toBeTrue();
+    expect(resB.success).toBeFalse();
+    expect(resB.messageAr).toContain('مشغولة حالياً بتنفيذ أمر طباعة آخر');
+
+    // After job A finishes, the printer lock is released and printer is free
+    const promiseC = await service.printBarcodeLabels(productB, { copies: 2, printerName: 'Barcode' });
+    expect(promiseC.success).toBeTrue();
+  });
+
+  [1, 6, 50, 100].forEach((copiesCount) => {
+    it(`should configure QZ Tray with exact copy count (${copiesCount}) and single pixel image payload`, async () => {
+      const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+      const createSpy = spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+      const printSpy = spyOn(qz, 'print').and.returnValue(Promise.resolve());
+      spyOn(service as any, 'rasterizeHtmlToImage').and.returnValue(
+        Promise.resolve({ base64Data: 'TEST_BASE64', heightMm: 25 })
+      );
+
+      const result = await service.printBarcodeLabels(sampleBarcode, {
+        rollSize: '38x25-double',
+        copies: copiesCount,
+        printerName: 'Barcode'
+      });
+
+      expect(result.success).toBeTrue();
+      expect(createSpy).toHaveBeenCalledWith('Barcode', jasmine.objectContaining({
+        copies: copiesCount,
+        size: { width: 38, height: 25 }
+      }));
+      expect(printSpy).toHaveBeenCalledWith(mockConfig as any, jasmine.arrayWithExactContents([
+        jasmine.objectContaining({
+          type: 'pixel',
+          format: 'image',
+          flavor: 'base64',
+          data: 'TEST_BASE64'
+        })
+      ]));
+    });
+  });
+
+  it('should preserve long Arabic product names in the cache key without truncation or corruption', () => {
+    const longNameLabel: BarcodeLabelDto = {
+      productName: 'عطر يونس الملكي الفاخر بخلاصة دهن العود الكمبودي المعتق وزيت الصندل النقي والمسك الأبيض 100مل',
+      sellingPrice: 1250.50,
+      barcodeNumber: '6224001234567',
+      barcodeImageBase64: 'TEST'
+    };
+
+    const key = service.getBarcodeCacheKey(longNameLabel, '50x30', 50, 30);
+    expect(key).toContain('عطر يونس الملكي الفاخر بخلاصة دهن العود الكمبودي المعتق');
+    expect(key).toContain('6224001234567');
+    expect(key).toContain('1250.5');
+  });
 });
