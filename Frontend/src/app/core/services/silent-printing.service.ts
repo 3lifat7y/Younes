@@ -35,9 +35,40 @@ export class SilentPrintingService {
    * 1. inFlightJobs: set of in-flight print job payload keys to prevent duplicate submissions of the exact same job.
    * 2. activePrinterLocks: set of printer keys currently locked by an active print job to prevent two different products
    *    or receipts from overlapping/colliding on the same physical device queue.
+   * 3. inFlightPrinterPromises: tracks in-flight native QZ/Windows Spooler printing promises per printer device.
+   *    Crucial invariant: Promise.race does NOT cancel native print jobs in QZ Tray or Windows Spooler.
+   *    When a timeout occurs, the printer lock MUST remain held in an 'Uncertain / Pending' state
+   *    until the underlying native promise actually settles, preventing duplicate print collisions.
+   * 4. printerSettledStatus: records the final settlement status of the last native print job per printer device.
    */
   private readonly inFlightJobs = new Set<string>();
   private readonly activePrinterLocks = new Set<string>();
+  private readonly inFlightPrinterPromises = new Map<string, Promise<unknown>>();
+  private readonly printerSettledStatus = new Map<string, { settledAt: Date; success: boolean; state: PrintExecutionState }>();
+
+  /**
+   * Inspect whether a printer device is currently locked.
+   */
+  isPrinterLocked(printerName: string): boolean {
+    if (!printerName) return false;
+    return this.activePrinterLocks.has(printerName.trim().toLowerCase());
+  }
+
+  /**
+   * Inspect whether a printer device currently has an in-flight, unsettled native promise in QZ/Spooler.
+   */
+  isPrinterPendingNative(printerName: string): boolean {
+    if (!printerName) return false;
+    return this.inFlightPrinterPromises.has(printerName.trim().toLowerCase());
+  }
+
+  /**
+   * Returns the last recorded settled status for a printer device.
+   */
+  getPrinterSettledStatus(printerName: string): { settledAt: Date; success: boolean; state: PrintExecutionState } | null {
+    if (!printerName) return null;
+    return this.printerSettledStatus.get(printerName.trim().toLowerCase()) || null;
+  }
 
   /**
    * High-performance in-memory cache for rasterized barcode labels with LRU eviction.
@@ -602,7 +633,7 @@ export class SilentPrintingService {
    */
   async printThermalReceipt(
     receipt: SimpleSalesReceiptDto,
-    options?: { printerName?: string; copies?: number; signal?: AbortSignal }
+    options?: { printerName?: string; copies?: number; signal?: AbortSignal; timeoutMs?: number }
   ): Promise<PrintJobResult> {
     const printerName = options?.printerName || this.configService?.receiptPrinterName() || '';
     if (!printerName || printerName.trim().length === 0) {
@@ -664,11 +695,14 @@ export class SilentPrintingService {
 
     const printerLockKey = printerName.trim().toLowerCase();
     if (this.activePrinterLocks.has(printerLockKey)) {
+      const isPendingNative = this.inFlightPrinterPromises.has(printerLockKey);
       return {
         success: false,
-        state: 'FAILED',
+        state: isPendingNative ? 'TIMEOUT' : 'FAILED',
         printerName,
-        messageAr: `طابعة الفواتير (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
+        messageAr: isPendingNative
+          ? `طابعة الفواتير (${printerName}) ما زالت مشغولة بأمر طباعة معلق (قيد الانتظار في طابور Windows ولم يُحسم بعد). يرجى الانتظار حتى اكتمال الأمر السابق لمنع تكرار الفواتير.`
+          : `طابعة الفواتير (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
       };
     }
 
@@ -752,9 +786,29 @@ export class SilentPrintingService {
         }
       ];
 
+      const rawPrintPromise = qz.print(config, data);
+      this.inFlightPrinterPromises.set(printerLockKey, rawPrintPromise);
+
+      rawPrintPromise.then(
+        () => {
+          this.printerSettledStatus.set(printerLockKey, { settledAt: new Date(), success: true, state: 'SUBMITTED' });
+        },
+        () => {
+          this.printerSettledStatus.set(printerLockKey, { settledAt: new Date(), success: false, state: 'FAILED' });
+        }
+      ).finally(() => {
+        this.inFlightPrinterPromises.delete(printerLockKey);
+        this.activePrinterLocks.delete(printerLockKey);
+        if (this.activePrintStage() === 'TIMEOUT' || this.activePrintStage() === 'PRINTING') {
+          this.activePrintStage.set('IDLE');
+          this.activePrintMessage.set('');
+        }
+      });
+
+      const timeoutDuration = options?.timeoutMs || 25000;
       await this.executeWithTimeout(
-        qz.print(config, data),
-        25000,
+        rawPrintPromise,
+        timeoutDuration,
         'استغرقت عملية إرسال الفاتورة إلى طابور الطباعة وقتاً أطول من المتوقع.'
       );
 
@@ -811,10 +865,12 @@ export class SilentPrintingService {
       };
     } finally {
       this.inFlightJobs.delete(jobKey);
-      this.activePrinterLocks.delete(printerLockKey);
-      if (this.activePrintStage() !== 'CANCELLED') {
-        this.activePrintStage.set('IDLE');
-        this.activePrintMessage.set('');
+      if (!this.inFlightPrinterPromises.has(printerLockKey)) {
+        this.activePrinterLocks.delete(printerLockKey);
+        if (this.activePrintStage() !== 'CANCELLED') {
+          this.activePrintStage.set('IDLE');
+          this.activePrintMessage.set('');
+        }
       }
     }
   }
@@ -826,7 +882,7 @@ export class SilentPrintingService {
    */
   async printBarcodeLabels(
     labelData: BarcodeLabelDto,
-    options?: { rollSize?: string; copies?: number; printerName?: string; signal?: AbortSignal }
+    options?: { rollSize?: string; copies?: number; printerName?: string; signal?: AbortSignal; timeoutMs?: number }
   ): Promise<PrintJobResult> {
     const printerName = options?.printerName || this.configService?.barcodePrinterName() || '';
     if (!printerName || printerName.trim().length === 0) {
@@ -888,11 +944,14 @@ export class SilentPrintingService {
 
     const printerLockKey = printerName.trim().toLowerCase();
     if (this.activePrinterLocks.has(printerLockKey)) {
+      const isPendingNative = this.inFlightPrinterPromises.has(printerLockKey);
       return {
         success: false,
-        state: 'FAILED',
+        state: isPendingNative ? 'TIMEOUT' : 'FAILED',
         printerName,
-        messageAr: `طابعة الباركود (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
+        messageAr: isPendingNative
+          ? `طابعة الباركود (${printerName}) ما زالت مشغولة بأمر طباعة معلق (قيد الانتظار في طابور Windows ولم يُحسم بعد). يرجى الانتظار حتى اكتمال الأمر السابق لتجنب ازدواجية الطباعة.`
+          : `طابعة الباركود (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
       };
     }
 
@@ -1029,9 +1088,29 @@ export class SilentPrintingService {
         }
       ];
 
+      const rawPrintPromise = qz.print(config, data);
+      this.inFlightPrinterPromises.set(printerLockKey, rawPrintPromise);
+
+      rawPrintPromise.then(
+        () => {
+          this.printerSettledStatus.set(printerLockKey, { settledAt: new Date(), success: true, state: 'SUBMITTED' });
+        },
+        () => {
+          this.printerSettledStatus.set(printerLockKey, { settledAt: new Date(), success: false, state: 'FAILED' });
+        }
+      ).finally(() => {
+        this.inFlightPrinterPromises.delete(printerLockKey);
+        this.activePrinterLocks.delete(printerLockKey);
+        if (this.activePrintStage() === 'TIMEOUT' || this.activePrintStage() === 'PRINTING') {
+          this.activePrintStage.set('IDLE');
+          this.activePrintMessage.set('');
+        }
+      });
+
+      const timeoutDuration = options?.timeoutMs || 12000;
       await this.executeWithTimeout(
-        qz.print(config, data),
-        12000,
+        rawPrintPromise,
+        timeoutDuration,
         'استغرقت عملية إرسال ملصقات الباركود إلى طابور الطباعة وقتاً أطول من المتوقع.'
       );
 
@@ -1088,10 +1167,12 @@ export class SilentPrintingService {
       };
     } finally {
       this.inFlightJobs.delete(jobKey);
-      this.activePrinterLocks.delete(printerLockKey);
-      if (this.activePrintStage() !== 'CANCELLED') {
-        this.activePrintStage.set('IDLE');
-        this.activePrintMessage.set('');
+      if (!this.inFlightPrinterPromises.has(printerLockKey)) {
+        this.activePrinterLocks.delete(printerLockKey);
+        if (this.activePrintStage() !== 'CANCELLED') {
+          this.activePrintStage.set('IDLE');
+          this.activePrintMessage.set('');
+        }
       }
     }
   }
@@ -1112,11 +1193,14 @@ export class SilentPrintingService {
 
     const printerLockKey = printerName.trim().toLowerCase();
     if (this.activePrinterLocks.has(printerLockKey)) {
+      const isPendingNative = this.inFlightPrinterPromises.has(printerLockKey);
       return {
         success: false,
-        state: 'FAILED',
+        state: isPendingNative ? 'TIMEOUT' : 'FAILED',
         printerName,
-        messageAr: `طابعة الفواتير (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
+        messageAr: isPendingNative
+          ? `طابعة الفواتير (${printerName}) ما زالت مشغولة بأمر طباعة معلق (قيد الانتظار في طابور Windows ولم يُحسم بعد). يرجى الانتظار حتى اكتمال الأمر السابق.`
+          : `طابعة الفواتير (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
       };
     }
 
@@ -1160,8 +1244,27 @@ export class SilentPrintingService {
         }
       ];
 
+      const rawPrintPromise = qz.print(config, data);
+      this.inFlightPrinterPromises.set(printerLockKey, rawPrintPromise);
+
+      rawPrintPromise.then(
+        () => {
+          this.printerSettledStatus.set(printerLockKey, { settledAt: new Date(), success: true, state: 'SUBMITTED' });
+        },
+        () => {
+          this.printerSettledStatus.set(printerLockKey, { settledAt: new Date(), success: false, state: 'FAILED' });
+        }
+      ).finally(() => {
+        this.inFlightPrinterPromises.delete(printerLockKey);
+        this.activePrinterLocks.delete(printerLockKey);
+        if (this.activePrintStage() === 'TIMEOUT' || this.activePrintStage() === 'PRINTING') {
+          this.activePrintStage.set('IDLE');
+          this.activePrintMessage.set('');
+        }
+      });
+
       await this.executeWithTimeout(
-        qz.print(config, data),
+        rawPrintPromise,
         25000,
         'استغرقت عملية إرسال مهمة اختبار الفاتورة وقتاً أطول من المتوقع.'
       );
@@ -1187,7 +1290,9 @@ export class SilentPrintingService {
         error: errorMsg
       };
     } finally {
-      this.activePrinterLocks.delete(printerLockKey);
+      if (!this.inFlightPrinterPromises.has(printerLockKey)) {
+        this.activePrinterLocks.delete(printerLockKey);
+      }
     }
   }
 
@@ -1207,11 +1312,14 @@ export class SilentPrintingService {
 
     const printerLockKey = printerName.trim().toLowerCase();
     if (this.activePrinterLocks.has(printerLockKey)) {
+      const isPendingNative = this.inFlightPrinterPromises.has(printerLockKey);
       return {
         success: false,
-        state: 'FAILED',
+        state: isPendingNative ? 'TIMEOUT' : 'FAILED',
         printerName,
-        messageAr: `طابعة الباركود (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
+        messageAr: isPendingNative
+          ? `طابعة الباركود (${printerName}) ما زالت مشغولة بأمر طباعة معلق (قيد الانتظار في طابور Windows ولم يُحسم بعد). يرجى الانتظار حتى اكتمال الأمر السابق.`
+          : `طابعة الباركود (${printerName}) مشغولة حالياً بتنفيذ أمر طباعة آخر. يرجى الانتظار حتى اكتمال الأمر السابق لمنع تداخل أوامر الطباعة.`
       };
     }
 
@@ -1261,8 +1369,27 @@ export class SilentPrintingService {
         }
       ];
 
+      const rawPrintPromise = qz.print(config, data);
+      this.inFlightPrinterPromises.set(printerLockKey, rawPrintPromise);
+
+      rawPrintPromise.then(
+        () => {
+          this.printerSettledStatus.set(printerLockKey, { settledAt: new Date(), success: true, state: 'SUBMITTED' });
+        },
+        () => {
+          this.printerSettledStatus.set(printerLockKey, { settledAt: new Date(), success: false, state: 'FAILED' });
+        }
+      ).finally(() => {
+        this.inFlightPrinterPromises.delete(printerLockKey);
+        this.activePrinterLocks.delete(printerLockKey);
+        if (this.activePrintStage() === 'TIMEOUT' || this.activePrintStage() === 'PRINTING') {
+          this.activePrintStage.set('IDLE');
+          this.activePrintMessage.set('');
+        }
+      });
+
       await this.executeWithTimeout(
-        qz.print(config, data),
+        rawPrintPromise,
         25000,
         'استغرقت عملية إرسال ملصق اختبار الباركود وقتاً أطول من المتوقع.'
       );
@@ -1288,7 +1415,9 @@ export class SilentPrintingService {
         error: errorMsg
       };
     } finally {
-      this.activePrinterLocks.delete(printerLockKey);
+      if (!this.inFlightPrinterPromises.has(printerLockKey)) {
+        this.activePrinterLocks.delete(printerLockKey);
+      }
     }
   }
 

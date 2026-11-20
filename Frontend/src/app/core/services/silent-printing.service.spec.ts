@@ -534,4 +534,234 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     expect(key).toContain('6224001234567');
     expect(key).toContain('1250.5');
   });
+
+  describe('Decisive qz.print() Timeout & Non-Cancellable Job Concurrency Invariant', () => {
+    it('CRITICAL: must preserve printer lock during ambiguous qz.print timeout and only release when native promise settles', async () => {
+      // 1. Arrange: qz.print returns a Promise that remains PENDING
+      let resolveNativePrint!: () => void;
+      const pendingNativePrintPromise = new Promise<void>((resolve) => {
+        resolveNativePrint = resolve;
+      });
+
+      const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+      spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+      const printSpy = spyOn(qz, 'print').and.returnValue(pendingNativePrintPromise);
+
+      const productA: BarcodeLabelDto = {
+        ...sampleBarcode,
+        barcodeNumber: 'PROD_AAA_TIMEOUT_TEST',
+        productName: 'منتج أ - اختبار المهلة'
+      };
+
+      const productB: BarcodeLabelDto = {
+        ...sampleBarcode,
+        barcodeNumber: 'PROD_BBB_SECOND_JOB',
+        productName: 'منتج ب - أمر طباعة لاحق'
+      };
+
+      // 2. Act: Send first print job with a 50ms timeout to trigger timeout expiration
+      // executeWithTimeout will reject with TimeoutError, but the underlying pendingNativePrintPromise remains pending!
+      const job1Promise = service.printBarcodeLabels(productA, {
+        printerName: 'Barcode',
+        copies: 3,
+        timeoutMs: 50
+      });
+
+      const result1 = await job1Promise;
+
+      // Step 2 Verification: Timeout has occurred for the caller
+      expect(result1.success).toBeFalse();
+      expect(result1.state).toBe('TIMEOUT');
+      expect(result1.messageAr).toContain('تعذر تأكيد استلام الطابعة لأمر الطباعة في الوقت المحدد');
+      expect(result1.messageAr).toContain('تجنب طباعة ملصقات مكررة');
+
+      // Invariant Verification: Promise.race was NOT treated as cancellation of the underlying native print job!
+      // The printer lock is STILL PROTECTED and held in an 'Uncertain / Pending' state
+      expect(service.isPrinterLocked('Barcode')).toBeTrue();
+      expect(service.isPrinterPendingNative('Barcode')).toBeTrue();
+      expect(service.activePrintStage()).toBe('TIMEOUT');
+
+      // 3. Act: After timeout, attempt to send a second print job (productB) to the SAME printer
+      const result2 = await service.printBarcodeLabels(productB, {
+        printerName: 'Barcode',
+        copies: 2
+      });
+
+      // 4. Verification: Second job is strictly REJECTED and printer lock is STILL protected
+      expect(result2.success).toBeFalse();
+      expect(result2.state).toBe('TIMEOUT');
+      expect(result2.messageAr).toContain('مشغولة بأمر طباعة معلق');
+      expect(result2.messageAr).toContain('تجنب ازدواجية الطباعة');
+
+      // Printer lock remains firmly held
+      expect(service.isPrinterLocked('Barcode')).toBeTrue();
+      expect(service.isPrinterPendingNative('Barcode')).toBeTrue();
+      expect(printSpy).toHaveBeenCalledTimes(1); // qz.print was NEVER called for the second job!
+
+      // 5. Act: Original underlying native promise finally settles in Windows Spooler / QZ Tray
+      resolveNativePrint();
+
+      // Allow promise microtasks and settlement handler to execute
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      // Step 5 Verification: System transitions to the correct final settled state
+      expect(service.isPrinterPendingNative('Barcode')).toBeFalse();
+      expect(service.isPrinterLocked('Barcode')).toBeFalse();
+      expect(service.activePrintStage()).toBe('IDLE');
+
+      const settledStatus = service.getPrinterSettledStatus('Barcode');
+      expect(settledStatus).not.toBeNull();
+      expect(settledStatus?.success).toBeTrue();
+      expect(settledStatus?.state).toBe('SUBMITTED');
+
+      // 6. Act & Verification: The lock is now released, and a subsequent new job can be successfully sent
+      // For this new job, qz.print resolves immediately
+      printSpy.and.returnValue(Promise.resolve());
+
+      const result3 = await service.printBarcodeLabels(productB, {
+        printerName: 'Barcode',
+        copies: 2
+      });
+
+      expect(result3.success).toBeTrue();
+      expect(result3.state).toBe('SUBMITTED');
+      expect(result3.printerName).toBe('Barcode');
+      expect(result3.messageAr).toContain('تم إرسال 2 ملصق باركود بنجاح إلى طابور الطباعة (Barcode)');
+      expect(service.isPrinterLocked('Barcode')).toBeFalse();
+      expect(printSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('CRITICAL: must preserve printer lock during ambiguous timeout and release lock when native promise rejects', async () => {
+      let rejectNativePrint!: (err: any) => void;
+      const pendingNativePrintPromise = new Promise<void>((_, reject) => {
+        rejectNativePrint = reject;
+      });
+
+      const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+      spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+      const printSpy = spyOn(qz, 'print').and.returnValue(pendingNativePrintPromise);
+
+      const productA: BarcodeLabelDto = {
+        ...sampleBarcode,
+        barcodeNumber: 'PROD_TIMEOUT_FAIL',
+        productName: 'منتج فشل متأخر'
+      };
+
+      const productB: BarcodeLabelDto = {
+        ...sampleBarcode,
+        barcodeNumber: 'PROD_SUBSEQUENT',
+        productName: 'منتج لاحق'
+      };
+
+      // Trigger timeout
+      const result1 = await service.printBarcodeLabels(productA, {
+        printerName: 'Barcode',
+        timeoutMs: 50
+      });
+      expect(result1.state).toBe('TIMEOUT');
+      expect(service.isPrinterLocked('Barcode')).toBeTrue();
+
+      // Reject second job while native job is still pending
+      const result2 = await service.printBarcodeLabels(productB, { printerName: 'Barcode' });
+      expect(result2.success).toBeFalse();
+      expect(result2.messageAr).toContain('مشغولة بأمر طباعة معلق');
+
+      // Native job in Windows spooler rejects with spooler error
+      rejectNativePrint(new Error('Windows Print Spooler rejected raw bytes'));
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      // Lock is released and system returns to IDLE
+      expect(service.isPrinterLocked('Barcode')).toBeFalse();
+      expect(service.isPrinterPendingNative('Barcode')).toBeFalse();
+      expect(service.activePrintStage()).toBe('IDLE');
+
+      const settled = service.getPrinterSettledStatus('Barcode');
+      expect(settled?.success).toBeFalse();
+      expect(settled?.state).toBe('FAILED');
+
+      // Subsequent job can now be submitted
+      printSpy.and.returnValue(Promise.resolve());
+      const result3 = await service.printBarcodeLabels(productB, { printerName: 'Barcode' });
+      expect(result3.success).toBeTrue();
+      expect(result3.state).toBe('SUBMITTED');
+    });
+
+    it('SECURITY & INTEGRITY: must NEVER release Printer Lock while rawPrintPromise is still Pending, regardless of elapsed time', async () => {
+      // 1. Arrange: raw native promise remains permanently unsettled
+      const pendingNativePrintPromise = new Promise<void>(() => {}); // Never settles
+      const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+      spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+      spyOn(qz, 'print').and.returnValue(pendingNativePrintPromise);
+
+      // 2. Act: Dispatch print job with a 40ms timeout
+      const result1 = await service.printBarcodeLabels(sampleBarcode, {
+        printerName: 'Barcode',
+        timeoutMs: 40
+      });
+
+      // 3. Verification: Client-side timeout has fired
+      expect(result1.success).toBeFalse();
+      expect(result1.state).toBe('TIMEOUT');
+
+      // Crucial Security Rule: Elapsed time is NEVER treated as evidence of print completion
+      expect(service.isPrinterLocked('Barcode')).toBeTrue();
+      expect(service.isPrinterPendingNative('Barcode')).toBeTrue();
+
+      // Simulate passage of additional time (e.g. waiting another 100ms)
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Lock MUST remain firmly protected indefinitely until the native OS spooler promise actually settles
+      expect(service.isPrinterLocked('Barcode')).toBeTrue();
+      expect(service.isPrinterPendingNative('Barcode')).toBeTrue();
+      expect(service.activePrintStage()).toBe('TIMEOUT');
+    });
+
+    it('SECURITY & INTEGRITY: must block any subsequent cashier print jobs while the original native job is unsettled', async () => {
+      let resolveNativePrint!: () => void;
+      const pendingNativePrintPromise = new Promise<void>((resolve) => {
+        resolveNativePrint = resolve;
+      });
+
+      const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+      spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+      const printSpy = spyOn(qz, 'print').and.returnValue(pendingNativePrintPromise);
+
+      // Initial job times out
+      const result1 = await service.printBarcodeLabels(sampleBarcode, {
+        printerName: 'Barcode',
+        timeoutMs: 40
+      });
+      expect(result1.state).toBe('TIMEOUT');
+
+      // Cashier attempts repeated clicks to re-submit
+      const attempt2 = await service.printBarcodeLabels(sampleBarcode, { printerName: 'Barcode' });
+      const attempt3 = await service.printBarcodeLabels(sampleBarcode, { printerName: 'Barcode' });
+      const attempt4 = await service.printBarcodeLabels(sampleBarcode, { printerName: 'Barcode' });
+
+      expect(attempt2.success).toBeFalse();
+      expect(attempt2.messageAr).toContain('مشغولة بأمر طباعة معلق');
+      expect(attempt3.success).toBeFalse();
+      expect(attempt3.messageAr).toContain('مشغولة بأمر طباعة معلق');
+      expect(attempt4.success).toBeFalse();
+      expect(attempt4.messageAr).toContain('مشغولة بأمر طباعة معلق');
+
+      // Native qz.print was called EXACTLY ONCE; no duplicate jobs were dispatched to Windows Spooler
+      expect(printSpy).toHaveBeenCalledTimes(1);
+
+      // Now resolve native print (Windows Spooler finished job)
+      resolveNativePrint();
+      await new Promise(resolve => setTimeout(resolve, 20));
+
+      // Now and only now can a subsequent job proceed
+      printSpy.and.returnValue(Promise.resolve());
+      const attemptAfterSettlement = await service.printBarcodeLabels(sampleBarcode, { printerName: 'Barcode' });
+      expect(attemptAfterSettlement.success).toBeTrue();
+      expect(printSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('SECURITY & INTEGRITY: eliminates any forceRelease backdoor, strictly binding lock release to native promise settlement', () => {
+      // Verify that no forceReleasePrinterLock method exists on the service instance
+      expect((service as any).forceReleasePrinterLock).toBeUndefined();
+    });
+  });
 });
