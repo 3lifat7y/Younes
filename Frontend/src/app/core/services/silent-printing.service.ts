@@ -36,6 +36,12 @@ export class SilentPrintingService {
   private readonly inFlightJobs = new Set<string>();
 
   /**
+   * High-performance in-memory cache for rasterized barcode labels.
+   * Eliminates duplicate html2canvas DOM traversals and Base64 conversions.
+   */
+  private readonly barcodeRasterCache = new Map<string, { base64Data: string; heightMm: number }>();
+
+  /**
    * Reactive progress tracking signals for UI feedback.
    */
   readonly activePrintStage = signal<PrintExecutionState>('IDLE');
@@ -89,12 +95,16 @@ export class SilentPrintingService {
       }
     }
 
-    // 3. Query QZ Tray directly for latest Windows Spooler state
+    // 3. Query QZ Tray directly for latest Windows Spooler state with timeout
     try {
       const qzInstance = this.qzTrayService.getQz();
       if (!qzInstance || !qzInstance.printers) return false;
 
-      const raw = await qzInstance.printers.find();
+      const raw = await this.executeWithTimeout(
+        qzInstance.printers.find(),
+        5000,
+        'استغرقت عملية التحقق من الطابعة وقتاً أطول من المتوقع.'
+      );
       let names: string[] = [];
       if (Array.isArray(raw)) {
         names = raw.filter((n): n is string => typeof n === 'string');
@@ -228,40 +238,49 @@ export class SilentPrintingService {
     document.body.appendChild(container);
 
     try {
-      // 1. Wait for document web fonts to complete loading
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
+      // 1. Wait for document web fonts to complete loading with a timeout safeguard
+      if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) {
+        await Promise.race([
+          document.fonts.ready,
+          new Promise(resolve => setTimeout(resolve, 1000))
+        ]);
       }
 
-      // 2. Wait for all contained images (e.g. barcode images) to decode
+      // 2. Wait for all contained images (e.g. barcode images) to decode with a timeout safeguard
       const imgElements = Array.from(container.querySelectorAll<HTMLImageElement>('img'));
       if (imgElements.length > 0) {
-        await Promise.all(
-          imgElements.map((img: HTMLImageElement) => {
-            if (img.complete && img.naturalWidth > 0) {
-              return Promise.resolve();
-            }
-            if (typeof img.decode === 'function') {
-              return img.decode().catch(() => {});
-            }
-            return new Promise<void>(resolve => {
-              img.onload = () => resolve();
-              img.onerror = () => resolve();
-            });
-          })
-        );
+        const decodePromises = imgElements.map((img: HTMLImageElement) => {
+          if (img.complete && img.naturalWidth > 0) {
+            return Promise.resolve();
+          }
+          if (typeof img.decode === 'function') {
+            return img.decode().catch(() => {});
+          }
+          return new Promise<void>(resolve => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          });
+        });
+        await Promise.race([
+          Promise.all(decodePromises),
+          new Promise(resolve => setTimeout(resolve, 1000))
+        ]);
       }
 
-      // 3. Allow microtask paint / layout settlement
-      await new Promise(resolve => setTimeout(resolve, 30));
+      // 3. Yield to the browser main thread to paint loading spinner and process pending UI events
+      await new Promise(resolve => setTimeout(resolve, 20));
 
       const scale = options?.scale || 2; // 2x gives 192 DPI (matches standard 203 DPI thermal printers)
-      const canvas = await html2canvas(container, {
-        scale,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff'
-      });
+      const canvas = await this.executeWithTimeout(
+        html2canvas(container, {
+          scale,
+          useCORS: true,
+          logging: false,
+          backgroundColor: '#ffffff'
+        }),
+        8000,
+        'استغرقت معالجة صورة الملصق وقتاً أطول من المتوقع.'
+      );
 
       // 4. Calculate exact natural millimeter height
       const heightPx = options?.fixedHeightMm
@@ -541,16 +560,36 @@ export class SilentPrintingService {
         };
       }
 
-      // 3. Rasterize the label into a single high-resolution image with exact sticker dimensions
+      // 3. Obtain raster image (cached or freshly generated with timeout safeguard)
       this.activePrintStage.set('RASTERIZING');
       this.activePrintMessage.set('جاري معالجة ملصق الباركود بدقة عالية...');
 
-      const html = this.buildBarcodeLabelHtml(labelData, rollSize);
-      const { base64Data } = await this.executeWithTimeout(
-        this.rasterizeHtmlToImage(html, labelWidthMm, { fixedHeightMm: labelHeightMm }),
-        15000,
-        'استغرقت معالجة ملصق الباركود وقتاً أطول من المتوقع.'
-      );
+      const cacheKey = `${labelData.barcodeNumber || ''}_${labelData.sellingPrice || 0}_${rollSize}`;
+      let base64Data = '';
+      let heightMm = labelHeightMm;
+
+      if (this.barcodeRasterCache.has(cacheKey)) {
+        const cached = this.barcodeRasterCache.get(cacheKey)!;
+        base64Data = cached.base64Data;
+        heightMm = cached.heightMm;
+      } else {
+        const html = this.buildBarcodeLabelHtml(labelData, rollSize);
+        const rasterResult = await this.executeWithTimeout(
+          this.rasterizeHtmlToImage(html, labelWidthMm, { fixedHeightMm: labelHeightMm }),
+          10000,
+          'استغرقت معالجة ملصق الباركود وقتاً أطول من المتوقع.'
+        );
+        base64Data = rasterResult.base64Data;
+        heightMm = rasterResult.heightMm;
+
+        if (base64Data && base64Data.trim().length > 0) {
+          if (this.barcodeRasterCache.size >= 50) {
+            const firstKey = this.barcodeRasterCache.keys().next().value;
+            if (firstKey) this.barcodeRasterCache.delete(firstKey);
+          }
+          this.barcodeRasterCache.set(cacheKey, { base64Data, heightMm });
+        }
+      }
 
       // 4. Validate raster readiness
       if (!base64Data || base64Data.trim().length === 0) {
@@ -569,7 +608,7 @@ export class SilentPrintingService {
       const qz = this.qzTrayService.getQz();
       const config = qz.configs.create(printerName, {
         copies,
-        size: { width: labelWidthMm, height: labelHeightMm },
+        size: { width: labelWidthMm, height: heightMm },
         units: 'mm',
         margins: 0,
         scaleContent: false,
@@ -587,7 +626,7 @@ export class SilentPrintingService {
 
       await this.executeWithTimeout(
         qz.print(config, data),
-        25000,
+        12000,
         'استغرقت عملية إرسال ملصقات الباركود إلى طابور الطباعة وقتاً أطول من المتوقع.'
       );
 
@@ -620,7 +659,7 @@ export class SilentPrintingService {
         userMsg = `طابعة الباركود (${printerName}) غير متصلة (Offline). يرجى التأكد من تشغيلها وتوصيل الكابل.`;
       } else if (lowerErr.includes('وقتاً أطول') || lowerErr.includes('timeout')) {
         state = 'TIMEOUT';
-        userMsg = `استغرقت طباعة الباركود وقتاً طويلاً. يرجى التحقق من حالة طابور الطباعة في Windows قبل إعادة المحاولة لتجنب التكرار.`;
+        userMsg = `تعذر تأكيد استلام الطابعة لأمر الطباعة في الوقت المحدد. يرجى التحقق من خروج الملصقات أو فحص طابور الطباعة في Windows قبل إعادة المحاولة لتجنب طباعة ملصقات مكررة.`;
       }
 
       this.activePrintStage.set(state);

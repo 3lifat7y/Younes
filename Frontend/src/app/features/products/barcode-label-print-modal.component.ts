@@ -299,7 +299,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         aria-hidden="true"
         dir="rtl"
       >
-        @for (i of getCopiesArray(); track $index; let last = $last) {
+        @for (i of copiesArray(); track i; let last = $last) {
           @if (isDoubleLayout()) {
             <!-- Physical 38mm x 25mm label with TWO stacked 38mm x 12.5mm sections -->
             <div class="thermal-label-page" [class.page-break]="!last">
@@ -760,9 +760,13 @@ export class BarcodeLabelPrintModalComponent {
     return formatBarcodeImageSrc(raw);
   }
 
-  getCopiesArray(): number[] {
+  readonly copiesArray = computed(() => {
     const count = Math.max(1, Math.min(100, this.copies() || 1));
     return Array.from({ length: count }, (_, i) => i);
+  });
+
+  getCopiesArray(): number[] {
+    return this.copiesArray();
   }
 
   fetchLabelData(id: number): void {
@@ -813,30 +817,32 @@ export class BarcodeLabelPrintModalComponent {
     const data = this.labelData();
     if (!data) return;
 
-    // Proactively check barcode printer configuration independently
-    if (!this.isBarcodeConfigured()) {
-      if (typeof this.configService?.ensureBarcodePrinterConfigured === 'function') {
-        await this.configService.ensureBarcodePrinterConfigured();
-      } else {
-        await this.configService?.ensurePrintersConfigured();
-      }
-    }
-
-    // If still unconfigured, prompt setup modal and notify cashier
-    if (!this.isBarcodeConfigured()) {
-      this.toast.showWarning('لم يتم إعداد طابعة الباركود بعد. يرجى إعداد الطابعات أولاً.');
-      this.configService?.openSetupModal();
-      return;
-    }
-
-    if (!this.silentPrintingService) {
-      this.toast.showError('خدمة الطباعة الصامتة غير متوفرة في هذا المتصفح.');
-      return;
-    }
-
-    const count = this.copies();
+    // Immediately enter printing state to disable the print button and show spinner
     this.isPrinting.set(true);
+
     try {
+      // Proactively check barcode printer configuration independently
+      if (!this.isBarcodeConfigured()) {
+        if (typeof this.configService?.ensureBarcodePrinterConfigured === 'function') {
+          await this.configService.ensureBarcodePrinterConfigured();
+        } else {
+          await this.configService?.ensurePrintersConfigured();
+        }
+      }
+
+      // If still unconfigured, prompt setup modal and notify cashier
+      if (!this.isBarcodeConfigured()) {
+        this.toast.showWarning('لم يتم إعداد طابعة الباركود بعد. يرجى إعداد الطابعات أولاً.');
+        this.configService?.openSetupModal();
+        return;
+      }
+
+      if (!this.silentPrintingService) {
+        this.toast.showError('خدمة الطباعة الصامتة غير متوفرة في هذا المتصفح.');
+        return;
+      }
+
+      const count = this.copies();
       const result = await this.silentPrintingService.printBarcodeLabels(data, {
         rollSize: this.selectedRollSize,
         copies: count
@@ -844,12 +850,15 @@ export class BarcodeLabelPrintModalComponent {
 
       if (result.success) {
         this.toast.showSuccess(result.messageAr);
+      } else if (result.state === 'TIMEOUT') {
+        // Unknown outcome: alert cashier to verify print spooler / physical output without blindly reprinting
+        this.toast.showWarning(result.messageAr);
       } else {
-        // Disconnected from browser print! Direct cashier to the explicit manual button
+        // Confirmed failure: direct cashier to the explicit manual button
         this.toast.showWarning(`${result.messageAr} - يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.`);
       }
     } catch (err: any) {
-      // Disconnected from browser print! Direct cashier to the explicit manual button
+      // Confirmed failure
       this.toast.showError('حدث خطأ أثناء الطباعة الصامتة. يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.');
     } finally {
       this.isPrinting.set(false);

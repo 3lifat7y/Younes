@@ -40,6 +40,28 @@ export class PrinterDiscoveryService {
   );
 
   /**
+   * Safe execution wrapper with a strict timeout limit.
+   */
+  private async executeWithTimeout<T>(
+    promise: Promise<T>,
+    timeoutMs: number,
+    timeoutErrorMsg: string
+  ): Promise<T> {
+    let timer: any;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(timeoutErrorMsg));
+      }, timeoutMs);
+    });
+
+    try {
+      return await Promise.race([promise, timeoutPromise]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
    * Discover all installed Windows printers on the cashier workstation.
    * @param forceRefresh If true, forces a fresh query to QZ Tray even if cached.
    */
@@ -58,7 +80,11 @@ export class PrinterDiscoveryService {
       }
 
       const qz = this.qzTrayService.getQz();
-      const rawResult = await qz.printers.find();
+      const rawResult = await this.executeWithTimeout(
+        qz.printers.find(),
+        6000,
+        'استغرقت عملية استرجاع قائمة الطابعات من نظام التشغيل وقتاً أطول من المتوقع.'
+      );
 
       let printerNames: string[] = [];
       if (Array.isArray(rawResult)) {
@@ -75,9 +101,13 @@ export class PrinterDiscoveryService {
 
       let defaultPrinterName: string | null = null;
       try {
-        defaultPrinterName = await qz.printers.getDefault();
+        defaultPrinterName = await this.executeWithTimeout(
+          qz.printers.getDefault(),
+          2500,
+          'default printer query timeout'
+        );
       } catch {
-        // Safe fallback if default printer query is not supported
+        // Safe fallback if default printer query is not supported or times out
       }
 
       const discovered: DiscoveredPrinter[] = printerNames.map(name => {

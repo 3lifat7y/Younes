@@ -227,4 +227,48 @@ public class QzTraySigningServiceTests
         Assert.Contains("- Password Configured: No", ex.Message);
         Assert.DoesNotContain("YounesPosQzSecret2026!", ex.Message);
     }
+
+    [Fact]
+    public void CanonicalCertificate_InDevelopmentWithoutExplicitPassword_LoadsCanonicalThumbprint()
+    {
+        using var service = new QzTraySigningService(_emptyConfig, NullLogger<QzTraySigningService>.Instance);
+
+        Assert.Equal("883683036174D61BFFFC1609FB32AD0DB779320A", service.Sha1Thumbprint, ignoreCase: true);
+        Assert.Equal("ADCC3AC2212C8B5E591362937CC2CA1F75222820540A7F47AD6678B2FFD0847C", service.Sha256Fingerprint, ignoreCase: true);
+    }
+
+    [Fact]
+    public void DevelopmentMode_NeverOverwritesExistingFileOnDisk()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), "qz_test_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var fakeCertFile = Path.Combine(tempDir, "qz-signing.pfx");
+            var originalBytes = new byte[] { 1, 2, 3, 4, 5 };
+            File.WriteAllBytes(fakeCertFile, originalBytes);
+
+            var config = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Environment"] = "Development",
+                    ["Printing:CertificatePath"] = fakeCertFile,
+                    ["Printing:CertificatePassword"] = "WrongPassword!"
+                })
+                .Build();
+
+            using var service = new QzTraySigningService(config, NullLogger<QzTraySigningService>.Instance);
+
+            // Verify the original file on disk was NOT overwritten by the ephemeral certificate
+            var currentBytes = File.ReadAllBytes(fakeCertFile);
+            Assert.Equal(originalBytes, currentBytes);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+    }
 }

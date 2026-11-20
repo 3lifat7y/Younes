@@ -418,4 +418,41 @@ describe('BarcodeLabelPrintModalComponent', () => {
     // Invariant: manualBrowserPrint must NEVER be triggered automatically from primary print button
     expect(component.manualBrowserPrint).not.toHaveBeenCalled();
   });
+
+  it('should show dedicated timeout warning without recommending immediate manual browser print on print timeout', async () => {
+    const silentSpy = jasmine.createSpyObj('SilentPrintingService', ['printBarcodeLabels']);
+    silentSpy.printBarcodeLabels.and.returnValue(Promise.resolve({
+      success: false,
+      state: 'TIMEOUT',
+      printerName: 'Barcode',
+      messageAr: 'تعذر تأكيد استلام الطابعة لأمر الطباعة في الوقت المحدد. يرجى التحقق من خروج الملصقات أو فحص طابور الطباعة في Windows قبل إعادة المحاولة لتجنب طباعة ملصقات مكررة.'
+    }));
+
+    const configSpy = {
+      isBarcodePrinterConfigured: jasmine.createSpy('isBarcodePrinterConfigured').and.returnValue(true),
+      silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
+      barcodePrinterName: jasmine.createSpy('barcodePrinterName').and.returnValue('Barcode'),
+      barcodeRollSize: jasmine.createSpy('barcodeRollSize').and.returnValue('38x25-double'),
+      ensurePrintersConfigured: jasmine.createSpy('ensurePrintersConfigured').and.returnValue(Promise.resolve(true))
+    };
+
+    (component as any).silentPrintingService = silentSpy;
+    (component as any).configService = configSpy;
+    spyOn(component, 'manualBrowserPrint');
+
+    component.labelData.set(mockLabel);
+    component.copies.set(10);
+
+    await component.printLabels();
+
+    expect(component.isPrinting()).toBeFalse();
+    expect(toastServiceSpy.showWarning).toHaveBeenCalledWith(
+      jasmine.stringMatching(/تعذر تأكيد استلام الطابعة لأمر الطباعة في الوقت المحدد/)
+    );
+    // Should NOT append the manual browser print recommendation on ambiguous timeouts to prevent duplicate labels
+    expect(toastServiceSpy.showWarning).not.toHaveBeenCalledWith(
+      jasmine.stringMatching(/طباعة يدوية \(عبر المتصفح\)/)
+    );
+    expect(component.manualBrowserPrint).not.toHaveBeenCalled();
+  });
 });

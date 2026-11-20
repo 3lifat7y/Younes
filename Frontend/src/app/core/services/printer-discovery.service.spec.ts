@@ -108,6 +108,18 @@ describe('PrinterDiscoveryService (Phase 02 Printer Discovery)', () => {
     expect(service.error()).toContain('تعذر الاتصال ببرنامج QZ Tray');
   });
 
+  it('should handle discovery timeout gracefully and clear loading state', async () => {
+    spyOn(qz.printers, 'find').and.returnValue(
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Discovery timeout')), 10))
+    );
+
+    const result = await service.discoverPrinters();
+
+    expect(result.length).toBe(0);
+    expect(service.isLoading()).toBeFalse();
+    expect(service.error()).toContain('Discovery timeout');
+  });
+
   it('should force refresh printer list when refreshPrinters is called', async () => {
     const findSpy = spyOn(qz.printers, 'find').and.returnValues(
       Promise.resolve(['Printer A']),

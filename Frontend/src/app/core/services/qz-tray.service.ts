@@ -1,6 +1,6 @@
 import { Injectable, signal, computed, OnDestroy, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import * as qz from 'qz-tray';
 import { environment } from '../../../environments/environment';
 import {
@@ -75,6 +75,28 @@ export class QzTrayService implements OnDestroy {
   }
 
   /**
+   * Safe execution wrapper with a strict timeout limit.
+   */
+  private async executeWithTimeout<T>(
+    promise: Promise<T>,
+    timeoutMs: number,
+    timeoutErrorMsg: string
+  ): Promise<T> {
+    let timer: any;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(timeoutErrorMsg));
+      }, timeoutMs);
+    });
+
+    try {
+      return await Promise.race([promise, timeoutPromise]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
    * Fetch public X.509 PEM certificate from .NET backend.
    * Caches certificate in memory to avoid repetitive HTTP calls during subsequent connections.
    */
@@ -84,14 +106,22 @@ export class QzTrayService implements OnDestroy {
     }
 
     if (!this.http) return '';
-    const cert = await firstValueFrom(
-      this.http.get(`${this.printingApiUrl}/certificate`, { responseType: 'text' })
-    );
+    try {
+      const cert = await firstValueFrom(
+        this.http.get(`${this.printingApiUrl}/certificate`, {
+          responseType: 'text',
+          headers: { 'ngsw-bypass': 'true' }
+        }).pipe(timeout(15000))
+      );
 
-    if (cert && cert.trim().length > 0) {
-      this.cachedCertificate = cert.trim();
+      if (cert && cert.trim().length > 0) {
+        this.cachedCertificate = cert.trim();
+      }
+      return this.cachedCertificate || '';
+    } catch (err) {
+      console.error('Failed to retrieve signing certificate within timeout:', err);
+      throw err;
     }
-    return this.cachedCertificate || '';
   }
 
   /**
@@ -106,10 +136,19 @@ export class QzTrayService implements OnDestroy {
    */
   async signPayload(toSign: string): Promise<string> {
     if (!this.http) return '';
-    const res = await firstValueFrom(
-      this.http.post<{ signature: string }>(`${this.printingApiUrl}/sign`, { toSign })
-    );
-    return res.signature;
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ signature: string }>(
+          `${this.printingApiUrl}/sign`,
+          { toSign },
+          { headers: { 'ngsw-bypass': 'true' } }
+        ).pipe(timeout(15000))
+      );
+      return res.signature;
+    } catch (err) {
+      console.error('Failed to sign payload within timeout:', err);
+      throw err;
+    }
   }
 
   /**
@@ -315,7 +354,11 @@ export class QzTrayService implements OnDestroy {
       // Proactively ensure security promises are registered prior to handshake
       this.setupQzSecurity();
 
-      await qz.websocket.connect(connectOptions);
+      await this.executeWithTimeout(
+        qz.websocket.connect(connectOptions),
+        5000,
+        'استغرق الاتصال بخدمة الطباعة (QZ Tray) وقتاً أطول من المتوقع.'
+      );
 
       this.status.set('connected');
       this.connectionState.set({

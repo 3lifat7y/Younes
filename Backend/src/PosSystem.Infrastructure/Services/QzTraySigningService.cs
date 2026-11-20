@@ -22,6 +22,8 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
     private readonly ILogger<QzTraySigningService> _logger;
     private bool _disposed;
 
+    private const string DefaultDevCertPassword = "YounesPosQzSecret2026!";
+
     public QzTraySigningService(IConfiguration configuration, ILogger<QzTraySigningService> logger)
     {
         _logger = logger;
@@ -36,7 +38,7 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
 
         if (string.IsNullOrEmpty(certPassword) && !isProduction)
         {
-            certPassword = string.Empty;
+            certPassword = DefaultDevCertPassword;
         }
 
         string? base64FailureReason = null;
@@ -107,6 +109,29 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
         }
         else
         {
+            if (!isProduction)
+            {
+                // In test or local dev environments, prioritize the canonical repository App_Data certs directory
+                try
+                {
+                    var currentDir = new DirectoryInfo(AppContext.BaseDirectory);
+                    while (currentDir != null && currentDir.Parent != null)
+                    {
+                        var devPath1 = Path.Combine(currentDir.FullName, "src", "PosSystem.Api", "App_Data", "certs", "qz-signing.pfx");
+                        if (File.Exists(devPath1)) { candidatePaths.Add(devPath1); break; }
+
+                        var devPath2 = Path.Combine(currentDir.FullName, "Backend", "src", "PosSystem.Api", "App_Data", "certs", "qz-signing.pfx");
+                        if (File.Exists(devPath2)) { candidatePaths.Add(devPath2); break; }
+
+                        currentDir = currentDir.Parent;
+                    }
+                }
+                catch
+                {
+                    // Suppress directory traversal exceptions
+                }
+            }
+
             // When no explicit path is configured, scan standard protected App_Data conventions
             candidatePaths.Add(Path.Combine(AppContext.BaseDirectory, "App_Data", "certs", "qz-signing.pfx"));
 
@@ -128,6 +153,7 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
             {
                 candidatePaths.Add(Path.Combine(AppContext.BaseDirectory, "certs", "qz-signing.pfx"));
                 candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "certs", "qz-signing.pfx"));
+                candidatePaths.Add(Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "certs", "qz-signing.pfx"));
                 candidatePaths.Add(defaultPersistentPath);
             }
         }
@@ -140,7 +166,16 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
                 {
                     _logger.LogInformation("Attempting to load persistent QZ Tray certificate from {CertPath}", resolvedPath);
                     byte[] pfxFileBytes = File.ReadAllBytes(resolvedPath);
-                    _certificate = LoadPkcs12Robust(pfxFileBytes, certPassword);
+                    try
+                    {
+                        _certificate = LoadPkcs12Robust(pfxFileBytes, certPassword);
+                    }
+                    catch (CryptographicException) when (!isProduction && certPassword != DefaultDevCertPassword)
+                    {
+                        _logger.LogWarning("Failed to decrypt certificate at {CertPath} with configured credentials. Attempting fallback development credentials.", resolvedPath);
+                        _certificate = LoadPkcs12Robust(pfxFileBytes, DefaultDevCertPassword);
+                    }
+
                     _rsa = _certificate.GetRSAPrivateKey()
                         ?? throw new InvalidOperationException($"Certificate at {resolvedPath} does not contain an RSA private key.");
                     _certificatePem = _certificate.ExportCertificatePem();
@@ -177,7 +212,21 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
         }
 
         // 3. Fallback for Local Development & Testing ONLY: Generate self-signed RSA-2048 keypair
-        _logger.LogWarning("No existing QZ Tray certificate found. Generating development RSA-2048 signing key pair.");
+        var existingFileOnDisk = candidatePaths.Distinct().FirstOrDefault(File.Exists);
+        if (existingFileOnDisk != null)
+        {
+            _logger.LogError(
+                "A persistent QZ Tray certificate exists on disk at '{CertPath}', but could not be decrypted with configured credentials. " +
+                "Generating an ephemeral in-memory certificate for this session to avoid crash. " +
+                "Existing disk certificate will NOT be overwritten to protect workstation trust. " +
+                "Remediation: Provide the correct password via PRINTING__CERTIFICATEPASSWORD or Printing:CertificatePassword.",
+                existingFileOnDisk);
+        }
+        else
+        {
+            _logger.LogWarning("No existing QZ Tray certificate found on disk or configuration. Generating development RSA-2048 signing key pair.");
+        }
+
         _rsa = RSA.Create(2048);
         var subject = new X500DistinguishedName("CN=Younes POS Digital Signing, O=Younes Perfumes & Cosmetics, C=EG");
         var certRequest = new CertificateRequest(subject, _rsa, HashAlgorithmName.SHA512, RSASignaturePadding.Pkcs1);
@@ -191,23 +240,30 @@ public class QzTraySigningService : IQzTraySigningService, IDisposable
         _certificatePem = _certificate.ExportCertificatePem();
         ValidateCertificateIntegrity(_certificate, _rsa, _logger, "Development Self-Signed Generator", out _sha256Fingerprint, out _sha1Thumbprint);
 
-        // Persist to disk so certificate fingerprint remains stable across local backend restarts
-        var savePath = candidatePaths.FirstOrDefault() ?? Path.Combine(AppContext.BaseDirectory, "certs", "qz-signing.pfx");
-        try
+        // Only persist to disk if no certificate already exists at target location
+        var savePath = Path.Combine(AppContext.BaseDirectory, "certs", "qz-signing.pfx");
+        if (!File.Exists(savePath))
         {
-            var targetDir = Path.GetDirectoryName(savePath);
-            if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
+            try
             {
-                Directory.CreateDirectory(targetDir);
-            }
+                var targetDir = Path.GetDirectoryName(savePath);
+                if (!string.IsNullOrEmpty(targetDir) && !Directory.Exists(targetDir))
+                {
+                    Directory.CreateDirectory(targetDir);
+                }
 
-            var pfxBytes = _certificate.Export(X509ContentType.Pfx, certPassword ?? string.Empty);
-            File.WriteAllBytes(savePath, pfxBytes);
-            _logger.LogInformation("Persisted development QZ Tray signing certificate to {CertPath}", savePath);
+                var pfxBytes = _certificate.Export(X509ContentType.Pfx, certPassword ?? string.Empty);
+                File.WriteAllBytes(savePath, pfxBytes);
+                _logger.LogInformation("Persisted development QZ Tray signing certificate to {CertPath}", savePath);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not persist development QZ Tray certificate to disk. Using in-memory certificate.");
+            }
         }
-        catch (Exception ex)
+        else
         {
-            _logger.LogWarning(ex, "Could not persist development QZ Tray certificate to disk. Using in-memory certificate.");
+            _logger.LogInformation("Preserving existing certificate file at {CertPath}; development generated certificate held in-memory only.", savePath);
         }
     }
 

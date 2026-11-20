@@ -344,4 +344,85 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     expect(result.state).toBe('PRINTER_OFFLINE');
     expect(result.messageAr).toContain('غير متصلة (Offline)');
   });
+
+  it('should handle QZ Tray disconnected during barcode printing and release state to IDLE', async () => {
+    mockQzTrayService.connect.and.returnValue(Promise.resolve(false));
+
+    const result = await service.printBarcodeLabels(sampleBarcode, { copies: 2 });
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('DISCONNECTED');
+    expect(result.messageAr).toContain('خدمة الطباعة غير متصلة');
+    expect(service.activePrintStage()).toBe('IDLE');
+  });
+
+  it('should handle unavailable barcode printer during pre-print check and release state to IDLE', async () => {
+    mockDiscoveryService.isPrinterAvailable.and.returnValue(false);
+    mockDiscoveryService.printers.set([]);
+    spyOn(qz.printers, 'find').and.returnValue(Promise.resolve([]));
+
+    const result = await service.printBarcodeLabels(sampleBarcode, { copies: 2 });
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('PRINTER_NOT_FOUND');
+    expect(result.messageAr).toContain('غير مثبتة أو تم حذفها/تغيير اسمها');
+    expect(service.activePrintStage()).toBe('IDLE');
+  });
+
+  it('should map barcode print rejection to FAILED state and release state to IDLE', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.returnValue(Promise.reject(new Error('Device communication failure')));
+
+    const result = await service.printBarcodeLabels(sampleBarcode, { copies: 2 });
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('FAILED');
+    expect(result.messageAr).toContain('فشل إرسال ملصقات الباركود');
+    expect(service.activePrintStage()).toBe('IDLE');
+  });
+
+  it('should map barcode print timeout to TIMEOUT state with spooler warning and release state to IDLE', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.returnValue(Promise.reject(new Error('Operation timeout')));
+
+    const result = await service.printBarcodeLabels(sampleBarcode, { copies: 5 });
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('TIMEOUT');
+    expect(result.messageAr).toContain('تعذر تأكيد استلام الطابعة لأمر الطباعة في الوقت المحدد');
+    expect(result.messageAr).toContain('تجنب طباعة ملصقات مكررة');
+    expect(service.activePrintStage()).toBe('IDLE');
+  });
+
+  it('should fail gracefully and release state to IDLE when barcode image rasterization fails', async () => {
+    spyOn(service as any, 'rasterizeHtmlToImage').and.returnValue(Promise.resolve({ base64Data: '', heightMm: 0 }));
+
+    const result = await service.printBarcodeLabels(sampleBarcode, { copies: 1 });
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('FAILED');
+    expect(result.messageAr).toContain('فشل تجهيز صورة ملصق الباركود');
+    expect(service.activePrintStage()).toBe('IDLE');
+  });
+
+  it('should leverage barcode raster cache for multiple prints of the exact same label', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'Barcode', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.returnValue(Promise.resolve());
+    const rasterSpy = spyOn(service as any, 'rasterizeHtmlToImage').and.returnValue(
+      Promise.resolve({ base64Data: 'CACHED_BASE64_DATA', heightMm: 25 })
+    );
+
+    // Call 1: Populates cache
+    const result1 = await service.printBarcodeLabels(sampleBarcode, { copies: 5 });
+    expect(result1.success).toBeTrue();
+    expect(rasterSpy).toHaveBeenCalledTimes(1);
+
+    // Call 2: Uses cache directly without calling rasterizeHtmlToImage again
+    const result2 = await service.printBarcodeLabels(sampleBarcode, { copies: 10 });
+    expect(result2.success).toBeTrue();
+    expect(rasterSpy).toHaveBeenCalledTimes(1); // Still 1!
+  });
 });

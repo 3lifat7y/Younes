@@ -109,6 +109,18 @@ describe('QzTrayService (Phase 01 & 04 Connection & Cryptographic Signing)', () 
     expect(service.connectionState().errorMessage).toContain('Connection refused');
   });
 
+  it('should transition to error state when qz.websocket.connect times out', async () => {
+    spyOn(qz.websocket, 'isActive').and.returnValue(false);
+    spyOn(qz.websocket, 'connect').and.returnValue(
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Connection timeout')), 10))
+    );
+
+    const result = await service.connect();
+    expect(result).toBeFalse();
+    expect(service.status()).toBe('error');
+    expect(service.statusMessage()).toContain('تعذر الاتصال بخدمة الطباعة');
+  });
+
   it('should disconnect cleanly and reset connection status', async () => {
     spyOn(qz.websocket, 'isActive').and.returnValue(true);
     const disconnectSpy = spyOn(qz.websocket, 'disconnect').and.returnValue(Promise.resolve());
@@ -164,6 +176,7 @@ describe('QzTrayService (Phase 01 & 04 Connection & Cryptographic Signing)', () 
 
     const req = httpTesting.expectOne(`${environment.apiBaseUrl}/printing/certificate`);
     expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('ngsw-bypass')).toBe('true');
     req.flush(mockPem);
 
     const cert = await certPromise;
@@ -198,6 +211,7 @@ describe('QzTrayService (Phase 01 & 04 Connection & Cryptographic Signing)', () 
 
     const req = httpTesting.expectOne(`${environment.apiBaseUrl}/printing/sign`);
     expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('ngsw-bypass')).toBe('true');
     expect(req.request.body).toEqual({ toSign });
     req.flush({ signature: mockSignature });
 
