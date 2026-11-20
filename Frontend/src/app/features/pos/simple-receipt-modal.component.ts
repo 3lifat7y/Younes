@@ -197,7 +197,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
             </svg>
             <span>
-              طباعة صامتة فورية (80مم)
+              طباعة فورية (80مم)
             </span>
           }
         </button>
@@ -485,9 +485,13 @@ export class SimpleReceiptModalComponent {
     const data = this.receipt();
     if (!data) return;
 
-    // Proactively check printer configuration
+    // Proactively check receipt printer configuration independently
     if (!this.isReceiptConfigured()) {
-      await this.configService?.ensurePrintersConfigured();
+      if (typeof this.configService?.ensureReceiptPrinterConfigured === 'function') {
+        await this.configService.ensureReceiptPrinterConfigured();
+      } else {
+        await this.configService?.ensurePrintersConfigured();
+      }
     }
 
     // If still unconfigured, prompt setup modal and notify cashier

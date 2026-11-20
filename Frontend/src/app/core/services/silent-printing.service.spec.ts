@@ -16,6 +16,9 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
   };
   let mockDiscoveryService: {
     isVirtualPrinterName: jasmine.Spy;
+    isPrinterAvailable: jasmine.Spy;
+    printers: ReturnType<typeof signal<any[]>>;
+    refreshPrinters: jasmine.Spy;
   };
   let mockConfigService: {
     receiptPrinterName: ReturnType<typeof signal<string>>;
@@ -52,7 +55,14 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     mockDiscoveryService = {
       isVirtualPrinterName: jasmine.createSpy('isVirtualPrinterName').and.callFake((name: string) =>
         name.toLowerCase().includes('pdf')
-      )
+      ),
+      isPrinterAvailable: jasmine.createSpy('isPrinterAvailable').and.returnValue(true),
+      printers: signal([
+        { name: 'الفاتوره', isVirtual: false },
+        { name: 'Barcode', isVirtual: false },
+        { name: 'Microsoft Print to PDF', isVirtual: true }
+      ]),
+      refreshPrinters: jasmine.createSpy('refreshPrinters').and.returnValue(Promise.resolve([]))
     };
 
     mockConfigService = {
@@ -251,5 +261,87 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     expect(firstResult.success).toBeTrue();
     expect(secondResult.success).toBeFalse();
     expect(secondResult.messageAr).toContain('بالفعل إلى الطابعة');
+  });
+
+  it('should fail pre-print validation when configured printer does not exist in spooler', async () => {
+    mockDiscoveryService.isPrinterAvailable.and.returnValue(false);
+    mockDiscoveryService.printers.set([]);
+    spyOn(qz.printers, 'find').and.returnValue(Promise.resolve([]));
+
+    const result = await service.printThermalReceipt(sampleReceipt);
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('PRINTER_NOT_FOUND');
+    expect(result.messageAr).toContain('غير مثبتة أو تم حذفها/تغيير اسمها');
+  });
+
+  it('should reject receipt print when receipt payload has no items', async () => {
+    const emptyItemsReceipt: SimpleSalesReceiptDto = {
+      ...sampleReceipt,
+      items: []
+    };
+
+    const result = await service.printThermalReceipt(emptyItemsReceipt);
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('FAILED');
+    expect(result.messageAr).toContain('لا يمكن طباعة فاتورة فارغة بدون أصناف');
+  });
+
+  it('should reject receipt print when invoiceNumber is empty', async () => {
+    const emptyNumberReceipt: SimpleSalesReceiptDto = {
+      ...sampleReceipt,
+      invoiceNumber: ''
+    };
+
+    const result = await service.printThermalReceipt(emptyNumberReceipt);
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('FAILED');
+    expect(result.messageAr).toContain('رقم الفاتورة مفقود أو غير صالح');
+  });
+
+  it('should reject receipt print when copy count is invalid (e.g. 0 or greater than 10)', async () => {
+    const result = await service.printThermalReceipt(sampleReceipt, { copies: 15 });
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('FAILED');
+    expect(result.messageAr).toContain('عدد النسخ المطلوب غير صالح');
+  });
+
+  it('should map paper-out error to PAPER_OUT state with dedicated Arabic message', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'الفاتوره', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.returnValue(Promise.reject(new Error('Printer paper out error')));
+
+    const result = await service.printThermalReceipt(sampleReceipt);
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('PAPER_OUT');
+    expect(result.messageAr).toContain('نفد الورق من طابعة الفواتير');
+  });
+
+  it('should map paused printer error to PRINTER_PAUSED state with dedicated Arabic message', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'الفاتوره', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.returnValue(Promise.reject(new Error('Printer is currently paused by admin')));
+
+    const result = await service.printThermalReceipt(sampleReceipt);
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('PRINTER_PAUSED');
+    expect(result.messageAr).toContain('متوقفة مؤقتًا في نظام التشغيل');
+  });
+
+  it('should map offline printer error to PRINTER_OFFLINE state with dedicated Arabic message', async () => {
+    const mockConfig = { reconfigure: jasmine.createSpy('reconfigure'), printer: 'الفاتوره', options: {} };
+    spyOn(qz.configs, 'create').and.returnValue(mockConfig as any);
+    spyOn(qz, 'print').and.returnValue(Promise.reject(new Error('Printer is offline')));
+
+    const result = await service.printThermalReceipt(sampleReceipt);
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('PRINTER_OFFLINE');
+    expect(result.messageAr).toContain('غير متصلة (Offline)');
   });
 });

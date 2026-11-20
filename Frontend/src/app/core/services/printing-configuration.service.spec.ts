@@ -290,4 +290,38 @@ describe('PrintingConfigurationService (First-Time Discovery & Confirmation Work
     expect(mockQzTrayService.connect).toHaveBeenCalledTimes(1);
     expect(mockDiscoveryService.discoverPrinters).toHaveBeenCalledTimes(1);
   });
+
+  it('should validate receipt printer independently from barcode printer', async () => {
+    // Unconfigured state
+    expect(service.isReceiptPrinterConfigured()).toBeFalse();
+    const beforeConfig = await service.ensureReceiptPrinterConfigured();
+    expect(beforeConfig).toBeFalse();
+
+    // Configure receipt printer
+    service.saveConfirmedConfiguration({
+      receiptPrinterName: 'الفاتوره',
+      barcodePrinterName: 'Barcode'
+    });
+
+    expect(service.isReceiptPrinterConfigured()).toBeTrue();
+    const afterConfig = await service.ensureReceiptPrinterConfigured();
+    expect(afterConfig).toBeTrue();
+  });
+
+  it('should validate barcode printer independently from receipt printer', async () => {
+    // Unconfigured state
+    expect(service.isBarcodePrinterConfigured()).toBeFalse();
+    const beforeConfig = await service.ensureBarcodePrinterConfigured();
+    expect(beforeConfig).toBeFalse();
+
+    // Configure barcode printer
+    service.saveConfirmedConfiguration({
+      receiptPrinterName: 'الفاتوره',
+      barcodePrinterName: 'Barcode'
+    });
+
+    expect(service.isBarcodePrinterConfigured()).toBeTrue();
+    const afterConfig = await service.ensureBarcodePrinterConfigured();
+    expect(afterConfig).toBeTrue();
+  });
 });

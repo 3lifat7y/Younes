@@ -75,12 +75,27 @@ export type PrintExecutionState =
   | 'IDLE'
   | 'CONNECTING'
   | 'VERIFYING_CERTIFICATE'
+  | 'CHECKING_PRINTER'
+  | 'VALIDATING_PAYLOAD'
+  | 'RASTERIZING'
   | 'READY'
   | 'PRINTING'
   | 'SUBMITTED'
   | 'FAILED'
   | 'PRINTER_NOT_FOUND'
+  | 'PRINTER_OFFLINE'
+  | 'PRINTER_PAUSED'
+  | 'PAPER_OUT'
+  | 'TIMEOUT'
   | 'DISCONNECTED';
+
+export interface PrePrintValidationResult {
+  valid: boolean;
+  state?: PrintExecutionState;
+  printerName: string;
+  messageAr: string;
+  isVirtual?: boolean;
+}
 
 export interface PrintJobResult {
   success: boolean;

@@ -1,10 +1,10 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import * as qz from 'qz-tray';
 import html2canvas from 'html2canvas';
 import { QzTrayService } from './qz-tray.service';
 import { PrinterDiscoveryService } from './printer-discovery.service';
 import { PrintingConfigurationService } from './printing-configuration.service';
-import { PrintJobResult } from '../models/printing.models';
+import { PrintJobResult, PrintExecutionState, PrePrintValidationResult } from '../models/printing.models';
 import { SimpleSalesReceiptDto } from '../models/pos.models';
 import { BarcodeLabelDto, formatBarcodeImageSrc } from '../models/product.models';
 
@@ -34,6 +34,160 @@ export class SilentPrintingService {
    * Concurrency protection: set of in-flight print job keys to prevent duplicate submissions.
    */
   private readonly inFlightJobs = new Set<string>();
+
+  /**
+   * Reactive progress tracking signals for UI feedback.
+   */
+  readonly activePrintStage = signal<PrintExecutionState>('IDLE');
+  readonly activePrintMessage = signal<string>('');
+
+  /**
+   * Safe execution wrapper with a strict timeout limit.
+   */
+  private async executeWithTimeout<T>(
+    promise: Promise<T>,
+    timeoutMs: number,
+    timeoutErrorMsg: string
+  ): Promise<T> {
+    let timer: any;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(timeoutErrorMsg));
+      }, timeoutMs);
+    });
+
+    try {
+      return await Promise.race([promise, timeoutPromise]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Verify whether a printer is installed in the Windows Print Spooler.
+   * Checks discovery service cache first, then queries QZ Tray if not immediately found.
+   */
+  async verifyPrinterExists(printerName: string): Promise<boolean> {
+    if (!printerName || printerName.trim().length === 0) return false;
+
+    const target = printerName.trim().toLowerCase();
+
+    // 1. Check if discovery service has isPrinterAvailable method
+    if (this.discoveryService && typeof this.discoveryService.isPrinterAvailable === 'function') {
+      if (this.discoveryService.isPrinterAvailable(printerName)) {
+        return true;
+      }
+    }
+
+    // 2. Check discovery service cache signal if populated
+    if (this.discoveryService && typeof this.discoveryService.printers === 'function') {
+      const cached = this.discoveryService.printers();
+      if (Array.isArray(cached) && cached.length > 0) {
+        if (cached.some(p => p && p.name && p.name.trim().toLowerCase() === target)) {
+          return true;
+        }
+      }
+    }
+
+    // 3. Query QZ Tray directly for latest Windows Spooler state
+    try {
+      const qzInstance = this.qzTrayService.getQz();
+      if (!qzInstance || !qzInstance.printers) return false;
+
+      const raw = await qzInstance.printers.find();
+      let names: string[] = [];
+      if (Array.isArray(raw)) {
+        names = raw.filter((n): n is string => typeof n === 'string');
+      } else if (typeof raw === 'string' && raw.trim().length > 0) {
+        names = [raw.trim()];
+      }
+
+      return names.some(n => n.trim().toLowerCase() === target);
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Dedicated pre-print validation method.
+   * Validates QZ connection, printer existence in OS spooler, copy count, and role dimensions.
+   */
+  async validatePrePrint(
+    printerName: string,
+    role: 'receipt' | 'barcode',
+    options?: { copies?: number; widthMm?: number; heightMm?: number }
+  ): Promise<PrePrintValidationResult> {
+    const roleAr = role === 'receipt' ? 'طابعة الفواتير' : 'طابعة الباركود';
+
+    // A. Validate printer name configured
+    if (!printerName || printerName.trim().length === 0) {
+      return {
+        valid: false,
+        state: 'PRINTER_NOT_FOUND',
+        printerName: '',
+        messageAr: `لم يتم تحديد ${roleAr}. يرجى تحديد ${roleAr} في الإعدادات.`
+      };
+    }
+
+    // B. Validate copy count
+    if (options?.copies !== undefined) {
+      const maxCopies = role === 'receipt' ? 10 : 100;
+      if (options.copies < 1 || options.copies > maxCopies || !Number.isInteger(options.copies)) {
+        return {
+          valid: false,
+          state: 'FAILED',
+          printerName,
+          messageAr: `عدد النسخ المطلوب غير صالح (${options.copies}). يجب أن يكون عدداً صحيحاً بين 1 و ${maxCopies}.`
+        };
+      }
+    }
+
+    // C. Validate dimensions
+    if (options?.widthMm !== undefined && options.widthMm <= 0) {
+      return {
+        valid: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: 'عرض الورق المحدد غير صالح.'
+      };
+    }
+
+    // D. Validate QZ Tray connection
+    this.activePrintStage.set('CONNECTING');
+    this.activePrintMessage.set('جاري فحص اتصال خدمة الطباعة...');
+    const isConnected = await this.qzTrayService.connect();
+    if (!isConnected) {
+      return {
+        valid: false,
+        state: 'DISCONNECTED',
+        printerName,
+        messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray على هذا الجهاز'
+      };
+    }
+
+    // E. Verify printer exists in OS Spooler via QZ Tray
+    this.activePrintStage.set('CHECKING_PRINTER');
+    this.activePrintMessage.set(`جاري التحقق من وجود ${roleAr} (${printerName})...`);
+    const exists = await this.verifyPrinterExists(printerName);
+    if (!exists) {
+      return {
+        valid: false,
+        state: 'PRINTER_NOT_FOUND',
+        printerName,
+        messageAr: `الطابعة (${printerName}) غير مثبتة أو تم حذفها/تغيير اسمها في النظام. يرجى التحقق من إعدادات الطابعات.`
+      };
+    }
+
+    const isVirtual = this.discoveryService ? this.discoveryService.isVirtualPrinterName(printerName) : false;
+
+    return {
+      valid: true,
+      state: 'READY',
+      printerName,
+      isVirtual,
+      messageAr: 'الطابعة جاهزة للاستخدام'
+    };
+  }
 
   /**
    * Rasterize an HTML string into a high-resolution PNG Base64 data string.
@@ -148,6 +302,34 @@ export class SilentPrintingService {
       };
     }
 
+    // 1. Validate payload integrity before queuing
+    if (!receipt) {
+      return {
+        success: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: 'بيانات الفاتورة غير متوفرة لإتمام الطباعة.'
+      };
+    }
+
+    if (!receipt.invoiceNumber || receipt.invoiceNumber.trim().length === 0) {
+      return {
+        success: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: 'رقم الفاتورة مفقود أو غير صالح.'
+      };
+    }
+
+    if (!receipt.items || receipt.items.length === 0) {
+      return {
+        success: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: 'لا يمكن طباعة فاتورة فارغة بدون أصناف.'
+      };
+    }
+
     const jobKey = `receipt-${receipt.invoiceNumber || 'POS'}`;
     if (this.inFlightJobs.has(jobKey)) {
       return {
@@ -161,23 +343,49 @@ export class SilentPrintingService {
     this.inFlightJobs.add(jobKey);
 
     try {
-      const isConnected = await this.qzTrayService.connect();
-      if (!isConnected) {
-        return {
-          success: false,
-          state: 'DISCONNECTED',
-          printerName,
-          messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray على هذا الجهاز'
-        };
-      }
-
       const copies = Math.max(1, options?.copies || 1);
       const widthMm = this.configService?.receiptPaperWidthMm() || 80;
       const printableWidth = widthMm === 80 ? 72 : widthMm;
-      const html = this.buildThermalReceiptHtml(receipt, printableWidth);
 
-      // Rasterize the HTML to a high-DPI PNG image to ensure 100% connected Arabic cursive text
-      const { base64Data, heightMm } = await this.rasterizeHtmlToImage(html, printableWidth);
+      // 2. Pre-print validation: connection, printer existence, copy count
+      const preValidation = await this.validatePrePrint(printerName, 'receipt', {
+        copies,
+        widthMm: printableWidth
+      });
+
+      if (!preValidation.valid) {
+        return {
+          success: false,
+          state: preValidation.state || 'FAILED',
+          printerName,
+          messageAr: preValidation.messageAr
+        };
+      }
+
+      // 3. Rasterize HTML to a high-DPI PNG image with timeout
+      this.activePrintStage.set('RASTERIZING');
+      this.activePrintMessage.set('جاري معالجة صورة الفاتورة بدقة عالية...');
+
+      const html = this.buildThermalReceiptHtml(receipt, printableWidth);
+      const { base64Data, heightMm } = await this.executeWithTimeout(
+        this.rasterizeHtmlToImage(html, printableWidth),
+        15000,
+        'استغرقت معالجة صورة الفاتورة وقتاً أطول من المتوقع.'
+      );
+
+      // 4. Validate raster readiness
+      if (!base64Data || base64Data.trim().length === 0 || heightMm <= 0) {
+        return {
+          success: false,
+          state: 'FAILED',
+          printerName,
+          messageAr: 'فشل تجهيز صورة الفاتورة. تعذر إنشاء صورة المستند بدقة عالية.'
+        };
+      }
+
+      // 5. Submit print job to QZ Tray with timeout
+      this.activePrintStage.set('PRINTING');
+      this.activePrintMessage.set(`جاري إرسال الفاتورة (${receipt.invoiceNumber}) إلى طابور الطباعة...`);
 
       const qz = this.qzTrayService.getQz();
       const config = qz.configs.create(printerName, {
@@ -198,9 +406,14 @@ export class SilentPrintingService {
         }
       ];
 
-      await qz.print(config, data);
+      await this.executeWithTimeout(
+        qz.print(config, data),
+        25000,
+        'استغرقت عملية إرسال الفاتورة إلى طابور الطباعة وقتاً أطول من المتوقع.'
+      );
 
-      const isVirtual = this.discoveryService.isVirtualPrinterName(printerName);
+      this.activePrintStage.set('SUBMITTED');
+      const isVirtual = this.discoveryService ? this.discoveryService.isVirtualPrinterName(printerName) : false;
       const messageAr = isVirtual
         ? `تم إرسال الفاتورة (${receipt.invoiceNumber}) إلى الطابعة الافتراضية (${printerName}) بنجاح`
         : `تم إرسال الفاتورة (${receipt.invoiceNumber}) بنجاح إلى طابور الطباعة (${printerName})`;
@@ -213,15 +426,36 @@ export class SilentPrintingService {
       };
     } catch (err: any) {
       const errorMsg = err?.message || String(err);
+      let userMsg = `فشل إرسال الفاتورة إلى (${printerName}): ${errorMsg}`;
+      let state: PrintExecutionState = 'FAILED';
+
+      const lowerErr = errorMsg.toLowerCase();
+      if (lowerErr.includes('paper out') || lowerErr.includes('paper_out') || lowerErr.includes('out of paper')) {
+        state = 'PAPER_OUT';
+        userMsg = `نفد الورق من طابعة الفواتير (${printerName}). يرجى تركيب بكرة ورق حراري جديدة ثم إعادة المحاولة.`;
+      } else if (lowerErr.includes('paused') || lowerErr.includes('متوقفة')) {
+        state = 'PRINTER_PAUSED';
+        userMsg = `طابعة الفواتير (${printerName}) متوقفة مؤقتًا في نظام التشغيل. يرجى استئناف الطباعة من لوحة التحكم.`;
+      } else if (lowerErr.includes('offline') || lowerErr.includes('غير متصلة')) {
+        state = 'PRINTER_OFFLINE';
+        userMsg = `طابعة الفواتير (${printerName}) غير متصلة (Offline). يرجى التأكد من تشغيلها وتوصيل كابل USB.`;
+      } else if (lowerErr.includes('وقتاً أطول') || lowerErr.includes('timeout')) {
+        state = 'TIMEOUT';
+        userMsg = `استغرقت الطباعة وقتاً طويلاً. يرجى التحقق من حالة طابور الطباعة في Windows قبل إعادة المحاولة لتجنب التكرار.`;
+      }
+
+      this.activePrintStage.set(state);
       return {
         success: false,
-        state: 'FAILED',
+        state,
         printerName,
-        messageAr: `فشل إرسال الفاتورة إلى (${printerName}): ${errorMsg}`,
+        messageAr: userMsg,
         error: errorMsg
       };
     } finally {
       this.inFlightJobs.delete(jobKey);
+      this.activePrintStage.set('IDLE');
+      this.activePrintMessage.set('');
     }
   }
 
@@ -244,6 +478,34 @@ export class SilentPrintingService {
       };
     }
 
+    // 1. Validate payload integrity before queuing
+    if (!labelData) {
+      return {
+        success: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: 'بيانات ملصق الباركود غير متوفرة.'
+      };
+    }
+
+    if (!labelData.barcodeNumber || labelData.barcodeNumber.trim().length === 0) {
+      return {
+        success: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: 'رقم الباركود غير صالح أو مفقود.'
+      };
+    }
+
+    if (labelData.sellingPrice === undefined || labelData.sellingPrice === null || labelData.sellingPrice < 0) {
+      return {
+        success: false,
+        state: 'FAILED',
+        printerName,
+        messageAr: 'سعر البيع لملصق الباركود غير صالح.'
+      };
+    }
+
     const jobKey = `barcode-${labelData.barcodeNumber || 'Label'}`;
     if (this.inFlightJobs.has(jobKey)) {
       return {
@@ -257,27 +519,52 @@ export class SilentPrintingService {
     this.inFlightJobs.add(jobKey);
 
     try {
-      const isConnected = await this.qzTrayService.connect();
-      if (!isConnected) {
-        return {
-          success: false,
-          state: 'DISCONNECTED',
-          printerName,
-          messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray على هذا الجهاز'
-        };
-      }
-
       const rollSize = options?.rollSize || this.configService?.barcodeRollSize() || '38x25-double';
       const copies = Math.max(1, options?.copies || 1);
       const is50 = rollSize === '50x30';
       const labelWidthMm = is50 ? 50 : 38;
       const labelHeightMm = is50 ? 30 : 25;
-      const html = this.buildBarcodeLabelHtml(labelData, rollSize);
 
-      // Rasterize the label into a single high-resolution image with exact sticker dimensions
-      const { base64Data } = await this.rasterizeHtmlToImage(html, labelWidthMm, {
-        fixedHeightMm: labelHeightMm
+      // 2. Pre-print validation: connection, printer existence, copy count
+      const preValidation = await this.validatePrePrint(printerName, 'barcode', {
+        copies,
+        widthMm: labelWidthMm,
+        heightMm: labelHeightMm
       });
+
+      if (!preValidation.valid) {
+        return {
+          success: false,
+          state: preValidation.state || 'FAILED',
+          printerName,
+          messageAr: preValidation.messageAr
+        };
+      }
+
+      // 3. Rasterize the label into a single high-resolution image with exact sticker dimensions
+      this.activePrintStage.set('RASTERIZING');
+      this.activePrintMessage.set('جاري معالجة ملصق الباركود بدقة عالية...');
+
+      const html = this.buildBarcodeLabelHtml(labelData, rollSize);
+      const { base64Data } = await this.executeWithTimeout(
+        this.rasterizeHtmlToImage(html, labelWidthMm, { fixedHeightMm: labelHeightMm }),
+        15000,
+        'استغرقت معالجة ملصق الباركود وقتاً أطول من المتوقع.'
+      );
+
+      // 4. Validate raster readiness
+      if (!base64Data || base64Data.trim().length === 0) {
+        return {
+          success: false,
+          state: 'FAILED',
+          printerName,
+          messageAr: 'فشل تجهيز صورة ملصق الباركود. تعذر إنشاء صورة المستند بدقة عالية.'
+        };
+      }
+
+      // 5. Submit print job to QZ Tray with timeout
+      this.activePrintStage.set('PRINTING');
+      this.activePrintMessage.set(`جاري إرسال ${copies} ملصق باركود إلى (${printerName})...`);
 
       const qz = this.qzTrayService.getQz();
       const config = qz.configs.create(printerName, {
@@ -298,9 +585,14 @@ export class SilentPrintingService {
         }
       ];
 
-      await qz.print(config, data);
+      await this.executeWithTimeout(
+        qz.print(config, data),
+        25000,
+        'استغرقت عملية إرسال ملصقات الباركود إلى طابور الطباعة وقتاً أطول من المتوقع.'
+      );
 
-      const isVirtual = this.discoveryService.isVirtualPrinterName(printerName);
+      this.activePrintStage.set('SUBMITTED');
+      const isVirtual = this.discoveryService ? this.discoveryService.isVirtualPrinterName(printerName) : false;
       const messageAr = isVirtual
         ? `تم إرسال ${copies} ملصق باركود بنجاح إلى الطابعة الافتراضية (${printerName})`
         : `تم إرسال ${copies} ملصق باركود بنجاح إلى طابور الطباعة (${printerName})`;
@@ -313,15 +605,36 @@ export class SilentPrintingService {
       };
     } catch (err: any) {
       const errorMsg = err?.message || String(err);
+      let userMsg = `فشل إرسال ملصقات الباركود إلى (${printerName}): ${errorMsg}`;
+      let state: PrintExecutionState = 'FAILED';
+
+      const lowerErr = errorMsg.toLowerCase();
+      if (lowerErr.includes('paper out') || lowerErr.includes('paper_out') || lowerErr.includes('out of paper')) {
+        state = 'PAPER_OUT';
+        userMsg = `نفد شريط الملصقات من طابعة الباركود (${printerName}). يرجى تركيب رول ملصقات جديد ثم إعادة المحاولة.`;
+      } else if (lowerErr.includes('paused') || lowerErr.includes('متوقفة')) {
+        state = 'PRINTER_PAUSED';
+        userMsg = `طابعة الباركود (${printerName}) متوقفة مؤقتًا في نظام التشغيل. يرجى استئناف الطباعة من لوحة التحكم.`;
+      } else if (lowerErr.includes('offline') || lowerErr.includes('غير متصلة')) {
+        state = 'PRINTER_OFFLINE';
+        userMsg = `طابعة الباركود (${printerName}) غير متصلة (Offline). يرجى التأكد من تشغيلها وتوصيل الكابل.`;
+      } else if (lowerErr.includes('وقتاً أطول') || lowerErr.includes('timeout')) {
+        state = 'TIMEOUT';
+        userMsg = `استغرقت طباعة الباركود وقتاً طويلاً. يرجى التحقق من حالة طابور الطباعة في Windows قبل إعادة المحاولة لتجنب التكرار.`;
+      }
+
+      this.activePrintStage.set(state);
       return {
         success: false,
-        state: 'FAILED',
+        state,
         printerName,
-        messageAr: `فشل إرسال ملصقات الباركود إلى (${printerName}): ${errorMsg}`,
+        messageAr: userMsg,
         error: errorMsg
       };
     } finally {
       this.inFlightJobs.delete(jobKey);
+      this.activePrintStage.set('IDLE');
+      this.activePrintMessage.set('');
     }
   }
 
@@ -339,13 +652,17 @@ export class SilentPrintingService {
       };
     }
 
-    const isConnected = await this.qzTrayService.connect();
-    if (!isConnected) {
+    const preValidation = await this.validatePrePrint(printerName, 'receipt', {
+      copies,
+      widthMm
+    });
+
+    if (!preValidation.valid) {
       return {
         success: false,
-        state: 'DISCONNECTED',
+        state: preValidation.state || 'FAILED',
         printerName,
-        messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray'
+        messageAr: preValidation.messageAr
       };
     }
 
@@ -373,9 +690,13 @@ export class SilentPrintingService {
         }
       ];
 
-      await qz.print(config, data);
+      await this.executeWithTimeout(
+        qz.print(config, data),
+        25000,
+        'استغرقت عملية إرسال مهمة اختبار الفاتورة وقتاً أطول من المتوقع.'
+      );
 
-      const isVirtual = this.discoveryService.isVirtualPrinterName(printerName);
+      const isVirtual = this.discoveryService ? this.discoveryService.isVirtualPrinterName(printerName) : false;
       const messageAr = isVirtual
         ? `تم إرسال مهمة الاختبار بنجاح إلى الطابعة الافتراضية (${printerName})`
         : `تم إرسال مهمة الاختبار بنجاح إلى طابور الطباعة (${printerName})`;
@@ -412,19 +733,25 @@ export class SilentPrintingService {
       };
     }
 
-    const isConnected = await this.qzTrayService.connect();
-    if (!isConnected) {
-      return {
-        success: false,
-        state: 'DISCONNECTED',
-        printerName,
-        messageAr: 'خدمة الطباعة غير متصلة. يرجى التأكد من تشغيل برنامج QZ Tray'
-      };
-    }
-
     const is50 = rollSize === '50x30';
     const labelWidthMm = is50 ? 50 : 38;
     const labelHeightMm = is50 ? 30 : 25;
+
+    const preValidation = await this.validatePrePrint(printerName, 'barcode', {
+      copies,
+      widthMm: labelWidthMm,
+      heightMm: labelHeightMm
+    });
+
+    if (!preValidation.valid) {
+      return {
+        success: false,
+        state: preValidation.state || 'FAILED',
+        printerName,
+        messageAr: preValidation.messageAr
+      };
+    }
+
     const testHtml = this.generateTestBarcodeHtml(rollSize);
     const { base64Data } = await this.rasterizeHtmlToImage(testHtml, labelWidthMm, {
       fixedHeightMm: labelHeightMm
@@ -450,9 +777,13 @@ export class SilentPrintingService {
         }
       ];
 
-      await qz.print(config, data);
+      await this.executeWithTimeout(
+        qz.print(config, data),
+        25000,
+        'استغرقت عملية إرسال ملصق اختبار الباركود وقتاً أطول من المتوقع.'
+      );
 
-      const isVirtual = this.discoveryService.isVirtualPrinterName(printerName);
+      const isVirtual = this.discoveryService ? this.discoveryService.isVirtualPrinterName(printerName) : false;
       const messageAr = isVirtual
         ? `تم إرسال ملصق الاختبار بنجاح إلى الطابعة الافتراضية (${printerName})`
         : `تم إرسال ملصق الاختبار بنجاح إلى طابور الطباعة (${printerName})`;

@@ -330,4 +330,30 @@ export class PrintingConfigurationService {
     await this.initializeSetupWorkflow();
     return this.isReceiptPrinterConfigured() && this.isBarcodePrinterConfigured();
   }
+
+  /**
+   * Proactively ensures the receipt printer specifically is configured.
+   * Operates independently of barcode printer configuration or availability.
+   */
+  async ensureReceiptPrinterConfigured(): Promise<boolean> {
+    if (this.isReceiptPrinterConfigured()) {
+      return true;
+    }
+
+    await this.initializeSetupWorkflow();
+    return this.isReceiptPrinterConfigured();
+  }
+
+  /**
+   * Proactively ensures the barcode printer specifically is configured.
+   * Operates independently of receipt printer configuration or availability.
+   */
+  async ensureBarcodePrinterConfigured(): Promise<boolean> {
+    if (this.isBarcodePrinterConfigured()) {
+      return true;
+    }
+
+    await this.initializeSetupWorkflow();
+    return this.isBarcodePrinterConfigured();
+  }
 }
