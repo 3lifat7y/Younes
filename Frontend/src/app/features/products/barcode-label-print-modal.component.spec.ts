@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { BarcodeLabelPrintModalComponent } from './barcode-label-print-modal.component';
 import { ProductsService } from '../../core/services/products.service';
@@ -295,10 +296,10 @@ describe('BarcodeLabelPrintModalComponent', () => {
     component.copies.set(25);
     await component.printLabels();
 
-    expect(silentSpy.printBarcodeLabels).toHaveBeenCalledWith(mockLabel, {
+    expect(silentSpy.printBarcodeLabels).toHaveBeenCalledWith(mockLabel, jasmine.objectContaining({
       rollSize: '38x25-double',
       copies: 25
-    });
+    }));
     expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('تمت طباعة 25 ملصق باركود بنجاح');
   });
 
@@ -454,5 +455,49 @@ describe('BarcodeLabelPrintModalComponent', () => {
       jasmine.stringMatching(/طباعة يدوية \(عبر المتصفح\)/)
     );
     expect(component.manualBrowserPrint).not.toHaveBeenCalled();
+  });
+
+  it('should cancel active print and reset isPrinting when cancelPrinting is called', async () => {
+    component.isPrinting.set(true);
+    component.cancelPrinting();
+
+    expect(component.isPrinting()).toBeFalse();
+    expect(toastServiceSpy.showWarning).toHaveBeenCalledWith('تم إلغاء عملية إرسال الملصقات');
+  });
+
+  it('should pass an AbortSignal to silentPrintingService and handle cancellation cleanly', async () => {
+    let capturedSignal: AbortSignal | undefined;
+    const silentSpy = jasmine.createSpyObj('SilentPrintingService', ['printBarcodeLabels'], {
+      activePrintMessage: signal('جاري فحص اتصال الطابعة...'),
+      activePrintStage: signal('CONNECTING')
+    });
+    silentSpy.printBarcodeLabels.and.callFake((label: any, opts: any) => {
+      capturedSignal = opts.signal;
+      return Promise.resolve({
+        success: false,
+        state: 'CANCELLED',
+        printerName: 'Barcode',
+        messageAr: 'تم إلغاء عملية الطباعة بواسطة المستخدم.'
+      });
+    });
+
+    const configSpy = {
+      isBarcodePrinterConfigured: jasmine.createSpy('isBarcodePrinterConfigured').and.returnValue(true),
+      silentPrintingEnabled: jasmine.createSpy('silentPrintingEnabled').and.returnValue(true),
+      barcodePrinterName: jasmine.createSpy('barcodePrinterName').and.returnValue('Barcode'),
+      barcodeRollSize: jasmine.createSpy('barcodeRollSize').and.returnValue('38x25-double')
+    };
+
+    (component as any).silentPrintingService = silentSpy;
+    (component as any).configService = configSpy;
+
+    component.labelData.set(mockLabel);
+    component.copies.set(5);
+
+    await component.printLabels();
+
+    expect(capturedSignal).toBeDefined();
+    expect(component.isPrinting()).toBeFalse();
+    expect(toastServiceSpy.showWarning).toHaveBeenCalledWith('تم إلغاء عملية الطباعة بواسطة المستخدم.');
   });
 });

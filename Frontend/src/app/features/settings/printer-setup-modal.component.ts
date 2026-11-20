@@ -190,6 +190,11 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
                   class="w-full px-3 py-2 rounded-xl bg-[#100B18] border border-[#453157] text-[#F4EFF8] text-xs font-semibold focus:border-[#F2BE45] focus:outline-none"
                 >
                   <option value="" disabled>-- حدد طابعة الفواتير --</option>
+                  @if (selectedReceiptPrinter() && !isPrinterInDiscovered(selectedReceiptPrinter())) {
+                    <option [value]="selectedReceiptPrinter()">
+                      {{ selectedReceiptPrinter() }} (غير متصلة حالياً)
+                    </option>
+                  }
                   @for (printer of discoveredPrinters(); track printer.name) {
                     <option [value]="printer.name">
                       {{ printer.name }} {{ printer.isVirtual ? '(طابعة افتراضية / تجريبية)' : '' }} {{ printer.suggestedRole === 'receipt' ? '[مقترحة للفواتير]' : '' }}
@@ -266,6 +271,11 @@ import { DiscoveredPrinter, PrinterSetupState, MissingPrinterRole } from '../../
                   class="w-full px-3 py-2 rounded-xl bg-[#100B18] border border-[#453157] text-[#F4EFF8] text-xs font-semibold focus:border-[#F2BE45] focus:outline-none"
                 >
                   <option value="" disabled>-- حدد طابعة الباركود --</option>
+                  @if (selectedBarcodePrinter() && !isPrinterInDiscovered(selectedBarcodePrinter())) {
+                    <option [value]="selectedBarcodePrinter()">
+                      {{ selectedBarcodePrinter() }} (غير متصلة حالياً)
+                    </option>
+                  }
                   @for (printer of discoveredPrinters(); track printer.name) {
                     <option [value]="printer.name">
                       {{ printer.name }} {{ printer.isVirtual ? '(طابعة افتراضية / تجريبية)' : '' }} {{ printer.suggestedRole === 'barcode' ? '[مقترحة للباركود]' : '' }}
@@ -435,25 +445,30 @@ export class PrinterSetupModalComponent {
     const current = this.configService.settings();
     const printers = this.discoveryService.printers();
 
-    // 1. Receipt selection initialization
+    // 1. Receipt selection initialization: strictly preserve saved receipt printer even if currently offline
     let receipt = current.receiptPrinterName;
-    if (!receipt || !this.discoveryService.isPrinterAvailable(receipt)) {
-      // Suggest matching candidate if available, but do not auto-save
-      const candidate = printers.find(p => p.suggestedRole === 'receipt') || printers.find(p => p.isVirtual);
-      receipt = candidate ? candidate.name : (printers[0]?.name || null);
+    if (!receipt) {
+      const candidate = printers.find(p => p.suggestedRole === 'receipt' && !p.isVirtual);
+      receipt = candidate ? candidate.name : (printers.find(p => !p.isVirtual)?.name || null);
     }
     this.selectedReceiptPrinter.set(receipt);
     this.selectedReceiptCopies.set(current.receiptCopies || 1);
 
-    // 2. Barcode selection initialization
+    // 2. Barcode selection initialization: strictly preserve saved barcode printer even if currently offline
     let barcode = current.barcodePrinterName;
-    if (!barcode || !this.discoveryService.isPrinterAvailable(barcode)) {
-      const candidate = printers.find(p => p.suggestedRole === 'barcode') || printers.find(p => p.isVirtual);
-      barcode = candidate ? candidate.name : (printers[1]?.name || printers[0]?.name || null);
+    if (!barcode) {
+      const candidate = printers.find(p => p.suggestedRole === 'barcode' && !p.isVirtual);
+      barcode = candidate ? candidate.name : (printers.filter(p => !p.isVirtual)[1]?.name || null);
     }
     this.selectedBarcodePrinter.set(barcode);
     this.selectedBarcodeCopies.set(current.barcodeCopies || 1);
     this.selectedBarcodeRollSize.set(current.barcodeRollSize || '38x25-double');
+  }
+
+  isPrinterInDiscovered(name: string | null): boolean {
+    if (!name) return false;
+    const target = name.trim().toLowerCase();
+    return this.discoveredPrinters().some(p => p && p.name && p.name.trim().toLowerCase() === target);
   }
 
   onReceiptChange(event: Event): void {

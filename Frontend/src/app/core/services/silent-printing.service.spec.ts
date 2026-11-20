@@ -425,4 +425,37 @@ describe('SilentPrintingService (Phases 03, 05, 06 Printing)', () => {
     expect(result2.success).toBeTrue();
     expect(rasterSpy).toHaveBeenCalledTimes(1); // Still 1!
   });
+
+  it('should reject silent barcode label printing when a virtual printer (Microsoft Print to PDF) is selected', async () => {
+    mockDiscoveryService.isVirtualPrinterName.and.callFake((name: string) => name.toLowerCase().includes('pdf'));
+    mockDiscoveryService.isPrinterAvailable.and.returnValue(true);
+
+    const result = await service.printBarcodeLabels(sampleBarcode, {
+      printerName: 'Microsoft Print to PDF',
+      copies: 2
+    });
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('FAILED');
+    expect(result.messageAr).toContain('هي طابعة ملفات افتراضية ولا تدعم الطباعة الحرارية المباشرة للملصقات');
+  });
+
+  it('should cancel barcode label print job cleanly when AbortSignal is triggered', async () => {
+    const abortController = new AbortController();
+    abortController.abort(); // already aborted
+
+    const result = await service.printBarcodeLabels(sampleBarcode, {
+      copies: 2,
+      signal: abortController.signal
+    });
+
+    expect(result.success).toBeFalse();
+    expect(result.state).toBe('CANCELLED');
+    expect(result.messageAr).toContain('تم إلغاء عملية الطباعة');
+  });
+
+  it('should generate a comprehensive cache key with barcode, price, rollSize, dimensions, and product name', () => {
+    const key = service.getBarcodeCacheKey(sampleBarcode, '38x25-double', 38, 25);
+    expect(key).toBe('v2_20261117001_300_38x25-double_38x25_dpi203_مسك الطهارة 100مل');
+  });
 });

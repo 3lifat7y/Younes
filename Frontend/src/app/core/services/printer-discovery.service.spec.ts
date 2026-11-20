@@ -87,6 +87,8 @@ describe('PrinterDiscoveryService (Phase 02 Printer Discovery)', () => {
     expect(service.virtualPrinters().length).toBe(2); // PDF and PDF-XChange
     expect(service.receiptPrinterCandidates().some(p => p.name === 'الفاتوره')).toBeTrue();
     expect(service.barcodePrinterCandidates().some(p => p.name === 'Barcode')).toBeTrue();
+    expect(service.receiptPrinterCandidates().some(p => p.isVirtual)).toBeFalse();
+    expect(service.barcodePrinterCandidates().some(p => p.isVirtual)).toBeFalse();
   });
 
   it('should handle empty printer lists and set error message', async () => {

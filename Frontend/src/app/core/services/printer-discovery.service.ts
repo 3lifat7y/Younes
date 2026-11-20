@@ -28,11 +28,11 @@ export class PrinterDiscoveryService {
   readonly hasPrinters = computed(() => this.printers().length > 0);
 
   readonly receiptPrinterCandidates = computed(() =>
-    this.printers().filter(p => p.suggestedRole === 'receipt' || p.isVirtual)
+    this.printers().filter(p => !p.isVirtual && (p.suggestedRole === 'receipt' || p.suggestedRole === 'other'))
   );
 
   readonly barcodePrinterCandidates = computed(() =>
-    this.printers().filter(p => p.suggestedRole === 'barcode' || p.isVirtual)
+    this.printers().filter(p => !p.isVirtual && (p.suggestedRole === 'barcode' || p.suggestedRole === 'other'))
   );
 
   readonly virtualPrinters = computed(() =>
@@ -144,8 +144,9 @@ export class PrinterDiscoveryService {
    * Check whether a specific printer name is currently installed and available.
    */
   isPrinterAvailable(printerName: string | null): boolean {
-    if (!printerName) return false;
-    return this.printers().some(p => p.name === printerName);
+    if (!printerName || !printerName.trim()) return false;
+    const target = printerName.trim().toLowerCase();
+    return this.printers().some(p => p.name && p.name.trim().toLowerCase() === target);
   }
 
   /**
@@ -161,7 +162,8 @@ export class PrinterDiscoveryService {
       };
     }
 
-    const found = this.printers().find(p => p.name === printerName);
+    const target = printerName.trim().toLowerCase();
+    const found = this.printers().find(p => p.name && p.name.trim().toLowerCase() === target);
     if (!found) {
       return {
         valid: false,
@@ -187,6 +189,7 @@ export class PrinterDiscoveryService {
    * Detect if a printer name corresponds to a Windows Virtual / PDF printer.
    */
   isVirtualPrinterName(name: string): boolean {
+    if (!name) return false;
     const lower = name.toLowerCase();
     return (
       lower.includes('pdf') ||
@@ -194,7 +197,9 @@ export class PrinterDiscoveryService {
       lower.includes('xps') ||
       lower.includes('fax') ||
       lower.includes('document writer') ||
-      lower.includes('virtual')
+      lower.includes('virtual') ||
+      lower.includes('cuteftp') ||
+      lower.includes('foxit')
     );
   }
 
@@ -208,7 +213,7 @@ export class PrinterDiscoveryService {
 
     const lower = name.toLowerCase();
 
-    // Barcode signatures
+    // Barcode thermal label signatures
     if (
       lower.includes('barcode') ||
       lower.includes('label') ||
@@ -216,12 +221,19 @@ export class PrinterDiscoveryService {
       lower.includes('ملصق') ||
       lower.includes('eml') ||
       lower.includes('tsc') ||
-      lower.includes('zebra')
+      lower.includes('zebra') ||
+      lower.includes('godex') ||
+      lower.includes('argox') ||
+      lower.includes('gprinter') ||
+      lower.includes('dymo') ||
+      lower.includes('datamax') ||
+      lower.includes('intermec') ||
+      lower.includes('postek')
     ) {
       return 'barcode';
     }
 
-    // Receipt signatures
+    // Receipt thermal signatures
     if (
       lower.includes('فاتور') ||
       lower.includes('ايصال') ||
@@ -231,7 +243,13 @@ export class PrinterDiscoveryService {
       lower.includes('thermal') ||
       lower.includes('xprinter') ||
       lower.includes('xp-80') ||
-      lower.includes('80mm')
+      lower.includes('xp-') ||
+      lower.includes('80mm') ||
+      lower.includes('58mm') ||
+      lower.includes('bixolon') ||
+      lower.includes('hprt') ||
+      lower.includes('snbc') ||
+      lower.includes('rongta')
     ) {
       return 'receipt';
     }

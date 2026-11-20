@@ -81,6 +81,7 @@ export type PrintExecutionState =
   | 'READY'
   | 'PRINTING'
   | 'SUBMITTED'
+  | 'CANCELLED'
   | 'FAILED'
   | 'PRINTER_NOT_FOUND'
   | 'PRINTER_OFFLINE'

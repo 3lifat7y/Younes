@@ -83,11 +83,7 @@ export class PrintingConfigurationService {
         !parsed ||
         typeof parsed !== 'object' ||
         parsed.schemaVersion !== CURRENT_PRINTER_CONFIG_SCHEMA_VERSION ||
-        !parsed.isConfirmed ||
-        typeof parsed.receiptPrinterName !== 'string' ||
-        !parsed.receiptPrinterName.trim() ||
-        typeof parsed.barcodePrinterName !== 'string' ||
-        !parsed.barcodePrinterName.trim()
+        !parsed.isConfirmed
       ) {
         console.warn('Printer configuration in localStorage is missing, outdated, or unconfirmed. Requiring setup.');
         this.settings.set(DEFAULT_PRINTER_SETTINGS);
@@ -96,11 +92,21 @@ export class PrintingConfigurationService {
         return DEFAULT_PRINTER_SETTINGS;
       }
 
+      const receiptName = typeof parsed.receiptPrinterName === 'string' && parsed.receiptPrinterName.trim()
+        ? parsed.receiptPrinterName.trim()
+        : null;
+
+      const barcodeName = typeof parsed.barcodePrinterName === 'string' && parsed.barcodePrinterName.trim()
+        ? parsed.barcodePrinterName.trim()
+        : null;
+
       const merged: PrinterSettings = {
         ...DEFAULT_PRINTER_SETTINGS,
         ...parsed,
         schemaVersion: CURRENT_PRINTER_CONFIG_SCHEMA_VERSION,
         isConfirmed: true,
+        receiptPrinterName: receiptName,
+        barcodePrinterName: barcodeName,
         receiptPaperWidthMm: parsed.receiptPaperWidthMm === 80 ? 80 : 80,
         receiptCopies: Math.max(1, Math.min(10, parsed.receiptCopies || 1)),
         barcodeCopies: Math.max(1, Math.min(100, parsed.barcodeCopies || 1)),
@@ -108,7 +114,7 @@ export class PrintingConfigurationService {
       };
 
       this.settings.set(merged);
-      this.setupState.set('CONFIGURED');
+      this.setupState.set(receiptName && barcodeName ? 'CONFIGURED' : 'AWAITING_CONFIRMATION');
       this.isDirty.set(false);
       this.isInitialized.set(true);
       return merged;
@@ -137,19 +143,20 @@ export class PrintingConfigurationService {
       return false;
     }
 
-    const receipt = config.receiptPrinterName?.trim();
-    const barcode = config.barcodePrinterName?.trim();
+    const current = this.settings();
+    const receipt = (config.receiptPrinterName !== undefined ? config.receiptPrinterName : (current.receiptPrinterName || '')).trim();
+    const barcode = (config.barcodePrinterName !== undefined ? config.barcodePrinterName : (current.barcodePrinterName || '')).trim();
 
     if (!receipt || !barcode) {
       console.warn('Cannot save printer configuration: both receipt and barcode printers must be selected.');
       return false;
     }
 
-    // Verify both selected printers exist in discovered list if printers were discovered
+    // Verify selected printers exist in discovered list if printers were discovered (case-insensitive)
     const printers = this.discoveryService.printers();
     if (printers.length > 0) {
-      const receiptExists = printers.some(p => p.name === receipt);
-      const barcodeExists = printers.some(p => p.name === barcode);
+      const receiptExists = printers.some(p => p.name && p.name.trim().toLowerCase() === receipt.toLowerCase());
+      const barcodeExists = printers.some(p => p.name && p.name.trim().toLowerCase() === barcode.toLowerCase());
       if (!receiptExists || !barcodeExists) {
         console.warn('Selected printer does not exist in discovered printer list.');
         return false;
@@ -157,7 +164,6 @@ export class PrintingConfigurationService {
     }
 
     try {
-      const current = this.settings();
       const updated: PrinterSettings = {
         ...current,
         schemaVersion: CURRENT_PRINTER_CONFIG_SCHEMA_VERSION,
@@ -191,12 +197,23 @@ export class PrintingConfigurationService {
    * Save printer settings directly (e.g. from Settings overview page).
    */
   saveSettings(partialSettings?: Partial<PrinterSettings>): boolean {
-    if (!partialSettings?.receiptPrinterName || !partialSettings?.barcodePrinterName) {
+    if (!partialSettings) {
+      return false;
+    }
+    const current = this.settings();
+    const receipt = partialSettings.receiptPrinterName !== undefined
+      ? (partialSettings.receiptPrinterName || '')
+      : (current.receiptPrinterName || '');
+    const barcode = partialSettings.barcodePrinterName !== undefined
+      ? (partialSettings.barcodePrinterName || '')
+      : (current.barcodePrinterName || '');
+
+    if (!receipt || !barcode) {
       return false;
     }
     return this.saveConfirmedConfiguration({
-      receiptPrinterName: partialSettings.receiptPrinterName,
-      barcodePrinterName: partialSettings.barcodePrinterName,
+      receiptPrinterName: receipt,
+      barcodePrinterName: barcode,
       receiptPaperWidthMm: partialSettings.receiptPaperWidthMm,
       receiptCopies: partialSettings.receiptCopies,
       barcodeRollSize: partialSettings.barcodeRollSize,

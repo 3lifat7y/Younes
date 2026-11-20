@@ -322,6 +322,11 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                   class="w-full px-3 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
                 >
                   <option value="" disabled>-- حدد طابعة الفواتير --</option>
+                  @if (selectedReceiptPrinter() && !isPrinterInDiscovered(selectedReceiptPrinter())) {
+                    <option [value]="selectedReceiptPrinter()">
+                      {{ selectedReceiptPrinter() }} (غير متصلة حالياً)
+                    </option>
+                  }
                   @for (printer of discoveredPrinters(); track printer.name) {
                     <option [value]="printer.name">
                       {{ printer.name }} {{ printer.isVirtual ? '(طابعة افتراضية / تجريبية)' : '' }}
@@ -407,6 +412,11 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                   class="w-full px-3 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
                 >
                   <option value="" disabled>-- حدد طابعة الباركود --</option>
+                  @if (selectedBarcodePrinter() && !isPrinterInDiscovered(selectedBarcodePrinter())) {
+                    <option [value]="selectedBarcodePrinter()">
+                      {{ selectedBarcodePrinter() }} (غير متصلة حالياً)
+                    </option>
+                  }
                   @for (printer of discoveredPrinters(); track printer.name) {
                     <option [value]="printer.name">
                       {{ printer.name }} {{ printer.isVirtual ? '(طابعة افتراضية / تجريبية)' : '' }}
@@ -545,6 +555,12 @@ export class SettingsOverviewComponent implements OnInit {
     const name = this.selectedBarcodePrinter();
     return name ? this.printerDiscoveryService.isVirtualPrinterName(name) : false;
   });
+
+  isPrinterInDiscovered(name: string | null): boolean {
+    if (!name) return false;
+    const target = name.trim().toLowerCase();
+    return this.discoveredPrinters().some(p => p && p.name && p.name.trim().toLowerCase() === target);
+  }
 
   ngOnInit(): void {
     this.settingsService.getCurrentUser().subscribe();

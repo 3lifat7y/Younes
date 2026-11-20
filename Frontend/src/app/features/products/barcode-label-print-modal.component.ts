@@ -1,4 +1,4 @@
-import { Component, inject, input, output, effect, signal, computed, ViewEncapsulation } from '@angular/core';
+import { Component, inject, input, output, effect, signal, computed, ViewEncapsulation, OnDestroy } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ProductsService } from '../../core/services/products.service';
@@ -243,6 +243,26 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
               </select>
             </div>
           </div>
+
+          <!-- Real-Time Progress & Cancellation Banner -->
+          @if (isPrinting()) {
+            <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/40 flex items-center justify-between gap-3 text-xs" dir="rtl">
+              <div class="flex items-center gap-2.5">
+                <span class="inline-block w-4 h-4 border-2 border-[#F2BE45] border-t-transparent rounded-full animate-spin shrink-0"></span>
+                <span class="text-[#F4EFF8] font-semibold">
+                  {{ printStageMessage() || 'جاري تجهيز وإرسال الملصقات...' }}
+                </span>
+              </div>
+              <button
+                type="button"
+                id="btn-cancel-barcode-printing"
+                (click)="cancelPrinting()"
+                class="px-3 py-1.5 rounded-lg bg-[#EF4444] hover:bg-[#DC2626] text-white text-xs font-bold transition-all shadow cursor-pointer shrink-0"
+              >
+                إلغاء الطباعة
+              </button>
+            </div>
+          }
         </div>
       }
 
@@ -712,7 +732,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
     }
   `]
 })
-export class BarcodeLabelPrintModalComponent {
+export class BarcodeLabelPrintModalComponent implements OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly toast = inject(ToastService);
   private readonly printManager = inject(PrintManagerService);
@@ -731,7 +751,10 @@ export class BarcodeLabelPrintModalComponent {
   readonly copies = signal<number>(10);
   readonly isPrinting = signal<boolean>(false);
   readonly isBarcodeConfigured = computed(() => this.configService?.isBarcodePrinterConfigured() ?? false);
+  readonly printStageMessage = computed(() => this.silentPrintingService?.activePrintMessage() || '');
   selectedRollSize: string = '38x25-double';
+
+  private printAbortController: AbortController | null = null;
 
   constructor() {
     effect(() => {
@@ -746,6 +769,13 @@ export class BarcodeLabelPrintModalComponent {
         this.copies.set(10);
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this.printAbortController) {
+      this.printAbortController.abort();
+      this.printAbortController = null;
+    }
   }
 
   isDoubleLayout(): boolean {
@@ -807,7 +837,19 @@ export class BarcodeLabelPrintModalComponent {
     this.copies.set(amount);
   }
 
+  cancelPrinting(): void {
+    if (this.printAbortController) {
+      this.printAbortController.abort();
+      this.printAbortController = null;
+    }
+    this.isPrinting.set(false);
+    this.toast.showWarning('تم إلغاء عملية إرسال الملصقات');
+  }
+
   onClose(): void {
+    if (this.isPrinting()) {
+      this.cancelPrinting();
+    }
     this.closed.emit();
   }
 
@@ -817,8 +859,9 @@ export class BarcodeLabelPrintModalComponent {
     const data = this.labelData();
     if (!data) return;
 
-    // Immediately enter printing state to disable the print button and show spinner
+    // Immediately enter printing state to disable the print button and show spinner/progress
     this.isPrinting.set(true);
+    this.printAbortController = new AbortController();
 
     try {
       // Proactively check barcode printer configuration independently
@@ -829,6 +872,8 @@ export class BarcodeLabelPrintModalComponent {
           await this.configService?.ensurePrintersConfigured();
         }
       }
+
+      if (this.printAbortController.signal.aborted) return;
 
       // If still unconfigured, prompt setup modal and notify cashier
       if (!this.isBarcodeConfigured()) {
@@ -845,10 +890,13 @@ export class BarcodeLabelPrintModalComponent {
       const count = this.copies();
       const result = await this.silentPrintingService.printBarcodeLabels(data, {
         rollSize: this.selectedRollSize,
-        copies: count
+        copies: count,
+        signal: this.printAbortController.signal
       });
 
-      if (result.success) {
+      if (result.state === 'CANCELLED') {
+        this.toast.showWarning(result.messageAr);
+      } else if (result.success) {
         this.toast.showSuccess(result.messageAr);
       } else if (result.state === 'TIMEOUT') {
         // Unknown outcome: alert cashier to verify print spooler / physical output without blindly reprinting
@@ -858,10 +906,15 @@ export class BarcodeLabelPrintModalComponent {
         this.toast.showWarning(`${result.messageAr} - يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.`);
       }
     } catch (err: any) {
-      // Confirmed failure
-      this.toast.showError('حدث خطأ أثناء الطباعة الصامتة. يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.');
+      if (err?.name === 'AbortError' || this.printAbortController?.signal.aborted) {
+        this.toast.showWarning('تم إلغاء عملية الطباعة');
+      } else {
+        // Confirmed failure
+        this.toast.showError('حدث خطأ أثناء الطباعة الصامتة. يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.');
+      }
     } finally {
       this.isPrinting.set(false);
+      this.printAbortController = null;
     }
   }
 

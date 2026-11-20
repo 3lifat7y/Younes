@@ -198,4 +198,27 @@ describe('PrinterSetupModalComponent (First-Time Setup UI Workflow)', () => {
     const refreshBtn: HTMLButtonElement | null = element.querySelector('#btn-refresh-no-printers');
     expect(refreshBtn).toBeTruthy();
   });
+
+  it('should preserve saved printer name when offline and display (غير متصلة حالياً) without defaulting to PDF', () => {
+    mockConfigService.settings.set({
+      receiptPrinterName: 'OfflineReceiptPrinter',
+      barcodePrinterName: 'OfflineBarcodePrinter',
+      receiptPaperWidthMm: 80,
+      receiptCopies: 1,
+      barcodeRollSize: '38x25-double',
+      barcodeCopies: 1,
+      configuredAt: '2026-11-20T00:00:00Z',
+      lastSavedAt: '2026-11-20T00:00:00Z'
+    });
+
+    (component as any).initializeSelections();
+    fixture.detectChanges();
+
+    expect(component.selectedReceiptPrinter()).toBe('OfflineReceiptPrinter');
+    expect(component.selectedBarcodePrinter()).toBe('OfflineBarcodePrinter');
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.textContent).toContain('OfflineReceiptPrinter (غير متصلة حالياً)');
+    expect(element.textContent).toContain('OfflineBarcodePrinter (غير متصلة حالياً)');
+  });
 });
