@@ -339,37 +339,37 @@ test.describe('POS State Preservation When Cancelling Receipt Printing', () => {
     const checkoutBtn = page.locator('#complete-sale-btn');
     await checkoutBtn.click();
 
-    // Receipt Modal automatically opens
-    const receiptContainer = page.locator('#printable-thermal-receipt');
-    await expect(receiptContainer).toBeVisible();
-    await expect(receiptContainer).toContainText('INV-20261107-0777');
+    // Verify sale completed in backend exactly once
     expect(completeSaleCallCount).toBe(1);
 
-    // Close receipt modal using .modal-close-btn
-    const modalCloseBtn = page.locator('button.modal-close-btn').first();
-    await expect(modalCloseBtn).toBeVisible();
-    await modalCloseBtn.click();
+    // INVARIANT 1: Intermediate Approved Sales Receipt modal NEVER appears!
+    const receiptModal = page.locator('#printable-thermal-receipt');
+    await expect(receiptModal).not.toBeVisible();
 
-    await expect(receiptContainer).not.toBeVisible();
+    // INVARIANT 2: Browser native print dialog was opened automatically!
+    await page.waitForFunction(() => (window as any).__printCalls >= 1);
+    const printCalls = await page.evaluate(() => (window as any).__printCalls);
+    expect(printCalls).toBeGreaterThanOrEqual(1);
 
-    // INVARIANT: State is preserved on the POS page! Completed invoice details are visible in the cart.
+    // INVARIANT 3: State is preserved on POS page! Completed invoice details are visible.
     await expect(page.locator('#pos-cart-table tr:has-text("عطر رويال عود 100مل")')).toBeVisible();
     expect(page.url()).toContain('/pos');
 
     // Trigger Complete Checkout / Re-print again
     await checkoutBtn.click();
 
-    // INVARIANT: CompleteSale API MUST NOT be called again! (No duplicate sales or payments)
+    // INVARIANT 4: CompleteSale API MUST NOT be called again! (No duplicate sales or payments)
     expect(completeSaleCallCount).toBe(1);
-    await expect(receiptContainer).toBeVisible();
+    // Modal still never appears!
+    await expect(receiptModal).not.toBeVisible();
 
-    // Now start a new sale explicitly from the receipt modal footer
-    const newSaleBtn = page.locator('app-simple-receipt-modal button:has-text("معاملة بيع جديدة")').first();
+    // Now start a new sale explicitly
+    const newSaleBtn = page.locator('#new-sale-transaction-btn');
     await expect(newSaleBtn).toBeVisible();
     await newSaleBtn.click();
 
-    // Receipt modal closed and cart reset back to PriceLookup mode
-    await expect(receiptContainer).not.toBeVisible();
+    // Cart reset back to PriceLookup mode
+    await expect(receiptModal).not.toBeVisible();
     await expect(page.locator('#pos-cart-table')).not.toBeVisible();
     await expect(page.locator('button:has-text("بدء فاتورة جديدة")').first()).toBeVisible();
   });

@@ -184,19 +184,13 @@ test.describe('Dynamic Sales Thermal Receipt Printing (Xprinter XP-80 / 72mm)', 
       await expect(completeBtn).toBeEnabled();
       await completeBtn.click();
 
-      // Receipt preview must appear
+      // Intermediate receipt preview modal does NOT appear
       const screenPreview = page.locator('#printable-thermal-receipt');
-      await expect(screenPreview).toBeVisible({ timeout: 6000 });
-      await expect(screenPreview).toContainText('يونس للعطور ومستحضرات التجميل');
-      await expect(screenPreview).toContainText(mockReceipt.invoiceNumber);
+      await expect(screenPreview).not.toBeVisible();
 
-      // Emulate print media first
+      // Emulate print media
       await page.emulateMedia({ media: 'print' });
-
-      // Click print button to activate print isolation
-      const printBtn = page.locator('#confirm-print-thermal-receipt-btn');
-      await expect(printBtn).toBeVisible();
-      await printBtn.click();
+      await page.evaluate(() => document.body.classList.add('printing-thermal-receipt'));
 
       // Verify isolated container is visible in print mode
       const isolatedContainer = page.locator('#thermal-receipt-isolated-container');

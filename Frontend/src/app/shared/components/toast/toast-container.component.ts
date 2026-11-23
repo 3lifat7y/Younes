@@ -13,6 +13,17 @@ import { NotificationContainerComponent } from '../notification/notification-con
   imports: [CommonModule, NotificationContainerComponent],
   template: `
     <app-notification-container />
-  `
+  `,
+  styles: [`
+    @media print {
+      :host {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+        width: 0 !important;
+        overflow: hidden !important;
+      }
+    }
+  `]
 })
 export class ToastContainerComponent {}

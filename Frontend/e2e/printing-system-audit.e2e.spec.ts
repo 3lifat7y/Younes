@@ -246,30 +246,26 @@ test.describe('Complete Printing System Audit & Verification', () => {
     // Wait for item to appear in table
     await expect(page.locator('table tr:has-text("عطر يونس مسك الختام 100مل")')).toBeVisible();
 
-    // Complete sale and trigger receipt modal
+    // Complete sale and trigger direct printing
     const completeBtn = page.locator('button:has-text("إتمام البيع وطباعة الإيصال")').first();
     await expect(completeBtn).toBeEnabled();
     await completeBtn.click();
 
-    // Verify modal preview renders on screen
+    // Verify intermediate modal does NOT appear
     const screenPreview = page.locator('#printable-thermal-receipt');
-    await expect(screenPreview).toBeVisible({ timeout: 6000 });
-    await expect(screenPreview).toContainText('يونس للعطور ومستحضرات التجميل');
-    await expect(screenPreview).toContainText('INV-20261107-0999');
-    await expect(screenPreview).toContainText('عطر يونس مسك الختام 100مل');
-    await expect(screenPreview).toContainText('750.00');
+    await expect(screenPreview).not.toBeVisible();
 
     // Emulate print media
     await page.emulateMedia({ media: 'print' });
-
-    // Click confirm print button
-    const printBtn = page.locator('#confirm-print-thermal-receipt-btn');
-    await expect(printBtn).toBeVisible();
-    await printBtn.click();
+    await page.evaluate(() => document.body.classList.add('printing-thermal-receipt'));
 
     // Verify isolated container is visible in print mode
     const isolatedContainer = page.locator('#thermal-receipt-isolated-container');
     await expect(isolatedContainer).toBeVisible();
+    await expect(isolatedContainer).toContainText('يونس للعطور ومستحضرات التجميل');
+    await expect(isolatedContainer).toContainText('INV-20261107-0999');
+    await expect(isolatedContainer).toContainText('عطر يونس مسك الختام 100مل');
+    await expect(isolatedContainer).toContainText('750.00');
 
     // Generate Chromium PDF with preferCSSPageSize: true
     const pdfPath = path.join(artifactsDir, '01-sales-thermal-receipt-80mm.pdf');

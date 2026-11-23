@@ -61,4 +61,20 @@ describe('NotificationContainerComponent', () => {
     expect(cards[0].classList.contains('notif-error')).toBeTrue();
     expect(cards[1].classList.contains('notif-warning')).toBeTrue();
   });
+
+  it('should maintain notifications in normal screen view while configuring print suppression', () => {
+    notificationService.success('تمت عملية البيع بنجاح (رقم الفاتورة: INV-20261123-0004)', undefined, 0);
+    notificationService.info('تمت إضافة "p1" إلى السلة', undefined, 0);
+    fixture.detectChanges();
+
+    const cards = fixture.nativeElement.querySelectorAll('.notif-card');
+    expect(cards.length).toBe(2);
+    expect(cards[0].textContent).toContain('INV-20261123-0004');
+    expect(cards[1].textContent).toContain('تمت إضافة "p1" إلى السلة');
+
+    // Verify container accessibility region is active
+    const container = fixture.nativeElement.querySelector('[role="region"]');
+    expect(container).toBeTruthy();
+    expect(container.getAttribute('aria-label')).toBe('إشعارات النظام');
+  });
 });

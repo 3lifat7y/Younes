@@ -261,18 +261,17 @@ test.describe('POS Draft Invoice Resume Navigation (DEC-04)', () => {
     const completeBtn = page.locator('#complete-sale-btn');
     await completeBtn.click();
 
-    // Verify receipt modal opens with completed invoice
-    const receiptModal = page.locator('#printable-thermal-receipt');
-    await expect(receiptModal).toBeVisible();
-    await expect(receiptModal).toContainText('INV-20261106-0701');
-    await expect(receiptModal).toContainText('1,600.00');
-
     // Verify completion was dispatched for draft 301
     expect(completeDraftCalled).toBe(true);
 
-    // Close receipt modal
-    const closeBtn = page.locator('button:has-text("معاملة بيع جديدة"), button:has-text("إغلاق")').first();
-    await closeBtn.click();
+    // Intermediate receipt modal never opens
+    const receiptModal = page.locator('#printable-thermal-receipt');
+    await expect(receiptModal).not.toBeVisible();
+
+    // Start a new sale
+    const newSaleBtn = page.locator('#new-sale-transaction-btn');
+    await expect(newSaleBtn).toBeVisible();
+    await newSaleBtn.click();
 
     // Verify register returned to PriceLookup and URL returned to /pos
     await expect(page).toHaveURL(/.*pos$/);

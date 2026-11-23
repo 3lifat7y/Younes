@@ -10,6 +10,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { InventoryService } from '../../core/services/inventory.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PrintManagerService } from '../../core/services/print-manager.service';
 import {
   BarcodeLookupDto,
   CustomerLookupDto,
@@ -53,6 +54,10 @@ describe('PosCashierRegisterComponent', () => {
 
   let mockInventoryService: {
     getStockByProductId: jasmine.Spy;
+  };
+
+  let mockPrintManagerService: {
+    printThermalReceipt: jasmine.Spy;
   };
 
   let mockSessionRestoration: {
@@ -231,6 +236,12 @@ describe('PosCashierRegisterComponent', () => {
       }))
     };
 
+    mockPrintManagerService = {
+      printThermalReceipt: jasmine.createSpy('printThermalReceipt').and.callFake((_containerId: string, cb?: () => void) => {
+        cb?.();
+      })
+    };
+
     await TestBed.configureTestingModule({
       imports: [PosCashierRegisterComponent],
       providers: [
@@ -242,7 +253,8 @@ describe('PosCashierRegisterComponent', () => {
         { provide: InventoryService, useValue: mockInventoryService },
         { provide: ToastService, useValue: mockToastService },
         { provide: SessionRestorationService, useValue: mockSessionRestoration },
-        { provide: AuthService, useValue: { hasSection: () => true, isAdmin: () => true } }
+        { provide: AuthService, useValue: { hasSection: () => true, isAdmin: () => true } },
+        { provide: PrintManagerService, useValue: mockPrintManagerService }
       ]
     }).compileComponents();
 
@@ -441,7 +453,7 @@ describe('PosCashierRegisterComponent', () => {
   });
 
   describe('Checkout Completion & Thermal Receipt (DEC-07)', () => {
-    it('should complete sale, load 9-field receipt, and open receipt modal while preserving cart state', () => {
+    it('should complete sale, load 9-field receipt, and trigger direct native thermal printing without intermediate modal while preserving cart state', () => {
       component.addProductToCart(sampleProduct);
       component.setFullCash();
       component.completeCheckout();
@@ -449,14 +461,16 @@ describe('PosCashierRegisterComponent', () => {
       expect(mockPosService.createDraft).toHaveBeenCalled();
       expect(mockPosService.completeSale).toHaveBeenCalled();
       expect(mockPosService.getSimpleReceipt).toHaveBeenCalledWith(99);
-      expect(component.receiptModalOpen()).toBeTrue();
+      expect(component.receiptModalOpen()).toBeFalse(); // Intermediate modal NEVER opens
       expect(component.completedReceipt()).toEqual(sampleReceipt);
       expect(component.isSaleCompleted()).toBeTrue();
       expect(component.cart().length).toBe(1); // Preserves cart and completed invoice state until new sale is started
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledWith('thermal-receipt-isolated-container', jasmine.any(Function));
+      expect(mockToastService.showSuccess).toHaveBeenCalledWith(jasmine.stringMatching(/INV-20260306-0001/));
     });
 
     it('should close receipt modal and preserve state without navigating away', () => {
-      component.receiptModalOpen.set(true);
+      component.receiptModalOpen.set(false);
       component.completedReceipt.set(sampleReceipt);
 
       component.closeReceiptModal();
@@ -465,16 +479,17 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.completedReceipt()).toEqual(sampleReceipt); // Receipt preserved
     });
 
-    it('should print current receipt from cart without completing sale in backend', () => {
+    it('should print current receipt from cart without completing sale in backend and without intermediate modal', () => {
       component.addProductToCart(sampleProduct);
       component.printCurrentReceipt();
 
       expect(mockPosService.completeSale).not.toHaveBeenCalled();
-      expect(component.receiptModalOpen()).toBeTrue();
+      expect(component.receiptModalOpen()).toBeFalse();
       expect(component.completedReceipt()).toBeTruthy();
       expect(component.completedReceipt()?.items.length).toBe(1);
       expect(component.completedReceipt()?.totalAmount).toBe(300.00);
       expect(component.cart().length).toBe(1); // Cart preserved
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledWith('thermal-receipt-isolated-container', jasmine.any(Function));
     });
 
     it('should reset state only when startNewSaleTransaction is explicitly invoked', () => {
@@ -492,18 +507,20 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.completedReceipt()).toBeNull();
     });
 
-    it('should prevent duplicate sale completion when sale is already completed', () => {
+    it('should prevent duplicate sale completion when sale is already completed and trigger direct reprint without modal', () => {
       component.addProductToCart(sampleProduct);
       component.completeCheckout();
       expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(1);
 
       // Trigger completeCheckout again while isSaleCompleted is true
       component.completeCheckout();
       expect(mockPosService.completeSale).toHaveBeenCalledTimes(1); // Still 1, guarded against duplication
-      expect(component.receiptModalOpen()).toBeTrue();
+      expect(component.receiptModalOpen()).toBeFalse(); // Modal never opens
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(2); // Direct reprint triggered
     });
 
-    it('should checkout with 3 different products and retain all items in draft and receipt', () => {
+    it('should checkout with 3 different products and retain all items in draft and receipt without opening modal', () => {
       component.addProductToCart(sampleProduct);
       component.addProductToCart(sampleProduct2);
       component.addProductToCart(sampleProduct3);
@@ -540,7 +557,74 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.isSaleCompleted()).toBeTrue();
       expect(component.completedReceipt()?.items.length).toBe(3);
       expect(component.completedReceipt()?.totalAmount).toBe(1050);
-      expect(component.receiptModalOpen()).toBeTrue();
+      expect(component.receiptModalOpen()).toBeFalse(); // Modal never opens
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledWith('thermal-receipt-isolated-container', jasmine.any(Function));
+    });
+
+    it('should not trigger printing if sale completion fails in backend', () => {
+      component.addProductToCart(sampleProduct);
+      component.setFullCash();
+      mockPosService.completeSale.and.returnValue(throwError(() => ({ parsedError: { detail: 'خطأ مخزون' } })));
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalled();
+      expect(mockPosService.getSimpleReceipt).not.toHaveBeenCalled();
+      expect(mockPrintManagerService.printThermalReceipt).not.toHaveBeenCalled();
+      expect(component.isSaleCompleted()).toBeFalse();
+      expect(component.receiptModalOpen()).toBeFalse();
+      expect(mockToastService.showError).toHaveBeenCalledWith('خطأ مخزون');
+    });
+
+    it('should not resubmit sale if receipt preparation fails after successful sale completion', () => {
+      component.addProductToCart(sampleProduct);
+      component.setFullCash();
+      mockPosService.getSimpleReceipt.and.returnValue(throwError(() => new Error('Receipt network error')));
+
+      component.completeCheckout();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(mockPrintManagerService.printThermalReceipt).not.toHaveBeenCalled();
+      expect(component.receiptModalOpen()).toBeFalse();
+      expect(mockToastService.showError).toHaveBeenCalledWith(jasmine.stringMatching(/تعذر جلب بيانات الإيصال/));
+    });
+
+    it('should guard against duplicate print dialogs while printing is already in progress', () => {
+      mockPrintManagerService.printThermalReceipt.and.stub(); // Don't invoke callback so isPrintingReceipt stays true
+      component.addProductToCart(sampleProduct);
+      component.setFullCash();
+      component.completeCheckout();
+
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(1);
+      expect(component.isPrintingReceipt()).toBeTrue();
+
+      // Trigger another print while isPrintingReceipt is true
+      component.completeCheckout();
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(1); // Not duplicated
+      expect(mockPosService.completeSale).toHaveBeenCalledTimes(1); // Not duplicated
+    });
+
+    it('should reset printing state and focus scanner input after print completes or cancels', () => {
+      let afterPrintCallback: (() => void) | undefined;
+      mockPrintManagerService.printThermalReceipt.and.callFake((_containerId: string, cb?: () => void) => {
+        afterPrintCallback = cb;
+      });
+      spyOn(component, 'focusScannerInput');
+
+      component.addProductToCart(sampleProduct);
+      component.setFullCash();
+      component.completeCheckout();
+
+      expect(component.isPrintingReceipt()).toBeTrue();
+      expect(afterPrintCallback).toBeDefined();
+
+      // Simulate afterprint event (whether printed or cancelled)
+      afterPrintCallback!();
+
+      expect(component.isPrintingReceipt()).toBeFalse();
+      expect(component.focusScannerInput).toHaveBeenCalled();
+      expect(component.isSaleCompleted()).toBeTrue(); // Sale preserved
     });
 
     it('should aggregate repeated scans of the same product with increased quantity and checkout correctly', () => {

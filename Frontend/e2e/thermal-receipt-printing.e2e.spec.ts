@@ -332,48 +332,47 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
     await expect(completeBtn).toBeEnabled();
     await completeBtn.click();
 
-    // 4. Verify Simple Receipt Modal opens automatically (DEC-07)
+    // 4. Verify Simple Receipt Modal does NOT open (intermediate modal removed from workflow)
     const receiptModal = page.locator('#printable-thermal-receipt');
-    await expect(receiptModal).toBeVisible({ timeout: 5000 });
+    await expect(receiptModal).not.toBeVisible();
 
-    // 5. Verify the 9 approved DEC-07 fields strictly:
-    // Field 1: Store Name
-    await expect(receiptModal).toContainText('يونس للعطور ومستحضرات التجميل');
-    // Field 2: Invoice Number
-    await expect(receiptModal).toContainText('INV-20261106-0999');
-    // Field 3: Date and Time (Cairo Local)
-    await expect(receiptModal).toContainText('2026-11-06 17:30:00');
-    // Field 4: Product Name
-    await expect(receiptModal).toContainText('عطر يونس مسك الختام 100مل');
-    // Field 5: Quantity
-    await expect(receiptModal).toContainText('1');
-    // Field 6: Unit Selling Price
-    await expect(receiptModal).toContainText('750.00');
-    // Field 7: Invoice Total
-    await expect(receiptModal).toContainText('750.00');
-    // Field 8: Paid Amount
-    await expect(receiptModal).toContainText('750.00');
-    // Field 9: Remaining Amount
-    await expect(receiptModal).toContainText('0.00');
-
-    // Verify unapproved fields are 100% excluded (no cashier name, no customer name, no tax lines)
-    await expect(receiptModal).not.toContainText('اسم الكاشير');
-    await expect(receiptModal).not.toContainText('اسم العميل');
-    await expect(receiptModal).not.toContainText('ضريبة');
-    await expect(receiptModal).not.toContainText('VAT');
-
-    // 6. Verify Isolated Print Container for physical thermal printer
+    // 5. Verify Isolated Print Container for physical thermal printer is attached
     const isolatedContainer = page.locator('#thermal-receipt-isolated-container');
     await expect(isolatedContainer).toBeAttached();
+
+    // Verify the 9 approved DEC-07 fields strictly on the isolated print container:
+    // Field 1: Store Name
+    await expect(isolatedContainer).toContainText('يونس للعطور ومستحضرات التجميل');
+    // Field 2: Invoice Number
     await expect(isolatedContainer).toContainText('INV-20261106-0999');
+    // Field 3: Date and Time (Cairo Local)
+    await expect(isolatedContainer).toContainText('2026-11-06 17:30:00');
+    // Field 4: Product Name
+    await expect(isolatedContainer).toContainText('عطر يونس مسك الختام 100مل');
+    // Field 5: Quantity
+    await expect(isolatedContainer).toContainText('1');
+    // Field 6: Unit Selling Price
     await expect(isolatedContainer).toContainText('750.00');
+    // Field 7: Invoice Total
+    await expect(isolatedContainer).toContainText('750.00');
+    // Field 8: Paid Amount
+    await expect(isolatedContainer).toContainText('750.00');
+    // Field 9: Remaining Amount
+    await expect(isolatedContainer).toContainText('0.00');
+
+    // Verify unapproved fields are 100% excluded (no cashier name, no customer name, no tax lines)
+    await expect(isolatedContainer).not.toContainText('اسم الكاشير');
+    await expect(isolatedContainer).not.toContainText('اسم العميل');
+    await expect(isolatedContainer).not.toContainText('ضريبة');
+    await expect(isolatedContainer).not.toContainText('VAT');
 
     // 7. Test @media print isolation: POS workspace and modal chrome hidden, receipt visible
     await page.emulateMedia({ media: 'print' });
     await page.evaluate(() => document.body.classList.add('printing-thermal-receipt'));
 
-    // Verify main app is hidden in print
+    // Verify main app and notifications are hidden in print
     await expect(page.locator('nav, aside').first()).toBeHidden();
+    await expect(page.locator('app-notification-container')).toBeHidden();
     await expect(isolatedContainer).toBeVisible();
 
     // 8. Measure height and verify dynamic 80mm @page rule
@@ -422,9 +421,10 @@ test.describe('Standardized 80mm Thermal Receipt Printing', () => {
     await page.evaluate(() => document.body.classList.remove('printing-thermal-receipt'));
     await page.emulateMedia({ media: 'screen' });
 
-    // Close modal
-    const closeBtn = page.locator('app-simple-receipt-modal button:has-text("معاملة بيع جديدة"), app-simple-receipt-modal button:has-text("إغلاق")').first();
-    await closeBtn.click();
-    await expect(receiptModal).not.toBeVisible();
+    // Start a new sale
+    const newSaleBtn = page.locator('#new-sale-transaction-btn');
+    await expect(newSaleBtn).toBeVisible();
+    await newSaleBtn.click();
+    await expect(page.locator('#pos-cart-table')).not.toBeVisible();
   });
 });

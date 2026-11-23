@@ -398,85 +398,65 @@ export function getCairoTodayIso(): string {
           </div>
         } @else {
           <!-- Desktop & Tablet Table View -->
-          <div class="hidden md:block overflow-x-auto touch-scroll hide-scrollbar">
-            <table class="w-full text-right text-xs min-w-[680px]">
+          <div class="hidden md:block overflow-hidden">
+            <table class="w-full text-right text-xs">
               <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
                 <tr>
-                  <th class="px-4 py-3 w-12 text-center">#</th>
-                  <th class="px-4 py-3">رقم الفاتورة</th>
-                  <th class="px-4 py-3">تاريخ ووقت الفاتورة (توقيت القاهرة)</th>
-                  <th class="px-4 py-3">سجلت بواسطة</th>
-                  <th class="px-4 py-3">العميل</th>
-                  <th class="px-4 py-3 text-center">الإجمالي (ج.م)</th>
-                  <th class="px-4 py-3 text-center">المدفوع (ج.م)</th>
-                  <th class="px-4 py-3 text-center">المتبقي (ج.م)</th>
-                  <th class="px-4 py-3 text-center">ربح الفاتورة (ج.م)</th>
-                  <th class="px-4 py-3 text-center">حالة السداد</th>
-                  <th class="px-4 py-3 text-center w-28">إجراءات</th>
+                  <th class="px-2.5 py-3 w-10 text-center whitespace-nowrap">#</th>
+                  <th class="px-3 py-3 whitespace-nowrap w-44">رقم الفاتورة</th>
+                  <th class="px-3 py-3 whitespace-nowrap w-40">تاريخ ووقت الفاتورة</th>
+                  <th class="px-3.5 py-3">العميل</th>
+                  <th class="px-2.5 py-3 text-center whitespace-nowrap w-24">الإجمالي (ج.م)</th>
+                  <th class="px-2.5 py-3 text-center whitespace-nowrap w-24">المدفوع (ج.م)</th>
+                  <th class="px-2.5 py-3 text-center whitespace-nowrap w-24">المتبقي (ج.م)</th>
+                  <th class="px-2.5 py-3 text-center whitespace-nowrap w-28">حالة السداد</th>
+                  <th class="px-2.5 py-3 text-center w-20 whitespace-nowrap">إجراءات</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
                 @for (inv of invoices(); track inv.id; let idx = $index) {
                   <tr class="hover:bg-[#30213D]/40 transition-colors">
-                    <td class="px-4 py-3 text-center text-[#B9AFC2] font-mono">
+                    <td class="px-2.5 py-3 text-center text-[#B9AFC2] font-mono whitespace-nowrap">
                       {{ (currentPage() - 1) * pageSize() + idx + 1 }}
                     </td>
-                    <td class="px-4 py-3 font-mono font-bold text-[#F2BE45]">
-                      <div class="inline-flex items-center gap-1.5">
+                    <td class="px-3 py-3 font-mono font-bold text-[#F2BE45] whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
                         <span>{{ inv.invoiceNumber }}</span>
                         <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
                       </div>
                     </td>
-                    <td class="px-4 py-3 text-[#F4EFF8] font-mono text-[11px]">
+                    <td class="px-3 py-3 text-[#F4EFF8] font-mono text-[11px] whitespace-nowrap">
                       {{ inv.invoiceDateTimeLocal }}
                     </td>
-                    <td class="px-4 py-3 text-[#F2BE45] font-semibold text-xs">
-                      {{ inv.recordedByUserName || 'غير معروف' }}
-                    </td>
-                    <td class="px-4 py-3 text-[#F4EFF8]">
+                    <td class="px-3.5 py-3 text-[#F4EFF8] font-medium break-words" [title]="inv.customerName || 'عميل نقدي'">
                       {{ inv.customerName || 'عميل نقدي' }}
                     </td>
-                    <td class="px-4 py-3 text-center font-mono font-bold text-[#F4EFF8]">
+                    <td class="px-2.5 py-3 text-center font-mono font-bold text-[#F4EFF8] whitespace-nowrap">
                       {{ inv.totalAmount | number:'1.2-2' }}
                     </td>
-                    <td class="px-4 py-3 text-center font-mono text-[#4ADE80]">
+                    <td class="px-2.5 py-3 text-center font-mono text-[#4ADE80] whitespace-nowrap">
                       {{ inv.paidAmount | number:'1.2-2' }}
                     </td>
-                    <td class="px-4 py-3 text-center font-mono" [ngClass]="inv.remainingAmount > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#B9AFC2]'">
+                    <td class="px-2.5 py-3 text-center font-mono whitespace-nowrap" [ngClass]="inv.remainingAmount > 0 ? 'text-[#F59E0B] font-bold' : 'text-[#B9AFC2]'">
                       {{ inv.remainingAmount | number:'1.2-2' }}
                     </td>
-                    <td class="px-4 py-3 text-center font-mono">
-                      @if (inv.hasUndeterminedCost || inv.profit == null) {
-                        <span class="text-[#8E829B] text-[11px] font-sans" title="تكلفة الشراء التاريخية غير متوفرة لهذه الفاتورة">غير محدد</span>
-                      } @else if (inv.profit > 0) {
-                        <span class="inline-block px-2 py-0.5 rounded bg-[#14532D]/30 border border-[#22C55E]/30 text-[#4ADE80] font-bold text-xs">
-                          +{{ inv.profit | number:'1.2-2' }}
-                        </span>
-                      } @else if (inv.profit < 0) {
-                        <span class="inline-block px-2 py-0.5 rounded bg-[#7F1D1D]/30 border border-[#EF4444]/30 text-[#FCA5A5] font-bold text-xs">
-                          {{ inv.profit | number:'1.2-2' }}
-                        </span>
-                      } @else {
-                        <span class="text-[#B9AFC2] font-semibold">0.00</span>
-                      }
-                    </td>
-                    <td class="px-4 py-3 text-center">
+                    <td class="px-2.5 py-3 text-center whitespace-nowrap">
                       @if (inv.paymentStatus === 'Paid') {
-                        <span class="px-2 py-0.5 rounded-full bg-[#14532D] text-[#4ADE80] text-[10px] font-bold border border-[#22C55E]/40">
+                        <span class="px-2 py-0.5 rounded-full bg-[#14532D] text-[#4ADE80] text-[10px] font-bold border border-[#22C55E]/40 whitespace-nowrap inline-block">
                           مسددة بالكامل
                         </span>
                       } @else if (inv.paymentStatus === 'PartiallyPaid') {
-                        <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                        <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40 whitespace-nowrap inline-block">
                           مسددة جزئياً
                         </span>
                       } @else {
-                        <span class="px-2 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                        <span class="px-2 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40 whitespace-nowrap inline-block">
                           غير مسددة
                         </span>
                       }
                     </td>
-                    <td class="px-4 py-3 text-center">
-                      <div class="inline-flex items-center gap-1.5">
+                    <td class="px-2.5 py-3 text-center whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
                         <!-- Details View Button -->
                         <a
                           [routerLink]="['/sales', inv.id]"

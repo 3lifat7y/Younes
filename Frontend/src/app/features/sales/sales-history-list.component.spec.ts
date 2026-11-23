@@ -459,23 +459,29 @@ describe('SalesHistoryListComponent', () => {
       expect(card.textContent).toContain('مستبعد 3 فاتورة لغياب التكلفة');
     });
 
-    it('should render Invoice Profit column in the desktop table with positive and loss formatting', () => {
+    it('should render the prioritized 7 core business columns in the streamlined desktop table', () => {
       fixture.detectChanges();
 
       const headers = Array.from(fixture.nativeElement.querySelectorAll('table th')) as HTMLElement[];
-      const profitHeader = headers.find(th => th.textContent?.includes('ربح الفاتورة'));
-      expect(profitHeader).toBeTruthy();
+      expect(headers.length).toBe(9); // #, Invoice Number, Date, Customer, Total, Paid, Remaining, Status, Actions
 
-      const rows = fixture.nativeElement.querySelectorAll('table tbody tr');
-      expect(rows.length).toBe(2);
+      const headerTexts = headers.map(th => th.textContent?.trim());
+      expect(headerTexts).toContain('#');
+      expect(headerTexts).toContain('رقم الفاتورة');
+      expect(headerTexts).toContain('تاريخ ووقت الفاتورة');
+      expect(headerTexts).toContain('العميل');
+      expect(headerTexts).toContain('الإجمالي (ج.م)');
+      expect(headerTexts).toContain('المدفوع (ج.م)');
+      expect(headerTexts).toContain('المتبقي (ج.م)');
+      expect(headerTexts).toContain('حالة السداد');
+      expect(headerTexts).toContain('إجراءات');
 
-      // Row 0 has profit +500.00
-      expect(rows[0].textContent).toContain('+500.00');
-      // Row 1 has loss -150.00
-      expect(rows[1].textContent).toContain('-150.00');
+      // Verify less important columns (sales rep and profit) are moved away from desktop table
+      expect(headerTexts.some(h => h?.includes('سجلت بواسطة'))).toBeFalse();
+      expect(headerTexts.some(h => h?.includes('ربح الفاتورة'))).toBeFalse();
     });
 
-    it('should display "غير محدد" in table row when invoice has undetermined cost', () => {
+    it('should display "غير محدد" in mobile card when invoice has undetermined cost', () => {
       const invoicesWithUndetermined: HistoricalSalesInvoiceDto[] = [
         {
           id: 12,
@@ -493,8 +499,8 @@ describe('SalesHistoryListComponent', () => {
       mockSalesService.invoices.set(invoicesWithUndetermined);
       fixture.detectChanges();
 
-      const rows = fixture.nativeElement.querySelectorAll('table tbody tr');
-      expect(rows[0].textContent).toContain('غير محدد');
+      const mobileCards = fixture.nativeElement.querySelectorAll('.block.md\\:hidden .p-4.rounded-xl');
+      expect(mobileCards[0].textContent).toContain('غير محدد');
     });
 
     it('should render invoice profit in the responsive mobile card view', () => {
@@ -505,6 +511,53 @@ describe('SalesHistoryListComponent', () => {
       expect(mobileCards[0].textContent).toContain('ربح الفاتورة');
       expect(mobileCards[0].textContent).toContain('+500.00');
       expect(mobileCards[1].textContent).toContain('-150.00');
+    });
+
+    it('should fit within available width without horizontal scrollbar and enforce single line on numbers, dates, and amounts', () => {
+      fixture.detectChanges();
+
+      const tableContainer = fixture.nativeElement.querySelector('.hidden.md\\:block');
+      expect(tableContainer).toBeTruthy();
+      expect(tableContainer.classList.contains('overflow-x-auto')).toBeFalse();
+      expect(tableContainer.classList.contains('overflow-hidden')).toBeTrue();
+
+      const table = tableContainer.querySelector('table');
+      expect(table).toBeTruthy();
+      expect(table.classList.contains('w-full')).toBeTrue();
+      expect(table.classList.contains('min-w-[1180px]')).toBeFalse();
+
+      const thList = Array.from(table.querySelectorAll('thead th')) as HTMLElement[];
+      expect(thList.length).toBe(9);
+
+      // Verify small columns have compact widths
+      const indexTh = thList[0];
+      expect(indexTh.classList.contains('w-10')).toBeTrue();
+      expect(indexTh.classList.contains('whitespace-nowrap')).toBeTrue();
+
+      const actionsTh = thList[8];
+      expect(actionsTh.classList.contains('w-20')).toBeTrue();
+      expect(actionsTh.classList.contains('whitespace-nowrap')).toBeTrue();
+
+      // Verify single-line enforcement on invoice numbers, dates, and amounts
+      const firstRowTds = Array.from(table.querySelectorAll('tbody tr:first-child td')) as HTMLElement[];
+      expect(firstRowTds.length).toBe(9);
+
+      // # (cell 0)
+      expect(firstRowTds[0].classList.contains('whitespace-nowrap')).toBeTrue();
+      // Invoice Number cell (cell 1)
+      expect(firstRowTds[1].classList.contains('whitespace-nowrap')).toBeTrue();
+      // Date and Time cell (cell 2)
+      expect(firstRowTds[2].classList.contains('whitespace-nowrap')).toBeTrue();
+      // Total Amount cell (cell 4)
+      expect(firstRowTds[4].classList.contains('whitespace-nowrap')).toBeTrue();
+      // Paid Amount cell (cell 5)
+      expect(firstRowTds[5].classList.contains('whitespace-nowrap')).toBeTrue();
+      // Remaining Amount cell (cell 6)
+      expect(firstRowTds[6].classList.contains('whitespace-nowrap')).toBeTrue();
+      // Payment Status cell (cell 7)
+      expect(firstRowTds[7].classList.contains('whitespace-nowrap')).toBeTrue();
+      // Actions (cell 8)
+      expect(firstRowTds[8].classList.contains('whitespace-nowrap')).toBeTrue();
     });
   });
 });

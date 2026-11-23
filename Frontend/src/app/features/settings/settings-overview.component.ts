@@ -11,17 +11,14 @@ import { SettingsService } from '../../core/services/settings.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
-import { UserProfileDto } from '../../core/models/settings.models';
-import { QzTrayService } from '../../core/services/qz-tray.service';
-import { PrinterDiscoveryService } from '../../core/services/printer-discovery.service';
 import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
-import { SilentPrintingService } from '../../core/services/silent-printing.service';
+import { PrintManagerService } from '../../core/services/print-manager.service';
 
 /**
  * Settings Overview Screen Component
  * Central navigation hub for system security, operational parameters, and printer management.
  * Displays active system operator status (Admin), navigates to Shared System PIN mutation,
- * manages inactivity auto-lock duration, and provides complete QZ Tray printer management.
+ * manages inactivity auto-lock duration, and configures native browser printing.
  * Reference: Implementation-Plans/Frontend/16-SETTINGS/SCREENS/SETTINGS-OVERVIEW-SCREEN.md
  */
 @Component({
@@ -37,7 +34,7 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
           <span>إعدادات النظام والأمان</span>
         </h1>
         <p class="text-xs md:text-sm text-[#B9AFC2] mt-1">
-          إدارة إعدادات الأمان، الطابعات والطباعة الصامتة، وضبط مدة القفل التلقائي (يونس للعطور ومستحضرات التجميل)
+          إدارة إعدادات الأمان، إعدادات الطباعة المباشرة عبر المتصفح، وضبط مدة القفل التلقائي (يونس للعطور ومستحضرات التجميل)
         </p>
       </div>
 
@@ -220,7 +217,7 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
           </div>
         </div>
 
-        <!-- Card 3: Dedicated Printer Management & Silent Printing Section (إعدادات الطباعة) -->
+        <!-- Card 3: Dedicated Native Browser Printing Configuration Section (إعدادات الطباعة المباشرة) -->
         <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg space-y-6 text-xs md:col-span-2">
           <!-- Section Header -->
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#453157]/60 pb-4">
@@ -229,133 +226,62 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
               </div>
               <div>
-                <h2 class="text-base font-bold text-[#F4EFF8]">إعدادات الطباعة وإدارة الطابعات</h2>
-                <span class="text-[11px] text-[#D99B32] font-semibold">إدارة الاتصال والطباعة المباشرة الصامتة عبر محرك QZ Tray</span>
+                <h2 class="text-base font-bold text-[#F4EFF8]">إعدادات وتفضيلات الطباعة (الطباعة المباشرة عبر المتصفح)</h2>
+                <span class="text-[11px] text-[#4ADE80] font-semibold">نظام الطباعة القياسي Native Browser Printing - خفيف، مباشر، وبدون برامج وسيطة</span>
               </div>
             </div>
 
-            <!-- QZ Connection Status & Actions -->
-            <div class="flex items-center gap-2 flex-wrap">
-              @if (qzStatus() === 'connected') {
-                <span class="px-3 py-1.5 rounded-full bg-[#14532D] text-[#4ADE80] font-bold border border-[#22C55E]/40 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#4ADE80] animate-pulse"></span>
-                  <span>خدمة الطباعة متصلة (QZ Tray)</span>
-                </span>
-              } @else if (qzStatus() === 'connecting') {
-                <span class="px-3 py-1.5 rounded-full bg-[#78350F] text-[#FCD34D] font-bold border border-[#F59E0B]/40 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#FCD34D] animate-ping"></span>
-                  <span>جاري الاتصال بخدمة الطباعة...</span>
-                </span>
-              } @else {
-                <span class="px-3 py-1.5 rounded-full bg-[#7F1D1D]/30 text-[#FCA5A5] font-bold border border-[#EF4444]/40 flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full bg-[#EF4444]"></span>
-                  <span>خدمة الطباعة غير متصلة</span>
-                </span>
-              }
-
-              <button
-                type="button"
-                id="btn-reconnect-qz"
-                (click)="reconnectQz()"
-                [disabled]="qzStatus() === 'connecting'"
-                class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] text-xs font-semibold border border-[#453157] transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                <span>إعادة الاتصال</span>
-              </button>
-
-              <button
-                type="button"
-                id="btn-refresh-printers"
-                (click)="refreshPrinters()"
-                [disabled]="isRefreshingPrinters()"
-                class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-semibold border border-[#453157] transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <span>تحديث الطابعات</span>
-              </button>
-
-              <button
-                type="button"
-                id="btn-open-setup-wizard"
-                (click)="openSetupWizard()"
-                class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
-              >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                <span>معالج إعداد الطابعات</span>
-              </button>
+            <!-- Architecture Badge -->
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1.5 rounded-full bg-[#14532D] text-[#4ADE80] font-bold border border-[#22C55E]/40 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#4ADE80] animate-pulse"></span>
+                <span>الطباعة المباشرة نشطة (Direct Browser Print)</span>
+              </span>
             </div>
           </div>
 
-          @if (qzStatus() === 'error') {
-            <div class="p-3.5 rounded-xl bg-[#7F1D1D]/30 border border-[#EF4444] text-[#FCA5A5] text-xs flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <svg class="w-4 h-4 text-[#EF4444] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                <span>{{ qzStatusMessage() }}</span>
-              </div>
+          <!-- Architecture Information Box -->
+          <div class="p-3.5 rounded-xl bg-[#30213D]/60 border border-[#453157] text-[#B9AFC2] leading-relaxed space-y-1.5 text-xs">
+            <div class="flex items-center gap-2 text-[#F2BE45] font-bold">
+              <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>معمارية الطباعة المعتمدة في النظام:</span>
             </div>
-          }
+            <p>
+              يستخدم النظام نافذة الطباعة القياسية للمتصفح (<code class="text-[#F2BE45] font-mono">window.print()</code>) مع تنسيق تلقائي لعزل المحتوى عبر أنماط <code class="text-[#F2BE45] font-mono">&#64;media print</code> و <code class="text-[#F2BE45] font-mono">&#64;page</code>:
+            </p>
+            <ul class="list-disc list-inside space-y-1 pr-2 text-[11px] text-[#F4EFF8]">
+              <li><strong>فواتير المبيعات:</strong> طباعة رول حراري مستمر 80 مم (عرض طباعة 72 مم) مع حساب تلقائي لارتفاع الفاتورة وإخفاء قوائم النظام تماماً.</li>
+              <li><strong>ملصقات الباركود:</strong> طباعة ملصقات حرارية لاصقة (38×25 مم ملصقان مدمجان أو فردي، و50×30 مم للعلب) مع قراءة ضوئية فائقة الدقة.</li>
+              <li><strong>تقارير المبيعات:</strong> طباعة تقارير المبيعات الشاملة بمقاس A4 بدقة ونقاء عالي.</li>
+            </ul>
+          </div>
 
-          <!-- Grid: Receipt Printer & Barcode Printer -->
+          <!-- Grid: Receipt Printing & Barcode Printing Preferences -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- B. Receipt Printer Configuration (طابعة الفواتير) -->
+            <!-- Receipt Printer Options -->
             <div class="p-4 rounded-xl bg-[#100B18] border border-[#453157] space-y-4">
               <div class="flex items-center justify-between border-b border-[#453157]/40 pb-2">
                 <div class="flex items-center gap-2">
                   <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                  <h3 class="font-bold text-[#F4EFF8] text-sm">طابعة الفواتير (Thermal Receipt 80mm)</h3>
+                  <h3 class="font-bold text-[#F4EFF8] text-sm">فواتير المبيعات (Thermal Receipt 80mm)</h3>
                 </div>
                 <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
                   DEC-07 (80مم)
                 </span>
               </div>
 
-              <!-- Select Receipt Printer -->
-              <div class="space-y-1.5">
-                <label for="receiptPrinterSelect" class="block text-[11px] font-semibold text-[#B9AFC2]">
-                  اختر طابعة إيصالات المبيعات:
-                </label>
-                <select
-                  id="receiptPrinterSelect"
-                  [value]="selectedReceiptPrinter() || ''"
-                  (change)="onReceiptPrinterChange($event)"
-                  class="w-full px-3 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
-                >
-                  <option value="" disabled>-- حدد طابعة الفواتير --</option>
-                  @if (selectedReceiptPrinter() && !isPrinterInDiscovered(selectedReceiptPrinter())) {
-                    <option [value]="selectedReceiptPrinter()">
-                      {{ selectedReceiptPrinter() }} (غير متصلة حالياً)
-                    </option>
-                  }
-                  @for (printer of discoveredPrinters(); track printer.name) {
-                    <option [value]="printer.name">
-                      {{ printer.name }} {{ printer.isVirtual ? '(طابعة افتراضية / تجريبية)' : '' }}
-                    </option>
-                  }
-                </select>
-                @if (selectedReceiptPrinter()) {
-                  <div class="flex items-center justify-between text-[11px] text-[#B9AFC2] pt-1">
-                    <span>الطابعة المحددة: <strong class="text-[#F2BE45]">{{ selectedReceiptPrinter() }}</strong></span>
-                    @if (isReceiptVirtual()) {
-                      <span class="text-sky-400 font-semibold">(وضع افتراضي / PDF)</span>
-                    }
-                  </div>
-                }
-              </div>
-
-              <!-- Additional Receipt Options -->
-              <div class="grid grid-cols-2 gap-3 pt-1 text-[11px]">
+              <div class="grid grid-cols-2 gap-3 text-[11px]">
                 <div>
                   <label class="block font-semibold text-[#B9AFC2] mb-1">عرض ورق الإيصال:</label>
                   <input
                     type="text"
                     readonly
-                    value="80 مم (المعتمد)"
-                    class="w-full px-2.5 py-1.5 rounded-lg bg-[#1C1426] border border-[#453157] text-[#B9AFC2] text-xs font-semibold cursor-not-allowed"
+                    value="80 مم (عرض الطباعة 72 مم)"
+                    class="w-full px-2.5 py-2 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F2BE45] text-xs font-bold cursor-not-allowed"
                   />
                 </div>
                 <div>
-                  <label for="receiptCopiesInput" class="block font-semibold text-[#B9AFC2] mb-1">عدد النسخ:</label>
+                  <label for="receiptCopiesInput" class="block font-semibold text-[#B9AFC2] mb-1">عدد النسخ الافتراضي:</label>
                   <input
                     id="receiptCopiesInput"
                     type="number"
@@ -363,7 +289,7 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                     max="5"
                     [value]="selectedReceiptCopies()"
                     (input)="onReceiptCopiesChange($event)"
-                    class="w-full px-2.5 py-1.5 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-bold focus:border-[#F2BE45] focus:outline-none"
+                    class="w-full px-2.5 py-2 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-bold focus:border-[#F2BE45] focus:outline-none"
                   />
                 </div>
               </div>
@@ -374,82 +300,42 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                   type="button"
                   id="btn-test-receipt-print"
                   (click)="testReceiptPrint()"
-                  [disabled]="isTestingReceipt() || !selectedReceiptPrinter() || qzStatus() !== 'connected'"
-                  class="w-full min-h-[40px] py-2 px-4 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  class="w-full min-h-[40px] py-2 px-4 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                 >
-                  @if (isTestingReceipt()) {
-                    <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    <span>جاري إرسال الاختبار...</span>
-                  } @else {
-                    <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                    <span>اختبار طباعة الفاتورة</span>
-                  }
+                  <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>تجربة طباعة فاتورة تجريبية (80مم)</span>
                 </button>
               </div>
             </div>
 
-            <!-- C. Barcode Printer Configuration (طابعة الباركود) -->
+            <!-- Barcode Printer Options -->
             <div class="p-4 rounded-xl bg-[#100B18] border border-[#453157] space-y-4">
               <div class="flex items-center justify-between border-b border-[#453157]/40 pb-2">
                 <div class="flex items-center gap-2">
                   <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
-                  <h3 class="font-bold text-[#F4EFF8] text-sm">طابعة الباركود (Thermal Label)</h3>
+                  <h3 class="font-bold text-[#F4EFF8] text-sm">ملصقات الباركود (Thermal Barcode Label)</h3>
                 </div>
                 <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
                   DEC-01 (38×25 مم)
                 </span>
               </div>
 
-              <!-- Select Barcode Printer -->
-              <div class="space-y-1.5">
-                <label for="barcodePrinterSelect" class="block text-[11px] font-semibold text-[#B9AFC2]">
-                  اختر طابعة ملصقات الباركود:
-                </label>
-                <select
-                  id="barcodePrinterSelect"
-                  [value]="selectedBarcodePrinter() || ''"
-                  (change)="onBarcodePrinterChange($event)"
-                  class="w-full px-3 py-2 rounded-xl bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
-                >
-                  <option value="" disabled>-- حدد طابعة الباركود --</option>
-                  @if (selectedBarcodePrinter() && !isPrinterInDiscovered(selectedBarcodePrinter())) {
-                    <option [value]="selectedBarcodePrinter()">
-                      {{ selectedBarcodePrinter() }} (غير متصلة حالياً)
-                    </option>
-                  }
-                  @for (printer of discoveredPrinters(); track printer.name) {
-                    <option [value]="printer.name">
-                      {{ printer.name }} {{ printer.isVirtual ? '(طابعة افتراضية / تجريبية)' : '' }}
-                    </option>
-                  }
-                </select>
-                @if (selectedBarcodePrinter()) {
-                  <div class="flex items-center justify-between text-[11px] text-[#B9AFC2] pt-1">
-                    <span>الطابعة المحددة: <strong class="text-[#F2BE45]">{{ selectedBarcodePrinter() }}</strong></span>
-                    @if (isBarcodeVirtual()) {
-                      <span class="text-sky-400 font-semibold">(وضع افتراضي / PDF)</span>
-                    }
-                  </div>
-                }
-              </div>
-
-              <!-- Additional Barcode Options -->
-              <div class="grid grid-cols-2 gap-3 pt-1 text-[11px]">
+              <div class="grid grid-cols-2 gap-3 text-[11px]">
                 <div>
-                  <label for="barcodeRollSizeSelect" class="block font-semibold text-[#B9AFC2] mb-1">مقاس ونمط الملصق:</label>
+                  <label for="barcodeRollSizeSelect" class="block font-semibold text-[#B9AFC2] mb-1">المقاس الافتراضي للملصق:</label>
                   <select
                     id="barcodeRollSizeSelect"
                     [value]="selectedBarcodeRollSize()"
                     (change)="onBarcodeRollSizeChange($event)"
-                    class="w-full px-2.5 py-1.5 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
+                    class="w-full px-2.5 py-2 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
                   >
-                    <option value="38x25-double">38×25 مم (ملصقان مدمجان)</option>
-                    <option value="38x25-single">38×25 مم (ملصق فردي)</option>
+                    <option value="38x25-double">38×25 مم (ملصقان مدمجان) [معتمد]</option>
+                    <option value="38x25-single">38×25 مم (ملصق فردي كامل)</option>
                     <option value="50x30">50×30 مم (علب كرتونية)</option>
                   </select>
                 </div>
                 <div>
-                  <label for="barcodeCopiesInput" class="block font-semibold text-[#B9AFC2] mb-1">العدد الافتراضي للنسخ:</label>
+                  <label for="barcodeCopiesInput" class="block font-semibold text-[#B9AFC2] mb-1">عدد النسخ الافتراضي:</label>
                   <input
                     id="barcodeCopiesInput"
                     type="number"
@@ -457,7 +343,7 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                     max="100"
                     [value]="selectedBarcodeCopies()"
                     (input)="onBarcodeCopiesChange($event)"
-                    class="w-full px-2.5 py-1.5 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-bold focus:border-[#F2BE45] focus:outline-none"
+                    class="w-full px-2.5 py-2 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-bold focus:border-[#F2BE45] focus:outline-none"
                   />
                 </div>
               </div>
@@ -468,28 +354,22 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                   type="button"
                   id="btn-test-barcode-print"
                   (click)="testBarcodePrint()"
-                  [disabled]="isTestingBarcode() || !selectedBarcodePrinter() || qzStatus() !== 'connected'"
-                  class="w-full min-h-[40px] py-2 px-4 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  class="w-full min-h-[40px] py-2 px-4 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] font-bold text-xs border border-[#453157] hover:border-[#F2BE45] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                 >
-                  @if (isTestingBarcode()) {
-                    <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                    <span>جاري إرسال الاختبار...</span>
-                  } @else {
-                    <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
-                    <span>اختبار طباعة الباركود</span>
-                  }
+                  <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+                  <span>تجربة طباعة ملصق باركود تجريبي</span>
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- D. Save Configuration Button -->
+          <!-- Save Preferences Button -->
           <div class="flex items-center justify-between pt-2 border-t border-[#453157]/60 flex-wrap gap-3">
             <div class="text-[11px] text-[#B9AFC2]">
               @if (lastSavedTime()) {
                 <span>آخر حفظ للإعدادات: {{ lastSavedTime() }}</span>
               } @else {
-                <span>يتم حفظ تعيينات الطابعات محلياً على هذا الجهاز (Workstation Storage).</span>
+                <span>يتم حفظ تفضيلات الطباعة محلياً على هذا الجهاز في متصفحك (Workstation Storage).</span>
               }
             </div>
 
@@ -501,9 +381,53 @@ import { SilentPrintingService } from '../../core/services/silent-printing.servi
                 class="min-h-[40px] inline-flex items-center gap-2 px-6 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs sm:text-sm font-bold transition-all shadow-md cursor-pointer"
               >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
-                <span>حفظ إعدادات الطباعة</span>
+                <span>حفظ تفضيلات الطباعة</span>
               </button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dedicated Isolated Test Receipt Container (Invisible on screen) -->
+      <div id="thermal-receipt-isolated-container" class="thermal-receipt-isolated-print" dir="rtl" style="display: none;">
+        <div class="isolated-header" style="text-align: center; padding-bottom: 3px;">
+          <h1 style="margin: 0 0 2px 0; font-size: 16px; font-weight: 900; color: #000;">يونس للعطور ومستحضرات التجميل</h1>
+          <div style="font-size: 11px; font-weight: 700; color: #444;">فاتورة مبيعات تجريبية - فحص الطباعة المباشرة</div>
+        </div>
+        <div style="border-bottom: 1px dashed #777; margin: 4px 0;"></div>
+        <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold; padding: 2px 0;">
+          <span>رقم الفاتورة: TEST-001</span>
+          <span>التاريخ: {{ todayDateFormatted }}</span>
+        </div>
+        <div style="border-bottom: 1px dashed #777; margin: 4px 0;"></div>
+        <div style="font-size: 11px; padding: 3px 0;">
+          <div style="display: flex; justify-content: space-between; font-weight: bold;">
+            <span>عطر رويال عود فاخر 100مل</span>
+            <span>850.00 ج.م</span>
+          </div>
+          <div style="font-size: 9.5px; color: #555;">الكمية: 1 × 850.00 ج.م</div>
+        </div>
+        <div style="border-bottom: 1px dashed #777; margin: 4px 0;"></div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 900; padding: 3px 0;">
+          <span>الإجمالي:</span>
+          <span>850.00 ج.م</span>
+        </div>
+        <div style="text-align: center; font-size: 10px; font-weight: bold; margin-top: 6px;">
+          شكراً لتعاملكم مع يونس للعطور ومستحضرات التجميل
+        </div>
+      </div>
+
+      <!-- Dedicated Isolated Test Barcode Container (Invisible on screen) -->
+      <div id="barcode-isolated-print-container" [class]="'print-roll-' + selectedBarcodeRollSize()" dir="rtl" style="display: none;">
+        <div class="thermal-label-page">
+          <div class="label-half top-half" style="width: 38mm; text-align: center;">
+            <div style="font-family: monospace; font-size: 7pt; font-weight: 900;">100001</div>
+            <div style="font-size: 6pt; font-weight: bold;">السعر: 850.00 ج.م</div>
+          </div>
+          <div class="label-divider"></div>
+          <div class="label-half bottom-half" style="width: 38mm; text-align: center;">
+            <div style="font-family: monospace; font-size: 7pt; font-weight: 900;">100001</div>
+            <div style="font-size: 6pt; font-weight: bold;">السعر: 850.00 ج.م</div>
           </div>
         </div>
       </div>
@@ -515,10 +439,8 @@ export class SettingsOverviewComponent implements OnInit {
   private readonly inactivityLockService = inject(InactivityLockService);
   private readonly toastService = inject(ToastService);
   private readonly authService = inject(AuthService);
-  private readonly qzTrayService = inject(QzTrayService);
-  private readonly printerDiscoveryService = inject(PrinterDiscoveryService);
   private readonly printingConfigService = inject(PrintingConfigurationService);
-  private readonly silentPrintingService = inject(SilentPrintingService);
+  private readonly printManager = inject(PrintManagerService);
 
   readonly currentUser = this.settingsService.currentUser;
   readonly isAdmin = computed(() => this.authService.isAdmin());
@@ -529,38 +451,18 @@ export class SettingsOverviewComponent implements OnInit {
   readonly validationError = signal<string | null>(null);
   readonly isSaving = signal<boolean>(false);
 
-  // QZ & Printer Management Signals
-  readonly qzStatus = this.qzTrayService.status;
-  readonly qzStatusMessage = this.qzTrayService.statusMessage;
-  readonly discoveredPrinters = this.printerDiscoveryService.printers;
-  readonly isRefreshingPrinters = this.printerDiscoveryService.isLoading;
-
-  readonly selectedReceiptPrinter = signal<string | null>(null);
-  readonly selectedBarcodePrinter = signal<string | null>(null);
   readonly selectedReceiptCopies = signal<number>(1);
   readonly selectedBarcodeCopies = signal<number>(1);
   readonly selectedBarcodeRollSize = signal<string>('38x25-double');
-  readonly selectedPaperWidth = signal<number>(80);
-
-  readonly isTestingReceipt = signal<boolean>(false);
-  readonly isTestingBarcode = signal<boolean>(false);
   readonly lastSavedTime = signal<string | null>(null);
 
-  readonly isReceiptVirtual = computed(() => {
-    const name = this.selectedReceiptPrinter();
-    return name ? this.printerDiscoveryService.isVirtualPrinterName(name) : false;
+  readonly todayDateFormatted = new Date().toLocaleDateString('ar-EG', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
   });
-
-  readonly isBarcodeVirtual = computed(() => {
-    const name = this.selectedBarcodePrinter();
-    return name ? this.printerDiscoveryService.isVirtualPrinterName(name) : false;
-  });
-
-  isPrinterInDiscovered(name: string | null): boolean {
-    if (!name) return false;
-    const target = name.trim().toLowerCase();
-    return this.discoveredPrinters().some(p => p && p.name && p.name.trim().toLowerCase() === target);
-  }
 
   ngOnInit(): void {
     this.settingsService.getCurrentUser().subscribe();
@@ -579,9 +481,6 @@ export class SettingsOverviewComponent implements OnInit {
 
     // Initialize printer configuration from workstation storage
     this.syncPrinterSettingsFromStorage();
-
-    // Connect to QZ Tray & discover installed printers
-    this.initQzAndPrinters();
   }
 
   selectPredefined(minutes: number): void {
@@ -631,46 +530,6 @@ export class SettingsOverviewComponent implements OnInit {
     });
   }
 
-  // Printer Management Actions
-  async initQzAndPrinters(): Promise<void> {
-    try {
-      await this.qzTrayService.connect();
-      await this.printerDiscoveryService.discoverPrinters();
-      this.syncPrinterSettingsFromStorage();
-    } catch {
-      // Handled gracefully in signals
-    }
-  }
-
-  openSetupWizard(): void {
-    this.printingConfigService.openSetupModal();
-  }
-
-  async reconnectQz(): Promise<void> {
-    const connected = await this.qzTrayService.reconnect();
-    if (connected) {
-      this.toastService.showSuccess('تم الاتصال بخدمة QZ Tray بنجاح');
-      await this.printerDiscoveryService.refreshPrinters();
-    } else {
-      this.toastService.showError('تعذر الاتصال ببرنامج QZ Tray. يرجى التأكد من تشغيله.');
-    }
-  }
-
-  async refreshPrinters(): Promise<void> {
-    const printers = await this.printerDiscoveryService.refreshPrinters();
-    this.toastService.showSuccess(`تم تحديث قائمة الطابعات (${printers.length} طابعة مكتشفة)`);
-  }
-
-  onReceiptPrinterChange(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    this.selectedReceiptPrinter.set(select.value || null);
-  }
-
-  onBarcodePrinterChange(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    this.selectedBarcodePrinter.set(select.value || null);
-  }
-
   onReceiptCopiesChange(event: Event): void {
     const input = event.target as HTMLInputElement;
     const copies = Math.max(1, Math.min(5, parseInt(input.value, 10) || 1));
@@ -689,18 +548,7 @@ export class SettingsOverviewComponent implements OnInit {
   }
 
   savePrinterSettings(): void {
-    const receiptPrinter = this.selectedReceiptPrinter();
-    const barcodePrinter = this.selectedBarcodePrinter();
-
-    if (!receiptPrinter || !barcodePrinter) {
-      this.toastService.showWarning('يرجى تحديد كل من طابعة الفواتير وطابعة الباركود قبل الحفظ.');
-      return;
-    }
-
-    const saved = this.printingConfigService.saveConfirmedConfiguration({
-      receiptPrinterName: receiptPrinter,
-      barcodePrinterName: barcodePrinter,
-      receiptPaperWidthMm: 80,
+    const saved = this.printingConfigService.saveSettings({
       receiptCopies: this.selectedReceiptCopies(),
       barcodeRollSize: this.selectedBarcodeRollSize(),
       barcodeCopies: this.selectedBarcodeCopies()
@@ -708,68 +556,27 @@ export class SettingsOverviewComponent implements OnInit {
 
     if (saved) {
       this.lastSavedTime.set(new Date().toLocaleTimeString('ar-EG'));
-      this.toastService.showSuccess('تم حفظ وتأكيد إعدادات الطابعات بنجاح على هذه المحطة');
+      this.toastService.showSuccess('تم حفظ تفضيلات الطباعة بنجاح على هذه المحطة');
     } else {
-      this.toastService.showError('تعذر حفظ إعدادات الطابعات. تأكد من تحديد طابعات مثبتة في النظام.');
+      this.toastService.showError('تعذر حفظ تفضيلات الطباعة في المتصفح.');
     }
   }
 
-  async testReceiptPrint(): Promise<void> {
-    const printer = this.selectedReceiptPrinter();
-    if (!printer) {
-      this.toastService.showError('لم يتم تحديد طابعة الفواتير');
-      return;
-    }
-
-    this.isTestingReceipt.set(true);
-    try {
-      const res = await this.silentPrintingService.testPrintReceipt(
-        printer,
-        80,
-        this.selectedReceiptCopies()
-      );
-      if (res.success) {
-        this.toastService.showSuccess(res.messageAr);
-      } else {
-        this.toastService.showError(res.messageAr);
-      }
-    } finally {
-      this.isTestingReceipt.set(false);
-    }
+  testReceiptPrint(): void {
+    this.toastService.showSuccess('جاري فتح نافذة الطباعة لاختبار الفاتورة الحرارية (80 مم)...');
+    this.printManager.printThermalReceipt('thermal-receipt-isolated-container');
   }
 
-  async testBarcodePrint(): Promise<void> {
-    const printer = this.selectedBarcodePrinter();
-    if (!printer) {
-      this.toastService.showError('لم يتم تحديد طابعة الباركود');
-      return;
-    }
-
-    this.isTestingBarcode.set(true);
-    try {
-      const res = await this.silentPrintingService.testPrintBarcode(
-        printer,
-        this.selectedBarcodeRollSize(),
-        this.selectedBarcodeCopies()
-      );
-      if (res.success) {
-        this.toastService.showSuccess(res.messageAr);
-      } else {
-        this.toastService.showError(res.messageAr);
-      }
-    } finally {
-      this.isTestingBarcode.set(false);
-    }
+  testBarcodePrint(): void {
+    this.toastService.showSuccess('جاري فتح نافذة الطباعة لاختبار ملصق الباركود...');
+    this.printManager.printBarcodeLabels(this.selectedBarcodeRollSize());
   }
 
   private syncPrinterSettingsFromStorage(): void {
     const s = this.printingConfigService.settings();
-    this.selectedReceiptPrinter.set(s.receiptPrinterName);
-    this.selectedBarcodePrinter.set(s.barcodePrinterName);
     this.selectedReceiptCopies.set(s.receiptCopies);
     this.selectedBarcodeCopies.set(s.barcodeCopies);
     this.selectedBarcodeRollSize.set(s.barcodeRollSize);
-    this.selectedPaperWidth.set(s.receiptPaperWidthMm);
 
     if (s.lastSavedAt) {
       try {

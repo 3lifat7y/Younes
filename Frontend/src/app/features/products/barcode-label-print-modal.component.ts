@@ -4,8 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
-import { SilentPrintingService } from '../../core/services/silent-printing.service';
-import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
 import { BarcodeLabelDto, formatBarcodeImageSrc } from '../../core/models/product.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
@@ -13,13 +11,14 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
 /**
  * Barcode Thermal Label Print Modal Component
- * Previews and prints adhesive thermal barcode labels formatted for MZ-Z5808 thermal printers (38x25mm).
+ * Previews and prints adhesive thermal barcode labels formatted for thermal label printers (38x25mm and 50x30mm).
  * Designed for MAXIMUM BARCODE READABILITY:
  * - Product Name, Brand Name, Store Name, and decorative borders are 100% removed.
  * - Displays ONLY: 1) Barcode Image (prominent), 2) Barcode Number, 3) Selling Price.
  * - Supports both:
  *     a) Two-Section Layout: Two identical 38x12.5mm sections stacked vertically.
  *     b) Single-Label Layout: One full 38x25mm label for maximum barcode size.
+ *     c) Wide Layout: 50x30mm label for carton boxes.
  * Reference: Implementation-Plans/Frontend/10-PRODUCTS/SCREENS/BARCODE-LABEL-PRINT-MODAL.md
  */
 @Component({
@@ -50,7 +49,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
           <div class="flex flex-col items-center justify-center p-4 rounded-xl bg-[#1C1426] border border-[#453157]">
             <p class="text-[11px] text-[#B9AFC2] mb-2 font-medium">معاينة الملصق الحراري الفعلي (Thermal Sticker):</p>
 
-            <!-- White Adhesive Label Mockup: 38mm x 25mm Double Stacked Sections (MZ-Z5808 Approved Design) -->
+            <!-- White Adhesive Label Mockup: 38mm x 25mm Double Stacked Sections -->
             @if (isDoubleLayout()) {
               <div
                 id="thermal-label-preview"
@@ -244,13 +243,13 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
             </div>
           </div>
 
-          <!-- Real-Time Progress & Cancellation Banner -->
+          <!-- Real-Time Progress Banner -->
           @if (isPrinting()) {
             <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/40 flex items-center justify-between gap-3 text-xs" dir="rtl">
               <div class="flex items-center gap-2.5">
                 <span class="inline-block w-4 h-4 border-2 border-[#F2BE45] border-t-transparent rounded-full animate-spin shrink-0"></span>
                 <span class="text-[#F4EFF8] font-semibold">
-                  {{ printStageMessage() || 'جاري تجهيز وإرسال الملصقات...' }}
+                  {{ printStageMessage() || 'جاري فتح نافذة الطباعة...' }}
                 </span>
               </div>
               <button
@@ -272,10 +271,10 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
             type="button"
             id="manual-barcode-browser-print-btn"
             (click)="manualBrowserPrint()"
-            title="طباعة يدوية عبر المتصفح في حال تعذر الطباعة الصامتة"
+            title="طباعة ملصقات الباركود عبر المتصفح"
             class="px-3 py-2 rounded-xl text-[11px] font-semibold text-[#B9AFC2] hover:text-white bg-[#30213D] hover:bg-[#453157] transition-all border border-[#453157] cursor-pointer"
           >
-            طباعة يدوية (عبر المتصفح)
+            طباعة عبر المتصفح
           </button>
         </div>
 
@@ -297,11 +296,11 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
             <div class="flex items-center gap-2">
               @if (isPrinting()) {
                 <span class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                <span>جاري إرسال الملصقات...</span>
+                <span>جاري فتح نافذة الطباعة...</span>
               } @else {
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                 <span>
-                  {{ 'طباعة فورية (' + copies() + ' ملصق)' }}
+                  {{ 'طباعة الملصقات (' + copies() + ' ملصق)' }}
                 </span>
               }
             </div>
@@ -469,7 +468,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         line-height: 0 !important;
       }
 
-      /* 38mm x 25mm Double Stacked Layout (MZ-Z5808 Approved Double Stacked Label) */
+      /* 38mm x 25mm Double Stacked Layout */
       .print-roll-38x25 .thermal-label-page,
       .print-roll-38x25-double .thermal-label-page {
         width: 38mm !important;
@@ -573,7 +572,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         font-weight: 900 !important;
       }
 
-      /* 38mm x 25mm Single Label Layout (Maximum Barcode Readability) */
+      /* 38mm x 25mm Single Label Layout */
       .print-roll-38x25-single .thermal-label-page {
         width: 38mm !important;
         height: 25mm !important;
@@ -736,8 +735,6 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly toast = inject(ToastService);
   private readonly printManager = inject(PrintManagerService);
-  private readonly silentPrintingService = inject(SilentPrintingService, { optional: true });
-  readonly configService = inject(PrintingConfigurationService, { optional: true });
 
   readonly isOpen = input<boolean>(false);
   readonly productId = input<number | null>(null);
@@ -750,11 +747,8 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
 
   readonly copies = signal<number>(10);
   readonly isPrinting = signal<boolean>(false);
-  readonly isBarcodeConfigured = computed(() => this.configService?.isBarcodePrinterConfigured() ?? false);
-  readonly printStageMessage = computed(() => this.silentPrintingService?.activePrintMessage() || '');
+  readonly printStageMessage = signal<string>('');
   selectedRollSize: string = '38x25-double';
-
-  private printAbortController: AbortController | null = null;
 
   constructor() {
     effect(() => {
@@ -772,10 +766,7 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.printAbortController) {
-      this.printAbortController.abort();
-      this.printAbortController = null;
-    }
+    this.isPrinting.set(false);
   }
 
   isDoubleLayout(): boolean {
@@ -838,12 +829,9 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
   }
 
   cancelPrinting(): void {
-    if (this.printAbortController) {
-      this.printAbortController.abort();
-      this.printAbortController = null;
-    }
     this.isPrinting.set(false);
-    this.toast.showWarning('تم إلغاء عملية إرسال الملصقات');
+    this.printStageMessage.set('');
+    this.toast.showWarning('تم إلغاء عملية الطباعة');
   }
 
   onClose(): void {
@@ -853,81 +841,21 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
     this.closed.emit();
   }
 
-  async printLabels(): Promise<void> {
+  printLabels(): void {
     if (this.isPrinting()) return;
 
     const data = this.labelData();
     if (!data) return;
 
-    // Immediately enter printing state to disable the print button and show spinner/progress
-    this.isPrinting.set(true);
-    this.printAbortController = new AbortController();
-
-    try {
-      // Proactively check barcode printer configuration independently
-      if (!this.isBarcodeConfigured()) {
-        if (typeof this.configService?.ensureBarcodePrinterConfigured === 'function') {
-          await this.configService.ensureBarcodePrinterConfigured();
-        } else {
-          await this.configService?.ensurePrintersConfigured();
-        }
-      }
-
-      if (this.printAbortController.signal.aborted) return;
-
-      // If still unconfigured, prompt setup modal and notify cashier
-      if (!this.isBarcodeConfigured()) {
-        this.toast.showWarning('لم يتم إعداد طابعة الباركود بعد. يرجى إعداد الطابعات أولاً.');
-        this.configService?.openSetupModal();
-        return;
-      }
-
-      if (!this.silentPrintingService) {
-        this.toast.showError('خدمة الطباعة الصامتة غير متوفرة في هذا المتصفح.');
-        return;
-      }
-
-      const count = this.copies();
-      const result = await this.silentPrintingService.printBarcodeLabels(data, {
-        rollSize: this.selectedRollSize,
-        copies: count,
-        signal: this.printAbortController.signal
-      });
-
-      if (result.state === 'CANCELLED') {
-        this.toast.showWarning(result.messageAr);
-      } else if (result.success) {
-        this.toast.showSuccess(result.messageAr);
-      } else if (result.state === 'TIMEOUT') {
-        // Unknown outcome: alert cashier to verify print spooler / physical output without blindly reprinting
-        this.toast.showWarning(result.messageAr);
-      } else {
-        // Confirmed failure: direct cashier to the explicit manual button
-        this.toast.showWarning(`${result.messageAr} - يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.`);
-      }
-    } catch (err: any) {
-      if (err?.name === 'AbortError' || this.printAbortController?.signal.aborted) {
-        this.toast.showWarning('تم إلغاء عملية الطباعة');
-      } else {
-        // Confirmed failure
-        this.toast.showError('حدث خطأ أثناء الطباعة الصامتة. يمكنك استخدام زر "طباعة يدوية (عبر المتصفح)" كبديل إذا لزم الأمر.');
-      }
-    } finally {
-      this.isPrinting.set(false);
-      this.printAbortController = null;
-    }
-  }
-
-  manualBrowserPrint(): void {
-    const data = this.labelData();
-    if (!data) return;
-
     const count = this.copies();
-    this.toast.showSuccess(`تم إرسال أمر طباعة ${count} ملصق حراري بنجاح`);
+    this.isPrinting.set(true);
+    this.printStageMessage.set(`جاري تجهيز ${count} ملصق للطباعة...`);
 
     const executePrint = () => {
+      this.toast.showSuccess(`تم إرسال أمر طباعة ${count} ملصق حراري بنجاح`);
       this.printManager.printBarcodeLabels(this.selectedRollSize, () => {
-        // Returned cleanly from print preview
+        this.isPrinting.set(false);
+        this.printStageMessage.set('');
       });
     };
 
@@ -946,5 +874,9 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
       img.onload = () => executePrint();
       img.onerror = () => executePrint();
     }
+  }
+
+  manualBrowserPrint(): void {
+    this.printLabels();
   }
 }

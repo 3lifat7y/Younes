@@ -139,6 +139,16 @@ import { ConfirmationService } from '../../../core/services/confirmation.service
     }
   `,
   styles: [`
+    @media print {
+      :host {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+        width: 0 !important;
+        overflow: hidden !important;
+      }
+    }
+
     :host-context([data-theme="light"]) {
       .confirm-backdrop {
         background-color: rgba(41, 34, 27, 0.45) !important;

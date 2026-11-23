@@ -771,15 +771,27 @@ button:active,
 
   /* ==========================================================================
      0. UNCONDITIONAL GLOBAL SCREEN CHROME & NAVIGATION SUPPRESSION
-     Suppresses persistent top bar, sidebar with logo, toasts, and draft drawers.
+     Suppresses persistent top bar, sidebar with logo, toasts/notifications, dialogs, and draft drawers.
      ========================================================================== */
   app-header,
   app-sidebar,
   app-toast-container,
+  app-notification-container,
+  app-confirmation-dialog,
+  app-input-dialog,
   app-active-drafts-drawer,
   app-ios-install-modal,
+  .notif-card,
+  .notification-container,
+  .toast-container,
+  [role="region"][aria-label*="إشعارات"],
+  [aria-label="إشعارات النظام"],
   .no-print {
     display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
   }
 
   body[class*="printing-"],
@@ -860,17 +872,28 @@ button:active,
     display: none !important;
   }
 
-  /* Suppress screen-only modal dialogs and on-screen previews when any print job is activated */
+  /* Suppress screen-only modal dialogs, notifications, and on-screen previews when any print job is activated */
   body[class*="printing-"] {
     .modal-backdrop,
     .modal-content-panel,
     app-modal,
+    app-notification-container,
+    app-toast-container,
+    app-confirmation-dialog,
+    app-input-dialog,
+    .confirm-backdrop,
+    .prompt-backdrop,
+    .notif-card,
     .screen-only,
     .receipt-screen-preview,
     #printable-thermal-receipt,
     #daily-report-screen-preview,
     .report-screen-preview {
       display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      width: 0 !important;
+      overflow: hidden !important;
     }
 
     /* Suppress screen page contents behind modals to keep print canvas clean and in-flow */

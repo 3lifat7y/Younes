@@ -80,6 +80,16 @@ import { NotificationMessage, NotificationType } from '../../../core/models/noti
     </div>
   `,
   styles: [`
+    @media print {
+      :host {
+        display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
+        width: 0 !important;
+        overflow: hidden !important;
+      }
+    }
+
     :host-context([data-theme="dark"]) {
       .notif-success {
         background-color: rgba(20, 83, 45, 0.95);

@@ -39,8 +39,6 @@
 | `SYSTEM_PIN` | رقم الـ PIN الرئيسي المشترك لتسجيل دخول نقطة البيع | `123456` (أو الرقم المختار للمتجر) |
 | `Swagger__Enabled` | تفعيل صفحة توثيق Swagger للإنتاج (اختياري) | `false` (أو `true` عند الفحص الأولي) |
 | `Database__ApplyMigrationsOnStartup` | تطبيق الترقيات تلقائياً عند إقلاع الخادم | `true` |
-| `PRINTING__CERTIFICATEPASSWORD` | كلمة مرور شهادة التوقيع الرقمي المعتمدة لـ QZ Tray (مطلوب) | كلمة المرور السرية لملف `qz-signing.pfx` |
-| `PRINTING__CERTIFICATEBASE64PFX` | بديل سحابي كامل: محتوى شهادة PFX بصيغة Base64 (اختياري عند غياب الملف على القرص) | `MIIKPQIBAzCCCgcGCSqGSIb3...` (اختياري) |
 
 > [!NOTE]
 > لا يتم كتابة كلمات المرور أو مفاتيح JWT في كود المستودع. يقوم الخادم بقراءتها تلقائياً وبأمان من متغيرات بيئة الاستضافة عبر `builder.Configuration` أو المتغيرات البيئية.
@@ -69,12 +67,11 @@
    - عند النشر عبر **Web Deploy** (`site105187-WebDeploy.pubxml`): يتم النشر تلقائياً إلى جذر موقع IIS (`site105187`).
    - عند النشر اليدوي عبر **FTP أو File Manager**: في RunASP.NET، المجلد الجذر لتطبيق IIS هو مجلد `wwwroot` التابع للموقع (`site105187/wwwroot`). قم برفع **محتويات** مجلد `Backend/publish/` مباشرة داخل `wwwroot` (بحيث يكون ملف `PosSystem.Api.dll` وملف `web.config` ومجلد `App_Data` مباشرة داخل `wwwroot`).
    - ⚠️ **تحذير هام**: لا ترفع مجلد `publish` كاملاً كحاوية، ولا تنشئ مجلد `wwwroot` مكرر داخله، حتى لا تتداخل مسارات التطبيق.
-4. تأكد من وجود ملف `web.config` وملف `appsettings.Production.json` ومجلد `App_Data/certs/` في المجلد الجذر للموقع.
-5. تأكد من ضبط متغيرات البيئة في لوحة التحكم (خاصة `PRINTING__CERTIFICATEPASSWORD`).
-6. **التحقق من عمل الخادم وخدمة التوقيع**:
+4. تأكد من وجود ملف `web.config` وملف `appsettings.Production.json` في المجلد الجذر للموقع.
+5. تأكد من ضبط متغيرات البيئة في لوحة التحكم (الاتصال بقاعدة البيانات و JWT و System PIN).
+6. **التحقق من عمل الخادم**:
    - افتح الرابط الرئيسي: `https://nabilbackend.runasp.net/`
    - افحص نقطة فحص الصحة: `https://nabilbackend.runasp.net/api/health`
-   - افحص شهادة الطباعة العامة: `https://nabilbackend.runasp.net/api/v1/printing/certificate` (يجب أن ترجع HTTP 200 وشهادة X.509 PEM تبدأ بـ `-----BEGIN CERTIFICATE-----`).
 
 ---
 

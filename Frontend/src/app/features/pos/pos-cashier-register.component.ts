@@ -9,7 +9,8 @@ import {
   HostListener,
   ElementRef,
   viewChild,
-  ChangeDetectionStrategy
+  ChangeDetectionStrategy,
+  ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -22,6 +23,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { PwaService } from '../../core/services/pwa.service';
+import { PrintManagerService } from '../../core/services/print-manager.service';
 import {
   CartLineItem,
   PaymentInput,
@@ -885,10 +887,10 @@ export interface LookupProductDisplay {
         (selectDraft)="resumeDraft($event)"
       />
 
-      <!-- Simple Receipt Modal Component (DEC-07) -->
+      <!-- Simple Receipt Modal Component (DEC-07) - Kept for isolated print rendering without intermediate modal -->
       <app-simple-receipt-modal
         #receiptModalRef
-        [isOpen]="receiptModalOpen()"
+        [isOpen]="false"
         [receipt]="completedReceipt()"
         [isCompletedSale]="isSaleCompleted()"
         (closed)="closeReceiptModal()"
@@ -908,6 +910,8 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly pwaService = inject(PwaService);
+  private readonly printManager = inject(PrintManagerService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly productStockCache = new Map<number, number>();
 
@@ -982,6 +986,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly draftsDrawerOpen = signal<boolean>(false);
   readonly receiptModalOpen = signal<boolean>(false);
   readonly completedReceipt = signal<SimpleSalesReceiptDto | null>(null);
+  readonly isPrintingReceipt = signal<boolean>(false);
 
   // Computed Financial Metrics
   readonly grandTotal = computed(() => {
@@ -1342,6 +1347,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       this.lastCompletedInvoiceId.set(null);
       this.lastCompletedInvoiceNumber.set(null);
       this.completedReceipt.set(null);
+      this.isPrintingReceipt.set(false);
       this.currentDraftId.set(null);
       this.currentDraftInvoiceNumber.set(null);
       this.sessionRestoration.clearActiveDraft();
@@ -1356,6 +1362,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       this.lastCompletedInvoiceId.set(null);
       this.lastCompletedInvoiceNumber.set(null);
       this.completedReceipt.set(null);
+      this.isPrintingReceipt.set(false);
       this.currentDraftId.set(null);
       this.currentDraftInvoiceNumber.set(null);
       this.cart.set([]);
@@ -1475,6 +1482,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.lastCompletedInvoiceId.set(null);
     this.lastCompletedInvoiceNumber.set(null);
     this.completedReceipt.set(null);
+    this.isPrintingReceipt.set(false);
     this.router.navigate(['/pos'], { replaceUrl: true });
     this.paymentMode.set('Cash');
     this.splitCashInput.set('');
@@ -1649,8 +1657,11 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     if (!this.pwaService.isOnline()) {
       return true;
     }
-    if (this.cart().length === 0 || this.isCompletingSale()) {
+    if (this.cart().length === 0 || this.isCompletingSale() || this.isPrintingReceipt()) {
       return true;
+    }
+    if (this.isSaleCompleted()) {
+      return false;
     }
     if (this.paymentMode() === 'Split') {
       return this.isOverpaid() || this.paidAmount() <= 0;
@@ -1676,11 +1687,8 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     };
 
     this.completedReceipt.set(receipt);
-    this.receiptModalOpen.set(true);
-
-    setTimeout(() => {
-      this.receiptModalRef()?.printReceipt();
-    }, 100);
+    this.receiptModalOpen.set(false);
+    this.triggerDirectThermalPrint();
   }
 
   completeCheckout(): void {
@@ -1690,9 +1698,11 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
     if (this.isCheckoutDisabled()) return;
 
-    // Prevent duplicate sale submissions if already completed
+    // Prevent duplicate sale submissions if already completed; trigger direct reprint if requested
     if (this.isSaleCompleted()) {
-      this.receiptModalOpen.set(true);
+      if (this.completedReceipt() && !this.isPrintingReceipt()) {
+        this.triggerDirectThermalPrint();
+      }
       return;
     }
 
@@ -1753,15 +1763,19 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         this.sessionRestoration.clearActiveDraft();
         this.sessionRestoration.clearTemporaryCart();
 
-        // Fetch 9-field simple receipt (DEC-07)
+        // Lightweight success notification without displaying intermediate receipt modal
+        this.toastService.showSuccess(`تمت عملية البيع بنجاح (رقم الفاتورة: ${completed.invoiceNumber})`);
+
+        // Fetch 9-field simple receipt (DEC-07) and trigger direct thermal printing immediately
         this.posService.getSimpleReceipt(completed.id).subscribe({
           next: (receipt) => {
             this.completedReceipt.set(receipt);
-            this.receiptModalOpen.set(true);
-            // Preserves completed invoice details until user explicitly clicks "معاملة بيع جديدة" or starts scanning next sale
+            this.receiptModalOpen.set(false);
+            this.triggerDirectThermalPrint();
           },
           error: () => {
-            this.toastService.showSuccess(`تمت عملية البيع بنجاح (رقم الفاتورة: ${completed.invoiceNumber})`);
+            // Receipt preparation failed after successful sale; do NOT repeat or resubmit the sale
+            this.toastService.showError('تعذر جلب بيانات الإيصال للطباعة التلقائية، ولكن تم حفظ الفاتورة بنجاح.');
           }
         });
       },
@@ -1770,6 +1784,33 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         this.toastService.showError(detail);
       }
     });
+  }
+
+  triggerDirectThermalPrint(): void {
+    if (this.isPrintingReceipt()) {
+      return;
+    }
+    this.isPrintingReceipt.set(true);
+    this.cdr.detectChanges();
+
+    const executePrint = () => {
+      try {
+        this.printManager.printThermalReceipt('thermal-receipt-isolated-container', () => {
+          this.isPrintingReceipt.set(false);
+          this.focusScannerInput();
+        });
+      } catch (err) {
+        console.error('Direct receipt printing failed:', err);
+        this.isPrintingReceipt.set(false);
+        this.focusScannerInput();
+      }
+    };
+
+    if (typeof document !== 'undefined' && document.getElementById('thermal-receipt-isolated-container')) {
+      executePrint();
+    } else {
+      setTimeout(executePrint, 0);
+    }
   }
 
   private resetPosAfterSale(): void {
@@ -1796,6 +1837,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.lastCompletedInvoiceNumber.set(null);
     this.receiptModalOpen.set(false);
     this.completedReceipt.set(null);
+    this.isPrintingReceipt.set(false);
     this.router.navigate(['/pos'], { replaceUrl: true });
     this.focusScannerInput();
   }
