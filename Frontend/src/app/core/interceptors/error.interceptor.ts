@@ -12,7 +12,7 @@ import { ProblemDetails, ParsedApiError } from '../models/problem-details.model'
 export function parseProblemDetails(error: HttpErrorResponse): ParsedApiError {
   const status = error.status || 0;
 
-  if (error.error && typeof error.error === 'object' && !(error.error instanceof Event) && !(error.error instanceof ProgressEvent)) {
+  if (error.error && typeof error.error === 'object' && !(error.error instanceof Event) && !(error.error instanceof ProgressEvent) && !(error.error instanceof Blob)) {
     const raw = error.error as ProblemDetails;
     const fieldErrors: Record<string, string> = {};
 

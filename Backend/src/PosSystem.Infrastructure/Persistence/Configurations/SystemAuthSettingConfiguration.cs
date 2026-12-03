@@ -17,7 +17,7 @@ public class SystemAuthSettingConfiguration : IEntityTypeConfiguration<SystemAut
 
         builder.Property(s => s.PinHash)
             .HasMaxLength(500)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(s => s.PinLastChangedAtUtc)
             .IsRequired(false);

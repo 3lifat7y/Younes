@@ -28,6 +28,9 @@ export class PrintingConfigurationService {
   readonly barcodeRollSize = computed(() => this.settings().barcodeRollSize);
   readonly receiptCopies = computed(() => this.settings().receiptCopies);
   readonly barcodeCopies = computed(() => this.settings().barcodeCopies);
+  readonly receiptPrinterName = computed(() => this.settings().receiptPrinterName);
+  readonly barcodePrinterName = computed(() => this.settings().barcodePrinterName);
+  readonly useDirectPrintAgent = computed(() => this.settings().useDirectPrintAgent);
 
   constructor() {
     this.loadSettings();
@@ -69,7 +72,10 @@ export class PrintingConfigurationService {
         receiptPaperWidthMm: 80,
         receiptCopies: Math.max(1, Math.min(10, parsed.receiptCopies || 1)),
         barcodeCopies: Math.max(1, Math.min(100, parsed.barcodeCopies || 1)),
-        barcodeRollSize: parsed.barcodeRollSize || '38x25-double'
+        barcodeRollSize: parsed.barcodeRollSize || '38x25-double',
+        receiptPrinterName: typeof parsed.receiptPrinterName === 'string' && parsed.receiptPrinterName.trim() ? parsed.receiptPrinterName.trim() : null,
+        barcodePrinterName: typeof parsed.barcodePrinterName === 'string' && parsed.barcodePrinterName.trim() ? parsed.barcodePrinterName.trim() : null,
+        useDirectPrintAgent: typeof parsed.useDirectPrintAgent === 'boolean' ? parsed.useDirectPrintAgent : true
       };
 
       this.settings.set(merged);
@@ -102,6 +108,9 @@ export class PrintingConfigurationService {
         receiptCopies: Math.max(1, Math.min(10, partialSettings?.receiptCopies ?? current.receiptCopies ?? 1)),
         barcodeRollSize: partialSettings?.barcodeRollSize ?? current.barcodeRollSize ?? '38x25-double',
         barcodeCopies: Math.max(1, Math.min(100, partialSettings?.barcodeCopies ?? current.barcodeCopies ?? 1)),
+        receiptPrinterName: partialSettings?.receiptPrinterName !== undefined ? partialSettings.receiptPrinterName : current.receiptPrinterName,
+        barcodePrinterName: partialSettings?.barcodePrinterName !== undefined ? partialSettings.barcodePrinterName : current.barcodePrinterName,
+        useDirectPrintAgent: partialSettings?.useDirectPrintAgent ?? current.useDirectPrintAgent ?? true,
         configuredAt: current.configuredAt || new Date().toISOString(),
         lastSavedAt: new Date().toISOString()
       };

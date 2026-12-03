@@ -31,6 +31,9 @@ public static class DependencyInjection
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddSingleton<IBarcodeService, BarcodeService>();
         services.AddScoped<IBarcodeSequenceGenerator, BarcodeSequenceGenerator>();
+        services.AddScoped<IProductExcelExporter, ProductExcelExporter>();
+        services.AddScoped<IProductExcelImporter, ProductExcelImporter>();
+        services.AddScoped<IDatabaseBackupService, DatabaseBackupService>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<ISalesInvoiceNumberGenerator, SalesInvoiceNumberGenerator>();
         services.AddScoped<IReturnInvoiceNumberGenerator, ReturnInvoiceNumberGenerator>();
@@ -228,6 +231,22 @@ public static class DependencyInjection
                         c.Value == Sections.Sales ||
                         c.Value == Sections.Products ||
                         c.Value == Sections.Purchases))));
+
+            options.AddPolicy("Lookup.Barcodes", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Products ||
+                        c.Value == Sections.Sales ||
+                        c.Value == Sections.Purchases ||
+                        c.Value == Sections.Inventory))));
+
+            options.AddPolicy("Lookup.Customers", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Customers ||
+                        c.Value == Sections.Sales))));
         });
 
         return services;

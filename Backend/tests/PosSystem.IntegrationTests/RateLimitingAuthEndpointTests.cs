@@ -21,15 +21,15 @@ public class RateLimitingAuthEndpointTests : IClassFixture<RateLimitingAuthEndpo
     public async Task AuthEndpoint_RateLimiting_ShouldReturn_429TooManyRequests_WhenPermitLimitExceeded()
     {
         // Rate limit permit configured to 3 requests per minute for this test factory
-        // Requests 1-3 should be processed (returning 401 for bad PIN)
+        // Requests 1-3 should be processed (returning 401 for bad credentials)
         for (int i = 0; i < 3; i++)
         {
-            var res = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("999999"));
+            var res = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("01004799796", "WrongPassword123"));
             res.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
         // 4th request must be rejected by rate limiter with 429
-        var throttledRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("999999"));
+        var throttledRes = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("01004799796", "WrongPassword123"));
         throttledRes.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
     }
 

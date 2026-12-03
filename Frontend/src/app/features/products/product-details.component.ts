@@ -270,33 +270,26 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                 </div>
 
                 @if (product()?.barcodeNumber) {
-                  <!-- Barcode Visual Mockup -->
-                  <div class="p-4 bg-white text-black rounded-xl shadow-2xl border border-gray-300 my-4 space-y-2 max-w-xs mx-auto">
-                    <p class="text-xs font-bold text-gray-900 truncate">
-                      {{ product()?.name }}
-                    </p>
+                  <!-- Barcode Visual Mockup (Unified with Printed Label) -->
+                  <div class="p-3 bg-white text-black rounded-xl shadow-2xl border border-gray-300 my-4 space-y-1.5 max-w-xs mx-auto" dir="rtl">
+                    <div class="w-full px-3 flex items-center justify-between gap-2 text-[10.5px] font-bold text-black leading-none">
+                      <span class="truncate">يونس للعطور ومستحضرات التجميل</span>
+                      <span class="font-mono shrink-0 text-[11px]">{{ product()?.barcodeNumber }}</span>
+                    </div>
 
                     @if (barcodeLabel()?.barcodeImageBase64) {
-                      <div class="py-1 flex items-center justify-center">
+                      <div class="py-0.5 flex items-center justify-center">
                         <img
                           [src]="formatBarcodeImageSrc(barcodeLabel()?.barcodeImageBase64)"
                           alt="Code 128 Barcode"
-                          class="h-12 max-w-full object-contain filter contrast-125"
+                          class="h-14 w-full object-fill filter contrast-150"
                         />
                       </div>
                     }
 
-                    <p class="text-sm font-mono font-extrabold tracking-widest text-gray-900">
-                      {{ product()?.barcodeNumber }}
-                    </p>
-
-                    <!-- Selling Price strictly displayed per DEC-01 -->
-                    <div class="pt-1 border-t border-gray-200 text-xs font-bold text-black flex items-center justify-center gap-1">
-                      <span>السعر:</span>
-                      <span class="text-sm font-extrabold text-black">
-                        {{ product()?.sellingPrice | number: '1.2-2' }}
-                      </span>
-                      <span>ج.م</span>
+                    <div class="w-full px-3 flex items-center justify-between gap-2 text-sm font-bold text-black leading-none">
+                      <span class="truncate text-right">{{ product()?.name }}</span>
+                      <span class="shrink-0 font-extrabold">{{ product()?.sellingPrice | number: '1.0-2' }} ج.م</span>
                     </div>
                   </div>
 
@@ -319,7 +312,7 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                     </div>
                     <div class="flex justify-between text-[11px] text-[#D99B32] pt-1 border-t border-[#453157]/40">
                       <span>السعر المطبوع على الملصق:</span>
-                      <strong class="font-bold text-[#F2BE45]">{{ product()?.sellingPrice | number: '1.2-2' }} ج.م</strong>
+                      <strong class="font-bold text-[#F2BE45]">{{ product()?.sellingPrice | number: '1.0-2' }} ج.م</strong>
                     </div>
                   </div>
                 } @else {

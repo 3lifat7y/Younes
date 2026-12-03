@@ -10,6 +10,7 @@ public interface IInventoryService
 {
     Task<int> InitializeOrIncrementStockAsync(int productId, int quantity, CancellationToken cancellationToken = default);
     Task DeductStockAtomicAsync(IReadOnlyList<StockDeductionItem> items, CancellationToken cancellationToken = default);
+    Task IncrementStockAtomicAsync(IReadOnlyList<StockDeductionItem> items, CancellationToken cancellationToken = default);
     Task ReverseStockOnCancellationAsync(int productId, int quantity, CancellationToken cancellationToken = default);
     Task<int?> GetAvailableStockAsync(int productId, CancellationToken cancellationToken = default);
 }

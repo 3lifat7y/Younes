@@ -66,6 +66,9 @@ describe('SettingsOverviewComponent (Native Browser Printing & Workstation Prefe
     receiptCopies: 2,
     barcodeRollSize: '38x25-double',
     barcodeCopies: 5,
+    receiptPrinterName: null,
+    barcodePrinterName: null,
+    useDirectPrintAgent: true,
     configuredAt: '2026-11-17T00:00:00Z',
     lastSavedAt: '2026-11-17T00:00:00Z'
   };
@@ -131,9 +134,9 @@ describe('SettingsOverviewComponent (Native Browser Printing & Workstation Prefe
     expect(component.selectedBarcodeRollSize()).toBe('38x25-double');
   });
 
-  it('should display active direct browser print banner', () => {
+  it('should display active print status banner', () => {
     const banner = fixture.nativeElement.textContent;
-    expect(banner).toContain('الطباعة المباشرة نشطة (Direct Browser Print)');
+    expect(banner).toContain('إعدادات وتفضيلات الطباعة');
     expect(banner).toContain('فواتير المبيعات (Thermal Receipt 80mm)');
     expect(banner).toContain('ملصقات الباركود (Thermal Barcode Label)');
   });
@@ -152,17 +155,19 @@ describe('SettingsOverviewComponent (Native Browser Printing & Workstation Prefe
     expect(component.selectedReceiptCopies()).toBe(3);
   });
 
-  it('should save printer configuration preferences to workstation storage', () => {
+  it('should save printer configuration preferences to workstation storage', async () => {
     component.selectedReceiptCopies.set(2);
     component.selectedBarcodeCopies.set(10);
     component.selectedBarcodeRollSize.set('38x25-single');
 
-    component.savePrinterSettings();
+    await component.savePrinterSettings();
 
     expect(mockPrintingConfigService.saveSettings).toHaveBeenCalledWith({
       receiptCopies: 2,
       barcodeRollSize: '38x25-single',
-      barcodeCopies: 10
+      barcodeCopies: 10,
+      receiptPrinterName: null,
+      barcodePrinterName: null
     });
     expect(mockToastService.showSuccess).toHaveBeenCalledWith('تم حفظ تفضيلات الطباعة بنجاح على هذه المحطة');
     expect(component.lastSavedTime()).toBeTruthy();

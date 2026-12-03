@@ -140,6 +140,7 @@ builder.Services.AddCors(options =>
               .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD")
               .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "Accept", "Origin")
               .AllowAnyHeader()
+              .WithExposedHeaders("Content-Disposition")
               .AllowCredentials();
     });
 });

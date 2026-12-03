@@ -40,7 +40,13 @@ public class InventoryService : IInventoryService
         return inventoryItem.AvailableQuantity;
     }
 
-    public async Task DeductStockAtomicAsync(IReadOnlyList<StockDeductionItem> items, CancellationToken cancellationToken = default)
+    public Task DeductStockAtomicAsync(IReadOnlyList<StockDeductionItem> items, CancellationToken cancellationToken = default)
+        => AdjustStockAtomicAsync(items, isDeduction: true, cancellationToken);
+
+    public Task IncrementStockAtomicAsync(IReadOnlyList<StockDeductionItem> items, CancellationToken cancellationToken = default)
+        => AdjustStockAtomicAsync(items, isDeduction: false, cancellationToken);
+
+    private async Task AdjustStockAtomicAsync(IReadOnlyList<StockDeductionItem> items, bool isDeduction, CancellationToken cancellationToken)
     {
         if (items == null || !items.Any()) return;
 
@@ -60,9 +66,10 @@ public class InventoryService : IInventoryService
             {
                 foreach (var agg in aggregated)
                 {
-                    // Negative inventory support: Deduct full sold quantity.
+                    var delta = isDeduction ? -agg.Quantity : agg.Quantity;
+
                     var rowsAffected = await _context.Database.ExecuteSqlInterpolatedAsync(
-                        $"UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId}",
+                        $"UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity + {delta}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId}",
                         cancellationToken);
 
                     if (rowsAffected == 0)
@@ -73,15 +80,15 @@ public class InventoryService : IInventoryService
                             throw new EntityNotFoundException(nameof(Product), agg.ProductId);
                         }
 
-                        // Concurrency-safe upsert for newly sold product that was not yet received via purchase
+                        // Concurrency-safe upsert for product without an inventory row yet
                         await _context.Database.ExecuteSqlInterpolatedAsync(
                             $@"IF EXISTS (SELECT 1 FROM InventoryItems WITH (UPDLOCK, HOLDLOCK) WHERE ProductId = {agg.ProductId})
                                BEGIN
-                                   UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity - {agg.Quantity}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId};
+                                   UPDATE InventoryItems SET AvailableQuantity = AvailableQuantity + {delta}, LastUpdatedUtc = {now} WHERE ProductId = {agg.ProductId};
                                END
                                ELSE
                                BEGIN
-                                   INSERT INTO InventoryItems (ProductId, AvailableQuantity, LastUpdatedUtc) VALUES ({agg.ProductId}, {-agg.Quantity}, {now});
+                                   INSERT INTO InventoryItems (ProductId, AvailableQuantity, LastUpdatedUtc) VALUES ({agg.ProductId}, {delta}, {now});
                                END",
                             cancellationToken);
                     }
@@ -115,6 +122,7 @@ public class InventoryService : IInventoryService
             {
                 foreach (var agg in aggregated)
                 {
+                    var delta = isDeduction ? -agg.Quantity : agg.Quantity;
                     var inv = _context.InventoryItems.FirstOrDefault(i => i.ProductId == agg.ProductId);
                     if (inv == null)
                     {
@@ -124,12 +132,16 @@ public class InventoryService : IInventoryService
                             throw new EntityNotFoundException(nameof(Product), agg.ProductId);
                         }
 
-                        inv = new InventoryItem(agg.ProductId, -agg.Quantity, now);
+                        inv = new InventoryItem(agg.ProductId, delta, now);
                         _context.InventoryItems.Add(inv);
+                    }
+                    else if (isDeduction)
+                    {
+                        inv.DeductStockForSale(agg.Quantity, now);
                     }
                     else
                     {
-                        inv.DeductStockForSale(agg.Quantity, now);
+                        inv.Increment(agg.Quantity, now);
                     }
                 }
 

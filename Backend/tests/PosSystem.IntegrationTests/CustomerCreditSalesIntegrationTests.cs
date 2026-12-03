@@ -76,7 +76,7 @@ public class CustomerCreditSalesIntegrationTests : IClassFixture<CustomWebApplic
 
     private async Task<string> AuthenticateAsync()
     {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("01004799796", "Admin@123456"));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

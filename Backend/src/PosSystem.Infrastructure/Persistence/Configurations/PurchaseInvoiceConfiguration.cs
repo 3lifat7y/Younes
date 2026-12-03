@@ -56,6 +56,9 @@ public class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<PurchaseInv
             .HasMaxLength(250)
             .IsRequired(false);
 
+        builder.Property(p => p.RowVersion)
+            .IsRowVersion();
+
         builder.Property(p => p.CreatedAtUtc)
             .IsRequired()
             .HasDefaultValueSql("GETUTCDATE()");

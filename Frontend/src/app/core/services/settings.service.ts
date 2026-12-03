@@ -1,21 +1,19 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Observable, tap, catchError, throwError, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  ChangePinRequest,
   UserProfileDto,
   SystemHealthDto,
   AutoLockSettingDto,
   UpdateAutoLockSettingRequest
 } from '../models/settings.models';
 
-export type { ChangePinRequest, UserProfileDto, SystemHealthDto, AutoLockSettingDto, UpdateAutoLockSettingRequest };
+export type { UserProfileDto, SystemHealthDto, AutoLockSettingDto, UpdateAutoLockSettingRequest };
 
 /**
  * System Settings & Security Service
- * Manages operational parameters, system operator identity, system diagnostics,
- * and updating the single shared System PIN across all POS terminals (DEC-13).
+ * Manages operational parameters, system operator identity, and system diagnostics.
  * Reference: Implementation-Plans/Frontend/16-SETTINGS/SETTINGS-MASTER-PLAN.md
  */
 @Injectable({
@@ -30,16 +28,6 @@ export class SettingsService {
   readonly systemHealth = signal<SystemHealthDto | null>(null);
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
-
-  /**
-   * Update the single shared System PIN across all POS terminals.
-   * Calls PUT /api/v1/settings/pin
-   */
-  changePin(currentPin: string, newPin: string): Observable<void> {
-    const payload: ChangePinRequest = { currentPin, newPin };
-    const url = `${this.endpoint}/pin`;
-    return this.http.put<void>(url, payload);
-  }
 
   /**
    * Retrieve configured inactivity auto-lock duration in minutes.
@@ -72,6 +60,16 @@ export class SettingsService {
       }),
       finalize(() => this.isLoading.set(false))
     );
+  }
+
+  /**
+   * Download a full compressed backup (.zip) of the database (Admin only)
+   */
+  downloadDatabaseBackup(): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.endpoint}/database-backup`, {
+      observe: 'response',
+      responseType: 'blob'
+    });
   }
 
   /**

@@ -271,6 +271,162 @@ public class ProductsEndpointTests : IClassFixture<CustomWebApplicationFactory>
         getRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task ExportProducts_ShouldReturn_ValidExcelWorkbook_WithAllProductDetails()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var categoryId = await CreateCategoryAsync(token);
+        var supplierId = await CreateSupplierAsync(token);
+        var productName = $"ExportProd_{Guid.NewGuid():N}"[..22];
+
+        var createCmd = new CreateProductCommand(productName, categoryId, supplierId, 125.50m, 299.75m);
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/products", token, createCmd));
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var exportRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/products/export", token));
+        exportRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        exportRes.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
+        var bytes = await exportRes.Content.ReadAsByteArrayAsync();
+        bytes.Length.Should().BeGreaterThan(0);
+
+        using var ms = new MemoryStream(bytes);
+        using var workbook = new ClosedXML.Excel.XLWorkbook(ms);
+        var ws = workbook.Worksheet("Products");
+        ws.Cell(1, 1).GetString().Should().Be("Id");
+        ws.Cell(1, 2).GetString().Should().Be("Name");
+        ws.Cell(1, 3).GetString().Should().Be("BarcodeNumber");
+        ws.Cell(1, 11).GetString().Should().Be("SellingPrice");
+        ws.RowsUsed().Any(r => r.RowNumber() > 1 && r.Cell(2).GetString() == productName).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ImportProducts_FromExcel_ShouldCreateProductsCategoriesSuppliersBarcodesAndStock()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var runId = Guid.NewGuid().ToString("N")[..8];
+        var importedName = $"ImportedPerfume_{runId}";
+        var importedBarcode = $"89012345{Random.Shared.Next(1000, 9999)}";
+
+        using var workbook = new ClosedXML.Excel.XLWorkbook();
+        var ws = workbook.Worksheets.Add("Products");
+        ws.Cell(1, 1).Value = "Name";
+        ws.Cell(1, 2).Value = "BarcodeNumber";
+        ws.Cell(1, 3).Value = "CategoryName";
+        ws.Cell(1, 4).Value = "SupplierName";
+        ws.Cell(1, 5).Value = "DefaultPurchasePrice";
+        ws.Cell(1, 6).Value = "SellingPrice";
+        ws.Cell(1, 7).Value = "HasInventoryRecord";
+        ws.Cell(1, 8).Value = "AvailableQuantity";
+
+        ws.Cell(2, 1).Value = importedName;
+        ws.Cell(2, 2).Value = importedBarcode;
+        ws.Cell(2, 3).Value = $"ImportCat_{runId}";
+        ws.Cell(2, 4).Value = $"ImportSup_{runId}";
+        ws.Cell(2, 5).Value = 200m;
+        ws.Cell(2, 6).Value = 450m;
+        ws.Cell(2, 7).Value = true;
+        ws.Cell(2, 8).Value = 15;
+
+        await using var ms = new MemoryStream();
+        workbook.SaveAs(ms);
+        ms.Position = 0;
+
+        using var form = new MultipartFormDataContent();
+        using var fileContent = new StreamContent(ms);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        form.Add(fileContent, "file", "products-import.xlsx");
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/products/import");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        req.Content = form;
+
+        var res = await _client.SendAsync(req);
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var importResult = await res.Content.ReadFromJsonAsync<PosSystem.Application.Features.Products.Commands.ImportProducts.ImportProductsResultDto>();
+        importResult.Should().NotBeNull();
+        importResult!.ImportedCount.Should().Be(1);
+        importResult.FailedCount.Should().Be(0);
+
+        // Verify product exists in catalog
+        var listRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/products?searchTerm={importedName}", token));
+        listRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var products = await listRes.Content.ReadFromJsonAsync<List<ProductDto>>();
+        products.Should().ContainSingle(p => p.Name == importedName && p.BarcodeNumber == importedBarcode && p.SellingPrice == 450m);
+    }
+
+    [Fact]
+    public async Task ImportProducts_WhenReusingBarcodeFromDeletedProduct_ShouldSucceed()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var runId = Guid.NewGuid().ToString("N")[..8];
+        var oldProductName = $"DeletedProd_{runId}";
+        var reusedBarcode = $"77012345{Random.Shared.Next(1000, 9999)}";
+
+        // 1. Create product, assign manual barcode, then soft-delete it
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(
+            HttpMethod.Post, "/api/v1/products", token,
+            new CreateProductCommand(oldProductName, null, null, 50m, 100m)));
+        createRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = await createRes.Content.ReadFromJsonAsync<ProductDto>();
+
+        var barcodeRes = await _client.SendAsync(CreateAuthorizedRequest(
+            HttpMethod.Post, $"/api/v1/products/{created!.Id}/barcode/manual", token,
+            new RegisterManualBarcodeRequest(reusedBarcode)));
+        barcodeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var deleteRes = await _client.SendAsync(CreateAuthorizedRequest(
+            HttpMethod.Delete, $"/api/v1/products/{created.Id}", token));
+        deleteRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // 2. Import a new product with the exact same barcode
+        var newProductName = $"ReimportedProd_{runId}";
+        using var workbook = new ClosedXML.Excel.XLWorkbook();
+        var ws = workbook.Worksheets.Add("Products");
+        ws.Cell(1, 1).Value = "Name";
+        ws.Cell(1, 2).Value = "BarcodeNumber";
+        ws.Cell(1, 3).Value = "DefaultPurchasePrice";
+        ws.Cell(1, 4).Value = "SellingPrice";
+        ws.Cell(2, 1).Value = newProductName;
+        ws.Cell(2, 2).Value = reusedBarcode;
+        ws.Cell(2, 3).Value = 60m;
+        ws.Cell(2, 4).Value = 120m;
+
+        await using var ms = new MemoryStream();
+        workbook.SaveAs(ms);
+        ms.Position = 0;
+
+        using var form = new MultipartFormDataContent();
+        using var fileContent = new StreamContent(ms);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        form.Add(fileContent, "file", "reimport.xlsx");
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/products/import");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        req.Content = form;
+
+        var res = await _client.SendAsync(req);
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await res.Content.ReadFromJsonAsync<PosSystem.Application.Features.Products.Commands.ImportProducts.ImportProductsResultDto>();
+        result!.ImportedCount.Should().Be(1);
+        result.FailedCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task DownloadDatabaseBackup_AsAdmin_ShouldReturn_ValidZipArchive()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/settings/database-backup", token));
+        res.StatusCode.Should().Be(HttpStatusCode.OK);
+        res.Content.Headers.ContentType!.MediaType.Should().Be("application/zip");
+
+        var bytes = await res.Content.ReadAsByteArrayAsync();
+        using var ms = new MemoryStream(bytes);
+        using var archive = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Read);
+        archive.Entries.Should().Contain(e => e.FullName == "backup-metadata.json");
+        archive.Entries.Should().Contain(e => e.FullName == "database-backup.json");
+    }
+
     private async Task<int> CreateCategoryAsync(string token)
     {
         var name = $"Cat_{Guid.NewGuid():N}"[..18];
@@ -304,7 +460,7 @@ public class ProductsEndpointTests : IClassFixture<CustomWebApplicationFactory>
 
     private async Task<string> AuthenticateAsync(string username = "admin", string password = "Admin@123456")
     {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("01004799796", "Admin@123456"));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

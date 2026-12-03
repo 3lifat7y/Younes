@@ -15,13 +15,14 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Management of customers and independent account balances for Younes Perfumes & Cosmetics.
 /// </summary>
-[Authorize(Policy = "Section.Customers")]
+[Authorize]
 public class CustomersController : ApiControllerBase
 {
     /// <summary>
     /// Retrieve all active customers with optional search filtering by name or phone.
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = "Section.Customers")]
     [ProducesResponseType(typeof(IReadOnlyList<CustomerDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<CustomerDto>>> GetCustomers([FromQuery] string? searchTerm)
     {
@@ -33,6 +34,7 @@ public class CustomersController : ApiControllerBase
     /// Retrieve customer details by unique customer ID.
     /// </summary>
     [HttpGet("{id:int}")]
+    [Authorize(Policy = "Section.Customers")]
     [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CustomerDto>> GetCustomerById(int id)
@@ -45,6 +47,7 @@ public class CustomersController : ApiControllerBase
     /// Fast customer lookup for cashier checkout autocomplete search.
     /// </summary>
     [HttpGet("lookup")]
+    [Authorize(Policy = "Lookup.Customers")]
     [ProducesResponseType(typeof(IReadOnlyList<CustomerLookupDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<CustomerLookupDto>>> LookupCustomers([FromQuery] string? query)
     {
@@ -56,6 +59,7 @@ public class CustomersController : ApiControllerBase
     /// Retrieve audit history of manual balance adjustments for a specific customer.
     /// </summary>
     [HttpGet("{id:int}/balance-history")]
+    [Authorize(Policy = "Section.Customers")]
     [ProducesResponseType(typeof(IReadOnlyList<CustomerBalanceAdjustmentDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<CustomerBalanceAdjustmentDto>>> GetCustomerBalanceHistory(int id)
@@ -68,6 +72,7 @@ public class CustomersController : ApiControllerBase
     /// Create a new customer with optional initial balance.
     /// </summary>
     [HttpPost]
+    [Authorize(Policy = "Section.Customers")]
     [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -81,6 +86,7 @@ public class CustomersController : ApiControllerBase
     /// Update an existing customer's contact details.
     /// </summary>
     [HttpPut("{id:int}")]
+    [Authorize(Policy = "Section.Customers")]
     [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -96,6 +102,7 @@ public class CustomersController : ApiControllerBase
     /// Soft-delete an existing customer.
     /// </summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Policy = "Section.Customers")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteCustomer(int id)
@@ -108,6 +115,7 @@ public class CustomersController : ApiControllerBase
     /// Decision 08: Perform an explicit manual balance adjustment with mandatory reason audit trail.
     /// </summary>
     [HttpPost("{id:int}/balance-adjustment")]
+    [Authorize(Policy = "Section.Customers")]
     [ProducesResponseType(typeof(CustomerBalanceAdjustmentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

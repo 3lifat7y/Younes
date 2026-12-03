@@ -13,6 +13,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PrintAgentService } from '../../core/services/print-agent.service';
 
 /**
  * Settings Overview Screen Component
@@ -217,6 +218,45 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
           </div>
         </div>
 
+        <!-- Card 2.5: Database Backup (Admin Only) -->
+        @if (isAdmin()) {
+          <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg flex flex-col justify-between space-y-4 md:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#30213D] text-[#F2BE45] flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                  </svg>
+                </div>
+                <div>
+                  <h2 class="text-base font-bold text-[#F4EFF8]">النسخ الاحتياطي لقاعدة البيانات</h2>
+                  <p class="text-xs text-[#B9AFC2] mt-0.5">
+                    حفظ وتنزيل نسخة احتياطية كاملة ومضغوطة (ZIP) من جميع بيانات النظام (المنتجات، المخزون، الفواتير، العملاء، المشتريات، والحسابات) على جهازك مباشرة.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                id="btn-download-db-backup"
+                (click)="downloadDatabaseBackup()"
+                [disabled]="isBackingUp()"
+                class="min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] disabled:opacity-50 text-[#1C1426] text-xs sm:text-sm font-bold transition-all shadow-md cursor-pointer shrink-0"
+              >
+                @if (isBackingUp()) {
+                  <span class="inline-block w-4 h-4 border-2 border-[#1C1426] border-t-transparent rounded-full animate-spin"></span>
+                  <span>جاري تجهيز النسخة...</span>
+                } @else {
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                  <span>تحميل نسخة من الداتابيز</span>
+                }
+              </button>
+            </div>
+          </div>
+        }
+
         <!-- Card 3: Dedicated Native Browser Printing Configuration Section (إعدادات الطباعة المباشرة) -->
         <div class="p-6 rounded-2xl bg-[#1C1426] border border-[#453157] hover:border-[#F2BE45]/70 transition-all shadow-lg space-y-6 text-xs md:col-span-2">
           <!-- Section Header -->
@@ -231,12 +271,28 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
               </div>
             </div>
 
-            <!-- Architecture Badge -->
-            <div class="flex items-center gap-2">
-              <span class="px-3 py-1.5 rounded-full bg-[#14532D] text-[#4ADE80] font-bold border border-[#22C55E]/40 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-[#4ADE80] animate-pulse"></span>
-                <span>الطباعة المباشرة نشطة (Direct Browser Print)</span>
-              </span>
+            <!-- Architecture Badge & Print Agent Live Status -->
+            <div class="flex items-center gap-2 flex-wrap">
+              @if (printAgent.isAvailable()) {
+                <span class="px-3 py-1.5 rounded-full bg-[#14532D] text-[#4ADE80] font-bold border border-[#22C55E]/40 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#4ADE80] animate-pulse"></span>
+                  <span>وكيل الطباعة الصامتة متصل (Younes.PrintAgent)</span>
+                </span>
+              } @else {
+                <span class="px-3 py-1.5 rounded-full bg-[#78350F]/60 text-[#FCD34D] font-bold border border-[#F59E0B]/40 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-[#F59E0B]"></span>
+                  <span>الطباعة عبر المتصفح (وكيل الطباعة غير متصل)</span>
+                </span>
+              }
+              <button
+                type="button"
+                (click)="refreshPrintAgent()"
+                [disabled]="printAgent.isChecking()"
+                class="px-3 py-1.5 rounded-full bg-[#30213D] hover:bg-[#453157] text-[#F4EFF8] border border-[#453157] font-semibold cursor-pointer disabled:opacity-50"
+                title="إعادة فحص اتصال وكيل الطباعة المحلي"
+              >
+                {{ printAgent.isChecking() ? 'جاري الفحص...' : 'تحديث الطابعات' }}
+              </button>
             </div>
           </div>
 
@@ -268,6 +324,26 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
                 <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
                   DEC-07 (80مم)
                 </span>
+              </div>
+
+              <div class="space-y-2 text-[11px]">
+                <label for="receiptPrinterSelect" class="block font-semibold text-[#B9AFC2]">طابعة الفواتير المخصصة (Younes.PrintAgent):</label>
+                <select
+                  id="receiptPrinterSelect"
+                  [value]="selectedReceiptPrinter() || ''"
+                  (change)="onReceiptPrinterChange($event)"
+                  class="w-full px-2.5 py-2 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
+                >
+                  <option value="" [selected]="!selectedReceiptPrinter()">-- الطباعة عبر نافذة المتصفح --</option>
+                  @for (p of printAgent.printers(); track p.name) {
+                    <option [value]="p.name" [selected]="selectedReceiptPrinter() === p.name">
+                      {{ p.name }} ({{ p.portName || 'Local' }} - {{ p.statusText }})
+                    </option>
+                  }
+                  @if (selectedReceiptPrinter() && !hasPrinterInAgentList(selectedReceiptPrinter())) {
+                    <option [value]="selectedReceiptPrinter()" [selected]="true">{{ selectedReceiptPrinter() }} (محفوظة)</option>
+                  }
+                </select>
               </div>
 
               <div class="grid grid-cols-2 gap-3 text-[11px]">
@@ -318,6 +394,26 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
                 <span class="text-[10px] px-2 py-0.5 rounded bg-[#F2BE45]/15 text-[#F2BE45] font-bold border border-[#F2BE45]/30">
                   DEC-01 (38×25 مم)
                 </span>
+              </div>
+
+              <div class="space-y-2 text-[11px]">
+                <label for="barcodePrinterSelect" class="block font-semibold text-[#B9AFC2]">طابعة الباركود المخصصة (Younes.PrintAgent):</label>
+                <select
+                  id="barcodePrinterSelect"
+                  [value]="selectedBarcodePrinter() || ''"
+                  (change)="onBarcodePrinterChange($event)"
+                  class="w-full px-2.5 py-2 rounded-lg bg-[#1C1426] border border-[#453157] text-[#F4EFF8] text-xs font-medium focus:border-[#F2BE45] focus:outline-none"
+                >
+                  <option value="" [selected]="!selectedBarcodePrinter()">-- الطباعة عبر نافذة المتصفح --</option>
+                  @for (p of printAgent.printers(); track p.name) {
+                    <option [value]="p.name" [selected]="selectedBarcodePrinter() === p.name">
+                      {{ p.name }} ({{ p.portName || 'Local' }} - {{ p.statusText }})
+                    </option>
+                  }
+                  @if (selectedBarcodePrinter() && !hasPrinterInAgentList(selectedBarcodePrinter())) {
+                    <option [value]="selectedBarcodePrinter()" [selected]="true">{{ selectedBarcodePrinter() }} (محفوظة)</option>
+                  }
+                </select>
               </div>
 
               <div class="grid grid-cols-2 gap-3 text-[11px]">
@@ -420,14 +516,26 @@ import { PrintManagerService } from '../../core/services/print-manager.service';
       <!-- Dedicated Isolated Test Barcode Container (Invisible on screen) -->
       <div id="barcode-isolated-print-container" [class]="'print-roll-' + selectedBarcodeRollSize()" dir="rtl" style="display: none;">
         <div class="thermal-label-page">
-          <div class="label-half top-half" style="width: 38mm; text-align: center;">
-            <div style="font-family: monospace; font-size: 7pt; font-weight: 900;">100001</div>
-            <div style="font-size: 6pt; font-weight: bold;">السعر: 850.00 ج.م</div>
+          <div class="label-half top-half" style="width: 38mm; padding: 0.5mm 1.2mm; box-sizing: border-box;">
+            <div style="display: flex; justify-content: space-between; font-size: 5pt; font-weight: 800;">
+              <span>يونس</span>
+              <span style="font-family: monospace;">100001</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 4.8pt; font-weight: 700; margin-top: 3mm;">
+              <span>عطر رويال عود فاخر</span>
+              <span>850.00 ج.م</span>
+            </div>
           </div>
           <div class="label-divider"></div>
-          <div class="label-half bottom-half" style="width: 38mm; text-align: center;">
-            <div style="font-family: monospace; font-size: 7pt; font-weight: 900;">100001</div>
-            <div style="font-size: 6pt; font-weight: bold;">السعر: 850.00 ج.م</div>
+          <div class="label-half bottom-half" style="width: 38mm; padding: 0.5mm 1.2mm; box-sizing: border-box;">
+            <div style="display: flex; justify-content: space-between; font-size: 5pt; font-weight: 800;">
+              <span>يونس</span>
+              <span style="font-family: monospace;">100001</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 4.8pt; font-weight: 700; margin-top: 3mm;">
+              <span>عطر رويال عود فاخر</span>
+              <span>850.00 ج.م</span>
+            </div>
           </div>
         </div>
       </div>
@@ -441,6 +549,7 @@ export class SettingsOverviewComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly printingConfigService = inject(PrintingConfigurationService);
   private readonly printManager = inject(PrintManagerService);
+  readonly printAgent = inject(PrintAgentService);
 
   readonly currentUser = this.settingsService.currentUser;
   readonly isAdmin = computed(() => this.authService.isAdmin());
@@ -450,10 +559,13 @@ export class SettingsOverviewComponent implements OnInit {
   readonly selectedDuration = signal<number>(this.inactivityLockService.timeoutMinutes());
   readonly validationError = signal<string | null>(null);
   readonly isSaving = signal<boolean>(false);
+  readonly isBackingUp = signal<boolean>(false);
 
   readonly selectedReceiptCopies = signal<number>(1);
   readonly selectedBarcodeCopies = signal<number>(1);
   readonly selectedBarcodeRollSize = signal<string>('38x25-double');
+  readonly selectedReceiptPrinter = signal<string | null>(null);
+  readonly selectedBarcodePrinter = signal<string | null>(null);
   readonly lastSavedTime = signal<string | null>(null);
 
   readonly todayDateFormatted = new Date().toLocaleDateString('ar-EG', {
@@ -481,11 +593,85 @@ export class SettingsOverviewComponent implements OnInit {
 
     // Initialize printer configuration from workstation storage
     this.syncPrinterSettingsFromStorage();
+    void this.refreshPrintAgent();
+  }
+
+  async refreshPrintAgent(): Promise<void> {
+    const ok = await this.printAgent.checkHealth();
+    if (ok) {
+      await this.printAgent.loadPrinters();
+      const agentCfg = typeof this.printAgent.getConfig === 'function' ? await this.printAgent.getConfig() : null;
+      if (agentCfg && (agentCfg.receiptPrinterName || agentCfg.barcodePrinterName)) {
+        const currentLocal = this.printingConfigService.settings();
+        const mergedReceipt = agentCfg.receiptPrinterName || currentLocal.receiptPrinterName;
+        const mergedBarcode = agentCfg.barcodePrinterName || currentLocal.barcodePrinterName;
+        this.printingConfigService.saveSettings({
+          receiptPrinterName: mergedReceipt,
+          barcodePrinterName: mergedBarcode,
+          receiptCopies: agentCfg.receiptCopies || currentLocal.receiptCopies,
+          barcodeRollSize: agentCfg.barcodeRollSize || currentLocal.barcodeRollSize,
+          barcodeCopies: agentCfg.barcodeCopies || currentLocal.barcodeCopies
+        });
+        this.syncPrinterSettingsFromStorage();
+      }
+    }
+  }
+
+  hasPrinterInAgentList(name: string | null): boolean {
+    if (!name) return false;
+    return this.printAgent.printers().some((p) => p.name === name);
+  }
+
+  onReceiptPrinterChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value.trim();
+    this.selectedReceiptPrinter.set(val || null);
+  }
+
+  onBarcodePrinterChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value.trim();
+    this.selectedBarcodePrinter.set(val || null);
   }
 
   selectPredefined(minutes: number): void {
     this.validationError.set(null);
     this.selectedDuration.set(minutes);
+  }
+
+  downloadDatabaseBackup(): void {
+    if (this.isBackingUp()) return;
+
+    this.isBackingUp.set(true);
+    this.settingsService.downloadDatabaseBackup().subscribe({
+      next: (response) => {
+        this.isBackingUp.set(false);
+        const blob = response.body;
+        if (!blob) {
+          this.toastService.showError('تعذر إنشاء النسخة الاحتياطية لقاعدة البيانات');
+          return;
+        }
+
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const match = /filename\*?=(?:UTF-8'')?["']?([^"';\n]+)["']?/i.exec(disposition);
+        const fallbackName = `younes-pos-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+        const fileName = match?.[1] ? decodeURIComponent(match[1].trim()) : fallbackName;
+
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+
+        this.toastService.showSuccess('تم تحميل النسخة الاحتياطية لقاعدة البيانات بنجاح');
+      },
+      error: (err) => {
+        this.isBackingUp.set(false);
+        const detail = err.parsedError?.detail || 'تعذر تحميل النسخة الاحتياطية لقاعدة البيانات';
+        this.toastService.showError(detail);
+      }
+    });
   }
 
   onCustomInputChange(event: Event): void {
@@ -547,12 +733,19 @@ export class SettingsOverviewComponent implements OnInit {
     this.selectedBarcodeRollSize.set(select.value);
   }
 
-  savePrinterSettings(): void {
-    const saved = this.printingConfigService.saveSettings({
+  async savePrinterSettings(): Promise<void> {
+    const payload = {
       receiptCopies: this.selectedReceiptCopies(),
       barcodeRollSize: this.selectedBarcodeRollSize(),
-      barcodeCopies: this.selectedBarcodeCopies()
-    });
+      barcodeCopies: this.selectedBarcodeCopies(),
+      receiptPrinterName: this.selectedReceiptPrinter(),
+      barcodePrinterName: this.selectedBarcodePrinter()
+    };
+    const saved = this.printingConfigService.saveSettings(payload);
+
+    if (typeof this.printAgent.saveConfig === 'function' && (this.printAgent.isAvailable() || (await this.printAgent.checkHealth(1000)))) {
+      await this.printAgent.saveConfig(payload);
+    }
 
     if (saved) {
       this.lastSavedTime.set(new Date().toLocaleTimeString('ar-EG'));
@@ -562,12 +755,55 @@ export class SettingsOverviewComponent implements OnInit {
     }
   }
 
-  testReceiptPrint(): void {
-    this.toastService.showSuccess('جاري فتح نافذة الطباعة لاختبار الفاتورة الحرارية (80 مم)...');
+  async testReceiptPrint(): Promise<void> {
+    const printerName = this.selectedReceiptPrinter();
+    if (printerName && this.printAgent.isAvailable()) {
+      const res = await this.printAgent.printReceipt(printerName, 1, {
+        storeName: 'يونس للعطور ومستحضرات التجميل',
+        invoiceNumber: 'TEST-001',
+        dateTimeLocal: this.todayDateFormatted,
+        items: [{ productName: 'عطر رويال عود فاخر 100مل', quantity: 1, unitSellingPrice: 850 }],
+        totalAmount: 850,
+        paidAmount: 850,
+        remainingAmount: 0
+      });
+      if (res?.success) {
+        this.toastService.showSuccess(res.messageAr);
+        return;
+      }
+      if (res && !res.success) {
+        this.toastService.showError(res.messageAr);
+        return;
+      }
+    }
+
+    this.toastService.showSuccess('جاري فتح نافذة الطباعة لاختبار الفاتورة الحرارية...');
     this.printManager.printThermalReceipt('thermal-receipt-isolated-container');
   }
 
-  testBarcodePrint(): void {
+  async testBarcodePrint(): Promise<void> {
+    const printerName = this.selectedBarcodePrinter();
+    if (printerName && this.printAgent.isAvailable()) {
+      const res = await this.printAgent.printBarcode(
+        printerName,
+        this.selectedBarcodeRollSize(),
+        1,
+        '100001',
+        850,
+        null,
+        'عطر رويال عود فاخر',
+        'يونس للعطور ومستحضرات التجميل'
+      );
+      if (res?.success) {
+        this.toastService.showSuccess(res.messageAr);
+        return;
+      }
+      if (res && !res.success) {
+        this.toastService.showError(res.messageAr);
+        return;
+      }
+    }
+
     this.toastService.showSuccess('جاري فتح نافذة الطباعة لاختبار ملصق الباركود...');
     this.printManager.printBarcodeLabels(this.selectedBarcodeRollSize());
   }
@@ -577,6 +813,8 @@ export class SettingsOverviewComponent implements OnInit {
     this.selectedReceiptCopies.set(s.receiptCopies);
     this.selectedBarcodeCopies.set(s.barcodeCopies);
     this.selectedBarcodeRollSize.set(s.barcodeRollSize);
+    this.selectedReceiptPrinter.set(s.receiptPrinterName);
+    this.selectedBarcodePrinter.set(s.barcodePrinterName);
 
     if (s.lastSavedAt) {
       try {

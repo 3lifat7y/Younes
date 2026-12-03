@@ -5,6 +5,8 @@ import { Router } from '@angular/router';
 import { ReturnsService } from '../../core/services/returns.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
+import { PrintAgentService } from '../../core/services/print-agent.service';
 import { ReturnableInvoiceItemDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto } from '../../core/models/returns.models';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
@@ -848,6 +850,8 @@ export class ReturnsWorkflowComponent {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly printManager = inject(PrintManagerService);
+  private readonly printingConfig = inject(PrintingConfigurationService);
+  private readonly printAgent = inject(PrintAgentService);
 
   searchInvoiceQuery: string = '';
   refundMethod: 'Cash' | 'ElectronicWallet' = 'Cash';
@@ -1021,7 +1025,24 @@ export class ReturnsWorkflowComponent {
     }
   }
 
-  triggerBrowserPrint(): void {
+  async triggerBrowserPrint(): Promise<void> {
+    const receipt = this.returnsService.lastReceipt();
+    const cfg = this.printingConfig.settings();
+    if (receipt && cfg.useDirectPrintAgent) {
+      const agentAlive = this.printAgent.isAvailable() || (await this.printAgent.checkHealth(1200));
+      if (agentAlive) {
+        const res = await this.printAgent.printReturnsReceipt(cfg.receiptPrinterName, 1, receipt);
+        if (res?.success) {
+          this.toast.showSuccess(res.messageAr);
+          return;
+        }
+        if (res && !res.success && res.errorCode !== 'PRINTER_NOT_CONFIGURED') {
+          this.toast.showError(res.messageAr);
+          return;
+        }
+      }
+    }
+
     this.printManager.printReturnsReceipt('returns-receipt-isolated-container');
   }
 

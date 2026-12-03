@@ -80,13 +80,6 @@ export class AuthService {
   }
 
   /**
-   * Authenticate with the Shared System PIN (backwards compatibility)
-   */
-  loginWithPin(pin: string): Observable<LoginResponseDto> {
-    return this.login({ pin });
-  }
-
-  /**
    * Fetch current authenticated operator profile
    * Calls GET /api/v1/auth/me
    */

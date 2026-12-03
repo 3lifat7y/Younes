@@ -4,9 +4,8 @@
  */
 
 export interface LoginRequest {
-  phoneNumber?: string;
-  password?: string;
-  pin?: string;
+  phoneNumber: string;
+  password: string;
 }
 
 export interface LoginResponseDto {

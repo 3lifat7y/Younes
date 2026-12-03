@@ -44,38 +44,6 @@ describe('AuthService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should authenticate with PIN, store token and session claims', () => {
-    const mockResponse: LoginResponseDto = {
-      token: 'jwt-pos-token-12345',
-      userId: 1,
-      fullName: 'مدير النظام',
-      phoneNumber: '01004799796',
-      username: 'System',
-      role: 'Admin',
-      assignedSections: ['Sales', 'Products', 'Dashboard'],
-      expiresAtUtc: '2026-11-05T20:00:00Z'
-    };
-
-    service.loginWithPin('123456').subscribe((res) => {
-      expect(res).toEqual(mockResponse);
-    });
-
-    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/login`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ pin: '123456' });
-
-    req.flush(mockResponse);
-
-    expect(tokenStorage.getToken()).toBe('jwt-pos-token-12345');
-    expect(service.userRole()).toBe('Admin');
-    expect(service.username()).toBe('System');
-    expect(service.fullName()).toBe('مدير النظام');
-    expect(service.phoneNumber()).toBe('01004799796');
-    expect(service.hasSection('Sales')).toBeTrue();
-    expect(service.expiresAtUtc()).toBe('2026-11-05T20:00:00Z');
-    expect(service.isAuthenticated()).toBeTrue();
-  });
-
   it('should authenticate with Phone and Password, storing user claims and sections', () => {
     const mockResponse: LoginResponseDto = {
       token: 'jwt-pos-token-phone',

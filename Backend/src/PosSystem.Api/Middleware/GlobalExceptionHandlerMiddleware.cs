@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using PosSystem.Application.Common.Exceptions;
 using PosSystem.Domain.Exceptions;
 
@@ -61,6 +62,10 @@ public class GlobalExceptionHandlerMiddleware
             DomainException domainEx => (
                 HttpStatusCode.BadRequest,
                 CreateProblemDetails(context, HttpStatusCode.BadRequest, "Bad Request", domainEx.Message, domainEx.Code)
+            ),
+            DbUpdateConcurrencyException => (
+                HttpStatusCode.Conflict,
+                CreateProblemDetails(context, HttpStatusCode.Conflict, "Conflict", "تعذر إتمام العملية بسبب تعديل متزامن على نفس البيانات. يرجى إعادة المحاولة.", "CONCURRENCY_CONFLICT")
             ),
             _ => (
                 HttpStatusCode.InternalServerError,

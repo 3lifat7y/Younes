@@ -23,7 +23,7 @@ describe('BarcodeLabelPrintModalComponent', () => {
   beforeEach(async () => {
     productsServiceSpy = jasmine.createSpyObj('ProductsService', ['getBarcodeLabel']);
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showWarning']);
-    printManagerSpy = jasmine.createSpyObj('PrintManagerService', ['printBarcodeLabels']);
+    printManagerSpy = jasmine.createSpyObj('PrintManagerService', ['printBarcodeLabels', 'cancelActivePrint']);
 
     productsServiceSpy.getBarcodeLabel.and.returnValue(of(mockLabel));
 
@@ -97,12 +97,11 @@ describe('BarcodeLabelPrintModalComponent', () => {
 
     const textContent = previewBox?.textContent || '';
 
-    // Must contain Selling Price and Barcode Number ONLY
-    expect(textContent).toContain('850.00');
+    // Must contain Store Name, Barcode Number, Product Name, and Selling Price
+    expect(textContent).toContain('يونس');
+    expect(textContent).toContain('850');
     expect(textContent).toContain('100001');
-
-    // Product Name must be 100% REMOVED
-    expect(textContent).not.toContain('عطر رويال عود فاخر 100مل');
+    expect(textContent).toContain('عطر رويال عود فاخر 100مل');
 
     // Purchase price and supplier name must be 100% absent (DEC-01 invariant)
     expect(textContent).not.toContain('سعر الشراء');
@@ -127,14 +126,16 @@ describe('BarcodeLabelPrintModalComponent', () => {
     const topHalf = halves?.[0];
     const bottomHalf = halves?.[1];
 
-    // Both halves contain identical barcode number and selling price (no product name)
+    // Both halves contain store name, barcode number, product name, and selling price
+    expect(topHalf?.textContent).toContain('يونس');
     expect(topHalf?.textContent).toContain('100001');
-    expect(topHalf?.textContent).toContain('850.00');
-    expect(topHalf?.textContent).not.toContain('عطر رويال عود فاخر 100مل');
+    expect(topHalf?.textContent).toContain('850');
+    expect(topHalf?.textContent).toContain('عطر رويال عود فاخر 100مل');
 
+    expect(bottomHalf?.textContent).toContain('يونس');
     expect(bottomHalf?.textContent).toContain('100001');
-    expect(bottomHalf?.textContent).toContain('850.00');
-    expect(bottomHalf?.textContent).not.toContain('عطر رويال عود فاخر 100مل');
+    expect(bottomHalf?.textContent).toContain('850');
+    expect(bottomHalf?.textContent).toContain('عطر رويال عود فاخر 100مل');
 
     // Both halves contain identical barcode image
     const topImg = topHalf?.querySelector('img');
@@ -151,6 +152,7 @@ describe('BarcodeLabelPrintModalComponent', () => {
   it('should render single large barcode in 38x25-single preview', () => {
     fixture.componentRef.setInput('isOpen', true);
     fixture.componentRef.setInput('productId', 1);
+    fixture.detectChanges();
     component.selectedRollSize = '38x25-single';
     fixture.detectChanges();
 
@@ -164,9 +166,10 @@ describe('BarcodeLabelPrintModalComponent', () => {
 
     const img = preview?.querySelector('img');
     expect(img).toBeTruthy();
+    expect(preview?.textContent).toContain('يونس');
     expect(preview?.textContent).toContain('100001');
-    expect(preview?.textContent).toContain('850.00');
-    expect(preview?.textContent).not.toContain('عطر رويال عود فاخر 100مل');
+    expect(preview?.textContent).toContain('850');
+    expect(preview?.textContent).toContain('عطر رويال عود فاخر 100مل');
   });
 
   it('should populate isolated print container with the exact number of requested copies for double layout', () => {
@@ -196,14 +199,16 @@ describe('BarcodeLabelPrintModalComponent', () => {
       expect(bottomHalf).toBeTruthy();
       expect(divider).toBeTruthy();
 
-      // Content verification: NO product name, YES barcode & price
-      expect(topHalf?.querySelector('.label-print-barcode-num')?.textContent).toContain('100001');
-      expect(topHalf?.querySelector('.label-print-price-val')?.textContent).toContain('850.00');
-      expect(topHalf?.querySelector('.label-print-name')).toBeNull();
+      // Content verification: store name, barcode number, product name, and selling price
+      expect(topHalf?.querySelector('.label-store-name')?.textContent).toContain('يونس');
+      expect(topHalf?.querySelector('.label-barcode-num')?.textContent).toContain('100001');
+      expect(topHalf?.querySelector('.label-price-val')?.textContent).toContain('850');
+      expect(topHalf?.querySelector('.label-product-name')?.textContent).toContain('عطر رويال عود فاخر 100مل');
 
-      expect(bottomHalf?.querySelector('.label-print-barcode-num')?.textContent).toContain('100001');
-      expect(bottomHalf?.querySelector('.label-print-price-val')?.textContent).toContain('850.00');
-      expect(bottomHalf?.querySelector('.label-print-name')).toBeNull();
+      expect(bottomHalf?.querySelector('.label-store-name')?.textContent).toContain('يونس');
+      expect(bottomHalf?.querySelector('.label-barcode-num')?.textContent).toContain('100001');
+      expect(bottomHalf?.querySelector('.label-price-val')?.textContent).toContain('850');
+      expect(bottomHalf?.querySelector('.label-product-name')?.textContent).toContain('عطر رويال عود فاخر 100مل');
 
       // Images identical
       const topImg = topHalf?.querySelector('img');
@@ -231,9 +236,10 @@ describe('BarcodeLabelPrintModalComponent', () => {
       expect(page.querySelector('.label-half')).toBeNull();
       expect(page.querySelector('.label-divider')).toBeNull();
 
-      expect(page.querySelector('.label-print-barcode-num')?.textContent).toContain('100001');
-      expect(page.querySelector('.label-print-price-val')?.textContent).toContain('850.00');
-      expect(page.querySelector('.label-print-name')).toBeNull();
+      expect(page.querySelector('.label-store-name')?.textContent).toContain('يونس');
+      expect(page.querySelector('.label-barcode-num')?.textContent).toContain('100001');
+      expect(page.querySelector('.label-price-val')?.textContent).toContain('850');
+      expect(page.querySelector('.label-product-name')?.textContent).toContain('عطر رويال عود فاخر 100مل');
       expect(page.querySelector('img')).toBeTruthy();
     });
   });
@@ -269,18 +275,19 @@ describe('BarcodeLabelPrintModalComponent', () => {
     expect(component.copies()).toBe(1);
   });
 
-  it('should invoke printBarcodeLabels on printManager and show toast when printLabels is called', (done) => {
+  it('should invoke printBarcodeLabels on printManager when printLabels is called', (done) => {
     component.labelData.set(mockLabel);
     component.copies.set(25);
     component.selectedRollSize = '38x25-double';
 
-    printManagerSpy.printBarcodeLabels.and.callFake(() => {
-      expect(toastServiceSpy.showSuccess).toHaveBeenCalledWith('تم إرسال أمر طباعة 25 ملصق حراري بنجاح');
+    printManagerSpy.printBarcodeLabels.and.callFake((_rollSize, onAfterPrint) => {
       expect(printManagerSpy.printBarcodeLabels).toHaveBeenCalledWith('38x25-double', jasmine.any(Function));
+      onAfterPrint?.();
+      expect(component.isPrinting()).toBeFalse();
       done();
     });
 
-    component.printLabels();
+    void component.printLabels();
   });
 
   it('should invoke printLabels when manualBrowserPrint is called', () => {

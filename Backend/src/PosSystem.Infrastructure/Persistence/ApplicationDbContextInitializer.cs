@@ -81,7 +81,7 @@ public class ApplicationDbContextInitializer
     {
         bool hasChanges = false;
 
-        // 1. Provision Shared System PIN in SystemAuthSettings if empty (supports legacy PIN login fallback without requiring external PIN environment variables)
+        // 1. Provision SystemAuthSettings singleton for auto-lock timeout if empty
         var adminPassword = _configuration["ADMIN_PASSWORD"];
         if (string.IsNullOrWhiteSpace(adminPassword) && !_environment.IsProduction())
         {
@@ -90,14 +90,10 @@ public class ApplicationDbContextInitializer
 
         if (!await _context.SystemAuthSettings.IgnoreQueryFilters().AnyAsync())
         {
-            var defaultPin = (!string.IsNullOrWhiteSpace(adminPassword) && System.Text.RegularExpressions.Regex.IsMatch(adminPassword.Trim(), "^[0-9]{6,8}$"))
-                ? adminPassword.Trim()
-                : "123456";
-
-            var authSetting = new SystemAuthSetting(_passwordHasher.HashPassword(defaultPin));
+            var authSetting = new SystemAuthSetting(autoLockTimeoutMinutes: 10);
             await _context.SystemAuthSettings.AddAsync(authSetting);
             hasChanges = true;
-            _logger.LogInformation("Shared System PIN authentication table initialized.");
+            _logger.LogInformation("System settings table initialized with default auto-lock timeout.");
         }
 
         // 2. Provision Initial Admin Account using ADMIN_PHONE_NUMBER and ADMIN_PASSWORD

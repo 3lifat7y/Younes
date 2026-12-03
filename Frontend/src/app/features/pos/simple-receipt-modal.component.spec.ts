@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PrintAgentService } from '../../core/services/print-agent.service';
 
 describe('SimpleReceiptModalComponent (Native Browser Printing)', () => {
   let component: SimpleReceiptModalComponent;
@@ -32,7 +33,14 @@ describe('SimpleReceiptModalComponent (Native Browser Printing)', () => {
     await TestBed.configureTestingModule({
       imports: [SimpleReceiptModalComponent],
       providers: [
-        { provide: PrintManagerService, useValue: mockPrintManager }
+        { provide: PrintManagerService, useValue: mockPrintManager },
+        {
+          provide: PrintAgentService,
+          useValue: {
+            isAvailable: () => false,
+            checkHealth: jasmine.createSpy('checkHealth').and.resolveTo(false)
+          }
+        }
       ]
     }).compileComponents();
 
@@ -51,8 +59,8 @@ describe('SimpleReceiptModalComponent (Native Browser Printing)', () => {
     expect(component.receipt()?.totalAmount).toBe(2150);
   });
 
-  it('should trigger native browser print via PrintManagerService on printReceipt()', () => {
-    component.printReceipt();
+  it('should trigger native browser print via PrintManagerService on printReceipt()', async () => {
+    await component.printReceipt();
     expect(mockPrintManager.printThermalReceipt).toHaveBeenCalledWith('thermal-receipt-isolated-container');
   });
 

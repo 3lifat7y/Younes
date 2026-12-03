@@ -29,7 +29,7 @@ public class SystemAuthSettingTests
     [InlineData(180)]
     public void SetAutoLockTimeoutMinutes_WithValidRange_ShouldUpdateTimeout(int minutes)
     {
-        var auth = new SystemAuthSetting("valid_hash");
+        var auth = new SystemAuthSetting(autoLockTimeoutMinutes: 10);
         auth.AutoLockTimeoutMinutes.Should().Be(10); // default
 
         auth.SetAutoLockTimeoutMinutes(minutes);
@@ -42,7 +42,7 @@ public class SystemAuthSettingTests
     [InlineData(181)]
     public void SetAutoLockTimeoutMinutes_WithOutOfRange_ShouldThrowException(int minutes)
     {
-        var auth = new SystemAuthSetting("valid_hash");
+        var auth = new SystemAuthSetting(autoLockTimeoutMinutes: 10);
         var act = () => auth.SetAutoLockTimeoutMinutes(minutes);
 
         act.Should().Throw<BusinessRuleValidationException>()

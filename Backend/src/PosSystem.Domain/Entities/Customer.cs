@@ -13,6 +13,7 @@ public class Customer : AuditableEntity<int>, IAggregateRoot
     public string Name { get; private set; } = string.Empty;
     public string PhoneNumber { get; private set; } = string.Empty;
     public decimal OutstandingBalance { get; private set; } = 0m;
+    public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
 
     // Navigation properties
     public virtual ICollection<CustomerBalanceAdjustment> BalanceAdjustments { get; private set; } = new List<CustomerBalanceAdjustment>();

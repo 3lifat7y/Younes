@@ -64,6 +64,9 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
         builder.Property(s => s.CompletedByUserId)
             .IsRequired(false);
 
+        builder.Property(s => s.RowVersion)
+            .IsRowVersion();
+
         builder.Property(s => s.CreatedAtUtc)
             .IsRequired()
             .HasDefaultValueSql("GETUTCDATE()");

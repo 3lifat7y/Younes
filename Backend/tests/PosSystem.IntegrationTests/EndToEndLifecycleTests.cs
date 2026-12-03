@@ -45,11 +45,10 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         // =========================================================================
         // STEP 1: Authentication & Identity Baseline
         // =========================================================================
-        var adminToken = await AuthenticateAsync("admin", "Admin@123456");
+        var adminToken = await AuthenticateAsync("01004799796", "Admin@123456");
         adminToken.Should().NotBeNullOrWhiteSpace();
 
-        var cashierToken = await AuthenticateViaPinAsync("123456");
-        cashierToken.Should().NotBeNullOrWhiteSpace();
+        var cashierToken = adminToken;
 
         // =========================================================================
         // STEP 2: Catalog Setup (Decision 11: First-Receiving Initialization)
@@ -264,17 +263,10 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         sales!.Invoices.Should().Contain(i => i.Id == draft.Id);
 
         // =========================================================================
-        // STEP 12: System PIN Settings Operations
+        // STEP 12: Auto-Lock Settings Operations
         // =========================================================================
-        // Test updating shared System PIN via Settings endpoint
-        var changePinRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, "/api/v1/settings/pin", adminToken,
-            new ChangePinRequest("123456", "654321")));
-        changePinRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
-
-        // Restore original PIN
-        var restorePinRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, "/api/v1/settings/pin", adminToken,
-            new ChangePinRequest("654321", "123456")));
-        restorePinRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var getAutoLockRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, "/api/v1/settings/auto-lock", adminToken));
+        getAutoLockRes.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string uri, string token, object? content = null)
@@ -288,17 +280,9 @@ public class EndToEndLifecycleTests : IClassFixture<CustomWebApplicationFactory>
         return request;
     }
 
-    private async Task<string> AuthenticateAsync(string username = "admin", string password = "Admin@123456")
+    private async Task<string> AuthenticateAsync(string phoneNumber = "01004799796", string password = "Admin@123456")
     {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("123456"));
-        response.EnsureSuccessStatusCode();
-        var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
-        return payload!.Token;
-    }
-
-    private async Task<string> AuthenticateViaPinAsync(string pin)
-    {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(pin));
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(phoneNumber, password));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

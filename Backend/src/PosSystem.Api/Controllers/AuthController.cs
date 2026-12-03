@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using PosSystem.Application.Features.Auth.Commands.ChangePassword;
 using PosSystem.Application.Features.Auth.Commands.Login;
-using PosSystem.Application.Features.Auth.Commands.PinLogin;
 using PosSystem.Application.Features.Auth.Commands.UpdatePersonalProfile;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Auth.Queries.GetCurrentUser;
@@ -11,14 +10,13 @@ using PosSystem.Application.Features.Auth.Queries.GetCurrentUser;
 namespace PosSystem.Api.Controllers;
 
 /// <summary>
-/// Authoritative authentication endpoints supporting individual mobile phone & password credentials
-/// as well as legacy shared PIN authentication.
+/// Authoritative authentication endpoints supporting individual mobile phone & password credentials.
 /// </summary>
 [EnableRateLimiting("AuthRateLimit")]
 public class AuthController : ApiControllerBase
 {
     /// <summary>
-    /// Authenticate using mobile phone number and password (or legacy PIN) and issue a signed JWT token with assigned section claims.
+    /// Authenticate using mobile phone number and password and issue a signed JWT token with assigned section claims.
     /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]
@@ -30,13 +28,6 @@ public class AuthController : ApiControllerBase
         if (!string.IsNullOrWhiteSpace(request.PhoneNumber) && !string.IsNullOrWhiteSpace(request.Password))
         {
             var result = await Mediator.Send(new LoginCommand(request.PhoneNumber, request.Password));
-            return Ok(result);
-        }
-
-        var pin = request.Pin ?? (string.IsNullOrWhiteSpace(request.Password) ? request.PhoneNumber : null);
-        if (!string.IsNullOrWhiteSpace(pin))
-        {
-            var result = await Mediator.Send(new PinLoginCommand(pin));
             return Ok(result);
         }
 
@@ -91,20 +82,14 @@ public class AuthController : ApiControllerBase
 }
 
 /// <summary>
-/// Login request accepting either phone number & password or legacy PIN.
+/// Login request accepting phone number and password.
 /// </summary>
 public record LoginRequest
 {
     public string? PhoneNumber { get; init; }
     public string? Password { get; init; }
-    public string? Pin { get; init; }
 
     public LoginRequest() { }
-
-    public LoginRequest(string pin)
-    {
-        Pin = pin;
-    }
 
     public LoginRequest(string phoneNumber, string password)
     {

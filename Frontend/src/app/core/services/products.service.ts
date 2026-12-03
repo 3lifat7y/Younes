@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Observable, tap, catchError, throwError, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { BarcodeLookupDto } from '../models/pos.models';
@@ -11,7 +11,8 @@ import {
   BarcodeLabelDto,
   GenerateBarcodeRequest,
   ProductStockDto,
-  RegisterManualBarcodeRequest
+  RegisterManualBarcodeRequest,
+  ImportProductsResultDto
 } from '../models/product.models';
 
 /**
@@ -160,5 +161,24 @@ export class ProductsService {
    */
   lookupBarcode(barcodeNumber: string): Observable<BarcodeLookupDto> {
     return this.http.get<BarcodeLookupDto>(`${this.barcodesEndpoint}/lookup/${barcodeNumber.trim()}`);
+  }
+
+  /**
+   * Export all active products with full details as an Excel (.xlsx) workbook
+   */
+  exportProducts(): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${this.endpoint}/export`, {
+      observe: 'response',
+      responseType: 'blob'
+    });
+  }
+
+  /**
+   * Import catalog products from an uploaded Excel (.xlsx) workbook
+   */
+  importProducts(file: File): Observable<ImportProductsResultDto> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<ImportProductsResultDto>(`${this.endpoint}/import`, formData);
   }
 }

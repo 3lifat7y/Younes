@@ -54,18 +54,56 @@ import { CameraBarcodeScannerModalComponent } from '../../shared/components/came
           </p>
         </div>
 
-        <app-button
-          variant="primary"
-          size="md"
-          routerLink="/products/create"
-        >
-          <div class="flex items-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            <span class="font-bold">إضافة منتج جديد</span>
-          </div>
-        </app-button>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input
+            #excelFileInput
+            type="file"
+            accept=".xlsx"
+            class="hidden"
+            (change)="onImportFileSelected($event)"
+          />
+
+          <app-button
+            variant="secondary"
+            size="md"
+            [loading]="isImporting()"
+            (btnClick)="excelFileInput.click()"
+          >
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-[#4ADE80]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span class="font-bold">استيراد Excel</span>
+            </div>
+          </app-button>
+
+          <app-button
+            variant="secondary"
+            size="md"
+            [loading]="isExporting()"
+            (btnClick)="exportProductsToExcel()"
+          >
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-[#F2BE45]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span class="font-bold">تصدير Excel</span>
+            </div>
+          </app-button>
+
+          <app-button
+            variant="primary"
+            size="md"
+            routerLink="/products/create"
+          >
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              <span class="font-bold">إضافة منتج جديد</span>
+            </div>
+          </app-button>
+        </div>
       </div>
 
       <!-- Search & Multi-Criteria Filter Bar -->
@@ -457,6 +495,8 @@ export class ProductsListComponent implements OnInit, OnDestroy {
   readonly isDeleting = signal<boolean>(false);
 
   readonly isCameraScannerOpen = signal<boolean>(false);
+  readonly isExporting = signal<boolean>(false);
+  readonly isImporting = signal<boolean>(false);
 
   private searchDebounceTimer: number | null = null;
 
@@ -577,6 +617,79 @@ export class ProductsListComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.isDeleting.set(false);
         const detail = err.parsedError?.detail || 'تعذر حذف المنتج، يرجى المحاولة لاحقاً';
+        this.toast.showError(detail);
+      }
+    });
+  }
+
+  exportProductsToExcel(): void {
+    if (this.isExporting()) return;
+
+    this.isExporting.set(true);
+    this.productsService.exportProducts().subscribe({
+      next: (response) => {
+        this.isExporting.set(false);
+        const blob = response.body;
+        if (!blob) {
+          this.toast.showError('تعذر إنشاء ملف الإكسيل، يرجى المحاولة لاحقاً');
+          return;
+        }
+
+        const disposition = response.headers.get('Content-Disposition') || '';
+        const match = /filename\*?=(?:UTF-8'')?["']?([^"';\n]+)["']?/i.exec(disposition);
+        const fallbackName = `products-${new Date().toISOString().slice(0, 10)}.xlsx`;
+        const fileName = match?.[1] ? decodeURIComponent(match[1].trim()) : fallbackName;
+
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+
+        this.toast.showSuccess('تم تحميل ملف المنتجات بصيغة Excel بنجاح');
+      },
+      error: (err) => {
+        this.isExporting.set(false);
+        const detail = err.parsedError?.detail || 'تعذر تصدير المنتجات إلى ملف Excel، يرجى المحاولة لاحقاً';
+        this.toast.showError(detail);
+      }
+    });
+  }
+
+  onImportFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.isImporting()) return;
+
+    this.isImporting.set(true);
+    this.productsService.importProducts(file).subscribe({
+      next: (res) => {
+        this.isImporting.set(false);
+        this.loadProducts();
+
+        if (res.importedCount > 0) {
+          const skipMsg = res.skippedCount > 0 ? ` (تم تخطي ${res.skippedCount} موجود مسبقاً)` : '';
+          this.toast.showSuccess(`تم استيراد ${res.importedCount} منتج بنجاح${skipMsg}`);
+        } else if (res.skippedCount > 0 && res.failedCount === 0) {
+          this.toast.showWarning(`جميع المنتجات في الملف (${res.skippedCount}) موجودة مسبقاً ولم يتم إضافة منتجات جديدة`);
+        } else {
+          this.toast.showWarning('لم يتم استيراد أي منتجات من الملف');
+        }
+
+        if (res.warnings?.length > 0) {
+          this.toast.showWarning(`تنبيه (${res.warnings.length}): ${res.warnings[0]}`);
+        }
+        if (res.errors?.length > 0) {
+          this.toast.showError(`أخطاء (${res.errors.length}): ${res.errors[0]}`);
+        }
+      },
+      error: (err) => {
+        this.isImporting.set(false);
+        const detail = err.parsedError?.detail || 'تعذر استيراد ملف Excel، يرجى التحقق من صحة الملف والمحاولة مجدداً';
         this.toast.showError(detail);
       }
     });

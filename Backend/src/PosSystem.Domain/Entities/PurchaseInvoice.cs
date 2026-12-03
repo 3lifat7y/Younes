@@ -20,6 +20,7 @@ public class PurchaseInvoice : AuditableEntity<int>, IAggregateRoot
     public DateTime? CancelledAtUtc { get; private set; }
     public int? CancelledByUserId { get; private set; }
     public string? CancellationReason { get; private set; }
+    public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
 
     // Navigation properties
     public virtual Supplier? Supplier { get; private set; }

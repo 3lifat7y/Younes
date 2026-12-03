@@ -6,8 +6,10 @@ using PosSystem.Application.Features.Barcodes.DTOs;
 using PosSystem.Application.Features.Barcodes.Queries.GetProductBarcodeLabel;
 using PosSystem.Application.Features.Products.Commands.CreateProduct;
 using PosSystem.Application.Features.Products.Commands.DeleteProduct;
+using PosSystem.Application.Features.Products.Commands.ImportProducts;
 using PosSystem.Application.Features.Products.Commands.UpdateProduct;
 using PosSystem.Application.Features.Products.DTOs;
+using PosSystem.Application.Features.Products.Queries.ExportProducts;
 using PosSystem.Application.Features.Products.Queries.GetProductById;
 using PosSystem.Application.Features.Products.Queries.GetProducts;
 
@@ -31,6 +33,53 @@ public class ProductsController : ApiControllerBase
         [FromQuery] int? supplierId)
     {
         var result = await Mediator.Send(new GetProductsQuery(searchTerm, categoryId, supplierId));
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Export all active catalog products with complete details and stock levels as an Excel (.xlsx) workbook.
+    /// </summary>
+    [HttpGet("export")]
+    [Authorize(Policy = "Section.Products")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExportProducts()
+    {
+        var result = await Mediator.Send(new ExportProductsQuery());
+        return File(result.Content, result.ContentType, result.FileName);
+    }
+
+    /// <summary>
+    /// Import catalog products from an uploaded Excel (.xlsx) workbook.
+    /// </summary>
+    [HttpPost("import")]
+    [Authorize(Policy = "Section.Products")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    [ProducesResponseType(typeof(ImportProductsResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ImportProductsResultDto>> ImportProducts(IFormFile? file)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Bad Request",
+                Detail = "يرجى اختيار ملف Excel (.xlsx) صالح للاستيراد.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+
+        if (!Path.GetExtension(file.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Bad Request",
+                Detail = "صيغة الملف غير مدعومة. يرجى رفع ملف بصيغة .xlsx فقط.",
+                Status = StatusCodes.Status400BadRequest
+            });
+        }
+
+        await using var stream = file.OpenReadStream();
+        var result = await Mediator.Send(new ImportProductsCommand(stream, file.FileName));
         return Ok(result);
     }
 

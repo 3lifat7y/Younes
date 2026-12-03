@@ -52,17 +52,6 @@ describe('SettingsService', () => {
     expect(service.isLoading()).toBeFalse();
   });
 
-  describe('changePin', () => {
-    it('should send PUT request to /api/v1/settings/pin with payload', () => {
-      service.changePin('123456', '654321').subscribe();
-
-      const req = httpMock.expectOne(`${environment.apiBaseUrl}/settings/pin`);
-      expect(req.request.method).toBe('PUT');
-      expect(req.request.body).toEqual({ currentPin: '123456', newPin: '654321' });
-      req.flush(null);
-    });
-  });
-
   describe('getAutoLockSetting', () => {
     it('should send GET request to /api/v1/settings/auto-lock', () => {
       service.getAutoLockSetting().subscribe((res) => {

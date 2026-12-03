@@ -24,6 +24,8 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 import { SessionRestorationService } from '../../core/services/session-restoration.service';
 import { PwaService } from '../../core/services/pwa.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
+import { PrintAgentService } from '../../core/services/print-agent.service';
 import {
   CartLineItem,
   PaymentInput,
@@ -911,6 +913,8 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   readonly pwaService = inject(PwaService);
   private readonly printManager = inject(PrintManagerService);
+  private readonly printingConfig = inject(PrintingConfigurationService);
+  private readonly printAgent = inject(PrintAgentService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly productStockCache = new Map<number, number>();
@@ -1786,10 +1790,38 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     });
   }
 
-  triggerDirectThermalPrint(): void {
+  async triggerDirectThermalPrint(): Promise<void> {
     if (this.isPrintingReceipt()) {
       return;
     }
+
+    const receiptData = this.completedReceipt();
+    const cfg = this.printingConfig.settings();
+    if (receiptData && cfg.useDirectPrintAgent) {
+      this.isPrintingReceipt.set(true);
+      const agentAlive = this.printAgent.isAvailable() || (await this.printAgent.checkHealth(1200));
+      if (agentAlive) {
+        const res = await this.printAgent.printReceipt(
+          cfg.receiptPrinterName,
+          cfg.receiptCopies || 1,
+          receiptData
+        );
+        if (res?.success) {
+          this.isPrintingReceipt.set(false);
+          this.focusScannerInput();
+          this.toastService.showSuccess(res.messageAr);
+          return;
+        }
+        if (res && !res.success && res.errorCode !== 'PRINTER_NOT_CONFIGURED') {
+          this.isPrintingReceipt.set(false);
+          this.focusScannerInput();
+          this.toastService.showError(res.messageAr);
+          return;
+        }
+      }
+      this.isPrintingReceipt.set(false);
+    }
+
     this.isPrintingReceipt.set(true);
     this.cdr.detectChanges();
 

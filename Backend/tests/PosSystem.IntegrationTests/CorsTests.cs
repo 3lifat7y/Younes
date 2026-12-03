@@ -36,7 +36,7 @@ public class CorsTests : IClassFixture<CorsTestWebApplicationFactory>
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/login")
         {
-            Content = System.Net.Http.Json.JsonContent.Create(new { pin = "123456" })
+            Content = System.Net.Http.Json.JsonContent.Create(new { phoneNumber = "01004799796", password = "Admin@123456" })
         };
         request.Headers.Add("Origin", "http://localhost:4200");
 
@@ -58,7 +58,6 @@ public class CorsTestWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("DatabaseName", _databaseName);
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
         builder.UseSetting("Cors:AllowedOrigins:1", "https://localhost:4200");
-        builder.UseSetting("Security:SystemPin", "123456");
         builder.UseEnvironment("Testing");
     }
 }

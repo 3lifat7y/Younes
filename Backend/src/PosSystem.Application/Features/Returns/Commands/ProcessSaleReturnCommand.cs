@@ -143,6 +143,7 @@ public class ProcessSaleReturnCommandHandler : IRequestHandler<ProcessSaleReturn
                 request.RefundPaymentMethod,
                 request.Reason);
 
+            var stockIncrements = new List<StockDeductionItem>();
             foreach (var req in requestedAggregated)
             {
                 var originalItem = invoiceItemsMap[req.SalesInvoiceItemId];
@@ -153,9 +154,11 @@ public class ProcessSaleReturnCommandHandler : IRequestHandler<ProcessSaleReturn
                     req.QuantityReturned,
                     originalItem.SellingPricePerUnit);
 
-                // Increment stock atomically
-                await _inventoryService.InitializeOrIncrementStockAsync(originalItem.ProductId, req.QuantityReturned, cancellationToken);
+                stockIncrements.Add(new StockDeductionItem(originalItem.ProductId, req.QuantityReturned));
             }
+
+            // Increment stock atomically in a single batch
+            await _inventoryService.IncrementStockAtomicAsync(stockIncrements, cancellationToken);
 
             var totalReturnValue = returnEntity.TotalRefundAmount;
             decimal balanceReduction = 0m;

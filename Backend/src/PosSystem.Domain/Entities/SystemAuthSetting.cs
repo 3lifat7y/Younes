@@ -4,23 +4,32 @@ using PosSystem.Domain.Exceptions;
 namespace PosSystem.Domain.Entities;
 
 /// <summary>
-/// Singleton system-level authentication configuration storing the shared POS PIN hash.
+/// Singleton system-level configuration storing operational security settings such as auto-lock timeout.
 /// </summary>
 public class SystemAuthSetting : AuditableEntity<int>, IAggregateRoot
 {
     public const int SingletonId = 1;
 
-    public string PinHash { get; private set; } = string.Empty;
+    public string? PinHash { get; private set; }
     public DateTime? PinLastChangedAtUtc { get; private set; }
     public int AutoLockTimeoutMinutes { get; private set; } = 10;
 
     // EF Core parameterless constructor
     protected SystemAuthSetting() { }
 
-    public SystemAuthSetting(string pinHash, DateTime? pinLastChangedAtUtc = null, int autoLockTimeoutMinutes = 10)
+    public SystemAuthSetting(int autoLockTimeoutMinutes = 10)
     {
         Id = SingletonId;
-        SetPinHash(pinHash, pinLastChangedAtUtc);
+        SetAutoLockTimeoutMinutes(autoLockTimeoutMinutes);
+    }
+
+    public SystemAuthSetting(string? pinHash, DateTime? pinLastChangedAtUtc = null, int autoLockTimeoutMinutes = 10)
+    {
+        Id = SingletonId;
+        if (!string.IsNullOrWhiteSpace(pinHash))
+        {
+            SetPinHash(pinHash, pinLastChangedAtUtc);
+        }
         SetAutoLockTimeoutMinutes(autoLockTimeoutMinutes);
     }
 

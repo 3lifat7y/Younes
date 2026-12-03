@@ -28,32 +28,48 @@ public class GetDailySummaryQueryHandler : IRequestHandler<GetDailySummaryQuery,
         var utcStart = TimeZoneInfo.ConvertTimeToUtc(cairoStartOfDay, cairoZone);
         var utcEnd = TimeZoneInfo.ConvertTimeToUtc(cairoEndOfDay, cairoZone);
 
-        // Invoices completed today
-        var completedInvoices = await _context.SalesInvoices
+        // Invoices completed today (aggregated in SQL to avoid loading full rows into memory)
+        var invoiceStats = await _context.SalesInvoices
             .AsNoTracking()
             .Where(i => i.Status == SalesInvoiceStatus.Completed &&
+                        !i.IsDeleted &&
                         i.InvoiceDate >= utcStart &&
                         i.InvoiceDate < utcEnd)
-            .ToListAsync(cancellationToken);
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                TotalSales = g.Sum(i => i.TotalAmount),
+                TotalPaid = g.Sum(i => i.PaidAmount),
+                TotalRemaining = g.Sum(i => i.RemainingAmount),
+                InvoiceCount = g.Count()
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        // Payments collected today (including initial and subsequent payments)
-        var todayPayments = await _context.SalePayments
+        // Payments collected today aggregated by method in SQL
+        var paymentStats = await _context.SalePayments
             .AsNoTracking()
-            .Where(p => p.PaymentDateTimeUtc >= utcStart && p.PaymentDateTimeUtc < utcEnd)
+            .Where(p => p.PaymentDateTimeUtc >= utcStart &&
+                        p.PaymentDateTimeUtc < utcEnd &&
+                        !p.SalesInvoice!.IsDeleted &&
+                        p.SalesInvoice.Status == SalesInvoiceStatus.Completed)
+            .GroupBy(p => p.PaymentMethod)
+            .Select(g => new
+            {
+                PaymentMethod = g.Key,
+                Total = g.Sum(p => p.Amount)
+            })
             .ToListAsync(cancellationToken);
 
-        var totalSales = completedInvoices.Sum(i => i.TotalAmount);
-        var totalPaid = completedInvoices.Sum(i => i.PaidAmount);
-        var totalRemaining = completedInvoices.Sum(i => i.RemainingAmount);
-        var invoiceCount = completedInvoices.Count;
+        var totalSales = invoiceStats?.TotalSales ?? 0m;
+        var totalPaid = invoiceStats?.TotalPaid ?? 0m;
+        var totalRemaining = invoiceStats?.TotalRemaining ?? 0m;
+        var invoiceCount = invoiceStats?.InvoiceCount ?? 0;
 
-        var cashTotal = todayPayments
-            .Where(p => p.PaymentMethod == PaymentMethod.Cash)
-            .Sum(p => p.Amount);
+        var cashTotal = paymentStats
+            .FirstOrDefault(p => p.PaymentMethod == PaymentMethod.Cash)?.Total ?? 0m;
 
-        var walletTotal = todayPayments
-            .Where(p => p.PaymentMethod == PaymentMethod.ElectronicWallet)
-            .Sum(p => p.Amount);
+        var walletTotal = paymentStats
+            .FirstOrDefault(p => p.PaymentMethod == PaymentMethod.ElectronicWallet)?.Total ?? 0m;
 
         return new DailySalesSummaryDto(
             cairoStartOfDay.ToString("yyyy-MM-dd"),

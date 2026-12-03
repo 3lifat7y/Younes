@@ -20,9 +20,9 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
-    public async Task Login_WithValidSharedPin_ShouldReturn_200Ok_TokenAndAdminRole()
+    public async Task Login_WithValidAdminCredentials_ShouldReturn_200Ok_TokenAndAdminRole()
     {
-        var request = new LoginRequest("123456");
+        var request = new LoginRequest("01004799796", "Admin@123456");
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
 
@@ -30,39 +30,32 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         payload.Should().NotBeNull();
         payload!.Token.Should().NotBeNullOrWhiteSpace();
-        payload.Username.Should().Be("System");
         payload.Role.Should().Be(Roles.Admin);
         payload.ExpiresAtUtc.Should().BeAfter(DateTime.UtcNow);
     }
 
     [Fact]
-    public async Task Login_WithInvalidPin_ShouldReturn_401Unauthorized()
+    public async Task Login_WithInvalidPassword_ShouldReturn_401Unauthorized()
     {
-        var request = new LoginRequest("999999");
+        var request = new LoginRequest("01004799796", "WrongPassword123");
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    [Theory]
-    [InlineData("12345")]       // 5 digits (too short)
-    [InlineData("123456789")]   // 9 digits (too long)
-    [InlineData("abcdef")]      // non-numeric
-    [InlineData("123 456")]     // spaces
-    public async Task Login_WithMalformedPin_ShouldReturn_400BadRequest(string malformedPin)
+    [Fact]
+    public async Task Login_WithPinOnlyPayload_ShouldReturn_400BadRequest()
     {
-        var request = new LoginRequest(malformedPin);
-
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new { pin = "123456" });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
-    public async Task Login_WithEmptyPin_ShouldReturn_400BadRequest()
+    public async Task Login_WithEmptyCredentials_ShouldReturn_400BadRequest()
     {
-        var request = new LoginRequest("");
+        var request = new LoginRequest("", "");
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", request);
 
@@ -80,7 +73,7 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task GetCurrentUser_WithValidToken_ShouldReturn_UserProfileWithAdminRole()
     {
-        var token = await AuthenticateWithPinAsync("123456");
+        var token = await AuthenticateAdminAsync();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/me");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -96,7 +89,7 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
     [Fact]
     public async Task ObsoleteUsernamePasswordEndpoints_ShouldReturn_404NotFound()
     {
-        var token = await AuthenticateWithPinAsync("123456");
+        var token = await AuthenticateAdminAsync();
 
         // Obsolete change-username endpoint
         using var userReq = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/change-username");
@@ -133,6 +126,7 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
         pathMap.ContainsKey("/api/v1/auth/change-username").Should().BeFalse();
         pathMap.ContainsKey("/api/v1/auth/cashier-pin").Should().BeFalse();
         pathMap.ContainsKey("/api/v1/settings/cashier-pin").Should().BeFalse();
+        pathMap.ContainsKey("/api/v1/settings/pin").Should().BeFalse();
 
         // 2. Verify Login request schema exists
         var components = root.GetProperty("components");
@@ -140,9 +134,9 @@ public class AuthEndpointTests : IClassFixture<CustomWebApplicationFactory>
         schemas.TryGetProperty("LoginRequest", out _).Should().BeTrue();
     }
 
-    private async Task<string> AuthenticateWithPinAsync(string pin)
+    private async Task<string> AuthenticateAdminAsync()
     {
-        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(pin));
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("01004799796", "Admin@123456"));
         response.EnsureSuccessStatusCode();
         var payload = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         return payload!.Token;

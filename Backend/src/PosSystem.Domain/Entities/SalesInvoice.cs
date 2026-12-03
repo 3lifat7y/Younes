@@ -22,6 +22,7 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
     public string PaymentStatus { get; private set; } = SalesInvoicePaymentStatus.Unpaid;
     public DateTime? CompletedAtUtc { get; private set; }
     public int? CompletedByUserId { get; private set; }
+    public byte[] RowVersion { get; private set; } = Array.Empty<byte>();
 
     // Navigation properties
     public virtual Customer? Customer { get; private set; }

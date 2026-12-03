@@ -36,9 +36,9 @@ public class SqlServerTestFixture : IAsyncLifetime
         // 1. Run migrations against dedicated isolated SQL Server database
         await context.Database.MigrateAsync();
 
-        // 2. Seed baseline user and shared PIN
+        // 2. Seed baseline user and system settings
         var admin = new AppUser("admin_sql", _passwordHasher.HashPassword("Admin@123456"), Roles.Admin);
-        var authSetting = new SystemAuthSetting(_passwordHasher.HashPassword("123456"));
+        var authSetting = new SystemAuthSetting(autoLockTimeoutMinutes: 10);
 
         context.AppUsers.Add(admin);
         context.SystemAuthSettings.Add(authSetting);

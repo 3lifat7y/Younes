@@ -5,11 +5,6 @@
  * Invariants: DEC-13 (Single Shared System PIN), DEC-12 (Cairo local timezone).
  */
 
-export interface ChangePinRequest {
-  currentPin: string;
-  newPin: string;
-}
-
 export interface UserProfileDto {
   id: number;
   username: string;

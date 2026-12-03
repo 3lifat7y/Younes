@@ -70,6 +70,15 @@ export interface ProductStockDto {
   lastUpdatedUtc: string;
 }
 
+export interface ImportProductsResultDto {
+  totalRows: number;
+  importedCount: number;
+  skippedCount: number;
+  failedCount: number;
+  warnings: string[];
+  errors: string[];
+}
+
 /**
  * Normalizes barcode image source string to a valid Data URI without duplicate prefixes.
  * Handles both raw Base64 and pre-formatted data URIs seamlessly.

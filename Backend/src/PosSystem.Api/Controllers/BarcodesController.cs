@@ -8,13 +8,14 @@ namespace PosSystem.Api.Controllers;
 /// <summary>
 /// Barcode scanner lookup operations for Purchases and POS modules.
 /// </summary>
-[Authorize(Policy = "Section.Products")]
+[Authorize]
 public class BarcodesController : ApiControllerBase
 {
     /// <summary>
     /// Lookup product details by scanned barcode number.
     /// </summary>
     [HttpGet("lookup/{barcodeNumber}")]
+    [Authorize(Policy = "Lookup.Barcodes")]
     [ProducesResponseType(typeof(BarcodeLookupDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

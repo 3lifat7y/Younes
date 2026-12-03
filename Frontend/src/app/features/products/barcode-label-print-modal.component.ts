@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { ProductsService } from '../../core/services/products.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
+import { PrintAgentService } from '../../core/services/print-agent.service';
 import { BarcodeLabelDto, formatBarcodeImageSrc } from '../../core/models/product.models';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
@@ -57,28 +59,23 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                 style="width: 256px; height: 168px; min-height: 168px; padding: 0;"
               >
                 <!-- Top Half (38mm x 12.5mm) -->
-                <div class="label-preview-half flex-1 flex flex-col items-center justify-center p-1 text-center overflow-hidden">
-                  <!-- 1. Barcode Image (Dominant Element) -->
-                  <div class="my-0.5 w-full flex items-center justify-center overflow-hidden">
+                <div class="label-preview-half flex-1 flex flex-col justify-between px-2 py-1 overflow-hidden">
+                  <div class="w-full px-3 flex items-center justify-between gap-1 text-[7.5px] font-bold text-black leading-none">
+                    <span class="truncate">يونس للعطور ومستحضرات التجميل</span>
+                    <span class="font-mono shrink-0 text-[8.5px]">{{ labelData()?.barcodeNumber }}</span>
+                  </div>
+                  <div class="my-0.5 w-full flex-1 flex items-center justify-center overflow-hidden">
                     @if (labelData()?.barcodeImageBase64) {
                       <img
                         [src]="formatBarcodeSrc(labelData()?.barcodeImageBase64)"
                         alt="Barcode"
-                        class="h-10 max-w-[95%] object-contain filter contrast-125"
+                        class="h-10 w-full object-fill filter contrast-150"
                       />
                     }
                   </div>
-
-                  <!-- 2. Sequential Barcode Number -->
-                  <div class="text-[9px] font-mono font-bold tracking-wider text-black leading-none mt-0.5">
-                    {{ labelData()?.barcodeNumber }}
-                  </div>
-
-                  <!-- 3. Selling Price strictly per DEC-01 -->
-                  <div class="mt-0.5 w-full flex items-center justify-center gap-1 font-bold text-[9px] text-black leading-none">
-                    <span>السعر:</span>
-                    <span class="text-[10px] font-extrabold">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                    <span>ج.م</span>
+                  <div class="w-full px-3 flex items-center justify-between gap-1 text-[9.5px] font-bold text-black leading-none">
+                    <span class="truncate text-right">{{ labelData()?.productName }}</span>
+                    <span class="shrink-0 font-extrabold">{{ labelData()?.sellingPrice | number: '1.0-2' }} ج.م</span>
                   </div>
                 </div>
 
@@ -86,96 +83,81 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                 <div class="w-[90%] border-b border-dashed border-gray-400 mx-auto"></div>
 
                 <!-- Bottom Half (38mm x 12.5mm) - Identical Duplicate -->
-                <div class="label-preview-half flex-1 flex flex-col items-center justify-center p-1 text-center overflow-hidden">
-                  <!-- 1. Barcode Image (Dominant Element) -->
-                  <div class="my-0.5 w-full flex items-center justify-center overflow-hidden">
+                <div class="label-preview-half flex-1 flex flex-col justify-between px-2 py-1 overflow-hidden">
+                  <div class="w-full px-3 flex items-center justify-between gap-1 text-[7.5px] font-bold text-black leading-none">
+                    <span class="truncate">يونس للعطور ومستحضرات التجميل</span>
+                    <span class="font-mono shrink-0 text-[8.5px]">{{ labelData()?.barcodeNumber }}</span>
+                  </div>
+                  <div class="my-0.5 w-full flex-1 flex items-center justify-center overflow-hidden">
                     @if (labelData()?.barcodeImageBase64) {
                       <img
                         [src]="formatBarcodeSrc(labelData()?.barcodeImageBase64)"
                         alt="Barcode"
-                        class="h-10 max-w-[95%] object-contain filter contrast-125"
+                        class="h-10 w-full object-fill filter contrast-150"
                       />
                     }
                   </div>
-
-                  <!-- 2. Sequential Barcode Number -->
-                  <div class="text-[9px] font-mono font-bold tracking-wider text-black leading-none mt-0.5">
-                    {{ labelData()?.barcodeNumber }}
-                  </div>
-
-                  <!-- 3. Selling Price strictly per DEC-01 -->
-                  <div class="mt-0.5 w-full flex items-center justify-center gap-1 font-bold text-[9px] text-black leading-none">
-                    <span>السعر:</span>
-                    <span class="text-[10px] font-extrabold">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                    <span>ج.م</span>
+                  <div class="w-full px-3 flex items-center justify-between gap-1 text-[9.5px] font-bold text-black leading-none">
+                    <span class="truncate text-right">{{ labelData()?.productName }}</span>
+                    <span class="shrink-0 font-extrabold">{{ labelData()?.sellingPrice | number: '1.0-2' }} ج.م</span>
                   </div>
                 </div>
               </div>
             } @else if (isSingleLayout()) {
-              <!-- Single 38x25mm Label Mockup (Maximum Barcode Readability) -->
+              <!-- Single 38x25mm Label Mockup -->
               <div
                 id="thermal-label-preview"
-                class="w-64 bg-white text-black rounded-lg shadow-xl border border-gray-300 overflow-hidden text-center flex flex-col items-center justify-center p-2 transition-all"
+                class="w-64 bg-white text-black rounded-lg shadow-xl border border-gray-300 overflow-hidden flex flex-col justify-between p-2 transition-all"
                 style="width: 256px; height: 168px; min-height: 168px;"
               >
-                <!-- 1. Large Barcode Image -->
-                <div class="w-full flex items-center justify-center overflow-hidden my-1">
+                <div class="w-full px-3 flex items-center justify-between gap-1 text-[9.5px] font-bold text-black leading-none">
+                  <span class="truncate">يونس للعطور ومستحضرات التجميل</span>
+                  <span class="font-mono shrink-0 text-[11px]">{{ labelData()?.barcodeNumber }}</span>
+                </div>
+                <div class="w-full flex-1 flex items-center justify-center overflow-hidden my-1">
                   @if (labelData()?.barcodeImageBase64) {
                     <img
                       [src]="formatBarcodeSrc(labelData()?.barcodeImageBase64)"
                       alt="Barcode"
-                      class="h-24 max-w-[95%] object-contain filter contrast-125"
+                      class="h-24 w-full object-fill filter contrast-150"
                     />
                   }
                 </div>
-
-                <!-- 2. Sequential Barcode Number -->
-                <div class="text-xs font-mono font-bold tracking-wider text-black leading-none mt-1">
-                  {{ labelData()?.barcodeNumber }}
-                </div>
-
-                <!-- 3. Selling Price strictly per DEC-01 -->
-                <div class="mt-1 w-full flex items-center justify-center gap-1 font-bold text-xs text-black leading-none">
-                  <span>السعر:</span>
-                  <span class="text-sm font-extrabold">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                  <span>ج.م</span>
+                <div class="w-full px-3 flex items-center justify-between gap-2 text-xs font-bold text-black leading-none">
+                  <span class="truncate text-right">{{ labelData()?.productName }}</span>
+                  <span class="shrink-0 font-extrabold">{{ labelData()?.sellingPrice | number: '1.0-2' }} ج.م</span>
                 </div>
               </div>
             } @else {
               <!-- Wide 50x30 Roll Mockup -->
               <div
                 id="thermal-label-preview"
-                class="w-64 p-3 bg-white text-black rounded-lg shadow-xl border border-gray-300 text-center flex flex-col items-center justify-center transition-all"
-                style="width: 280px; min-height: 140px;"
+                class="w-64 p-3 bg-white text-black rounded-lg shadow-xl border border-gray-300 flex flex-col justify-between transition-all"
+                style="width: 280px; min-height: 160px;"
               >
-                <!-- 1. Code 128 Barcode Image -->
-                <div class="my-1.5 w-full flex items-center justify-center">
+                <div class="w-full px-3 flex items-center justify-between gap-1 text-[10px] font-bold text-black leading-none">
+                  <span class="truncate">يونس للعطور ومستحضرات التجميل</span>
+                  <span class="font-mono shrink-0 text-xs">{{ labelData()?.barcodeNumber }}</span>
+                </div>
+                <div class="my-1.5 w-full flex-1 flex items-center justify-center">
                   @if (labelData()?.barcodeImageBase64) {
                     <img
                       [src]="formatBarcodeSrc(labelData()?.barcodeImageBase64)"
                       alt="Code 128 Barcode"
-                      class="h-16 max-w-full object-contain filter contrast-125"
+                      class="h-20 w-full object-fill filter contrast-150"
                     />
                   }
                 </div>
-
-                <!-- 2. Sequential Barcode Number -->
-                <div class="text-xs font-mono font-bold tracking-wider text-black mt-1">
-                  {{ labelData()?.barcodeNumber }}
-                </div>
-
-                <!-- 3. Selling Price strictly per DEC-01 -->
-                <div class="mt-1.5 w-full flex items-center justify-center gap-1 font-bold text-xs text-black">
-                  <span>السعر:</span>
-                  <span class="text-sm font-extrabold">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                  <span>ج.م</span>
+                <div class="w-full px-3 flex items-center justify-between gap-2 text-[13px] font-bold text-black leading-none">
+                  <span class="truncate text-right">{{ labelData()?.productName }}</span>
+                  <span class="shrink-0 font-extrabold">{{ labelData()?.sellingPrice | number: '1.0-2' }} ج.م</span>
                 </div>
               </div>
             }
 
             <!-- Design Note Box -->
             <div class="mt-3 p-2.5 rounded-lg bg-[#30213D] border border-[#453157] text-[11px] text-[#D99B32] text-center w-full">
-              ℹ️ <strong>تصميم مخصص لأعلى دقة قراءة ضوئية:</strong> باركود عريض وكبير لأقصى سرعة مسح، مع رقم الباركود وسعر البيع فقط دون نصوص إضافية.
+              ℹ️ <strong>التصميم الموحد للملصق:</strong> اسم المحل (يونس) ورقم الباركود في الأعلى، الباركود بعرض الملصق، واسم المنتج والسعر في الأسفل.
             </div>
           </div>
 
@@ -324,7 +306,10 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
             <div class="thermal-label-page" [class.page-break]="!last">
               <!-- Top Half (38mm x 12.5mm) -->
               <div class="label-half top-half">
-                <!-- 1. Barcode Image -->
+                <div class="label-top-row">
+                  <span class="label-store-name">يونس للعطور ومستحضرات التجميل</span>
+                  <span class="label-barcode-num">{{ labelData()?.barcodeNumber }}</span>
+                </div>
                 <div class="label-print-barcode-box">
                   @if (labelData()?.barcodeImageBase64) {
                     <img
@@ -334,17 +319,9 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                     />
                   }
                 </div>
-
-                <!-- 2. Sequential Barcode Number -->
-                <div class="label-print-barcode-num">
-                  {{ labelData()?.barcodeNumber }}
-                </div>
-
-                <!-- 3. Selling Price strictly per Decision 01 -->
-                <div class="label-print-price-row">
-                  <span>السعر:</span>
-                  <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                  <span>ج.م</span>
+                <div class="label-bottom-row">
+                  <span class="label-product-name">{{ labelData()?.productName }}</span>
+                  <span class="label-price-val">{{ labelData()?.sellingPrice | number: '1.0-2' }} ج.م</span>
                 </div>
               </div>
 
@@ -353,7 +330,10 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
               <!-- Bottom Half (38mm x 12.5mm) - Identical Duplicate -->
               <div class="label-half bottom-half">
-                <!-- 1. Barcode Image -->
+                <div class="label-top-row">
+                  <span class="label-store-name">يونس للعطور ومستحضرات التجميل</span>
+                  <span class="label-barcode-num">{{ labelData()?.barcodeNumber }}</span>
+                </div>
                 <div class="label-print-barcode-box">
                   @if (labelData()?.barcodeImageBase64) {
                     <img
@@ -363,24 +343,19 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                     />
                   }
                 </div>
-
-                <!-- 2. Sequential Barcode Number -->
-                <div class="label-print-barcode-num">
-                  {{ labelData()?.barcodeNumber }}
-                </div>
-
-                <!-- 3. Selling Price strictly per Decision 01 -->
-                <div class="label-print-price-row">
-                  <span>السعر:</span>
-                  <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                  <span>ج.م</span>
+                <div class="label-bottom-row">
+                  <span class="label-product-name">{{ labelData()?.productName }}</span>
+                  <span class="label-price-val">{{ labelData()?.sellingPrice | number: '1.0-2' }} ج.م</span>
                 </div>
               </div>
             </div>
           } @else if (isSingleLayout()) {
             <!-- Physical 38mm x 25mm label with ONE full-size section -->
             <div class="thermal-label-page label-single" [class.page-break]="!last">
-              <!-- 1. Large Barcode Image -->
+              <div class="label-top-row">
+                <span class="label-store-name">يونس للعطور ومستحضرات التجميل</span>
+                <span class="label-barcode-num">{{ labelData()?.barcodeNumber }}</span>
+              </div>
               <div class="label-print-barcode-box">
                 @if (labelData()?.barcodeImageBase64) {
                   <img
@@ -390,23 +365,18 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                   />
                 }
               </div>
-
-              <!-- 2. Sequential Barcode Number -->
-              <div class="label-print-barcode-num">
-                {{ labelData()?.barcodeNumber }}
-              </div>
-
-              <!-- 3. Selling Price strictly per Decision 01 -->
-              <div class="label-print-price-row">
-                <span>السعر:</span>
-                <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                <span>ج.م</span>
+              <div class="label-bottom-row">
+                <span class="label-product-name">{{ labelData()?.productName }}</span>
+                <span class="label-price-val">{{ labelData()?.sellingPrice | number: '1.0-2' }} ج.م</span>
               </div>
             </div>
           } @else {
             <!-- 50x30 Wide Roll Layout -->
             <div class="thermal-label-page label-wide" [class.page-break]="!last">
-              <!-- 1. Barcode Image -->
+              <div class="label-top-row">
+                <span class="label-store-name">يونس للعطور ومستحضرات التجميل</span>
+                <span class="label-barcode-num">{{ labelData()?.barcodeNumber }}</span>
+              </div>
               <div class="label-print-barcode-box">
                 @if (labelData()?.barcodeImageBase64) {
                   <img
@@ -416,17 +386,9 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
                   />
                 }
               </div>
-
-              <!-- 2. Sequential Barcode Number -->
-              <div class="label-print-barcode-num">
-                {{ labelData()?.barcodeNumber }}
-              </div>
-
-              <!-- 3. Selling Price strictly per Decision 01 -->
-              <div class="label-print-price-row">
-                <span>السعر:</span>
-                <span class="label-print-price-val">{{ labelData()?.sellingPrice | number: '1.2-2' }}</span>
-                <span>ج.م</span>
+              <div class="label-bottom-row">
+                <span class="label-product-name">{{ labelData()?.productName }}</span>
+                <span class="label-price-val">{{ labelData()?.sellingPrice | number: '1.0-2' }} ج.م</span>
               </div>
             </div>
           }
@@ -442,10 +404,6 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
     /* Isolated Print Media Styling */
     @media print {
-      @page {
-        margin: 0 !important;
-      }
-
       html, body {
         margin: 0 !important;
         padding: 0 !important;
@@ -496,12 +454,11 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         height: 12.2mm !important;
         max-height: 12.2mm !important;
         box-sizing: border-box !important;
-        padding: 0.4mm 1.5mm !important;
+        padding: 0.4mm 1.2mm !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        text-align: center !important;
+        justify-content: space-between !important;
+        align-items: stretch !important;
         overflow: hidden !important;
       }
 
@@ -514,10 +471,40 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         box-sizing: border-box !important;
       }
 
+      .print-roll-38x25 .label-top-row,
+      .print-roll-38x25-double .label-top-row {
+        width: 100% !important;
+        padding: 0 2.5mm !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 1mm !important;
+        font-size: 4.3pt !important;
+        font-weight: 800 !important;
+        color: #000000 !important;
+        line-height: 1 !important;
+      }
+
+      .print-roll-38x25 .label-store-name,
+      .print-roll-38x25-double .label-store-name {
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+      }
+
+      .print-roll-38x25 .label-barcode-num,
+      .print-roll-38x25-double .label-barcode-num {
+        font-family: monospace, 'Courier New', Courier !important;
+        font-size: 5pt !important;
+        font-weight: 800 !important;
+        flex-shrink: 0 !important;
+      }
+
       .print-roll-38x25 .label-print-barcode-box,
       .print-roll-38x25-double .label-print-barcode-box {
         width: 100% !important;
-        height: 7.5mm !important;
+        height: 6.2mm !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -527,48 +514,42 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
       .print-roll-38x25 .label-print-barcode-img,
       .print-roll-38x25-double .label-print-barcode-img {
-        max-width: 34mm !important;
-        max-height: 7.5mm !important;
-        height: 7.5mm !important;
-        width: auto !important;
-        object-fit: contain !important;
+        width: 35.5mm !important;
+        height: 6.2mm !important;
+        object-fit: fill !important;
         image-rendering: -webkit-optimize-contrast !important;
         image-rendering: crisp-edges !important;
         image-rendering: pixelated !important;
-        filter: contrast(160%) !important;
+        filter: contrast(200%) !important;
       }
 
-      .print-roll-38x25 .label-print-barcode-num,
-      .print-roll-38x25-double .label-print-barcode-num {
-        font-family: monospace, 'Courier New', Courier !important;
-        font-size: 6pt !important;
-        font-weight: 800 !important;
-        letter-spacing: 0.8px !important;
-        margin: 0.2mm 0 0 0 !important;
-        color: #000000 !important;
-        line-height: 1 !important;
-      }
-
-      .print-roll-38x25 .label-print-price-row,
-      .print-roll-38x25-double .label-print-price-row {
+      .print-roll-38x25 .label-bottom-row,
+      .print-roll-38x25-double .label-bottom-row {
         width: 100% !important;
-        border: none !important;
-        margin: 0.2mm 0 0 0 !important;
-        padding: 0 !important;
+        padding: 0 2.5mm !important;
+        box-sizing: border-box !important;
         display: flex !important;
         align-items: center !important;
-        justify-content: center !important;
-        gap: 2px !important;
+        justify-content: space-between !important;
+        gap: 1.5mm !important;
         font-family: 'IBM Plex Sans Arabic', -apple-system, sans-serif !important;
-        font-size: 5.2pt !important;
+        font-size: 5.6pt !important;
         font-weight: 700 !important;
         color: #000000 !important;
-        line-height: 1 !important;
+        line-height: 1.05 !important;
       }
 
-      .print-roll-38x25 .label-print-price-val,
-      .print-roll-38x25-double .label-print-price-val {
-        font-size: 6pt !important;
+      .print-roll-38x25 .label-product-name,
+      .print-roll-38x25-double .label-product-name {
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        text-align: right !important;
+      }
+
+      .print-roll-38x25 .label-price-val,
+      .print-roll-38x25-double .label-price-val {
+        flex-shrink: 0 !important;
         font-weight: 900 !important;
       }
 
@@ -578,14 +559,13 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         height: 25mm !important;
         max-width: 38mm !important;
         max-height: 25mm !important;
-        padding: 0.8mm 1.5mm !important;
+        padding: 1mm 1.5mm !important;
         box-sizing: border-box !important;
         margin: 0 auto !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        text-align: center !important;
+        justify-content: space-between !important;
+        align-items: stretch !important;
         background: #ffffff !important;
         color: #000000 !important;
         overflow: hidden !important;
@@ -593,9 +573,27 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         page-break-inside: avoid !important;
       }
 
+      .print-roll-38x25-single .label-top-row {
+        width: 100% !important;
+        padding: 0 3mm !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        font-size: 6.8pt !important;
+        font-weight: 800 !important;
+        color: #000000 !important;
+        line-height: 1 !important;
+      }
+
+      .print-roll-38x25-single .label-barcode-num {
+        font-family: monospace, 'Courier New', Courier !important;
+        font-size: 7pt !important;
+      }
+
       .print-roll-38x25-single .label-print-barcode-box {
         width: 100% !important;
-        height: 16.5mm !important;
+        height: 14.5mm !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -604,45 +602,39 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
       }
 
       .print-roll-38x25-single .label-print-barcode-img {
-        max-width: 34mm !important;
-        max-height: 16.5mm !important;
-        height: 16.5mm !important;
-        width: auto !important;
-        object-fit: contain !important;
+        width: 35mm !important;
+        height: 14.5mm !important;
+        object-fit: fill !important;
         image-rendering: -webkit-optimize-contrast !important;
         image-rendering: crisp-edges !important;
         image-rendering: pixelated !important;
-        filter: contrast(160%) !important;
+        filter: contrast(200%) !important;
       }
 
-      .print-roll-38x25-single .label-print-barcode-num {
-        font-family: monospace, 'Courier New', Courier !important;
-        font-size: 8.5pt !important;
-        font-weight: 800 !important;
-        letter-spacing: 1.2px !important;
-        margin: 0.8mm 0 0 0 !important;
-        color: #000000 !important;
-        line-height: 1 !important;
-      }
-
-      .print-roll-38x25-single .label-print-price-row {
+      .print-roll-38x25-single .label-bottom-row {
         width: 100% !important;
-        border: none !important;
-        margin: 0.6mm 0 0 0 !important;
-        padding: 0 !important;
+        padding: 0 3mm !important;
+        box-sizing: border-box !important;
         display: flex !important;
         align-items: center !important;
-        justify-content: center !important;
-        gap: 3px !important;
+        justify-content: space-between !important;
+        gap: 2mm !important;
         font-family: 'IBM Plex Sans Arabic', -apple-system, sans-serif !important;
-        font-size: 7.5pt !important;
+        font-size: 6.5pt !important;
         font-weight: 700 !important;
         color: #000000 !important;
-        line-height: 1 !important;
+        line-height: 1.05 !important;
       }
 
-      .print-roll-38x25-single .label-print-price-val {
-        font-size: 8.5pt !important;
+      .print-roll-38x25-single .label-product-name {
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        text-align: right !important;
+      }
+
+      .print-roll-38x25-single .label-price-val {
+        flex-shrink: 0 !important;
         font-weight: 900 !important;
       }
 
@@ -652,14 +644,13 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         height: 29.5mm !important;
         max-width: 50mm !important;
         max-height: 29.5mm !important;
-        padding: 1.5mm 2mm !important;
+        padding: 1.2mm 2mm !important;
         box-sizing: border-box !important;
         margin: 0 auto !important;
         display: flex !important;
         flex-direction: column !important;
-        justify-content: center !important;
-        align-items: center !important;
-        text-align: center !important;
+        justify-content: space-between !important;
+        align-items: stretch !important;
         background: #ffffff !important;
         color: #000000 !important;
         overflow: hidden !important;
@@ -667,9 +658,27 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         page-break-inside: avoid !important;
       }
 
+      .print-roll-50x30 .label-top-row {
+        width: 100% !important;
+        padding: 0 4mm !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        font-size: 7.5pt !important;
+        font-weight: 800 !important;
+        color: #000000 !important;
+        line-height: 1 !important;
+      }
+
+      .print-roll-50x30 .label-barcode-num {
+        font-family: monospace, 'Courier New', Courier !important;
+        font-size: 8pt !important;
+      }
+
       .print-roll-50x30 .label-print-barcode-box {
         width: 100% !important;
-        height: 18mm !important;
+        height: 17mm !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -678,43 +687,38 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
       }
 
       .print-roll-50x30 .label-print-barcode-img {
-        max-width: 46mm !important;
-        max-height: 18mm !important;
-        height: 18mm !important;
-        width: auto !important;
-        object-fit: contain !important;
+        width: 46mm !important;
+        height: 17mm !important;
+        object-fit: fill !important;
         image-rendering: -webkit-optimize-contrast !important;
         image-rendering: crisp-edges !important;
-        filter: contrast(150%) !important;
+        image-rendering: pixelated !important;
+        filter: contrast(200%) !important;
       }
 
-      .print-roll-50x30 .label-print-barcode-num {
-        font-family: monospace, 'Courier New', Courier !important;
-        font-size: 8.5pt !important;
-        font-weight: 800 !important;
-        letter-spacing: 1.5px !important;
-        margin: 1mm 0 0 0 !important;
-        color: #000000 !important;
-        line-height: 1 !important;
-      }
-
-      .print-roll-50x30 .label-print-price-row {
+      .print-roll-50x30 .label-bottom-row {
         width: 100% !important;
-        border: none !important;
-        margin: 0.8mm 0 0 0 !important;
-        padding: 0 !important;
+        padding: 0 4mm !important;
+        box-sizing: border-box !important;
         display: flex !important;
         align-items: center !important;
-        justify-content: center !important;
-        gap: 3px !important;
-        font-size: 8pt !important;
+        justify-content: space-between !important;
+        gap: 2mm !important;
+        font-size: 7.2pt !important;
         font-weight: 700 !important;
         color: #000000 !important;
-        line-height: 1 !important;
+        line-height: 1.05 !important;
       }
 
-      .print-roll-50x30 .label-print-price-val {
-        font-size: 10pt !important;
+      .print-roll-50x30 .label-product-name {
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+        text-align: right !important;
+      }
+
+      .print-roll-50x30 .label-price-val {
+        flex-shrink: 0 !important;
         font-weight: 900 !important;
       }
 
@@ -735,6 +739,8 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
   private readonly productsService = inject(ProductsService);
   private readonly toast = inject(ToastService);
   private readonly printManager = inject(PrintManagerService);
+  private readonly printingConfig = inject(PrintingConfigurationService);
+  private readonly printAgent = inject(PrintAgentService);
 
   readonly isOpen = input<boolean>(false);
   readonly productId = input<number | null>(null);
@@ -756,11 +762,13 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
       const id = this.productId();
 
       if (open && id) {
+        const cfg = this.printingConfig.settings();
+        this.copies.set(Math.max(1, Math.min(100, cfg.barcodeCopies || 10)));
+        this.selectedRollSize = cfg.barcodeRollSize || '38x25-double';
         this.fetchLabelData(id);
       } else {
         this.labelData.set(null);
         this.error.set(null);
-        this.copies.set(10);
       }
     });
   }
@@ -829,6 +837,7 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
   }
 
   cancelPrinting(): void {
+    this.printManager.cancelActivePrint();
     this.isPrinting.set(false);
     this.printStageMessage.set('');
     this.toast.showWarning('تم إلغاء عملية الطباعة');
@@ -841,7 +850,7 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
     this.closed.emit();
   }
 
-  printLabels(): void {
+  async printLabels(): Promise<void> {
     if (this.isPrinting()) return;
 
     const data = this.labelData();
@@ -851,8 +860,36 @@ export class BarcodeLabelPrintModalComponent implements OnDestroy {
     this.isPrinting.set(true);
     this.printStageMessage.set(`جاري تجهيز ${count} ملصق للطباعة...`);
 
+    const cfg = this.printingConfig.settings();
+    if (cfg.useDirectPrintAgent) {
+      const agentAlive = this.printAgent.isAvailable() || (await this.printAgent.checkHealth(1200));
+      if (agentAlive) {
+        const res = await this.printAgent.printBarcode(
+          cfg.barcodePrinterName,
+          this.selectedRollSize,
+          count,
+          data.barcodeNumber,
+          data.sellingPrice,
+          data.barcodeImageBase64,
+          data.productName,
+          'يونس للعطور ومستحضرات التجميل'
+        );
+        if (res?.success) {
+          this.isPrinting.set(false);
+          this.printStageMessage.set('');
+          this.toast.showSuccess(res.messageAr);
+          return;
+        }
+        if (res && !res.success && res.errorCode !== 'PRINTER_NOT_CONFIGURED') {
+          this.isPrinting.set(false);
+          this.printStageMessage.set('');
+          this.toast.showError(res.messageAr);
+          return;
+        }
+      }
+    }
+
     const executePrint = () => {
-      this.toast.showSuccess(`تم إرسال أمر طباعة ${count} ملصق حراري بنجاح`);
       this.printManager.printBarcodeLabels(this.selectedRollSize, () => {
         this.isPrinting.set(false);
         this.printStageMessage.set('');

@@ -31,6 +31,9 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .IsRequired()
             .HasDefaultValue(0.0000m);
 
+        builder.Property(c => c.RowVersion)
+            .IsRowVersion();
+
         builder.Property(c => c.CreatedAtUtc)
             .IsRequired()
             .HasDefaultValueSql("GETUTCDATE()");

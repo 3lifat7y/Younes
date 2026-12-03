@@ -20,14 +20,6 @@ public class JwtTokenService : IJwtTokenService
         _dateTimeProvider = dateTimeProvider;
     }
 
-    public (string Token, DateTime ExpiresAtUtc) GenerateSystemToken(AppUser? adminUser = null)
-    {
-        var fullName = adminUser?.FullName ?? "المدير العام";
-        var phone = adminUser?.PhoneNumber ?? "01004799796";
-        var id = adminUser?.Id ?? 1;
-        return GenerateToken(id, "System", fullName, phone, Roles.Admin, Sections.All);
-    }
-
     public (string Token, DateTime ExpiresAtUtc) GenerateToken(AppUser user, IEnumerable<string>? sections = null)
     {
         var sectionList = sections?.ToList() ?? (user.Role == Roles.Admin

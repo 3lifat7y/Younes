@@ -2,6 +2,9 @@ import { Component, inject, input, output, ViewEncapsulation } from '@angular/co
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
+import { PrintAgentService } from '../../core/services/print-agent.service';
+import { ToastService } from '../../core/services/toast.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
@@ -438,6 +441,9 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 })
 export class SimpleReceiptModalComponent {
   private readonly printManager = inject(PrintManagerService);
+  private readonly printingConfig = inject(PrintingConfigurationService);
+  private readonly printAgent = inject(PrintAgentService);
+  private readonly toast = inject(ToastService);
 
   readonly isOpen = input<boolean>(false);
   readonly receipt = input<SimpleSalesReceiptDto | null>(null);
@@ -454,9 +460,30 @@ export class SimpleReceiptModalComponent {
     this.newSale.emit();
   }
 
-  printReceipt(): void {
+  async printReceipt(): Promise<void> {
     const data = this.receipt();
     if (!data) return;
+
+    const cfg = this.printingConfig.settings();
+    if (cfg.useDirectPrintAgent) {
+      const agentAlive = this.printAgent.isAvailable() || (await this.printAgent.checkHealth(1200));
+      if (agentAlive) {
+        const res = await this.printAgent.printReceipt(
+          cfg.receiptPrinterName,
+          cfg.receiptCopies || 1,
+          data
+        );
+        if (res?.success) {
+          this.toast.showSuccess(res.messageAr);
+          return;
+        }
+        if (res && !res.success && res.errorCode !== 'PRINTER_NOT_CONFIGURED') {
+          this.toast.showError(res.messageAr);
+          return;
+        }
+      }
+    }
+
     this.printManager.printThermalReceipt('thermal-receipt-isolated-container');
   }
 }

@@ -2,6 +2,9 @@ import { Component, inject, input, output, ViewEncapsulation } from '@angular/co
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { DailySalesSummaryDto, TodaySalesInvoiceSummaryDto } from '../../core/models/dashboard.models';
 import { PrintManagerService } from '../../core/services/print-manager.service';
+import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
+import { PrintAgentService } from '../../core/services/print-agent.service';
+import { ToastService } from '../../core/services/toast.service';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../shared/components/button/button.component';
 
@@ -357,6 +360,9 @@ import { ButtonComponent } from '../../shared/components/button/button.component
 })
 export class DailySalesReportModalComponent {
   private readonly printManager = inject(PrintManagerService);
+  private readonly printingConfig = inject(PrintingConfigurationService);
+  private readonly printAgent = inject(PrintAgentService);
+  private readonly toast = inject(ToastService);
 
   readonly isOpen = input<boolean>(false);
   readonly summary = input<DailySalesSummaryDto | null>(null);
@@ -368,7 +374,28 @@ export class DailySalesReportModalComponent {
     this.closed.emit();
   }
 
-  printDailyReport(): void {
+  async printDailyReport(): Promise<void> {
+    const cfg = this.printingConfig.settings();
+    if (cfg.useDirectPrintAgent) {
+      const agentAlive = this.printAgent.isAvailable() || (await this.printAgent.checkHealth(1200));
+      if (agentAlive) {
+        const res = await this.printAgent.printDailyReport(
+          cfg.receiptPrinterName,
+          1,
+          this.summary(),
+          this.invoices()
+        );
+        if (res?.success) {
+          this.toast.showSuccess(res.messageAr);
+          return;
+        }
+        if (res && !res.success && res.errorCode !== 'PRINTER_NOT_CONFIGURED') {
+          this.toast.showError(res.messageAr);
+          return;
+        }
+      }
+    }
+
     this.printManager.printDailyReport('daily-report-isolated-container');
   }
 }

@@ -1013,10 +1013,10 @@ button:active,
     break-after: avoid !important;
   }
 
-  /* 3. 80mm Daily Sales Report Print Isolation (Workflow A) */
+  /* 3. 72mm Printable Width Daily Sales Report Print Isolation (Workflow A) */
   body.printing-daily-report {
-    width: 80mm !important;
-    max-width: 80mm !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -1024,11 +1024,11 @@ button:active,
   body.printing-daily-report #daily-report-isolated-container {
     display: block !important;
     position: static !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
-    min-width: 80mm !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    min-width: 72mm !important;
     margin: 0 !important;
-    padding: 3mm 4mm !important;
+    padding: 2mm 2.5mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;
@@ -1068,10 +1068,10 @@ button:active,
     line-height: 1.4 !important;
   }
 
-  /* 5. 80mm Returns Thermal Receipt Print Isolation */
+  /* 5. 72mm Printable Width Returns Thermal Receipt Print Isolation */
   body.printing-returns-receipt {
-    width: 80mm !important;
-    max-width: 80mm !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
     margin: 0 !important;
     padding: 0 !important;
   }
@@ -1079,11 +1079,11 @@ button:active,
   body.printing-returns-receipt #returns-receipt-isolated-container {
     display: block !important;
     position: static !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
-    min-width: 80mm !important;
+    width: 72mm !important;
+    max-width: 72mm !important;
+    min-width: 72mm !important;
     margin: 0 !important;
-    padding: 3mm 4mm !important;
+    padding: 2mm 2.5mm !important;
     box-sizing: border-box !important;
     background: #ffffff !important;
     color: #000000 !important;

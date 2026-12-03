@@ -37,6 +37,7 @@ export interface PrintOptions {
 })
 export class PrintManagerService {
   private static readonly STYLE_ELEMENT_ID = 'unes-active-print-page-style';
+  private activeCleanup: (() => void) | null = null;
 
   /**
    * Measure the rendered natural height of an element in millimeters at a given width.
@@ -100,12 +101,24 @@ export class PrintManagerService {
   }
 
   /**
+   * Cancel and clean up any active print isolation state immediately.
+   */
+  cancelActivePrint(): void {
+    if (this.activeCleanup) {
+      this.activeCleanup();
+    }
+  }
+
+  /**
    * Execute browser print with strictly isolated @page and body class lifecycle.
    */
   printDocument(options: PrintOptions): void {
     if (typeof window === 'undefined' || typeof document === 'undefined') {
       return;
     }
+
+    // Ensure no previous print job classes/styles leak into this job
+    this.cancelActivePrint();
 
     const bodyClass = `printing-${options.documentType}`;
 
@@ -124,11 +137,19 @@ export class PrintManagerService {
     }
 
     let isCleanedUp = false;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
     // Cleanup handler safely removes dynamic styles and isolation classes
     const cleanup = () => {
       if (isCleanedUp) return;
       isCleanedUp = true;
+      if (fallbackTimer !== null) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (this.activeCleanup === cleanup) {
+        this.activeCleanup = null;
+      }
 
       document.body.classList.remove(bodyClass);
       this.removePrintStyle();
@@ -141,12 +162,14 @@ export class PrintManagerService {
       }
     };
 
+    this.activeCleanup = cleanup;
+
     // Primary cleanup event: afterprint fires when print dialog closes (printed or cancelled)
     window.addEventListener('afterprint', cleanup, { once: true });
 
     // Generous non-destructive fallback timer (120s) ensuring styles are never stripped
     // while the user is actively previewing or adjusting printer settings
-    setTimeout(cleanup, 120000);
+    fallbackTimer = setTimeout(cleanup, 120000);
 
     // 3. Trigger native browser print
     try {
@@ -178,13 +201,13 @@ export class PrintManagerService {
   }
 
   /**
-   * Helper to print 80mm daily operations reports.
+   * Helper to print 80mm daily operations reports (72mm printable width on Xprinter XP-80).
    */
   printDailyReport(containerId: string, onAfterPrint?: () => void): void {
-    const heightMm = this.measureElementHeightMm(containerId, 80);
+    const heightMm = this.measureElementHeightMm(containerId, 72);
     const pageCss = `
       @page {
-        size: 80mm ${heightMm}mm;
+        size: 72mm ${heightMm}mm;
         margin: 0;
       }
     `;
@@ -237,13 +260,13 @@ export class PrintManagerService {
   }
 
   /**
-   * Helper to print 80mm returns receipts.
+   * Helper to print 80mm returns receipts (72mm printable width on Xprinter XP-80).
    */
   printReturnsReceipt(containerId: string, onAfterPrint?: () => void): void {
-    const heightMm = this.measureElementHeightMm(containerId, 80);
+    const heightMm = this.measureElementHeightMm(containerId, 72);
     const pageCss = `
       @page {
-        size: 80mm ${heightMm}mm;
+        size: 72mm ${heightMm}mm;
         margin: 0;
       }
     `;
