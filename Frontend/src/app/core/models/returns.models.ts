@@ -68,6 +68,7 @@ export interface ReturnSummaryDto {
   reason?: string;
   processedByUserName: string;
   itemsCount: number;
+  items?: ReturnItemDetailsDto[];
 }
 
 export interface ReturnsListResponse {

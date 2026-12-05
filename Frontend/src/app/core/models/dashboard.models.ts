@@ -16,6 +16,7 @@ export interface DailySalesSummaryDto {
   totalInvoicesCount: number;
   cashPaymentsTotal: number;
   electronicWalletPaymentsTotal: number;
+  totalReturnsAmount?: number;
 }
 
 export interface TodaySalesInvoiceSummaryDto {
@@ -30,6 +31,9 @@ export interface TodaySalesInvoiceSummaryDto {
   paymentStatus: 'Paid' | 'PartiallyPaid' | 'Unpaid' | string;
   cashierName: string;
   customerName?: string | null;
+  originalTotalAmount?: number;
+  totalRefundAmount?: number;
+  hasReturns?: boolean;
 }
 
 export interface LowStockAlertItemDto {

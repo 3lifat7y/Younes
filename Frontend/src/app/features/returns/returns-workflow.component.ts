@@ -1,13 +1,14 @@
-import { Component, inject, signal, computed } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { CommonModule, DecimalPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReturnsService } from '../../core/services/returns.service';
+import { DashboardService } from '../../core/services/dashboard.service';
 import { ToastService } from '../../core/services/toast.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
 import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
 import { PrintAgentService } from '../../core/services/print-agent.service';
-import { ReturnableInvoiceItemDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto } from '../../core/models/returns.models';
+import { ReturnableInvoiceItemDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto, ReturnSummaryDto } from '../../core/models/returns.models';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
@@ -21,7 +22,7 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 @Component({
   selector: 'app-returns-workflow',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, FormsModule, ProductSearchComponent, CopyInvoiceButtonComponent],
+  imports: [CommonModule, DecimalPipe, DatePipe, FormsModule, RouterLink, ProductSearchComponent, CopyInvoiceButtonComponent],
   template: `
     <div class="space-y-6 select-none" dir="rtl">
       <!-- Screen Header -->
@@ -53,6 +54,120 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           </button>
         </div>
       </div>
+
+      <!-- Mode Tabs: New Return vs Returns History -->
+      <div class="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-[#1C1426] border border-[#453157] w-fit">
+        <button
+          type="button"
+          (click)="switchTab('new')"
+          [ngClass]="activeTab() === 'new' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'text-[#B9AFC2] hover:text-[#F4EFF8]'"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm transition-colors cursor-pointer"
+        >
+          تسجيل مرتجع جديد
+        </button>
+        <button
+          type="button"
+          (click)="switchTab('history')"
+          [ngClass]="activeTab() === 'history' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow' : 'text-[#B9AFC2] hover:text-[#F4EFF8]'"
+          class="px-4 py-2 rounded-lg text-xs sm:text-sm transition-colors cursor-pointer"
+        >
+          سجل المرتجعات
+        </button>
+      </div>
+
+      @if (activeTab() === 'history') {
+        <!-- Returns History Section -->
+        <div class="p-5 rounded-2xl bg-[#1C1426] border border-[#453157] shadow-xl space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#453157] pb-3">
+            <div>
+              <h2 class="text-base font-bold text-[#F4EFF8]">سجل المرتجعات المسجلة</h2>
+              <p class="text-xs text-[#B9AFC2]">عرض جميع فواتير المرتجعات المسجلة وربطها بالفاتورة الأصلية</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input
+                type="text"
+                [ngModel]="historySearchQuery()"
+                (ngModelChange)="historySearchQuery.set($event)"
+                (keyup.enter)="loadReturnsHistory()"
+                placeholder="بحث برقم المرتجع أو الفاتورة..."
+                class="w-56 px-3 py-2 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none"
+              />
+              <button
+                type="button"
+                (click)="loadReturnsHistory()"
+                class="px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#1C1426] text-xs font-bold cursor-pointer"
+              >
+                بحث
+              </button>
+            </div>
+          </div>
+
+          @if (historyLoading()) {
+            <div class="py-10 text-center text-xs text-[#B9AFC2]">جاري تحميل سجل المرتجعات...</div>
+          } @else if (returnsHistory().length === 0) {
+            <div class="py-10 text-center text-xs text-[#B9AFC2]">لا توجد مرتجعات مسجلة مطابقة للبحث.</div>
+          } @else {
+            <div class="overflow-x-auto rounded-xl border border-[#453157]">
+              <table class="w-full text-xs text-right min-w-[700px]">
+                <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
+                  <tr>
+                    <th class="p-3">رقم المرتجع</th>
+                    <th class="p-3">الحالة</th>
+                    <th class="p-3">الفاتورة الأصلية</th>
+                    <th class="p-3">التاريخ</th>
+                    <th class="p-3">الأصناف المرتجعة</th>
+                    <th class="p-3 text-left">قيمة المرتجع</th>
+                    <th class="p-3 text-center">طريقة الرد</th>
+                    <th class="p-3">السبب</th>
+                    <th class="p-3">بواسطة</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#453157]/50 text-[#E5DEEC]">
+                  @for (ret of returnsHistory(); track ret.id) {
+                    <tr class="hover:bg-[#30213D]/40 transition-colors">
+                      <td class="p-3 font-mono font-bold text-[#F2BE45]">{{ ret.returnNumber }}</td>
+                      <td class="p-3">
+                        <span class="px-2 py-0.5 rounded-full bg-[#78350F]/70 text-[#FCD34D] border border-[#F59E0B]/40 text-[10px] font-bold">
+                          مرتجع
+                        </span>
+                      </td>
+                      <td class="p-3 font-mono">
+                        <a
+                          [routerLink]="['/sales', ret.salesInvoiceId]"
+                          class="text-[#60A5FA] hover:text-[#F2BE45] underline font-bold"
+                        >
+                          {{ ret.salesInvoiceNumber }}
+                        </a>
+                      </td>
+                      <td class="p-3 font-mono text-[11px] text-[#B9AFC2]">{{ ret.returnDateUtc | date:'yyyy-MM-dd HH:mm':'Africa/Cairo' }}</td>
+                      <td class="p-3 text-[11px]">
+                        @if (ret.items?.length) {
+                          <div class="space-y-0.5">
+                            @for (ri of ret.items || []; track ri.id) {
+                              <div class="text-[#E5DEEC]">
+                                <span class="font-semibold">{{ ri.productNameSnapshot }}</span>
+                                <span class="text-[#FCD34D] font-mono mr-1">× {{ ri.quantityReturned }}</span>
+                              </div>
+                            }
+                          </div>
+                        } @else {
+                          <span class="font-mono text-[#B9AFC2]">{{ ret.itemsCount }} صنف</span>
+                        }
+                      </td>
+                      <td class="p-3 text-left font-mono font-bold text-[#F59E0B]">-{{ ret.totalRefundAmount | number:'1.2-2' }} ج.م</td>
+                      <td class="p-3 text-center">
+                        {{ ret.refundPaymentMethod === 'Cash' ? 'نقدي (كاش)' : 'محفظة إلكترونية' }}
+                      </td>
+                      <td class="p-3 text-[#B9AFC2] max-w-[180px] truncate">{{ ret.reason || '—' }}</td>
+                      <td class="p-3 text-[#B9AFC2]">{{ ret.processedByUserName }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      } @else {
 
       <!-- SUCCESS MODAL / RECEIPT PREVIEW (When Return Processed Successfully) -->
       @if (returnsService.lastReturnResult(); as result) {
@@ -580,6 +695,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         </div>
       }
 
+      } <!-- End @else (new return tab) -->
+
       <!-- DEDICATED ISOLATED 80mm RETURNS RECEIPT CONTAINER (PRINT ONLY) -->
       @if (returnsService.lastReceipt(); as receipt) {
         <div id="returns-receipt-isolated-container" class="returns-receipt-isolated-print" dir="rtl">
@@ -845,8 +962,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     }
   `]
 })
-export class ReturnsWorkflowComponent {
+export class ReturnsWorkflowComponent implements OnInit {
   readonly returnsService = inject(ReturnsService);
+  private readonly dashboardService = inject(DashboardService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly printManager = inject(PrintManagerService);
@@ -858,6 +977,50 @@ export class ReturnsWorkflowComponent {
   presetReason: string = 'منتج معيب أو به تلف مصنعي';
   returnReason: string = '';
   showConfirmModal: boolean = false;
+
+  readonly activeTab = signal<'new' | 'history'>('new');
+  readonly returnsHistory = signal<ReturnSummaryDto[]>([]);
+  readonly historyLoading = signal<boolean>(false);
+  readonly historySearchQuery = signal<string>('');
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe((params) => {
+      const tab = params.get('tab');
+      if (tab === 'history') {
+        this.activeTab.set('history');
+        this.loadReturnsHistory();
+      }
+    });
+  }
+
+  switchTab(tab: 'new' | 'history'): void {
+    this.activeTab.set(tab);
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab },
+      queryParamsHandling: 'merge'
+    });
+    if (tab === 'history') {
+      this.loadReturnsHistory();
+    }
+  }
+
+  loadReturnsHistory(): void {
+    this.historyLoading.set(true);
+    this.returnsService.getReturnsList({
+      search: this.historySearchQuery().trim() || undefined,
+      page: 1,
+      pageSize: 50
+    }).subscribe({
+      next: (res) => {
+        this.returnsHistory.set(res.items || []);
+        this.historyLoading.set(false);
+      },
+      error: () => {
+        this.historyLoading.set(false);
+      }
+    });
+  }
   showReceiptModal: boolean = false;
 
   readonly selectedCount = computed<number>(() => {
@@ -994,14 +1157,17 @@ export class ReturnsWorkflowComponent {
     this.returnsService.processReturn(request).subscribe({
       next: (result) => {
         this.showConfirmModal = false;
+        this.returnsService.selectedInvoice.set(null);
+        this.searchInvoiceQuery = '';
+        this.returnReason = '';
         this.toast.showSuccess(`تم تسجيل المرتجع رقم ${result.returnNumber} بنجاح.`);
 
-        // Automatically load thermal receipt
-        this.returnsService.getReceipt(result.returnId).subscribe({
-          next: () => {
-            // Receipt ready
-          }
-        });
+        // Refresh dashboard summary in background so Today's Sales & Cash Receipts stay up to date
+        this.dashboardService.loadDashboardData(true).subscribe({ error: () => {} });
+
+        // Preload thermal receipt and redirect immediately to Returns History
+        this.returnsService.getReceipt(result.returnId).subscribe({ error: () => {} });
+        this.switchTab('history');
       },
       error: (err) => {
         const msg = err?.error?.detail || 'فشلت معالجة عملية الإرجاع.';

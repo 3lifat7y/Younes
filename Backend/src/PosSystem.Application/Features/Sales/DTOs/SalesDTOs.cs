@@ -11,7 +11,10 @@ public record HistoricalSalesInvoiceDto(
     string? CustomerName,
     string? RecordedByUserName = null,
     decimal? Profit = null,
-    bool HasUndeterminedCost = false);
+    bool HasUndeterminedCost = false,
+    decimal OriginalTotalAmount = 0m,
+    decimal TotalRefundAmount = 0m,
+    bool HasReturns = false);
 
 public record SalesInvoicesListResponse(
     int TotalCount,
@@ -31,6 +34,24 @@ public record SalesInvoiceItemDetailDto(
     decimal? LineProfit = null,
     int QuantityReturned = 0,
     int NetQuantity = 0);
+
+public record InvoiceReturnItemDto(
+    int ProductId,
+    string ProductName,
+    int QuantityReturned,
+    decimal UnitRefundPrice,
+    decimal LineTotalRefund);
+
+public record InvoiceReturnSummaryDto(
+    int Id,
+    string ReturnNumber,
+    string ReturnDateTimeLocal,
+    decimal TotalRefundAmount,
+    decimal CashRefundAmount,
+    decimal BalanceReductionAmount,
+    string RefundPaymentMethod,
+    string? Reason,
+    IReadOnlyList<InvoiceReturnItemDto>? Items = null);
 
 public record SalesInvoiceDetailsDto(
     int Id,
@@ -52,7 +73,11 @@ public record SalesInvoiceDetailsDto(
     int? LastModifiedByUserId = null,
     string? LastModifiedByUserName = null,
     decimal? TotalProfit = null,
-    bool HasUndeterminedCost = false);
+    bool HasUndeterminedCost = false,
+    decimal OriginalTotalAmount = 0m,
+    decimal TotalRefundAmount = 0m,
+    bool HasReturns = false,
+    IReadOnlyList<InvoiceReturnSummaryDto>? Returns = null);
 
 public record SalesReportInvoiceItemDto(
     int ProductId,

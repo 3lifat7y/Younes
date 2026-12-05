@@ -80,8 +80,18 @@ public class GetReturnsListQueryHandler : IRequestHandler<GetReturnsListQuery, R
                 r.TotalRefundAmount,
                 r.RefundPaymentMethod,
                 r.Reason,
-                r.ProcessedByUser != null ? r.ProcessedByUser.Username : "System",
-                r.Items.Count))
+                r.ProcessedByUser != null
+                    ? (!string.IsNullOrWhiteSpace(r.ProcessedByUser.FullName) ? r.ProcessedByUser.FullName : r.ProcessedByUser.Username)
+                    : "غير معروف",
+                r.Items.Count,
+                r.Items.Select(ri => new ReturnItemDetailsDto(
+                    ri.Id,
+                    ri.SalesInvoiceItemId,
+                    ri.ProductId,
+                    ri.ProductNameSnapshot,
+                    ri.QuantityReturned,
+                    ri.UnitRefundPrice,
+                    ri.LineTotalRefund)).ToList()))
             .ToListAsync(cancellationToken);
 
         var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);

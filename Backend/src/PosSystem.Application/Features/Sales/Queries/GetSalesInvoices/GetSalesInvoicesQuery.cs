@@ -55,7 +55,8 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
-        var periodTotalAmount = totalCount > 0 ? await query.SumAsync(i => i.TotalAmount, cancellationToken) : 0m;
+        var grossPeriodTotal = totalCount > 0 ? await query.SumAsync(i => i.TotalAmount, cancellationToken) : 0m;
+        var periodReturnTotal = 0m;
 
         decimal periodTotalProfit = 0m;
         int invoicesWithMissingCostCount = 0;
@@ -64,6 +65,10 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
         if (totalCount > 0)
         {
             var matchingInvoiceIdsQuery = query.Select(i => i.Id);
+
+            periodReturnTotal = await _context.ReturnItems
+                .Where(ri => matchingInvoiceIdsQuery.Contains(ri.Return!.SalesInvoiceId) && !ri.Return.IsDeleted)
+                .SumAsync(ri => (decimal?)ri.LineTotalRefund, cancellationToken) ?? 0m;
 
             var missingCostInvoiceIds = await _context.SalesInvoiceItems
                 .Where(item => matchingInvoiceIdsQuery.Contains(item.SalesInvoiceId) && item.UnitPurchaseCost == null)
@@ -109,6 +114,10 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
             .GroupBy(ri => ri.SalesInvoiceItemId)
             .ToDictionary(g => g.Key, g => g.Sum(x => x.QuantityReturned));
 
+        var refundsByInvoice = pageReturnItems
+            .GroupBy(ri => ri.Return!.SalesInvoiceId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.LineTotalRefund));
+
         var dtoList = items.Select(i =>
         {
             var invoiceHasUndeterminedCost = false;
@@ -128,19 +137,27 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
                 }
             }
 
+            var refundAmount = refundsByInvoice.GetValueOrDefault(i.Id, 0m);
+            var netTotalAmount = Math.Max(0m, i.TotalAmount - refundAmount);
+
             return new HistoricalSalesInvoiceDto(
                 i.Id,
                 i.InvoiceNumber,
                 _timeZoneService.FormatCairoLocal(i.InvoiceDate),
-                i.TotalAmount,
+                netTotalAmount,
                 i.PaidAmount,
                 i.RemainingAmount,
                 i.PaymentStatus,
                 i.Customer?.Name,
                 i.CreatedByUser != null ? i.CreatedByUser.FullName : (i.CreatedByUserId.HasValue ? "مستخدم محذوف" : "غير معروف"),
                 invoiceHasUndeterminedCost ? null : invoiceProfit,
-                invoiceHasUndeterminedCost);
+                invoiceHasUndeterminedCost,
+                i.TotalAmount,
+                refundAmount,
+                refundAmount > 0m);
         }).ToList();
+
+        var periodTotalAmount = Math.Max(0m, grossPeriodTotal - periodReturnTotal);
 
         return new SalesInvoicesListResponse(
             totalCount,

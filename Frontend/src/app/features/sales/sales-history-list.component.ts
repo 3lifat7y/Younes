@@ -432,7 +432,12 @@ export function getCairoTodayIso(): string {
                       {{ inv.customerName || 'عميل نقدي' }}
                     </td>
                     <td class="px-2.5 py-3 text-center font-mono font-bold text-[#F4EFF8] whitespace-nowrap">
-                      {{ inv.totalAmount | number:'1.2-2' }}
+                      <div>{{ inv.totalAmount | number:'1.2-2' }}</div>
+                      @if (inv.hasReturns) {
+                        <div class="mt-0.5 text-[10px] font-normal text-[#F59E0B]">
+                          مرتجع: -{{ inv.totalRefundAmount | number:'1.2-2' }} (من {{ inv.originalTotalAmount | number:'1.2-2' }})
+                        </div>
+                      }
                     </td>
                     <td class="px-2.5 py-3 text-center font-mono text-[#4ADE80] whitespace-nowrap">
                       {{ inv.paidAmount | number:'1.2-2' }}
@@ -534,6 +539,11 @@ export function getCairoTodayIso(): string {
                     <span class="text-[10px] text-[#B9AFC2] block">الإجمالي</span>
                     <span class="font-bold font-mono text-[#F2BE45] text-sm mt-0.5 block">{{ inv.totalAmount | number:'1.2-2' }}</span>
                     <span class="text-[9px] text-[#D99B32]">ج.م</span>
+                    @if (inv.hasReturns) {
+                      <span class="block text-[9px] text-[#F59E0B] font-mono mt-0.5">
+                        مرتجع: -{{ inv.totalRefundAmount | number:'1.2-2' }}
+                      </span>
+                    }
                   </div>
                   <div class="p-1 rounded bg-[#1C1426]/50">
                     <span class="text-[10px] text-[#B9AFC2] block">المدفوع</span>

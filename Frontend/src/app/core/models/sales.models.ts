@@ -18,6 +18,9 @@ export interface HistoricalSalesInvoiceDto {
   recordedByUserName?: string | null;
   profit?: number | null;
   hasUndeterminedCost?: boolean;
+  originalTotalAmount?: number;
+  totalRefundAmount?: number;
+  hasReturns?: boolean;
 }
 
 export interface SalesInvoicesListResponse {
@@ -41,6 +44,26 @@ export interface SalesInvoiceItemDetailDto {
   netQuantity?: number;
 }
 
+export interface InvoiceReturnItemDto {
+  productId: number;
+  productName: string;
+  quantityReturned: number;
+  unitRefundPrice: number;
+  lineTotalRefund: number;
+}
+
+export interface InvoiceReturnSummaryDto {
+  id: number;
+  returnNumber: string;
+  returnDateTimeLocal: string;
+  totalRefundAmount: number;
+  cashRefundAmount: number;
+  balanceReductionAmount: number;
+  refundPaymentMethod: string;
+  reason?: string | null;
+  items?: InvoiceReturnItemDto[];
+}
+
 export interface SalesInvoiceDetailsDto {
   id: number;
   invoiceNumber: string;
@@ -62,6 +85,10 @@ export interface SalesInvoiceDetailsDto {
   lastModifiedByUserName?: string | null;
   totalProfit?: number | null;
   hasUndeterminedCost?: boolean;
+  originalTotalAmount?: number;
+  totalRefundAmount?: number;
+  hasReturns?: boolean;
+  returns?: InvoiceReturnSummaryDto[];
 }
 
 export type SalesPeriodFilter = 'daily' | 'weekly' | 'monthly' | 'custom';

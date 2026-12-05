@@ -43,6 +43,13 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             .Where(ri => ri.Return!.SalesInvoiceId == request.Id && !ri.Return.IsDeleted)
             .ToListAsync(cancellationToken);
 
+        var invoiceReturns = await _context.Returns
+            .AsNoTracking()
+            .Include(r => r.Items)
+            .Where(r => r.SalesInvoiceId == request.Id && !r.IsDeleted)
+            .OrderByDescending(r => r.ReturnDateUtc)
+            .ToListAsync(cancellationToken);
+
         var returnsByItem = returnItems
             .GroupBy(ri => ri.SalesInvoiceItemId)
             .ToDictionary(g => g.Key, g => g.Sum(x => x.QuantityReturned));
@@ -130,11 +137,31 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             modifiedByName = modifier?.FullName ?? modifier?.Username;
         }
 
+        var totalRefundAmount = invoiceReturns.Sum(r => r.TotalRefundAmount);
+        var netTotalAmount = Math.Max(0m, invoice.TotalAmount - totalRefundAmount);
+        var returnDtos = invoiceReturns.Select(r => new InvoiceReturnSummaryDto(
+            r.Id,
+            r.ReturnNumber,
+            _timeZoneService.FormatCairoLocal(r.ReturnDateUtc),
+            r.TotalRefundAmount,
+            r.CashRefundAmount == 0m && r.BalanceReductionAmount == 0m && r.TotalRefundAmount > 0m
+                ? r.TotalRefundAmount
+                : r.CashRefundAmount,
+            r.BalanceReductionAmount,
+            r.RefundPaymentMethod,
+            r.Reason,
+            r.Items.Select(ri => new InvoiceReturnItemDto(
+                ri.ProductId,
+                ri.ProductNameSnapshot,
+                ri.QuantityReturned,
+                ri.UnitRefundPrice,
+                ri.LineTotalRefund)).ToList())).ToList();
+
         return new SalesInvoiceDetailsDto(
             invoice.Id,
             invoice.InvoiceNumber,
             _timeZoneService.FormatCairoLocal(invoice.InvoiceDate),
-            invoice.TotalAmount,
+            netTotalAmount,
             invoice.PaidAmount,
             invoice.RemainingAmount,
             invoice.Status,
@@ -150,6 +177,10 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             invoice.LastModifiedByUserId,
             modifiedByName,
             invoiceHasUndeterminedCost ? null : totalProfitSum,
-            invoiceHasUndeterminedCost);
+            invoiceHasUndeterminedCost,
+            invoice.TotalAmount,
+            totalRefundAmount,
+            invoiceReturns.Count > 0 || totalRefundAmount > 0m,
+            returnDtos);
     }
 }

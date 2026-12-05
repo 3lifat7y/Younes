@@ -73,4 +73,23 @@ public class ReturnDomainTests
         Assert.Equal(0m, invoice.RemainingAmount);
         Assert.Equal(SalesInvoicePaymentStatus.Paid, invoice.PaymentStatus);
     }
+
+    [Fact]
+    public void SetRefundBreakdown_WithValidAmounts_SetsCashAndBalanceReduction()
+    {
+        var returnEntity = new Return("RET-20261205-0001", 10, 1, DateTime.UtcNow, PaymentMethod.Cash);
+        returnEntity.SetRefundBreakdown(200m, 100m);
+
+        Assert.Equal(200m, returnEntity.CashRefundAmount);
+        Assert.Equal(100m, returnEntity.BalanceReductionAmount);
+    }
+
+    [Fact]
+    public void SetRefundBreakdown_WithNegativeAmounts_ThrowsException()
+    {
+        var returnEntity = new Return("RET-20261205-0001", 10, 1, DateTime.UtcNow, PaymentMethod.Cash);
+
+        Assert.Throws<BusinessRuleValidationException>(() => returnEntity.SetRefundBreakdown(-10m, 0m));
+        Assert.Throws<BusinessRuleValidationException>(() => returnEntity.SetRefundBreakdown(0m, -10m));
+    }
 }

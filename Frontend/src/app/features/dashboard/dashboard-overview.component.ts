@@ -170,7 +170,11 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               <span class="text-xs text-[#D99B32] font-bold mr-1">ج.م</span>
             </div>
             <div class="text-[10px] text-[#A69AA8] flex items-center justify-between">
-              <span>صافي اليوم</span>
+              @if ((dashboardService.summary()?.totalReturnsAmount ?? 0) > 0) {
+                <span class="text-[#F59E0B]">مرتجعات: -{{ dashboardService.summary()?.totalReturnsAmount | number:'1.2-2' }}</span>
+              } @else {
+                <span>صافي اليوم</span>
+              }
               <span class="text-[#F2BE45]">بتوقيت القاهرة</span>
             </div>
           </div>
@@ -358,7 +362,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         </td>
 
                         <!-- Total Amount -->
-                        <td class="p-3 font-mono font-bold text-[#F2BE45] text-left whitespace-nowrap">{{ inv.totalAmount | number:'1.2-2' }} ج.م
+                        <td class="p-3 font-mono font-bold text-[#F2BE45] text-left whitespace-nowrap">
+                          <div>{{ inv.totalAmount | number:'1.2-2' }} ج.م</div>
+                          @if (inv.hasReturns) {
+                            <div class="text-[10px] font-normal text-[#F59E0B]">
+                              مرتجع: -{{ inv.totalRefundAmount | number:'1.2-2' }}
+                            </div>
+                          }
                         </td>
 
                         <!-- Paid Amount -->

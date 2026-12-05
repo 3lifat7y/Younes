@@ -39,6 +39,16 @@ public class ReturnConfiguration : IEntityTypeConfiguration<Return>
             .HasPrecision(18, 4)
             .IsRequired();
 
+        builder.Property(r => r.CashRefundAmount)
+            .HasPrecision(18, 4)
+            .HasDefaultValue(0m)
+            .IsRequired();
+
+        builder.Property(r => r.BalanceReductionAmount)
+            .HasPrecision(18, 4)
+            .HasDefaultValue(0m)
+            .IsRequired();
+
         builder.Property(r => r.RefundPaymentMethod)
             .HasMaxLength(50)
             .IsRequired();

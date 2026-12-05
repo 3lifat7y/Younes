@@ -183,6 +183,8 @@ public class ProcessSaleReturnCommandHandler : IRequestHandler<ProcessSaleReturn
                 customer?.AdjustBalance(-balanceReduction);
             }
 
+            returnEntity.SetRefundBreakdown(cashRefund, balanceReduction);
+
             _context.Returns.Add(returnEntity);
             await _context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);

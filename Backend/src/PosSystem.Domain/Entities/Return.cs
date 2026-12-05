@@ -15,6 +15,8 @@ public class Return : AuditableEntity<int>, IAggregateRoot
     public int ProcessedByUserId { get; private set; }
     public DateTime ReturnDateUtc { get; private set; }
     public decimal TotalRefundAmount { get; private set; }
+    public decimal CashRefundAmount { get; private set; }
+    public decimal BalanceReductionAmount { get; private set; }
     public string RefundPaymentMethod { get; private set; } = PaymentMethod.Cash;
     public string? Reason { get; private set; }
 
@@ -69,6 +71,17 @@ public class Return : AuditableEntity<int>, IAggregateRoot
     public void RecalculateTotal()
     {
         TotalRefundAmount = Items.Sum(i => i.LineTotalRefund);
+    }
+
+    public void SetRefundBreakdown(decimal cashRefundAmount, decimal balanceReductionAmount)
+    {
+        if (cashRefundAmount < 0 || balanceReductionAmount < 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_REFUND_BREAKDOWN", "Refund breakdown amounts cannot be negative.");
+        }
+
+        CashRefundAmount = cashRefundAmount;
+        BalanceReductionAmount = balanceReductionAmount;
     }
 
     private void SetReturnNumber(string returnNumber)

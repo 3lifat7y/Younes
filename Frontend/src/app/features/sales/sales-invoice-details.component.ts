@@ -77,9 +77,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 <app-copy-invoice-button [invoiceNumber]="invoice()!.invoiceNumber" />
               </div>
             </div>
-            <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center gap-2">
-              
+            <h1 class="text-xl font-bold text-[#F4EFF8] flex items-center flex-wrap gap-2">
               <span>تفاصيل فاتورة المبيعات (لقطة مجمدة - DEC-09)</span>
+              @if (invoice()?.hasReturns) {
+                <span class="px-2.5 py-0.5 rounded-full bg-[#78350F]/70 text-[#FCD34D] border border-[#F59E0B]/40 text-xs font-bold">
+                  بها مرتجع (-{{ invoice()?.totalRefundAmount | number:'1.2-2' }} ج.م)
+                </span>
+              }
             </h1>
           </div>
 
@@ -350,13 +354,36 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
         <!-- Financial Breakdown Summary Card -->
         <div class="p-5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-lg flex flex-col items-end space-y-2 text-xs">
-          <div class="w-full md:w-80 space-y-2">
-            <div class="flex items-center justify-between text-[#B9AFC2]">
-              <span>إجمالي الفاتورة (بدون ضريبة - REQ-POS-04):</span>
-              <span class="text-base font-black text-[#F2BE45] font-mono">
-                {{ invoice()?.totalAmount | number:'1.2-2' }} ج.م
-              </span>
-            </div>
+          <div class="w-full md:w-96 space-y-2">
+            @if (invoice()?.hasReturns) {
+              <div class="flex items-center justify-between text-[#B9AFC2]">
+                <span>الإجمالي الأصلي (قبل المرتجع):</span>
+                <span class="font-bold text-[#E2D9EC] font-mono">
+                  {{ invoice()?.originalTotalAmount | number:'1.2-2' }} ج.م
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between text-[#F59E0B]">
+                <span>إجمالي المرتجعات المخصومة:</span>
+                <span class="font-bold font-mono">
+                  -{{ invoice()?.totalRefundAmount | number:'1.2-2' }} ج.م
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between text-[#B9AFC2] border-t border-[#453157]/60 pt-2">
+                <span class="font-bold text-[#F4EFF8]">صافي الفاتورة بعد المرتجع:</span>
+                <span class="text-base font-black text-[#F2BE45] font-mono">
+                  {{ invoice()?.totalAmount | number:'1.2-2' }} ج.م
+                </span>
+              </div>
+            } @else {
+              <div class="flex items-center justify-between text-[#B9AFC2]">
+                <span>إجمالي الفاتورة (بدون ضريبة - REQ-POS-04):</span>
+                <span class="text-base font-black text-[#F2BE45] font-mono">
+                  {{ invoice()?.totalAmount | number:'1.2-2' }} ج.م
+                </span>
+              </div>
+            }
 
             <div class="flex items-center justify-between text-[#B9AFC2]">
               <span>المبلغ المدفوع:</span>
@@ -392,6 +419,73 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </div>
           </div>
         </div>
+
+        <!-- Invoice Returns History Section -->
+        @if (invoice()?.returns?.length) {
+          <div class="rounded-xl bg-[#1C1426] border border-[#F59E0B]/40 shadow-md overflow-hidden">
+            <div class="px-4 py-3 bg-[#78350F]/30 border-b border-[#F59E0B]/30 flex items-center justify-between">
+              <span class="text-xs font-bold text-[#FCD34D]">سجل المرتجعات المسجلة على هذه الفاتورة</span>
+              <span class="text-xs text-[#FCD34D] font-mono font-bold">{{ invoice()?.returns?.length }} عملية مرتجع</span>
+            </div>
+            <div class="divide-y divide-[#453157]/50 text-xs">
+              @for (ret of invoice()?.returns || []; track ret.id) {
+                <div class="p-4 space-y-3 hover:bg-[#30213D]/30 transition-colors">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2">
+                        <span class="font-mono font-bold text-[#F2BE45]">{{ ret.returnNumber }}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-[#78350F]/70 text-[#FCD34D] border border-[#F59E0B]/40 text-[10px] font-bold">
+                          مرتجع
+                        </span>
+                        <span class="px-2 py-0.5 rounded-full bg-[#30213D] text-[#B9AFC2] text-[10px]">
+                          {{ ret.refundPaymentMethod === 'Cash' ? 'نقدي (كاش)' : 'محفظة إلكترونية' }}
+                        </span>
+                      </div>
+                      <p class="text-[11px] text-[#B9AFC2] font-mono">{{ ret.returnDateTimeLocal }}</p>
+                      @if (ret.reason) {
+                        <p class="text-[11px] text-[#E2D9EC]">السبب: {{ ret.reason }}</p>
+                      }
+                    </div>
+                    <div class="text-left font-mono space-y-0.5">
+                      <div class="text-sm font-black text-[#F59E0B]">-{{ ret.totalRefundAmount | number:'1.2-2' }} ج.م</div>
+                      @if (ret.cashRefundAmount > 0) {
+                        <div class="text-[10px] text-[#4ADE80]">مسترد نقدي/محفظة: {{ ret.cashRefundAmount | number:'1.2-2' }} ج.م</div>
+                      }
+                      @if (ret.balanceReductionAmount > 0) {
+                        <div class="text-[10px] text-[#60A5FA]">مخصوم من الآجل: {{ ret.balanceReductionAmount | number:'1.2-2' }} ج.م</div>
+                      }
+                    </div>
+                  </div>
+
+                  @if (ret.items?.length) {
+                    <div class="overflow-x-auto rounded-lg border border-[#453157]/60 bg-[#120D1A]/60">
+                      <table class="w-full text-[11px] text-right">
+                        <thead class="bg-[#30213D]/60 text-[#B9AFC2]">
+                          <tr>
+                            <th class="px-3 py-2">الصنف المرتجع</th>
+                            <th class="px-3 py-2 text-center">الكمية المرتجعة</th>
+                            <th class="px-3 py-2 text-center">سعر الوحدة</th>
+                            <th class="px-3 py-2 text-left">إجمالي المرتجع</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#453157]/40 text-[#E5DEEC]">
+                          @for (ri of ret.items || []; track ri.productId) {
+                            <tr>
+                              <td class="px-3 py-2 font-semibold">{{ ri.productName }}</td>
+                              <td class="px-3 py-2 text-center font-mono text-[#FCD34D] font-bold">{{ ri.quantityReturned }}</td>
+                              <td class="px-3 py-2 text-center font-mono">{{ ri.unitRefundPrice | number:'1.2-2' }} ج.م</td>
+                              <td class="px-3 py-2 text-left font-mono font-bold text-[#F59E0B]">-{{ ri.lineTotalRefund | number:'1.2-2' }} ج.م</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
       }
 
       <!-- Simple Thermal Receipt Modal (DEC-07) -->

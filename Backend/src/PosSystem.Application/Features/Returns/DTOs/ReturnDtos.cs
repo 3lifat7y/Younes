@@ -50,7 +50,8 @@ public record ReturnSummaryDto(
     string RefundPaymentMethod,
     string? Reason,
     string ProcessedByUserName,
-    int ItemsCount);
+    int ItemsCount,
+    List<ReturnItemDetailsDto>? Items = null);
 
 public record ReturnsListResponse(
     List<ReturnSummaryDto> Items,

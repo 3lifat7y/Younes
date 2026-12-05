@@ -79,7 +79,8 @@ public record DailySalesSummaryDto(
     decimal TotalRemainingAmount,
     int TotalInvoicesCount,
     decimal CashPaymentsTotal,
-    decimal ElectronicWalletPaymentsTotal);
+    decimal ElectronicWalletPaymentsTotal,
+    decimal TotalReturnsAmount = 0m);
 
 public record SalesInvoiceSummaryDto(
     int Id,
@@ -92,4 +93,7 @@ public record SalesInvoiceSummaryDto(
     string Status,
     string PaymentStatus,
     string CashierName,
-    string? CustomerName);
+    string? CustomerName,
+    decimal OriginalTotalAmount = 0m,
+    decimal TotalRefundAmount = 0m,
+    bool HasReturns = false);

@@ -78,14 +78,27 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
             .GroupBy(ri => ri.Return!.SalesInvoiceId)
             .ToDictionary(g => g.Key, g => g.Sum(x => x.LineTotalRefund));
 
-        // 3. Query Payments collected during the selected reporting period (Section 5)
-        var totalCollectedAmount = await _context.SalePayments
+        // 3. Query Payments collected during the selected reporting period (Section 5), minus actual cash/wallet refunds
+        var grossCollectedAmount = await _context.SalePayments
             .AsNoTracking()
             .Where(p => p.PaymentDateTimeUtc >= startUtc &&
                         p.PaymentDateTimeUtc < endUtc &&
                         !p.SalesInvoice!.IsDeleted &&
                         p.SalesInvoice.Status == SalesInvoiceStatus.Completed)
             .SumAsync(p => p.Amount, cancellationToken);
+
+        var periodCashRefunds = await _context.Returns
+            .AsNoTracking()
+            .Where(r => r.ReturnDateUtc >= startUtc &&
+                        r.ReturnDateUtc < endUtc &&
+                        !r.IsDeleted &&
+                        !r.SalesInvoice!.IsDeleted &&
+                        r.SalesInvoice.Status == SalesInvoiceStatus.Completed)
+            .SumAsync(r => (decimal?)((r.CashRefundAmount == 0m && r.BalanceReductionAmount == 0m && r.TotalRefundAmount > 0m)
+                ? r.TotalRefundAmount
+                : r.CashRefundAmount), cancellationToken) ?? 0m;
+
+        var totalCollectedAmount = grossCollectedAmount - periodCashRefunds;
 
         // 4. Calculate invoice row items and profit per invoice
         var invoiceDtos = new List<SalesReportInvoiceDto>();

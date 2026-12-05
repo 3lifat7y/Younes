@@ -34,26 +34,43 @@ public class GetTodayInvoicesQueryHandler : IRequestHandler<GetTodayInvoicesQuer
             .Include(i => i.CashierUser)
             .Include(i => i.Customer)
             .Where(i => i.Status == SalesInvoiceStatus.Completed &&
+                        !i.IsDeleted &&
                         i.InvoiceDate >= utcStart &&
                         i.InvoiceDate < utcEnd)
             .OrderByDescending(i => i.InvoiceDate)
             .ToListAsync(cancellationToken);
 
+        var invoiceIds = invoices.Select(i => i.Id).ToList();
+        var refundsByInvoice = invoiceIds.Count > 0
+            ? await _context.Returns
+                .AsNoTracking()
+                .Where(r => invoiceIds.Contains(r.SalesInvoiceId) && !r.IsDeleted)
+                .GroupBy(r => r.SalesInvoiceId)
+                .Select(g => new { SalesInvoiceId = g.Key, TotalRefund = g.Sum(r => r.TotalRefundAmount) })
+                .ToDictionaryAsync(x => x.SalesInvoiceId, x => x.TotalRefund, cancellationToken)
+            : new Dictionary<int, decimal>();
+
         return invoices.Select(i =>
         {
             var cairoDt = TimeZoneInfo.ConvertTimeFromUtc(i.InvoiceDate, cairoZone);
+            var refundAmount = refundsByInvoice.GetValueOrDefault(i.Id, 0m);
+            var netTotalAmount = Math.Max(0m, i.TotalAmount - refundAmount);
+
             return new SalesInvoiceSummaryDto(
                 i.Id,
                 i.InvoiceNumber,
                 i.InvoiceDate,
                 cairoDt.ToString("yyyy-MM-dd hh:mm tt", CultureInfo.InvariantCulture),
-                i.TotalAmount,
+                netTotalAmount,
                 i.PaidAmount,
                 i.RemainingAmount,
                 i.Status,
                 i.PaymentStatus,
                 i.CashierUser?.Username ?? "Unknown",
-                i.Customer?.Name);
+                i.Customer?.Name,
+                i.TotalAmount,
+                refundAmount,
+                refundAmount > 0m);
         }).ToList();
     }
 }

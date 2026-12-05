@@ -60,16 +60,42 @@ public class GetDailySummaryQueryHandler : IRequestHandler<GetDailySummaryQuery,
             })
             .ToListAsync(cancellationToken);
 
-        var totalSales = invoiceStats?.TotalSales ?? 0m;
-        var totalPaid = invoiceStats?.TotalPaid ?? 0m;
+        // Returns processed today in Cairo local time (reduces net sales & actual cash/wallet drawer receipts)
+        var returnStats = await _context.Returns
+            .AsNoTracking()
+            .Where(r => r.ReturnDateUtc >= utcStart &&
+                        r.ReturnDateUtc < utcEnd &&
+                        !r.IsDeleted &&
+                        !r.SalesInvoice!.IsDeleted &&
+                        r.SalesInvoice.Status == SalesInvoiceStatus.Completed)
+            .Select(r => new
+            {
+                r.TotalRefundAmount,
+                EffectiveCashRefund = (r.CashRefundAmount == 0m && r.BalanceReductionAmount == 0m && r.TotalRefundAmount > 0m)
+                    ? r.TotalRefundAmount
+                    : r.CashRefundAmount,
+                r.RefundPaymentMethod
+            })
+            .ToListAsync(cancellationToken);
+
+        var totalReturnsAmount = returnStats.Sum(r => r.TotalRefundAmount);
+        var cashRefunds = returnStats
+            .Where(r => r.RefundPaymentMethod == PaymentMethod.Cash)
+            .Sum(r => r.EffectiveCashRefund);
+        var walletRefunds = returnStats
+            .Where(r => r.RefundPaymentMethod == PaymentMethod.ElectronicWallet)
+            .Sum(r => r.EffectiveCashRefund);
+
+        var totalSales = (invoiceStats?.TotalSales ?? 0m) - totalReturnsAmount;
+        var totalPaid = (invoiceStats?.TotalPaid ?? 0m) - (cashRefunds + walletRefunds);
         var totalRemaining = invoiceStats?.TotalRemaining ?? 0m;
         var invoiceCount = invoiceStats?.InvoiceCount ?? 0;
 
-        var cashTotal = paymentStats
-            .FirstOrDefault(p => p.PaymentMethod == PaymentMethod.Cash)?.Total ?? 0m;
+        var cashTotal = (paymentStats
+            .FirstOrDefault(p => p.PaymentMethod == PaymentMethod.Cash)?.Total ?? 0m) - cashRefunds;
 
-        var walletTotal = paymentStats
-            .FirstOrDefault(p => p.PaymentMethod == PaymentMethod.ElectronicWallet)?.Total ?? 0m;
+        var walletTotal = (paymentStats
+            .FirstOrDefault(p => p.PaymentMethod == PaymentMethod.ElectronicWallet)?.Total ?? 0m) - walletRefunds;
 
         return new DailySalesSummaryDto(
             cairoStartOfDay.ToString("yyyy-MM-dd"),
@@ -78,6 +104,7 @@ public class GetDailySummaryQueryHandler : IRequestHandler<GetDailySummaryQuery,
             totalRemaining,
             invoiceCount,
             cashTotal,
-            walletTotal);
+            walletTotal,
+            totalReturnsAmount);
     }
 }

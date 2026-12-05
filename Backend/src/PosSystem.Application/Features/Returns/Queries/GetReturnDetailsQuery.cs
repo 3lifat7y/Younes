@@ -51,7 +51,9 @@ public class GetReturnDetailsQueryHandler : IRequestHandler<GetReturnDetailsQuer
             returnEntity.RefundPaymentMethod,
             returnEntity.Reason,
             returnEntity.ProcessedByUserId,
-            returnEntity.ProcessedByUser != null ? returnEntity.ProcessedByUser.Username : "System",
+            returnEntity.ProcessedByUser != null
+                ? (!string.IsNullOrWhiteSpace(returnEntity.ProcessedByUser.FullName) ? returnEntity.ProcessedByUser.FullName : returnEntity.ProcessedByUser.Username)
+                : "غير معروف",
             items);
     }
 }
