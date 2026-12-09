@@ -256,6 +256,53 @@ public class SalesProfitAndLossTests : IClassFixture<CustomWebApplicationFactory
         history!.Invoices.First(i => i.Id == draft.Id).Profit.Should().Be(50m);
     }
 
+    [Fact]
+    public async Task Scenario14_CreditAndPartialSales_CountOnlyActuallyCollectedAmountsAndProportionalProfit()
+    {
+        var token = await AuthenticateAsync();
+
+        // Cost 120, Selling 185 -> Full profit per unit = +65
+        var prodId = await CreateProductAsync(token, "عطر آجل ومحصل", 120m, 185m, 10);
+
+        // 1. Create a fully unpaid credit sale (Paid = 0, Remaining = 185)
+        var draftReq = new SaveSalesDraftRequest(null, new List<DraftItemInput> { new DraftItemInput(prodId, 1) });
+        var draftRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        var draft = await draftRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", token,
+            new CompleteSaleRequest(new List<PaymentInput>())));
+
+        // Verify unpaid credit invoice contributes 0 to collected sales and 0 to realized profit, and >= 185 to TotalOutstandingAmount
+        var unpaidHistoryRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period=daily&invoiceNumber={draft.InvoiceNumber}", token));
+        var unpaidHistory = await unpaidHistoryRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
+        unpaidHistory!.PeriodTotalAmount.Should().Be(0m);
+        unpaidHistory.PeriodTotalProfit.Should().Be(0m);
+        unpaidHistory.TotalOutstandingAmount.Should().BeGreaterThanOrEqualTo(185m);
+        unpaidHistory.Invoices.First(i => i.Id == draft.Id).Profit.Should().Be(0m);
+
+        // 2. Collect 50% (92.50 EGP) subsequent payment
+        var payHalfRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/invoices/{draft.Id}/payments", token,
+            new AddPaymentDto(92.50m, PaymentMethod.Cash)));
+        payHalfRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var halfHistoryRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period=daily&invoiceNumber={draft.InvoiceNumber}", token));
+        var halfHistory = await halfHistoryRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
+        halfHistory!.PeriodTotalAmount.Should().Be(92.50m);
+        halfHistory.PeriodTotalProfit.Should().Be(32.50m);
+        halfHistory.Invoices.First(i => i.Id == draft.Id).Profit.Should().Be(32.50m);
+
+        // 3. Collect remaining 92.50 EGP -> 100% collected
+        var payRestRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/invoices/{draft.Id}/payments", token,
+            new AddPaymentDto(92.50m, PaymentMethod.ElectronicWallet)));
+        payRestRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var fullHistoryRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/sales?period=daily&invoiceNumber={draft.InvoiceNumber}", token));
+        var fullHistory = await fullHistoryRes.Content.ReadFromJsonAsync<SalesInvoicesListResponse>();
+        fullHistory!.PeriodTotalAmount.Should().Be(185m);
+        fullHistory.PeriodTotalProfit.Should().Be(65m);
+        fullHistory.Invoices.First(i => i.Id == draft.Id).Profit.Should().Be(65m);
+    }
+
     #region Helpers
 
     private async Task<string> AuthenticateAsync()

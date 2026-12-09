@@ -23,6 +23,7 @@ describe('SalesHistoryListComponent', () => {
     totalCount: ReturnType<typeof signal<number>>;
     invoicesWithMissingCostCount: ReturnType<typeof signal<number>>;
     hasAnyUndeterminedCost: ReturnType<typeof signal<boolean>>;
+    totalOutstandingAmount: ReturnType<typeof signal<number>>;
     isLoading: ReturnType<typeof signal<boolean>>;
     error: ReturnType<typeof signal<string | null>>;
     getSalesInvoices: jasmine.Spy;
@@ -70,6 +71,7 @@ describe('SalesHistoryListComponent', () => {
     periodTotalProfit: 350.00,
     invoicesWithMissingCostCount: 0,
     hasAnyUndeterminedCost: false,
+    totalOutstandingAmount: 400.00,
     invoices: sampleInvoices
   };
 
@@ -149,6 +151,7 @@ describe('SalesHistoryListComponent', () => {
       totalCount: signal<number>(2),
       invoicesWithMissingCostCount: signal<number>(0),
       hasAnyUndeterminedCost: signal<boolean>(false),
+      totalOutstandingAmount: signal<number>(400.00),
       isLoading: signal<boolean>(false),
       error: signal<string | null>(null),
       getSalesInvoices: jasmine.createSpy('getSalesInvoices').and.returnValue(of(sampleListResponse)),
@@ -183,7 +186,12 @@ describe('SalesHistoryListComponent', () => {
     expect(component.activePeriod()).toBe('daily');
     expect(component.totalCount()).toBe(2);
     expect(component.periodTotalAmount()).toBe(2400.00);
-    expect(component.averageInvoiceAmount()).toBe(1200.00); // 2400 / 2
+    expect(component.totalOutstandingAmount()).toBe(400.00);
+
+    const creditCard = fixture.nativeElement.querySelector('#salesCreditSummaryCard') as HTMLAnchorElement;
+    expect(creditCard).toBeTruthy();
+    expect(creditCard.getAttribute('href')).toBe('/sales/credit');
+    expect(creditCard.textContent).toContain('400.00');
   });
 
   describe('Period Filter Tab Transitions', () => {

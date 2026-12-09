@@ -55,9 +55,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
         }
 
         var totalCount = await query.CountAsync(cancellationToken);
-        var grossPeriodTotal = totalCount > 0 ? await query.SumAsync(i => i.TotalAmount, cancellationToken) : 0m;
-        var periodReturnTotal = 0m;
-
+        var periodTotalAmount = 0m;
         decimal periodTotalProfit = 0m;
         int invoicesWithMissingCostCount = 0;
         bool hasAnyUndeterminedCost = false;
@@ -66,9 +64,15 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
         {
             var matchingInvoiceIdsQuery = query.Select(i => i.Id);
 
-            periodReturnTotal = await _context.ReturnItems
-                .Where(ri => matchingInvoiceIdsQuery.Contains(ri.Return!.SalesInvoiceId) && !ri.Return.IsDeleted)
-                .SumAsync(ri => (decimal?)ri.LineTotalRefund, cancellationToken) ?? 0m;
+            // Actual collected amount = PaidAmount minus actual cash/wallet refunds
+            var grossPeriodPaid = await query.SumAsync(i => i.PaidAmount, cancellationToken);
+            var periodCashRefunds = await _context.Returns
+                .Where(r => matchingInvoiceIdsQuery.Contains(r.SalesInvoiceId) && !r.IsDeleted)
+                .SumAsync(r => (decimal?)((r.CashRefundAmount == 0m && r.BalanceReductionAmount == 0m && r.TotalRefundAmount > 0m)
+                    ? r.TotalRefundAmount
+                    : r.CashRefundAmount), cancellationToken) ?? 0m;
+
+            periodTotalAmount = Math.Max(0m, grossPeriodPaid - periodCashRefunds);
 
             var missingCostInvoiceIds = await _context.SalesInvoiceItems
                 .Where(item => matchingInvoiceIdsQuery.Contains(item.SalesInvoiceId) && item.UnitPurchaseCost == null)
@@ -79,16 +83,88 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
             invoicesWithMissingCostCount = missingCostInvoiceIds.Count;
             hasAnyUndeterminedCost = invoicesWithMissingCostCount > 0;
 
-            var salesProfit = await _context.SalesInvoiceItems
-                .Where(item => matchingInvoiceIdsQuery.Contains(item.SalesInvoiceId) && !missingCostInvoiceIds.Contains(item.SalesInvoiceId))
-                .SumAsync(item => (decimal?)((item.SellingPricePerUnit - item.UnitPurchaseCost!.Value) * item.QuantitySold), cancellationToken) ?? 0m;
+            var invoiceHeaders = await query
+                .Where(i => !missingCostInvoiceIds.Contains(i.Id))
+                .Select(i => new { i.Id, i.TotalAmount, i.PaidAmount })
+                .ToListAsync(cancellationToken);
 
-            var returnProfitReduction = await _context.ReturnItems
-                .Where(ri => matchingInvoiceIdsQuery.Contains(ri.Return!.SalesInvoiceId) && !ri.Return.IsDeleted && !missingCostInvoiceIds.Contains(ri.Return.SalesInvoiceId))
-                .SumAsync(ri => (decimal?)((ri.SalesInvoiceItem!.SellingPricePerUnit - ri.SalesInvoiceItem.UnitPurchaseCost!.Value) * ri.QuantityReturned), cancellationToken) ?? 0m;
+            if (invoiceHeaders.Count > 0)
+            {
+                var knownCostIdsQuery = query
+                    .Where(i => !missingCostInvoiceIds.Contains(i.Id))
+                    .Select(i => i.Id);
 
-            periodTotalProfit = salesProfit - returnProfitReduction;
+                var grossProfitsByInvoice = await _context.SalesInvoiceItems
+                    .Where(item => knownCostIdsQuery.Contains(item.SalesInvoiceId))
+                    .GroupBy(item => item.SalesInvoiceId)
+                    .Select(g => new
+                    {
+                        SalesInvoiceId = g.Key,
+                        GrossProfit = g.Sum(item => (item.SellingPricePerUnit - item.UnitPurchaseCost!.Value) * item.QuantitySold)
+                    })
+                    .ToDictionaryAsync(x => x.SalesInvoiceId, x => x.GrossProfit, cancellationToken);
+
+                var returnProfitRedByInvoice = await _context.ReturnItems
+                    .Where(ri => knownCostIdsQuery.Contains(ri.Return!.SalesInvoiceId) && !ri.Return.IsDeleted)
+                    .GroupBy(ri => ri.Return!.SalesInvoiceId)
+                    .Select(g => new
+                    {
+                        SalesInvoiceId = g.Key,
+                        ProfitReduction = g.Sum(ri => (ri.SalesInvoiceItem!.SellingPricePerUnit - ri.SalesInvoiceItem.UnitPurchaseCost!.Value) * ri.QuantityReturned)
+                    })
+                    .ToDictionaryAsync(x => x.SalesInvoiceId, x => x.ProfitReduction, cancellationToken);
+
+                var totalRefundsByInvoice = await _context.ReturnItems
+                    .Where(ri => knownCostIdsQuery.Contains(ri.Return!.SalesInvoiceId) && !ri.Return.IsDeleted)
+                    .GroupBy(ri => ri.Return!.SalesInvoiceId)
+                    .Select(g => new
+                    {
+                        SalesInvoiceId = g.Key,
+                        TotalRefund = g.Sum(ri => ri.LineTotalRefund)
+                    })
+                    .ToDictionaryAsync(x => x.SalesInvoiceId, x => x.TotalRefund, cancellationToken);
+
+                var cashRefundsByInvoice = await _context.Returns
+                    .Where(r => knownCostIdsQuery.Contains(r.SalesInvoiceId) && !r.IsDeleted)
+                    .GroupBy(r => r.SalesInvoiceId)
+                    .Select(g => new
+                    {
+                        SalesInvoiceId = g.Key,
+                        CashRefund = g.Sum(r => (r.CashRefundAmount == 0m && r.BalanceReductionAmount == 0m && r.TotalRefundAmount > 0m)
+                            ? r.TotalRefundAmount
+                            : r.CashRefundAmount)
+                    })
+                    .ToDictionaryAsync(x => x.SalesInvoiceId, x => x.CashRefund, cancellationToken);
+
+                foreach (var hdr in invoiceHeaders)
+                {
+                    var totalRefund = totalRefundsByInvoice.GetValueOrDefault(hdr.Id, 0m);
+                    var cashRefund = cashRefundsByInvoice.GetValueOrDefault(hdr.Id, 0m);
+                    var netTotal = Math.Max(0m, hdr.TotalAmount - totalRefund);
+                    var netCollected = Math.Max(0m, hdr.PaidAmount - cashRefund);
+
+                    if (netTotal <= 0m || netCollected <= 0m)
+                    {
+                        continue;
+                    }
+
+                    var grossProfit = grossProfitsByInvoice.GetValueOrDefault(hdr.Id, 0m);
+                    var profitRed = returnProfitRedByInvoice.GetValueOrDefault(hdr.Id, 0m);
+                    var netFullProfit = grossProfit - profitRed;
+                    var collectedRatio = Math.Min(1m, netCollected / netTotal);
+
+                    periodTotalProfit += netFullProfit * collectedRatio;
+                }
+
+                periodTotalProfit = Math.Round(periodTotalProfit, 2, MidpointRounding.AwayFromZero);
+            }
         }
+
+        // System-wide total outstanding credit across all completed unpaid/partially paid invoices
+        var totalOutstandingAmount = await _context.SalesInvoices
+            .AsNoTracking()
+            .Where(i => i.Status == SalesInvoiceStatus.Completed && !i.IsDeleted && i.RemainingAmount > 0m)
+            .SumAsync(i => (decimal?)i.RemainingAmount, cancellationToken) ?? 0m;
 
         var page = request.Page > 0 ? request.Page : 1;
         var pageSize = request.PageSize > 0 ? Math.Min(request.PageSize, 100) : 20;
@@ -109,6 +185,19 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
             .Include(ri => ri.Return)
             .Where(ri => pageInvoiceIds.Contains(ri.Return!.SalesInvoiceId) && !ri.Return.IsDeleted)
             .ToListAsync(cancellationToken);
+
+        var pageCashRefundsByInvoice = await _context.Returns
+            .AsNoTracking()
+            .Where(r => pageInvoiceIds.Contains(r.SalesInvoiceId) && !r.IsDeleted)
+            .GroupBy(r => r.SalesInvoiceId)
+            .Select(g => new
+            {
+                SalesInvoiceId = g.Key,
+                CashRefund = g.Sum(r => (r.CashRefundAmount == 0m && r.BalanceReductionAmount == 0m && r.TotalRefundAmount > 0m)
+                    ? r.TotalRefundAmount
+                    : r.CashRefundAmount)
+            })
+            .ToDictionaryAsync(x => x.SalesInvoiceId, x => x.CashRefund, cancellationToken);
 
         var returnsByItem = pageReturnItems
             .GroupBy(ri => ri.SalesInvoiceItemId)
@@ -138,7 +227,23 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
             }
 
             var refundAmount = refundsByInvoice.GetValueOrDefault(i.Id, 0m);
+            var cashRefundAmount = pageCashRefundsByInvoice.GetValueOrDefault(i.Id, 0m);
             var netTotalAmount = Math.Max(0m, i.TotalAmount - refundAmount);
+            var netCollectedAmount = Math.Max(0m, i.PaidAmount - cashRefundAmount);
+
+            decimal? realizedInvoiceProfit = null;
+            if (!invoiceHasUndeterminedCost)
+            {
+                if (netTotalAmount <= 0m || netCollectedAmount <= 0m)
+                {
+                    realizedInvoiceProfit = 0m;
+                }
+                else
+                {
+                    var collectedRatio = Math.Min(1m, netCollectedAmount / netTotalAmount);
+                    realizedInvoiceProfit = Math.Round(invoiceProfit * collectedRatio, 2, MidpointRounding.AwayFromZero);
+                }
+            }
 
             return new HistoricalSalesInvoiceDto(
                 i.Id,
@@ -150,14 +255,12 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
                 i.PaymentStatus,
                 i.Customer?.Name,
                 i.CreatedByUser != null ? i.CreatedByUser.FullName : (i.CreatedByUserId.HasValue ? "مستخدم محذوف" : "غير معروف"),
-                invoiceHasUndeterminedCost ? null : invoiceProfit,
+                realizedInvoiceProfit,
                 invoiceHasUndeterminedCost,
                 i.TotalAmount,
                 refundAmount,
                 refundAmount > 0m);
         }).ToList();
-
-        var periodTotalAmount = Math.Max(0m, grossPeriodTotal - periodReturnTotal);
 
         return new SalesInvoicesListResponse(
             totalCount,
@@ -165,6 +268,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
             dtoList,
             periodTotalProfit,
             invoicesWithMissingCostCount,
-            hasAnyUndeterminedCost);
+            hasAnyUndeterminedCost,
+            totalOutstandingAmount);
     }
 }

@@ -8,8 +8,11 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { SalesCreditService } from '../../core/services/sales-credit.service';
+import { ToastService } from '../../core/services/toast.service';
 import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
+import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
+import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
 
 /**
  * Outstanding Sales Invoices & Credit List Screen
@@ -25,7 +28,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
     DecimalPipe,
     FormsModule,
     RouterLink,
-    CopyInvoiceButtonComponent
+    CopyInvoiceButtonComponent,
+    SimpleReceiptModalComponent
   ],
   template: `
     <div class="space-y-4" dir="rtl">
@@ -161,58 +165,58 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
         } @else {
           <!-- Desktop Invoices Table View -->
           <div class="hidden md:block overflow-x-auto touch-scroll hide-scrollbar">
-            <table class="w-full text-right text-xs min-w-[680px]">
+            <table class="w-full text-right text-xs min-w-[780px]">
               <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold border-b border-[#453157]">
                 <tr>
-                  <th class="px-4 py-3 w-12 text-center">#</th>
-                  <th class="px-4 py-3">رقم الفاتورة</th>
-                  <th class="px-4 py-3">تاريخ ووقت الفاتورة (القاهرة)</th>
-                  <th class="px-4 py-3">العميل المرتبط</th>
-                  <th class="px-4 py-3 text-center">إجمالي الفاتورة</th>
-                  <th class="px-4 py-3 text-center">المدفوع سابقاً</th>
-                  <th class="px-4 py-3 text-center">المتبقي (الآجل المستحق)</th>
-                  <th class="px-4 py-3 text-center">حالة السداد</th>
-                  <th class="px-4 py-3 text-center w-36">إجراءات</th>
+                  <th class="px-3 py-3 w-10 text-center whitespace-nowrap">#</th>
+                  <th class="px-3 py-3 whitespace-nowrap">رقم الفاتورة</th>
+                  <th class="px-3 py-3 whitespace-nowrap">تاريخ ووقت الفاتورة (القاهرة)</th>
+                  <th class="px-3 py-3">العميل المرتبط</th>
+                  <th class="px-3 py-3 text-center whitespace-nowrap">إجمالي الفاتورة</th>
+                  <th class="px-3 py-3 text-center whitespace-nowrap">المدفوع سابقاً</th>
+                  <th class="px-3 py-3 text-center whitespace-nowrap">المتبقي (الآجل المستحق)</th>
+                  <th class="px-3 py-3 text-center whitespace-nowrap w-28">حالة السداد</th>
+                  <th class="px-3 py-3 text-center w-44 whitespace-nowrap">إجراءات</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
                 @for (inv of outstandingInvoices(); track inv.id; let idx = $index) {
                   <tr class="hover:bg-[#30213D]/40 transition-colors">
-                    <td class="px-4 py-3.5 text-center text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
-                    <td class="px-4 py-3.5 font-mono font-bold text-[#F2BE45]">
-                      <div class="inline-flex items-center gap-1.5">
+                    <td class="px-3 py-3.5 text-center text-[#B9AFC2] font-mono whitespace-nowrap">{{ idx + 1 }}</td>
+                    <td class="px-3 py-3.5 font-mono font-bold text-[#F2BE45] whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
                         <span>{{ inv.invoiceNumber }}</span>
                         <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
                       </div>
                     </td>
-                    <td class="px-4 py-3.5 text-[#F4EFF8] font-mono text-[11px]">
+                    <td class="px-3 py-3.5 text-[#F4EFF8] font-mono text-[11px] whitespace-nowrap">
                       {{ inv.invoiceDateTimeLocal }}
                     </td>
-                    <td class="px-4 py-3.5 text-[#F4EFF8]">
+                    <td class="px-3 py-3.5 text-[#F4EFF8]">
                       {{ inv.customerName || 'عميل نقدي (معلق)' }}
                     </td>
-                    <td class="px-4 py-3.5 text-center font-mono font-bold text-[#F4EFF8]">
+                    <td class="px-3 py-3.5 text-center font-mono font-bold text-[#F4EFF8] whitespace-nowrap">
                       {{ inv.totalAmount | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
                     </td>
-                    <td class="px-4 py-3.5 text-center font-mono text-[#4ADE80]">
+                    <td class="px-3 py-3.5 text-center font-mono text-[#4ADE80] whitespace-nowrap">
                       {{ inv.paidAmount | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
                     </td>
                     <!-- Highlighted Remaining Amount Column -->
-                    <td class="px-4 py-3.5 text-center font-mono font-black text-sm text-[#FCD34D]">
+                    <td class="px-3 py-3.5 text-center font-mono font-black text-sm text-[#FCD34D] whitespace-nowrap">
                       {{ inv.remainingAmount | number:'1.2-2' }} <span class="text-[10px]">ج.م</span>
                     </td>
-                    <td class="px-4 py-3.5 text-center">
+                    <td class="px-3 py-3.5 text-center whitespace-nowrap">
                       @if (inv.paymentStatus === 'PartiallyPaid') {
-                        <span class="px-2.5 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                        <span class="px-2.5 py-1 rounded-full bg-[#78350F] text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40 inline-block whitespace-nowrap leading-none">
                           مسددة جزئياً
                         </span>
                       } @else {
-                        <span class="px-2.5 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                        <span class="px-2.5 py-1 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40 inline-block whitespace-nowrap leading-none">
                           غير مسددة
                         </span>
                       }
                     </td>
-                    <td class="px-4 py-3.5 text-center">
+                    <td class="px-3 py-3.5 text-center whitespace-nowrap">
                       <div class="inline-flex items-center gap-1.5">
                         <!-- Direct Payment Collection Button -->
                         <a
@@ -231,6 +235,16 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         >
                           <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                         </a>
+
+                        <!-- Print Invoice Receipt Button -->
+                        <button
+                          type="button"
+                          (click)="printInvoiceReceipt(inv.id)"
+                          class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white transition-colors cursor-pointer"
+                          title="طباعة الفاتورة"
+                        >
+                          <svg class="w-3.5 h-3.5 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -252,13 +266,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
                     </div>
                   </div>
-                  <div>
+                  <div class="flex-shrink-0">
                     @if (inv.paymentStatus === 'PartiallyPaid') {
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] text-[11px] font-bold border border-[#F59E0B]/40">
+                      <span class="px-2.5 py-1 rounded-full bg-[#78350F] text-[#FCD34D] text-[11px] font-bold border border-[#F59E0B]/40 inline-block whitespace-nowrap leading-none">
                         مسددة جزئياً
                       </span>
                     } @else {
-                      <span class="px-2.5 py-0.5 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[11px] font-bold border border-[#EF4444]/40">
+                      <span class="px-2.5 py-1 rounded-full bg-[#7F1D1D] text-[#FCA5A5] text-[11px] font-bold border border-[#EF4444]/40 inline-block whitespace-nowrap leading-none">
                         غير مسددة
                       </span>
                     }
@@ -309,17 +323,33 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                     <span>تفاصيل</span>
                   </a>
+                  <button
+                    type="button"
+                    (click)="printInvoiceReceipt(inv.id)"
+                    class="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span>طباعة الفاتورة</span>
+                  </button>
                 </div>
               </div>
             }
           </div>
         }
       </div>
+
+      <!-- Thermal Receipt Modal for Preview & Print -->
+      <app-simple-receipt-modal
+        [isOpen]="receiptModalOpen()"
+        [receipt]="activeReceipt()"
+        (closed)="closeReceiptModal()"
+      />
     </div>
   `
 })
 export class OutstandingInvoicesListComponent implements OnInit {
   private readonly creditService = inject(SalesCreditService);
+  private readonly toastService = inject(ToastService);
 
   readonly outstandingInvoices = this.creditService.outstandingInvoices;
   readonly totalOutstandingAmount = this.creditService.totalOutstandingAmount;
@@ -329,6 +359,8 @@ export class OutstandingInvoicesListComponent implements OnInit {
 
   readonly searchQuery = signal<string>('');
   readonly statusFilter = signal<'all' | 'PartiallyPaid' | 'Unpaid'>('all');
+  readonly receiptModalOpen = signal<boolean>(false);
+  readonly activeReceipt = signal<SimpleSalesReceiptDto | null>(null);
 
   ngOnInit(): void {
     this.loadInvoices();
@@ -346,5 +378,20 @@ export class OutstandingInvoicesListComponent implements OnInit {
 
   loadInvoices(): void {
     this.creditService.getOutstandingInvoices(this.searchQuery(), this.statusFilter()).subscribe();
+  }
+
+  printInvoiceReceipt(invoiceId: number): void {
+    this.creditService.getSimpleReceipt(invoiceId).subscribe({
+      next: (receipt) => {
+        this.activeReceipt.set(receipt);
+        this.receiptModalOpen.set(true);
+      },
+      error: () => this.toastService.showError('فشل في جلب بيانات الفاتورة للطباعة')
+    });
+  }
+
+  closeReceiptModal(): void {
+    this.receiptModalOpen.set(false);
+    this.activeReceipt.set(null);
   }
 }

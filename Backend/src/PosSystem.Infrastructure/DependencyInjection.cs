@@ -247,6 +247,13 @@ public static class DependencyInjection
                     context.User.HasClaim(c => c.Type == "section" && (
                         c.Value == Sections.Customers ||
                         c.Value == Sections.Sales))));
+
+            options.AddPolicy("Create.Customer", policy =>
+                policy.RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Admin) ||
+                    context.User.HasClaim(c => c.Type == "section" && (
+                        c.Value == Sections.Customers ||
+                        c.Value == Sections.Sales))));
         });
 
         return services;

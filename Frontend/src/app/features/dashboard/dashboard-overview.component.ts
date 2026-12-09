@@ -94,7 +94,8 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
           @if (authService.hasSection('Sales')) {
             <button
               type="button"
-              (click)="navigateTo('/pos')"
+              id="quick-sale-btn"
+              (click)="navigateTo('/pos?newInvoice=true')"
               title="بدء فاتورة بيع جديدة (F2)"
               class="min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#C68923] text-[#1C1426] text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
             >
@@ -381,17 +382,17 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         </td>
 
                         <!-- Payment Status Badge -->
-                        <td class="p-3 text-center">
+                        <td class="p-3 text-center whitespace-nowrap">
                           @if (inv.paymentStatus === 'Paid') {
-                            <span class="px-2 py-0.5 rounded-full bg-[#14532D]/60 text-[#86EFAC] text-[10px] font-bold border border-[#22C55E]/40">
+                            <span class="px-2.5 py-1 rounded-full bg-[#14532D]/60 text-[#86EFAC] text-[10px] font-bold border border-[#22C55E]/40 inline-block whitespace-nowrap leading-none">
                               مسددة بالكامل
                             </span>
                           } @else if (inv.paymentStatus === 'PartiallyPaid') {
-                            <span class="px-2 py-0.5 rounded-full bg-[#78350F]/60 text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40">
+                            <span class="px-2.5 py-1 rounded-full bg-[#78350F]/60 text-[#FCD34D] text-[10px] font-bold border border-[#F59E0B]/40 inline-block whitespace-nowrap leading-none">
                               مسددة جزئياً
                             </span>
                           } @else {
-                            <span class="px-2 py-0.5 rounded-full bg-[#7F1D1D]/60 text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40">
+                            <span class="px-2.5 py-1 rounded-full bg-[#7F1D1D]/60 text-[#FCA5A5] text-[10px] font-bold border border-[#EF4444]/40 inline-block whitespace-nowrap leading-none">
                               غير مسددة
                             </span>
                           }
@@ -454,17 +455,17 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                         </a>
                         <app-copy-invoice-button [invoiceNumber]="inv.invoiceNumber" />
                       </div>
-                      <div>
+                      <div class="flex-shrink-0">
                         @if (inv.paymentStatus === 'Paid') {
-                          <span class="px-2.5 py-0.5 rounded-full bg-[#14532D]/60 text-[#86EFAC] text-[11px] font-bold border border-[#22C55E]/40">
+                          <span class="px-2.5 py-1 rounded-full bg-[#14532D]/60 text-[#86EFAC] text-[11px] font-bold border border-[#22C55E]/40 inline-block whitespace-nowrap leading-none">
                             مسددة بالكامل
                           </span>
                         } @else if (inv.paymentStatus === 'PartiallyPaid') {
-                          <span class="px-2.5 py-0.5 rounded-full bg-[#78350F]/60 text-[#FCD34D] text-[11px] font-bold border border-[#F59E0B]/40">
+                          <span class="px-2.5 py-1 rounded-full bg-[#78350F]/60 text-[#FCD34D] text-[11px] font-bold border border-[#F59E0B]/40 inline-block whitespace-nowrap leading-none">
                             مسددة جزئياً
                           </span>
                         } @else {
-                          <span class="px-2.5 py-0.5 rounded-full bg-[#7F1D1D]/60 text-[#FCA5A5] text-[11px] font-bold border border-[#EF4444]/40">
+                          <span class="px-2.5 py-1 rounded-full bg-[#7F1D1D]/60 text-[#FCA5A5] text-[11px] font-bold border border-[#EF4444]/40 inline-block whitespace-nowrap leading-none">
                             غير مسددة
                           </span>
                         }

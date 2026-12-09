@@ -454,6 +454,10 @@ public sealed class DirectPrinterService
         float yPt = 10f; // top padding
         yPt += 34f; // store name + subtitle
         yPt += 28f; // invoice number + date
+        if (!string.IsNullOrWhiteSpace(r.CustomerName))
+        {
+            yPt += 13f; // customer name row
+        }
         yPt += 18f; // table header
         yPt += Math.Max(1, r.Items.Count) * 16f;
         yPt += 52f; // totals + footer
@@ -499,6 +503,18 @@ public sealed class DirectPrinterService
         y += 13f;
         DrawKeyValueRow(g, left, contentW, y, "التاريخ والوقت:", r.DateTimeLocal, regularFont, rtlRight, rtlLeft);
         y += 13f;
+        if (!string.IsNullOrWhiteSpace(r.CustomerName))
+        {
+            const float labelW = 34f;
+            using var rtlLeftSingleLine = new StringFormat(StringFormatFlags.DirectionRightToLeft | StringFormatFlags.NoWrap)
+            {
+                Alignment = StringAlignment.Far,
+                Trimming = StringTrimming.EllipsisCharacter
+            };
+            g.DrawString("العميل:", boldFont, Brushes.Black, new RectangleF(left + (contentW - labelW), y, labelW, 14f), rtlRight);
+            g.DrawString(r.CustomerName, boldFont, Brushes.Black, new RectangleF(left, y, contentW - labelW, 14f), rtlLeftSingleLine);
+            y += 13f;
+        }
 
         g.DrawLine(dashPen, left, y, right, y);
         y += 4f;

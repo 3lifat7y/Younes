@@ -105,6 +105,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             </div>
           </div>
 
+          @if (receipt()?.customerName) {
+            <div class="flex justify-between items-center text-[11px] pb-2 border-b border-dashed border-gray-400">
+              <span class="text-gray-600 font-medium">العميل:</span>
+              <strong class="text-gray-900">{{ receipt()?.customerName }}</strong>
+            </div>
+          }
+
           <!-- 4. Products, 5. Quantities, 6. Unit Selling Prices -->
           <table class="w-full text-right text-[11px] border-collapse">
             <thead>
@@ -210,6 +217,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
             <span class="meta-label">التاريخ والوقت:</span>
             <span class="meta-value font-mono">{{ receipt()?.dateTimeLocal }}</span>
           </div>
+          @if (receipt()?.customerName) {
+            <div class="meta-row">
+              <span class="meta-label">العميل:</span>
+              <span class="meta-value">{{ receipt()?.customerName }}</span>
+            </div>
+          }
         </div>
 
         <div class="isolated-divider-dashed"></div>
@@ -323,10 +336,13 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
     #thermal-receipt-isolated-container .meta-label {
       font-weight: 600;
+      flex-shrink: 0;
+      margin-left: 6px;
     }
 
     #thermal-receipt-isolated-container .meta-value {
       font-weight: 700;
+      text-align: left;
     }
 
     #thermal-receipt-isolated-container .isolated-items-table {

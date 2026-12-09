@@ -81,6 +81,7 @@ export interface SimpleSalesReceiptDto {
   totalAmount: number;
   paidAmount: number;
   remainingAmount: number;
+  customerName?: string | null;
 }
 
 export interface BarcodeLookupDto {

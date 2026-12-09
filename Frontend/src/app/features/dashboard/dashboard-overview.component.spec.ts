@@ -222,4 +222,15 @@ describe('DashboardOverviewComponent', () => {
 
     expect(component.isDraftsDrawerOpen()).toBeTrue();
   });
+
+  it('should navigate directly to /pos?newInvoice=true when clicking Quick Sale button', () => {
+    authServiceSpy.hasSection.and.returnValue(true);
+    fixture.detectChanges();
+
+    const quickSaleBtn = fixture.nativeElement.querySelector('#quick-sale-btn') as HTMLButtonElement;
+    expect(quickSaleBtn).toBeTruthy();
+    quickSaleBtn.click();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/pos?newInvoice=true');
+  });
 });

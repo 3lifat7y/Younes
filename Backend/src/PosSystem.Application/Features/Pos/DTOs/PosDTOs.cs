@@ -55,8 +55,7 @@ public record PaymentResultDto(
     string PaymentStatus);
 
 /// <summary>
-/// Simple Sales Receipt DTO containing strictly the 9 approved fields (Decision 07).
-/// Cashier details, customer details, and payment method breakdowns are strictly omitted.
+/// Simple Sales Receipt DTO containing the approved receipt fields plus optional CustomerName when linked.
 /// </summary>
 public record SimpleSalesReceiptDto(
     string StoreName,
@@ -65,7 +64,8 @@ public record SimpleSalesReceiptDto(
     IReadOnlyList<ReceiptItemDto> Items,
     decimal TotalAmount,
     decimal PaidAmount,
-    decimal RemainingAmount);
+    decimal RemainingAmount,
+    string? CustomerName = null);
 
 public record ReceiptItemDto(
     string ProductName,

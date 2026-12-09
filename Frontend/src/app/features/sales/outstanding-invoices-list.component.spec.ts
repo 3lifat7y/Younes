@@ -1,10 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { OutstandingInvoicesListComponent } from './outstanding-invoices-list.component';
 import { SalesCreditService } from '../../core/services/sales-credit.service';
 import { HistoricalSalesInvoiceDto } from '../../core/models/sales.models';
+import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 
 describe('OutstandingInvoicesListComponent', () => {
   let component: OutstandingInvoicesListComponent;
@@ -17,6 +20,7 @@ describe('OutstandingInvoicesListComponent', () => {
     isLoading: ReturnType<typeof signal<boolean>>;
     error: ReturnType<typeof signal<string | null>>;
     getOutstandingInvoices: jasmine.Spy;
+    getSimpleReceipt: jasmine.Spy;
   };
 
   const sampleCreditInvoices: HistoricalSalesInvoiceDto[] = [
@@ -49,13 +53,25 @@ describe('OutstandingInvoicesListComponent', () => {
       outstandingCount: signal<number>(2),
       isLoading: signal<boolean>(false),
       error: signal<string | null>(null),
-      getOutstandingInvoices: jasmine.createSpy('getOutstandingInvoices').and.returnValue(of(sampleCreditInvoices))
+      getOutstandingInvoices: jasmine.createSpy('getOutstandingInvoices').and.returnValue(of(sampleCreditInvoices)),
+      getSimpleReceipt: jasmine.createSpy('getSimpleReceipt').and.returnValue(of({
+        storeName: 'يونس للعطور ومستحضرات التجميل',
+        invoiceNumber: 'INV-20261102-0020',
+        dateTimeLocal: '2026-11-02 04:30 PM',
+        items: [{ productName: 'عطر فاخر', quantity: 1, unitSellingPrice: 3500 }],
+        totalAmount: 3500,
+        paidAmount: 2000,
+        remainingAmount: 1500,
+        customerName: 'طارق محمد'
+      } as SimpleSalesReceiptDto))
     };
 
     await TestBed.configureTestingModule({
       imports: [OutstandingInvoicesListComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: SalesCreditService, useValue: mockCreditService }
       ]
     }).compileComponents();
@@ -93,5 +109,13 @@ describe('OutstandingInvoicesListComponent', () => {
     component.loadInvoices();
 
     expect(mockCreditService.getOutstandingInvoices).toHaveBeenCalled();
+  });
+
+  it('should open receipt preview modal with customerName when printInvoiceReceipt is called', () => {
+    component.printInvoiceReceipt(20);
+
+    expect(mockCreditService.getSimpleReceipt).toHaveBeenCalledWith(20);
+    expect(component.receiptModalOpen()).toBeTrue();
+    expect(component.activeReceipt()?.customerName).toBe('طارق محمد');
   });
 });

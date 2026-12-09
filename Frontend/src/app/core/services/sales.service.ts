@@ -30,6 +30,7 @@ export class SalesService {
   readonly totalCount = signal<number>(0);
   readonly invoicesWithMissingCostCount = signal<number>(0);
   readonly hasAnyUndeterminedCost = signal<boolean>(false);
+  readonly totalOutstandingAmount = signal<number>(0);
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
 
@@ -78,6 +79,7 @@ export class SalesService {
         this.totalCount.set(res.totalCount || 0);
         this.invoicesWithMissingCostCount.set(res.invoicesWithMissingCostCount ?? 0);
         this.hasAnyUndeterminedCost.set(res.hasAnyUndeterminedCost ?? false);
+        this.totalOutstandingAmount.set(res.totalOutstandingAmount ?? 0);
       }),
       catchError((err) => {
         const errorMsg = err.error?.detail || err.error?.message || 'فشل في جلب سجل المبيعات والتدقيق الزمني';

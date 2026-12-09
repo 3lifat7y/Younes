@@ -22,7 +22,8 @@ public record SalesInvoicesListResponse(
     IReadOnlyList<HistoricalSalesInvoiceDto> Invoices,
     decimal PeriodTotalProfit = 0m,
     int InvoicesWithMissingCostCount = 0,
-    bool HasAnyUndeterminedCost = false);
+    bool HasAnyUndeterminedCost = false,
+    decimal TotalOutstandingAmount = 0m);
 
 public record SalesInvoiceItemDetailDto(
     int ProductId,

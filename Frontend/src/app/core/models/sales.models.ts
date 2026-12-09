@@ -30,6 +30,7 @@ export interface SalesInvoicesListResponse {
   periodTotalProfit?: number;
   invoicesWithMissingCostCount?: number;
   hasAnyUndeterminedCost?: boolean;
+  totalOutstandingAmount?: number;
 }
 
 export interface SalesInvoiceItemDetailDto {

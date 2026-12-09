@@ -110,4 +110,21 @@ describe('SimpleReceiptModalComponent (Native Browser Printing)', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('العودة للفاتورة');
   });
+
+  it('should display customer name row when customerName is provided and omit it when null', () => {
+    expect(fixture.nativeElement.textContent).not.toContain('العميل:');
+
+    fixture.componentRef.setInput('receipt', {
+      ...mockReceipt,
+      customerName: 'أحمد يونس'
+    });
+    fixture.detectChanges();
+
+    const preview = fixture.nativeElement.querySelector('#printable-thermal-receipt') as HTMLElement;
+    const isolated = fixture.nativeElement.querySelector('#thermal-receipt-isolated-container') as HTMLElement;
+    expect(preview.textContent).toContain('العميل:');
+    expect(preview.textContent).toContain('أحمد يونس');
+    expect(isolated.textContent).toContain('العميل:');
+    expect(isolated.textContent).toContain('أحمد يونس');
+  });
 });

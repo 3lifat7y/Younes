@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of, throwError } from 'rxjs';
@@ -1638,6 +1638,120 @@ describe('PosCashierRegisterComponent', () => {
 
       const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
       expect(mobileCard.textContent).toContain('تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ 3 قطع.');
+    });
+  });
+
+  describe('Customer-Driven Payment Modes, Print-Only Button, and Quick Add Customer', () => {
+    it('should render two checkout action buttons and remove duplicate cart print button', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct);
+      fixture.detectChanges();
+
+      const completeBtn = fixture.nativeElement.querySelector('#complete-sale-btn');
+      const printOnlyBtn = fixture.nativeElement.querySelector('#print-receipt-only-btn');
+      const duplicateCartPrintBtn = fixture.nativeElement.querySelector('#print-pos-receipt-btn');
+
+      expect(completeBtn).toBeTruthy();
+      expect(printOnlyBtn).toBeTruthy();
+      expect(duplicateCartPrintBtn).toBeNull();
+    });
+
+    it('should print receipt with customerName without completing sale when clicking print-only button', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct);
+      component.selectCustomer(sampleCustomer);
+      fixture.detectChanges();
+
+      const printOnlyBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#print-receipt-only-btn');
+      spyOn(component['printingConfig'], 'settings').and.returnValue({
+        schemaVersion: 1,
+        receiptPaperWidthMm: 80,
+        receiptCopies: 1,
+        barcodeRollSize: '38x25-double',
+        barcodeCopies: 1,
+        receiptPrinterName: null,
+        barcodePrinterName: null,
+        useDirectPrintAgent: false,
+        configuredAt: null
+      });
+      printOnlyBtn.click();
+      fixture.detectChanges();
+
+      expect(mockPosService.completeSale).not.toHaveBeenCalled();
+      expect(mockPosService.createDraft).not.toHaveBeenCalled();
+      expect(component.completedReceipt()?.customerName).toBe(sampleCustomer.name);
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalled();
+    });
+
+    it('should omit customerName from print-only receipt when no customer is linked', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct);
+      fixture.detectChanges();
+
+      component.printCurrentReceipt();
+      expect(component.completedReceipt()?.customerName).toBeNull();
+    });
+
+    it('should switch payment options to Cash / ElectronicWallet / Credit when customer is linked and restore Split when cleared', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('دفع مختلط');
+
+      component.selectCustomer(sampleCustomer);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).not.toContain('دفع مختلط');
+      expect(fixture.nativeElement.textContent).toContain('آجل');
+
+      component.selectPaymentMode('Credit');
+      fixture.detectChanges();
+      expect(component.paidAmount()).toBe(0);
+      expect(component.remainingAmount()).toBe(300);
+
+      component.completeCheckout();
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(8, { payments: [] });
+
+      component.clearCustomer();
+      fixture.detectChanges();
+      expect(component.paymentMode()).toBe('Cash');
+      expect(fixture.nativeElement.textContent).toContain('دفع مختلط');
+    });
+
+    it('should open quick add customer modal and link newly created customer automatically', () => {
+      component.startNewInvoice();
+      fixture.detectChanges();
+
+      const addBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#add-pos-customer-btn');
+      expect(addBtn).toBeTruthy();
+      addBtn.click();
+      fixture.detectChanges();
+      expect(component.addCustomerModalOpen()).toBeTrue();
+
+      component.onCustomerCreated({
+        id: 99,
+        name: 'عميل جديد سريع',
+        phoneNumber: '01099887766',
+        outstandingBalance: 0,
+        createdAtUtc: '2026-12-09T10:00:00Z',
+        lastModifiedAtUtc: null
+      });
+      fixture.detectChanges();
+
+      expect(component.selectedCustomer()?.id).toBe(99);
+      expect(component.selectedCustomer()?.name).toBe('عميل جديد سريع');
+    });
+
+    it('should start in Invoice mode immediately when newInvoice=true query param is present', () => {
+      const route = TestBed.inject(ActivatedRoute);
+      spyOn(route.snapshot.queryParamMap, 'get').and.callFake((key: string) => (key === 'newInvoice' ? 'true' : null));
+      spyOn(component, 'startNewInvoice').and.callThrough();
+
+      component.ngOnInit();
+
+      expect(component.startNewInvoice).toHaveBeenCalled();
+      expect(component.posMode()).toBe('Invoice');
     });
   });
 });

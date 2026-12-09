@@ -26,6 +26,7 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
         var invoice = await _context.SalesInvoices
             .AsNoTracking()
             .Include(i => i.Items)
+            .Include(i => i.Customer)
             .FirstOrDefaultAsync(i => i.Id == request.InvoiceId, cancellationToken);
 
         if (invoice == null)
@@ -59,7 +60,8 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
             receiptItems,
             invoice.TotalAmount,
             invoice.PaidAmount,
-            invoice.RemainingAmount);
+            invoice.RemainingAmount,
+            invoice.Customer?.Name);
     }
 
     public static TimeZoneInfo GetCairoTimeZone()

@@ -6,6 +6,8 @@ using PosSystem.Api.Controllers;
 using PosSystem.Application.Features.Auth.DTOs;
 using PosSystem.Application.Features.Categories.Commands.CreateCategory;
 using PosSystem.Application.Features.Categories.DTOs;
+using PosSystem.Application.Features.Customers.Commands.CreateCustomer;
+using PosSystem.Application.Features.Customers.DTOs;
 using PosSystem.Application.Features.Pos.DTOs;
 using PosSystem.Application.Features.Products.Commands.CreateProduct;
 using PosSystem.Application.Features.Products.Commands.UpdateProduct;
@@ -419,6 +421,37 @@ public class SalesEndpointTests : IClassFixture<CustomWebApplicationFactory>
         receipt.TotalAmount.Should().Be(400m);
         receipt.PaidAmount.Should().Be(400m);
         receipt.RemainingAmount.Should().Be(0m);
+        receipt.CustomerName.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task PrintReceipt_WithLinkedCustomer_ShouldReturnCustomerName_AndCreditSaleShouldHaveZeroPaid()
+    {
+        var token = await AuthenticateAsync("admin", "Admin@123456");
+        var (productId, _) = await CreateProductWithStockAsync(token, 10, 400m);
+
+        var phone = $"010{Random.Shared.Next(10000000, 99999999)}";
+        var custRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/customers", token,
+            new CreateCustomerCommand("عميل اختبار الفاتورة", phone, 0m)));
+        custRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var customer = await custRes.Content.ReadFromJsonAsync<CustomerDto>();
+
+        var draftReq = new SaveSalesDraftRequest(customer!.Id, new List<DraftItemInput> { new DraftItemInput(productId, 1) });
+        var createRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token, draftReq));
+        var draft = await createRes.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft!.Id}/complete", token,
+            new CompleteSaleRequest(new List<PaymentInput>())));
+
+        var printRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/pos/invoices/{draft.Id}/receipt", token));
+        printRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var receipt = await printRes.Content.ReadFromJsonAsync<SimpleSalesReceiptDto>();
+        receipt.Should().NotBeNull();
+        receipt!.CustomerName.Should().Be("عميل اختبار الفاتورة");
+        receipt.TotalAmount.Should().Be(400m);
+        receipt.PaidAmount.Should().Be(0m);
+        receipt.RemainingAmount.Should().Be(400m);
     }
 
     private async Task<(int ProductId, decimal SellingPrice)> CreateProductWithStockAsync(string token, int initialStock, decimal sellingPrice)

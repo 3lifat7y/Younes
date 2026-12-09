@@ -32,9 +32,11 @@ import {
   SimpleSalesReceiptDto,
   CustomerLookupDto
 } from '../../core/models/pos.models';
+import { CustomerDto } from '../../core/models/customer.models';
 import { ProductDto } from '../../core/models/product.models';
 import { ActiveDraftsDrawerComponent } from './active-drafts-drawer.component';
 import { SimpleReceiptModalComponent } from './simple-receipt-modal.component';
+import { CustomerCreateEditModalComponent } from '../customers/customer-create-edit-modal.component';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
@@ -42,10 +44,10 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
  * Cashier POS Register Screen Component
  * High-speed, single-screen sales register for Younes Perfumes & Cosmetics.
  * Implements instant Code 128 barcode scanning, line aggregation (DEC-05), zero sales tax (REQ-POS-04),
- * multi-tender split payments (Cash & Wallet), server draft persistence (DEC-04), and 9-field thermal receipt (DEC-07).
+ * multi-tender split payments (Cash & Wallet), credit checkout for customers, server draft persistence (DEC-04), and 80mm thermal receipt (DEC-07).
  * Reference: Implementation-Plans/Frontend/08-SALES/SCREENS/POS-CASHIER-REGISTER-SCREEN.md
  */
-export type PaymentMode = 'Cash' | 'ElectronicWallet' | 'Split';
+export type PaymentMode = 'Cash' | 'ElectronicWallet' | 'Split' | 'Credit';
 export type PosMode = 'PriceLookup' | 'Invoice';
 
 export interface LookupProductDisplay {
@@ -66,6 +68,7 @@ export interface LookupProductDisplay {
     FormsModule,
     ActiveDraftsDrawerComponent,
     SimpleReceiptModalComponent,
+    CustomerCreateEditModalComponent,
     ProductSearchComponent,
     CopyInvoiceButtonComponent
   ],
@@ -136,54 +139,69 @@ export interface LookupProductDisplay {
         </div>
 
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full sm:w-auto justify-between sm:justify-end">
-          <!-- Customer Selection Pill -->
-          <div class="relative flex-1 sm:flex-none min-w-[140px] max-w-full">
-            @if (selectedCustomer()) {
-              <div class="min-h-[40px] flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/60 text-xs text-[#F4EFF8]">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="font-bold text-[#F2BE45] truncate max-w-[100px] sm:max-w-[120px]">{{ selectedCustomer()?.name }}</span>
-                  <span class="text-[10px] text-[#B9AFC2] truncate">({{ selectedCustomer()?.phoneNumber }})</span>
-                </div>
-                <button
-                  type="button"
-                  (click)="clearCustomer()"
-                  class="min-w-[28px] min-h-[28px] flex items-center justify-center text-[#EF4444] hover:text-white mr-1 text-xs font-bold cursor-pointer rounded-lg hover:bg-[#7F1D1D]/30"
-                  title="إلغاء ربط العميل"
-                  aria-label="إلغاء ربط العميل"
-                >
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            } @else {
-              <div class="flex items-center gap-1.5 w-full">
-                <input
-                  type="text"
-                  [ngModel]="customerSearchQuery()"
-                  (ngModelChange)="onCustomerSearchChange($event)"
-                  placeholder="ربط عميل..."
-                  class="min-h-[40px] rounded-xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3.5 py-2 text-xs sm:text-sm w-full sm:w-48 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
-                />
-                @if (customerSearchResults().length > 0) {
-                  <div class="absolute top-11 right-0 w-64 max-w-[calc(100vw-2rem)] bg-[#1C1426] border border-[#453157] rounded-xl shadow-2xl p-1 z-50 space-y-1">
-                    @for (c of customerSearchResults(); track c.id) {
-                      <button
-                        type="button"
-                        (click)="selectCustomer(c)"
-                        class="w-full text-right p-2 rounded-lg hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between"
-                      >
-                        <div class="min-w-0">
-                          <p class="font-bold truncate">{{ c.name }}</p>
-                          <p class="text-[10px] text-[#B9AFC2] truncate">{{ c.phoneNumber }}</p>
-                        </div>
-                        <span class="text-[10px] text-[#D99B32] font-mono flex-shrink-0 mr-2">رصيد: {{ c.outstandingBalance | number:'1.2-2' }}</span>
-                      </button>
-                    }
+          <!-- Customer Selection Pill & Quick Add Customer Button -->
+          <div class="flex items-center gap-1.5 flex-1 sm:flex-none max-w-full">
+            <div class="relative flex-1 sm:flex-none min-w-[140px] max-w-full">
+              @if (selectedCustomer()) {
+                <div class="min-h-[40px] flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl bg-[#30213D] border border-[#F2BE45]/60 text-xs text-[#F4EFF8]">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-bold text-[#F2BE45] truncate max-w-[100px] sm:max-w-[120px]">{{ selectedCustomer()?.name }}</span>
+                    <span class="text-[10px] text-[#B9AFC2] truncate">({{ selectedCustomer()?.phoneNumber }})</span>
                   </div>
-                }
-              </div>
-            }
+                  <button
+                    type="button"
+                    (click)="clearCustomer()"
+                    class="min-w-[28px] min-h-[28px] flex items-center justify-center text-[#EF4444] hover:text-white mr-1 text-xs font-bold cursor-pointer rounded-lg hover:bg-[#7F1D1D]/30"
+                    title="إلغاء ربط العميل"
+                    aria-label="إلغاء ربط العميل"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              } @else {
+                <div class="flex items-center gap-1.5 w-full">
+                  <input
+                    type="text"
+                    [ngModel]="customerSearchQuery()"
+                    (ngModelChange)="onCustomerSearchChange($event)"
+                    placeholder="ربط عميل..."
+                    class="min-h-[40px] rounded-xl bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3.5 py-2 text-xs sm:text-sm w-full sm:w-48 focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                  />
+                  @if (customerSearchResults().length > 0) {
+                    <div class="absolute top-11 right-0 w-64 max-w-[calc(100vw-2rem)] bg-[#1C1426] border border-[#453157] rounded-xl shadow-2xl p-1 z-50 space-y-1">
+                      @for (c of customerSearchResults(); track c.id) {
+                        <button
+                          type="button"
+                          (click)="selectCustomer(c)"
+                          class="w-full text-right p-2 rounded-lg hover:bg-[#30213D] text-xs text-[#F4EFF8] flex items-center justify-between"
+                        >
+                          <div class="min-w-0">
+                            <p class="font-bold truncate">{{ c.name }}</p>
+                            <p class="text-[10px] text-[#B9AFC2] truncate">{{ c.phoneNumber }}</p>
+                          </div>
+                          <span class="text-[10px] text-[#D99B32] font-mono flex-shrink-0 mr-2">رصيد: {{ c.outstandingBalance | number:'1.2-2' }}</span>
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <button
+              type="button"
+              id="add-pos-customer-btn"
+              (click)="openAddCustomerModal()"
+              class="min-h-[40px] px-3 py-2 rounded-xl bg-[#30213D] hover:bg-[#453157] text-[#F2BE45] text-xs font-bold border border-[#F2BE45]/40 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap flex-shrink-0"
+              title="إضافة عميل جديد"
+            >
+              <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>إضافة عميل</span>
+            </button>
           </div>
 
           <!-- Active Drafts Drawer Button -->
@@ -599,21 +617,6 @@ export interface LookupProductDisplay {
                 </button>
 
                 <div class="flex flex-wrap items-center gap-2 flex-1 sm:flex-none justify-end">
-                  <!-- Print Receipt Button (DEC-07) -->
-                  <button
-                    type="button"
-                    id="print-pos-receipt-btn"
-                    (click)="printCurrentReceipt()"
-                    [disabled]="cart().length === 0"
-                    class="flex-1 sm:flex-none min-h-[40px] px-3.5 py-2 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white border border-[#14B8A6]/40 text-xs font-bold transition-all shadow-sm disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
-                    title="طباعة إيصال الفاتورة الحالية (دون إتمام أو إلغاء البيع)"
-                  >
-                    <svg class="w-4 h-4 inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-                    </svg>
-                    <span>طباعة الإيصال</span>
-                  </button>
-
                   <button
                     type="button"
                     (click)="saveDraft()"
@@ -660,7 +663,7 @@ export interface LookupProductDisplay {
                         <span>طريقة السداد:</span>
                       </span>
                       <span class="text-[10px] font-semibold text-[#D99B32]">
-                        {{ paymentMode() === 'Cash' ? 'سداد فوري نقداً' : paymentMode() === 'ElectronicWallet' ? 'سداد فوري محفظة' : 'دفع مجزأ' }}
+                        {{ paymentMode() === 'Cash' ? 'سداد فوري نقداً' : paymentMode() === 'ElectronicWallet' ? 'سداد فوري محفظة' : paymentMode() === 'Credit' ? 'تسجيل آجل على العميل' : 'دفع مجزأ' }}
                       </span>
                     </label>
 
@@ -675,25 +678,37 @@ export interface LookupProductDisplay {
                         <span class="truncate">نقداً</span>
                       </button>
 
-                      <!-- Electronic Wallet (فودافون كاش) -->
+                      <!-- Electronic Wallet (محفظة إلكترونية) -->
                       <button
                         type="button"
                         (click)="selectPaymentMode('ElectronicWallet')"
                         [ngClass]="paymentMode() === 'ElectronicWallet' ? 'bg-[#3B82F6] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
                         class="min-h-[44px] py-2 px-1 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none text-center"
                       >
-                        <span class="truncate text-[11px] sm:text-xs">فودافون كاش</span>
+                        <span class="truncate text-[11px] sm:text-xs">محفظة إلكترونية</span>
                       </button>
 
-                      <!-- Split Payment (دفع مختلط) -->
-                      <button
-                        type="button"
-                        (click)="selectPaymentMode('Split')"
-                        [ngClass]="paymentMode() === 'Split' ? 'bg-[#A855F7] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
-                        class="min-h-[44px] py-2 px-1 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none text-center"
-                      >
-                        <span class="truncate text-[11px] sm:text-xs">دفع مختلط</span>
-                      </button>
+                      @if (selectedCustomer()) {
+                        <!-- Credit / Deferred (آجل) -->
+                        <button
+                          type="button"
+                          (click)="selectPaymentMode('Credit')"
+                          [ngClass]="paymentMode() === 'Credit' ? 'bg-[#F59E0B] text-[#1C1426] font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
+                          class="min-h-[44px] py-2 px-1 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none text-center"
+                        >
+                          <span class="truncate text-[11px] sm:text-xs">آجل</span>
+                        </button>
+                      } @else {
+                        <!-- Split Payment (دفع مختلط) -->
+                        <button
+                          type="button"
+                          (click)="selectPaymentMode('Split')"
+                          [ngClass]="paymentMode() === 'Split' ? 'bg-[#A855F7] text-white font-bold shadow-md' : 'text-[#B9AFC2] hover:text-[#F4EFF8] hover:bg-[#30213D]'"
+                          class="min-h-[44px] py-2 px-1 rounded-lg text-xs transition-all flex flex-col sm:flex-row items-center justify-center gap-1 cursor-pointer select-none text-center"
+                        >
+                          <span class="truncate text-[11px] sm:text-xs">دفع مختلط</span>
+                        </button>
+                      }
                     </div>
                   </div>
 
@@ -722,6 +737,21 @@ export interface LookupProductDisplay {
                         </div>
                       </div>
                       <div class="text-left font-mono font-bold text-[#60A5FA] text-sm">
+                        {{ grandTotal() | number:'1.2-2' }} ج.م
+                      </div>
+                    </div>
+                  }
+
+                  <!-- Single Payment Mode: Credit / Deferred (آجل) -->
+                  @if (paymentMode() === 'Credit') {
+                    <div class="p-3 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/40 flex items-center justify-between text-xs animate-fade-in">
+                      <div class="flex items-center gap-2 text-[#FCD34D]">
+                        <div>
+                          <p class="font-bold text-[#F4EFF8]">بيع آجل على العميل: {{ selectedCustomer()?.name }}</p>
+                          <p class="text-[10px] text-[#B9AFC2]">تُسجل الفاتورة في آجل المبيعات دون دفع فوري</p>
+                        </div>
+                      </div>
+                      <div class="text-left font-mono font-bold text-[#FCD34D] text-sm">
                         {{ grandTotal() | number:'1.2-2' }} ج.م
                       </div>
                     </div>
@@ -817,7 +847,7 @@ export interface LookupProductDisplay {
                 </div>
               </div>
 
-              <!-- Complete Sale Checkout Button [F10] -->
+              <!-- Complete Sale Checkout & Print-Only Buttons [F10] -->
               <div class="pt-4 border-t border-[#453157] space-y-2.5">
                 <button
                   type="button"
@@ -846,6 +876,21 @@ export interface LookupProductDisplay {
                   } @else {
                     <span>إتمام البيع وطباعة الإيصال</span>
                   }
+                </button>
+
+                <!-- Print Receipt Only Button (Without recording sale or deducting stock) -->
+                <button
+                  type="button"
+                  id="print-receipt-only-btn"
+                  (click)="printCurrentReceipt()"
+                  [disabled]="cart().length === 0 || isPrintingReceipt() || isSaleCompleted()"
+                  class="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] border border-[#14B8A6]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer text-center"
+                  title="طباعة الإيصال فقط دون تسجيل الفاتورة في المبيعات أو خصم المخزون"
+                >
+                  <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                  </svg>
+                  <span>طباعة الإيصال فقط (بدون تسجيل)</span>
                 </button>
 
                 @if (isSaleCompleted()) {
@@ -897,6 +942,14 @@ export interface LookupProductDisplay {
         [isCompletedSale]="isSaleCompleted()"
         (closed)="closeReceiptModal()"
         (newSale)="startNewSaleTransaction()"
+      />
+
+      <!-- Quick Add Customer Modal -->
+      <app-customer-create-edit-modal
+        [isOpen]="addCustomerModalOpen()"
+        [customer]="null"
+        (closed)="closeAddCustomerModal()"
+        (saved)="onCustomerCreated($event)"
       />
     </div>
   `,
@@ -989,6 +1042,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly activeDraftsCount = this.posService.activeDraftsCount;
   readonly draftsDrawerOpen = signal<boolean>(false);
   readonly receiptModalOpen = signal<boolean>(false);
+  readonly addCustomerModalOpen = signal<boolean>(false);
   readonly completedReceipt = signal<SimpleSalesReceiptDto | null>(null);
   readonly isPrintingReceipt = signal<boolean>(false);
 
@@ -1004,6 +1058,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly paidAmount = computed(() => {
     if (this.paymentMode() === 'Cash' || this.paymentMode() === 'ElectronicWallet') {
       return this.grandTotal();
+    }
+    if (this.paymentMode() === 'Credit') {
+      return 0;
     }
     return Math.round((this.splitCashAmount() + this.splitWalletAmount()) * 100) / 100;
   });
@@ -1094,10 +1151,15 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.posService.getActiveDrafts().subscribe();
     this.setupRouteDraftListener();
     const rawDraftId = this.route.snapshot.paramMap.get('draftId') || this.route.snapshot.queryParamMap.get('draftId');
+    const wantsNewInvoice = this.route.snapshot.queryParamMap.get('newInvoice') === 'true';
     if (!rawDraftId) {
-      const restored = this.restoreTemporaryCartIfAny();
-      if (!restored) {
-        this.restoreSessionDraftIfAny();
+      if (wantsNewInvoice) {
+        this.startNewInvoice();
+      } else {
+        const restored = this.restoreTemporaryCartIfAny();
+        if (!restored) {
+          this.restoreSessionDraftIfAny();
+        }
       }
     }
   }
@@ -1547,11 +1609,37 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.selectedCustomer.set(customer);
     this.customerSearchQuery.set('');
     this.customerSearchResults.set([]);
+    if (this.paymentMode() === 'Split') {
+      this.paymentMode.set('Cash');
+      this.splitCashInput.set('');
+      this.splitWalletInput.set('');
+    }
     this.toastService.showSuccess(`تم ربط العميل "${customer.name}" بالفاتورة`);
   }
 
   clearCustomer(): void {
     this.selectedCustomer.set(null);
+    if (this.paymentMode() === 'Credit') {
+      this.paymentMode.set('Cash');
+    }
+  }
+
+  openAddCustomerModal(): void {
+    this.addCustomerModalOpen.set(true);
+  }
+
+  closeAddCustomerModal(): void {
+    this.addCustomerModalOpen.set(false);
+    this.focusScannerInput();
+  }
+
+  onCustomerCreated(customer: CustomerDto): void {
+    this.selectCustomer({
+      id: customer.id,
+      name: customer.name,
+      phoneNumber: customer.phoneNumber,
+      outstandingBalance: customer.outstandingBalance
+    });
   }
 
   // Draft Operations (DEC-04)
@@ -1670,6 +1758,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     if (this.paymentMode() === 'Split') {
       return this.isOverpaid() || this.paidAmount() <= 0;
     }
+    if (this.paymentMode() === 'Credit') {
+      return !this.selectedCustomer() || this.grandTotal() <= 0;
+    }
     return this.grandTotal() <= 0;
   }
 
@@ -1687,7 +1778,8 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       })),
       totalAmount: this.grandTotal(),
       paidAmount: this.paidAmount(),
-      remainingAmount: this.remainingAmount()
+      remainingAmount: this.remainingAmount(),
+      customerName: this.selectedCustomer()?.name ?? null
     };
 
     this.completedReceipt.set(receipt);
@@ -1723,6 +1815,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       if (fullAmount > 0) {
         payments.push({ amount: fullAmount, paymentMethod: 'ElectronicWallet' });
       }
+    } else if (this.paymentMode() === 'Credit') {
+      if (!this.selectedCustomer()) {
+        this.toastService.showError('يرجى ربط الفاتورة بعميل لإتمام البيع الآجل');
+        return;
+      }
+      // Credit sale: payments remains empty so invoice is recorded with remainingAmount = grandTotal
     } else {
       // Split payment mode: ONLY positive amounts are added!
       if (this.splitCashAmount() > 0) {

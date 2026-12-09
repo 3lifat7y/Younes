@@ -30,7 +30,8 @@ public sealed record ReceiptDataPayload(
     IReadOnlyList<ReceiptItemPayload> Items,
     decimal TotalAmount,
     decimal PaidAmount,
-    decimal RemainingAmount
+    decimal RemainingAmount,
+    string? CustomerName = null
 );
 
 public sealed record PrintReceiptRequest(

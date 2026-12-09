@@ -72,7 +72,7 @@ public class CustomersController : ApiControllerBase
     /// Create a new customer with optional initial balance.
     /// </summary>
     [HttpPost]
-    [Authorize(Policy = "Section.Customers")]
+    [Authorize(Policy = "Create.Customer")]
     [ProducesResponseType(typeof(CustomerDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
