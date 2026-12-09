@@ -9,6 +9,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { InactivityLockService } from '../../core/services/inactivity-lock.service';
 import { PullToRefreshIndicatorComponent } from '../../shared/components/pull-to-refresh/pull-to-refresh-indicator.component';
 import { PullToRefreshService } from '../../core/services/pull-to-refresh.service';
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 
 /**
  * System PIN Login & Terminal Unlock Component
@@ -24,7 +25,8 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    PullToRefreshIndicatorComponent
+    PullToRefreshIndicatorComponent,
+    BrandLogoComponent
   ],
   template: `
     <div #loginContainer id="loginContainer" class="min-h-[100dvh] w-full max-w-full bg-[#100B18] text-[#F4EFF8] flex flex-col lg:flex-row justify-center lg:justify-start items-center relative overflow-x-hidden overflow-y-auto touch-scroll select-none py-3 sm:py-6 lg:py-0" dir="rtl">
@@ -259,12 +261,9 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
           <div class="mb-1.5 sm:mb-2.5 lg:mb-4 flex items-center justify-center relative">
             <div class="relative flex items-center justify-center">
               <div class="absolute inset-0 w-20 h-20 sm:w-28 sm:h-28 lg:w-36 lg:h-36 -translate-x-1/2 -translate-y-1/2 top-1/2 left-1/2 rounded-full bg-[#F2BE45]/15 blur-xl sm:blur-2xl pointer-events-none"></div>
-              <img
-                src="assets/images/younes-logo.png"
-                alt="شعار يونس لنقاط البيع"
-                width="144"
-                height="132"
-                class="w-14 sm:w-20 md:w-24 lg:w-36 h-auto max-w-full object-contain pointer-events-none select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)] lg:drop-shadow-[0_8px_24px_rgba(0,0,0,0.55)] transition-transform duration-300 hover:scale-105"
+              <app-brand-logo
+                variant="full"
+                class="relative z-10 transition-transform duration-300 hover:scale-105"
               />
             </div>
           </div>
@@ -354,7 +353,7 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
           </div>
 
           <!-- Subtle Luxury Brand Hallmark -->
-          <div class="mt-0.5 sm:mt-1.5 lg:mt-5 flex items-center justify-center gap-1.5 sm:gap-2 text-[9px] sm:text-[11px] lg:text-xs text-[#D99B32]/70 font-medium tracking-wider">
+          <div class="mt-0.5 sm:mt-1.5 lg:mt-5 flex items-center justify-center gap-1.5 sm:gap-2 text-[9px] sm:text-[11px] lg:text-xs text-[#D99B32] font-semibold tracking-wider">
             <span>نظام نقاط البيع المعتمد</span>
           </div>
         </div>
@@ -432,6 +431,11 @@ import { PullToRefreshService } from '../../core/services/pull-to-refresh.servic
       font-family: 'Cairo', sans-serif !important;
       line-height: 1.25 !important;
       animation: ambientGlowPulse 6s ease-in-out infinite;
+    }
+
+    :host-context([data-theme="light"]) .brand-heading {
+      animation: none;
+      filter: drop-shadow(0 2px 8px rgba(180, 83, 9, 0.16));
     }
 
     @media (min-width: 640px) {

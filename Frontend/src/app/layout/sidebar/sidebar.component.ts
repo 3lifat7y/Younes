@@ -6,6 +6,7 @@ import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PwaService } from '../../core/services/pwa.service';
 import { AuthService } from '../../core/services/auth.service';
+import { BrandLogoComponent } from '../../shared/components/brand-logo/brand-logo.component';
 
 export interface NavItem {
   label: string;
@@ -34,7 +35,7 @@ export interface NavSection {
   selector: 'app-sidebar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, BrandLogoComponent],
   template: `
     <aside
       [ngClass]="[
@@ -51,11 +52,7 @@ export interface NavSection {
           <div class="flex items-center gap-2.5 overflow-hidden">
             <div class="w-9 h-9 rounded-xl bg-[#F2BE45] p-0.5 flex items-center justify-center flex-shrink-0">
               <div class="w-full h-full bg-[#1C1426] rounded-[10px] flex items-center justify-center text-[#F2BE45]">
-                <img
-                  src="assets/images/younes-logo.png"
-                  alt="شعار يونس"
-                  class="w-6 h-6 object-contain pointer-events-none select-none drop-shadow-sm"
-                />
+                <app-brand-logo variant="mark" iconClass="w-6 h-6" />
               </div>
             </div>
             <div class="overflow-hidden">

@@ -130,4 +130,17 @@ describe('SystemPinLoginComponent', () => {
     expect(component.errorMessage()).toContain('رقم الهاتف أو كلمة المرور');
     expect(component.isLoading()).toBeFalse();
   });
+
+  it('should render theme-aware brand logo with visible Arabic wordmark and POS subtext', () => {
+    const logoHost = fixture.nativeElement.querySelector('app-brand-logo');
+    expect(logoHost).toBeTruthy();
+
+    const wordmark = logoHost?.querySelector('.brand-logo-wordmark');
+    const subtext = logoHost?.querySelector('.brand-logo-subtext');
+    const svg = logoHost?.querySelector('svg.brand-logo-svg');
+
+    expect(svg).toBeTruthy();
+    expect(wordmark?.textContent?.trim()).toBe('يونس');
+    expect(subtext?.textContent?.trim()).toBe('Younes POS');
+  });
 });
