@@ -204,4 +204,54 @@ public class CustomerCreditSalesIntegrationTests : IClassFixture<CustomWebApplic
         var c2 = await custAfterReturn.Content.ReadFromJsonAsync<CustomerDto>();
         c2!.OutstandingBalance.Should().Be(0m);
     }
+
+    [Fact]
+    public async Task CreditSale_PartialElectronicWalletPayment_AndFullCredit_ShouldRecordPaidAndRemainingAccurately()
+    {
+        var token = await AuthenticateAsync();
+        var (productId, _) = await CreateProductWithStockAsync(token, initialStock: 10, sellingPrice: 500m);
+
+        var phone = $"010{Random.Shared.Next(10000000, 99999999)}";
+        var custRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/customers", token,
+            new CreateCustomerCommand("Wallet Partial Credit Customer", phone, 0m)));
+        custRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var customer = await custRes.Content.ReadFromJsonAsync<CustomerDto>();
+
+        // 1. Invoice total 500 -> 150 ElectronicWallet paid upfront, 350 remaining credit
+        var draft1Res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token,
+            new SaveSalesDraftRequest(customer!.Id, new List<DraftItemInput> { new(productId, 1) })));
+        var draft1 = await draft1Res.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        var complete1Res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft1!.Id}/complete", token,
+            new CompleteSaleRequest(new List<PaymentInput> { new(150m, PaymentMethod.ElectronicWallet) })));
+        complete1Res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var completed1 = await complete1Res.Content.ReadFromJsonAsync<CompleteSaleResultDto>();
+        completed1!.TotalAmount.Should().Be(500m);
+        completed1.PaidAmount.Should().Be(150m);
+        completed1.RemainingAmount.Should().Be(350m);
+        completed1.PaymentStatus.Should().Be(SalesInvoicePaymentStatus.PartiallyPaid);
+
+        // Customer balance reflects only the remaining 350 EGP
+        var profile1Res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/customers/{customer.Id}", token));
+        var profile1 = await profile1Res.Content.ReadFromJsonAsync<CustomerDto>();
+        profile1!.OutstandingBalance.Should().Be(350m);
+
+        // 2. Second invoice total 500 -> 0 paid upfront (full credit)
+        var draft2Res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/pos/drafts", token,
+            new SaveSalesDraftRequest(customer.Id, new List<DraftItemInput> { new(productId, 1) })));
+        var draft2 = await draft2Res.Content.ReadFromJsonAsync<SalesInvoiceDraftDto>();
+
+        var complete2Res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/pos/drafts/{draft2!.Id}/complete", token,
+            new CompleteSaleRequest(new List<PaymentInput>())));
+        complete2Res.StatusCode.Should().Be(HttpStatusCode.OK);
+        var completed2 = await complete2Res.Content.ReadFromJsonAsync<CompleteSaleResultDto>();
+        completed2!.PaidAmount.Should().Be(0m);
+        completed2.RemainingAmount.Should().Be(500m);
+        completed2.PaymentStatus.Should().Be(SalesInvoicePaymentStatus.Unpaid);
+
+        // Customer balance is now 350 + 500 = 850 EGP
+        var profile2Res = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/customers/{customer.Id}", token));
+        var profile2 = await profile2Res.Content.ReadFromJsonAsync<CustomerDto>();
+        profile2!.OutstandingBalance.Should().Be(850m);
+    }
 }

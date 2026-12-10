@@ -456,7 +456,7 @@ describe('PosCashierRegisterComponent', () => {
     it('should complete sale, load 9-field receipt, and trigger direct native thermal printing without intermediate modal while preserving cart state', () => {
       component.addProductToCart(sampleProduct);
       component.setFullCash();
-      component.completeCheckout();
+      component.completeCheckout(true);
 
       expect(mockPosService.createDraft).toHaveBeenCalled();
       expect(mockPosService.completeSale).toHaveBeenCalled();
@@ -509,12 +509,12 @@ describe('PosCashierRegisterComponent', () => {
 
     it('should prevent duplicate sale completion when sale is already completed and trigger direct reprint without modal', () => {
       component.addProductToCart(sampleProduct);
-      component.completeCheckout();
+      component.completeCheckout(true);
       expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
       expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(1);
 
-      // Trigger completeCheckout again while isSaleCompleted is true
-      component.completeCheckout();
+      // Trigger completeCheckout(true) again while isSaleCompleted is true
+      component.completeCheckout(true);
       expect(mockPosService.completeSale).toHaveBeenCalledTimes(1); // Still 1, guarded against duplication
       expect(component.receiptModalOpen()).toBeFalse(); // Modal never opens
       expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(2); // Direct reprint triggered
@@ -544,7 +544,7 @@ describe('PosCashierRegisterComponent', () => {
 
       mockPosService.getSimpleReceipt.and.returnValue(of(threeItemsReceipt));
       component.setFullCash();
-      component.completeCheckout();
+      component.completeCheckout(true);
 
       expect(mockPosService.createDraft).toHaveBeenCalledWith(jasmine.objectContaining({
         items: jasmine.arrayContaining([
@@ -581,7 +581,7 @@ describe('PosCashierRegisterComponent', () => {
       component.setFullCash();
       mockPosService.getSimpleReceipt.and.returnValue(throwError(() => new Error('Receipt network error')));
 
-      component.completeCheckout();
+      component.completeCheckout(true);
 
       expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
       expect(component.isSaleCompleted()).toBeTrue();
@@ -594,13 +594,13 @@ describe('PosCashierRegisterComponent', () => {
       mockPrintManagerService.printThermalReceipt.and.stub(); // Don't invoke callback so isPrintingReceipt stays true
       component.addProductToCart(sampleProduct);
       component.setFullCash();
-      component.completeCheckout();
+      component.completeCheckout(true);
 
       expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(1);
       expect(component.isPrintingReceipt()).toBeTrue();
 
       // Trigger another print while isPrintingReceipt is true
-      component.completeCheckout();
+      component.completeCheckout(true);
       expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(1); // Not duplicated
       expect(mockPosService.completeSale).toHaveBeenCalledTimes(1); // Not duplicated
     });
@@ -614,7 +614,7 @@ describe('PosCashierRegisterComponent', () => {
 
       component.addProductToCart(sampleProduct);
       component.setFullCash();
-      component.completeCheckout();
+      component.completeCheckout(true);
 
       expect(component.isPrintingReceipt()).toBeTrue();
       expect(afterPrintCallback).toBeDefined();
@@ -651,7 +651,7 @@ describe('PosCashierRegisterComponent', () => {
 
       mockPosService.getSimpleReceipt.and.returnValue(of(aggregatedReceipt));
       component.setFullCash();
-      component.completeCheckout();
+      component.completeCheckout(true);
 
       expect(mockPosService.createDraft).toHaveBeenCalledWith(jasmine.objectContaining({
         items: [{ productId: 102, quantitySold: 3 }]
@@ -689,7 +689,7 @@ describe('PosCashierRegisterComponent', () => {
 
       mockPosService.getSimpleReceipt.and.returnValue(of(multiQtyReceipt));
       component.setFullCash();
-      component.completeCheckout();
+      component.completeCheckout(true);
 
       expect(mockPosService.createDraft).toHaveBeenCalledWith(jasmine.objectContaining({
         items: jasmine.arrayContaining([
@@ -731,7 +731,7 @@ describe('PosCashierRegisterComponent', () => {
       };
       mockPosService.getSimpleReceipt.and.returnValue(of(nextReceipt));
       component.setFullCash();
-      component.completeCheckout();
+      component.completeCheckout(true);
 
       expect(component.isSaleCompleted()).toBeTrue();
       expect(component.completedReceipt()?.invoiceNumber).toBe('INV-20261110-0034');
@@ -1641,28 +1641,35 @@ describe('PosCashierRegisterComponent', () => {
     });
   });
 
-  describe('Customer-Driven Payment Modes, Print-Only Button, and Quick Add Customer', () => {
-    it('should render two checkout action buttons and remove duplicate cart print button', () => {
+  describe('Customer-Driven Payment Modes, Dual Checkout Buttons, and Quick Add Customer', () => {
+    it('should render green complete-without-receipt button first and blue complete-with-receipt button second, removing print-only button', () => {
       component.startNewInvoice();
       component.addProductToCart(sampleProduct);
       fixture.detectChanges();
 
-      const completeBtn = fixture.nativeElement.querySelector('#complete-sale-btn');
+      const completeNoPrintBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#complete-sale-btn');
+      const completeWithPrintBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#complete-sale-print-btn');
       const printOnlyBtn = fixture.nativeElement.querySelector('#print-receipt-only-btn');
       const duplicateCartPrintBtn = fixture.nativeElement.querySelector('#print-pos-receipt-btn');
 
-      expect(completeBtn).toBeTruthy();
-      expect(printOnlyBtn).toBeTruthy();
+      expect(completeNoPrintBtn).toBeTruthy();
+      expect(completeNoPrintBtn.textContent).toContain('إتمام البيع بدون إيصال');
+      expect(completeNoPrintBtn.className).toContain('bg-[#16A34A]');
+
+      expect(completeWithPrintBtn).toBeTruthy();
+      expect(completeWithPrintBtn.textContent).toContain('إتمام البيع مع طباعة الإيصال');
+      expect(completeWithPrintBtn.className).toContain('bg-[#2563EB]');
+
+      expect(printOnlyBtn).toBeNull();
       expect(duplicateCartPrintBtn).toBeNull();
     });
 
-    it('should print receipt with customerName without completing sale when clicking print-only button', () => {
+    it('should complete sale WITHOUT printing receipt when clicking the green button, and allow printing that completed invoice via the blue button without duplicating sale', () => {
       component.startNewInvoice();
       component.addProductToCart(sampleProduct);
       component.selectCustomer(sampleCustomer);
       fixture.detectChanges();
 
-      const printOnlyBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#print-receipt-only-btn');
       spyOn(component['printingConfig'], 'settings').and.returnValue({
         schemaVersion: 1,
         receiptPaperWidthMm: 80,
@@ -1674,25 +1681,55 @@ describe('PosCashierRegisterComponent', () => {
         useDirectPrintAgent: false,
         configuredAt: null
       });
-      printOnlyBtn.click();
+
+      const completeNoPrintBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#complete-sale-btn');
+      completeNoPrintBtn.click();
       fixture.detectChanges();
 
-      expect(mockPosService.completeSale).not.toHaveBeenCalled();
-      expect(mockPosService.createDraft).not.toHaveBeenCalled();
-      expect(component.completedReceipt()?.customerName).toBe(sampleCustomer.name);
-      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalled();
+      expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(mockPosService.getSimpleReceipt).not.toHaveBeenCalled();
+      expect(mockPrintManagerService.printThermalReceipt).not.toHaveBeenCalled();
+      expect(completeNoPrintBtn.disabled).toBeTrue();
+
+      const completeWithPrintBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#complete-sale-print-btn');
+      expect(completeWithPrintBtn.textContent).toContain('طباعة إيصال الفاتورة المكتملة');
+      completeWithPrintBtn.click();
+      fixture.detectChanges();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
+      expect(mockPosService.getSimpleReceipt).toHaveBeenCalledWith(99);
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(1);
     });
 
-    it('should omit customerName from print-only receipt when no customer is linked', () => {
+    it('should complete sale AND print receipt when clicking the blue button', () => {
       component.startNewInvoice();
       component.addProductToCart(sampleProduct);
       fixture.detectChanges();
 
-      component.printCurrentReceipt();
-      expect(component.completedReceipt()?.customerName).toBeNull();
+      spyOn(component['printingConfig'], 'settings').and.returnValue({
+        schemaVersion: 1,
+        receiptPaperWidthMm: 80,
+        receiptCopies: 1,
+        barcodeRollSize: '38x25-double',
+        barcodeCopies: 1,
+        receiptPrinterName: null,
+        barcodePrinterName: null,
+        useDirectPrintAgent: false,
+        configuredAt: null
+      });
+
+      const completeWithPrintBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#complete-sale-print-btn');
+      completeWithPrintBtn.click();
+      fixture.detectChanges();
+
+      expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
+      expect(component.isSaleCompleted()).toBeTrue();
+      expect(mockPosService.getSimpleReceipt).toHaveBeenCalledWith(99);
+      expect(mockPrintManagerService.printThermalReceipt).toHaveBeenCalledTimes(1);
     });
 
-    it('should switch payment options to Cash / ElectronicWallet / Credit when customer is linked and restore Split when cleared', () => {
+    it('should switch payment options to Cash / ElectronicWallet / Credit and auto-select Credit when customer is linked, and restore Split when cleared', () => {
       component.startNewInvoice();
       component.addProductToCart(sampleProduct);
       fixture.detectChanges();
@@ -1702,11 +1739,11 @@ describe('PosCashierRegisterComponent', () => {
       component.selectCustomer(sampleCustomer);
       fixture.detectChanges();
 
+      expect(component.paymentMode()).toBe('Credit');
       expect(fixture.nativeElement.textContent).not.toContain('دفع مختلط');
       expect(fixture.nativeElement.textContent).toContain('آجل');
+      expect(fixture.nativeElement.querySelector('#creditPaidInput')).toBeTruthy();
 
-      component.selectPaymentMode('Credit');
-      fixture.detectChanges();
       expect(component.paidAmount()).toBe(0);
       expect(component.remainingAmount()).toBe(300);
 
@@ -1717,6 +1754,49 @@ describe('PosCashierRegisterComponent', () => {
       fixture.detectChanges();
       expect(component.paymentMode()).toBe('Cash');
       expect(fixture.nativeElement.textContent).toContain('دفع مختلط');
+    });
+
+    it('should allow partial payment in Credit mode via textbox, compute remaining credit, and send selected payment method', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct); // 300
+      component.selectCustomer(sampleCustomer);
+      fixture.detectChanges();
+
+      expect(component.paymentMode()).toBe('Credit');
+
+      component.onCreditPaidChange('100');
+      fixture.detectChanges();
+
+      expect(component.paidAmount()).toBe(100);
+      expect(component.remainingAmount()).toBe(200);
+      expect(component.cashAmount()).toBe(100);
+      expect(component.walletAmount()).toBe(0);
+      expect(component.isOverpaid()).toBeFalse();
+      expect(component.isCheckoutDisabled()).toBeFalse();
+
+      const walletBtn: HTMLButtonElement = fixture.nativeElement.querySelector('#credit-method-wallet-btn');
+      walletBtn.click();
+      fixture.detectChanges();
+
+      expect(component.creditPaymentMethod()).toBe('ElectronicWallet');
+      expect(component.walletAmount()).toBe(100);
+      expect(component.cashAmount()).toBe(0);
+
+      component.completeCheckout();
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(8, {
+        payments: [{ amount: 100, paymentMethod: 'ElectronicWallet' }]
+      });
+    });
+
+    it('should flag overpayment and disable checkout when Credit partial paid amount exceeds grandTotal', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct); // 300
+      component.selectCustomer(sampleCustomer);
+      component.onCreditPaidChange('350');
+      fixture.detectChanges();
+
+      expect(component.isOverpaid()).toBeTrue();
+      expect(component.isCheckoutDisabled()).toBeTrue();
     });
 
     it('should open quick add customer modal and link newly created customer automatically', () => {
@@ -1741,6 +1821,7 @@ describe('PosCashierRegisterComponent', () => {
 
       expect(component.selectedCustomer()?.id).toBe(99);
       expect(component.selectedCustomer()?.name).toBe('عميل جديد سريع');
+      expect(component.paymentMode()).toBe('Credit');
     });
 
     it('should start in Invoice mode immediately when newInvoice=true query param is present', () => {

@@ -284,5 +284,16 @@ describe('InventoryListComponent', () => {
 
       expect(component.activeStockFilter()).toBe('ALL');
     });
+
+    it('should render available quantity as a single-line rounded-full capsule without line wrapping', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const capsules = compiled.querySelectorAll('td span.rounded-full');
+      expect(capsules.length).toBeGreaterThan(0);
+
+      const firstCapsule = capsules[0] as HTMLElement;
+      expect(firstCapsule.classList.contains('inline-flex')).toBeTrue();
+      expect(firstCapsule.classList.contains('whitespace-nowrap')).toBeTrue();
+      expect(firstCapsule.textContent?.replace(/\s+/g, ' ').trim()).toBe('18 عبوة');
+    });
   });
 });

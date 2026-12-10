@@ -296,8 +296,8 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
             <th class="px-4 py-3">التصنيف</th>
             <th class="px-4 py-3">المورد</th>
             <th class="px-4 py-3">سعر البيع</th>
-            <th class="px-4 py-3 text-center">الرصيد المتوفر</th>
-            <th class="px-4 py-3">حالة الرصيد</th>
+            <th class="px-4 py-3 text-center whitespace-nowrap">الرصيد المتوفر</th>
+            <th class="px-4 py-3 whitespace-nowrap">حالة الرصيد</th>
             <th class="px-4 py-3">آخر حركة تحديث</th>
             <th class="px-4 py-3 text-center">إجراءات</th>
           </tr>
@@ -342,12 +342,14 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                 </td>
 
                 <!-- Available Quantity -->
-                <td class="px-4 py-3 text-center">
+                <td class="px-4 py-3 text-center whitespace-nowrap">
                   <span
                     [ngClass]="getQuantityColorClass(item.availableQuantity)"
-                    class="font-mono font-bold text-sm px-2.5 py-0.5 rounded-md"
+                    class="inline-flex items-center justify-center gap-1 whitespace-nowrap font-mono font-bold text-xs px-3 py-1 rounded-full"
                   >
-                    {{ item.availableQuantity }} عبوة
+                    <span>{{ item.availableQuantity }}</span>
+                    {{ ' ' }}
+                    <span class="font-sans font-semibold">عبوة</span>
                   </span>
                 </td>
 
@@ -426,9 +428,11 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                     <span class="text-[#B9AFC2] block text-[10px] mb-0.5">الرصيد الفعلي</span>
                     <span
                       [ngClass]="getQuantityColorClass(item.availableQuantity)"
-                      class="font-mono font-bold text-sm px-2 py-0.5 rounded-md inline-block"
+                      class="inline-flex items-center justify-center gap-1 whitespace-nowrap font-mono font-bold text-xs px-3 py-1 rounded-full"
                     >
-                      {{ item.availableQuantity }} عبوة
+                      <span>{{ item.availableQuantity }}</span>
+                      {{ ' ' }}
+                      <span class="font-sans font-semibold">عبوة</span>
                     </span>
                   </div>
                   <div class="text-left">

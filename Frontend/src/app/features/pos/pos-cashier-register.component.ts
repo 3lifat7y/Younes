@@ -744,15 +744,63 @@ export interface LookupProductDisplay {
 
                   <!-- Single Payment Mode: Credit / Deferred (آجل) -->
                   @if (paymentMode() === 'Credit') {
-                    <div class="p-3 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/40 flex items-center justify-between text-xs animate-fade-in">
-                      <div class="flex items-center gap-2 text-[#FCD34D]">
-                        <div>
-                          <p class="font-bold text-[#F4EFF8]">بيع آجل على العميل: {{ selectedCustomer()?.name }}</p>
-                          <p class="text-[10px] text-[#B9AFC2]">تُسجل الفاتورة في آجل المبيعات دون دفع فوري</p>
+                    <div class="space-y-2.5 p-3 rounded-xl bg-[#F59E0B]/10 border border-[#F59E0B]/40 text-xs animate-fade-in">
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-[#FCD34D]">
+                          <div>
+                            <p class="font-bold text-[#F4EFF8]">بيع آجل على العميل: {{ selectedCustomer()?.name }}</p>
+                            <p class="text-[10px] text-[#B9AFC2]">يمكنك ترك المبلغ المدفوع فارغاً لتسجيل كامل الفاتورة آجلاً، أو إدخال جزء مدفوع مقدماً</p>
+                          </div>
+                        </div>
+                        <div class="text-left font-mono font-bold text-[#FCD34D] text-sm">
+                          {{ remainingAmount() | number:'1.2-2' }} ج.م
                         </div>
                       </div>
-                      <div class="text-left font-mono font-bold text-[#FCD34D] text-sm">
-                        {{ grandTotal() | number:'1.2-2' }} ج.م
+
+                      <!-- Optional Partial Payment Input inside Credit Mode -->
+                      <div class="pt-2 border-t border-[#F59E0B]/25 space-y-2">
+                        <label for="creditPaidInput" class="block text-xs text-[#F4EFF8] font-medium">
+                          المبلغ المدفوع مقدماً (اختياري):
+                        </label>
+                        <div class="relative flex items-center">
+                          <input
+                            id="creditPaidInput"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            [ngModel]="creditPaidInput()"
+                            (ngModelChange)="onCreditPaidChange($event)"
+                            (input)="onCreditPaidChange($any($event.target).value)"
+                            placeholder="0.00"
+                            class="w-full min-h-[42px] rounded-lg bg-[#30213D] border border-[#F59E0B]/50 text-[#F4EFF8] pl-3 pr-9 py-2 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F59E0B]"
+                          />
+                          <span class="absolute right-2.5 text-xs text-[#F59E0B] font-semibold pointer-events-none">ج.م</span>
+                        </div>
+
+                        <!-- Tender Method for Partial Payment -->
+                        <div class="flex items-center justify-between gap-2 pt-0.5">
+                          <span class="text-[11px] text-[#B9AFC2]">وسيلة دفع المقدم:</span>
+                          <div class="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              id="credit-method-cash-btn"
+                              (click)="selectCreditPaymentMethod('Cash')"
+                              [ngClass]="creditPaymentMethod() === 'Cash' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow-sm' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+                              class="px-2.5 py-1.5 rounded-lg text-[11px] transition-all cursor-pointer select-none"
+                            >
+                              نقداً
+                            </button>
+                            <button
+                              type="button"
+                              id="credit-method-wallet-btn"
+                              (click)="selectCreditPaymentMethod('ElectronicWallet')"
+                              [ngClass]="creditPaymentMethod() === 'ElectronicWallet' ? 'bg-[#3B82F6] text-white font-bold shadow-sm' : 'bg-[#30213D] text-[#B9AFC2] hover:text-[#F4EFF8]'"
+                              class="px-2.5 py-1.5 rounded-lg text-[11px] transition-all cursor-pointer select-none"
+                            >
+                              محفظة
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   }
@@ -847,13 +895,14 @@ export interface LookupProductDisplay {
                 </div>
               </div>
 
-              <!-- Complete Sale Checkout & Print-Only Buttons [F10] -->
+              <!-- Complete Sale Checkout Buttons: Without Receipt (Green) & With Receipt (Blue) [F10] -->
               <div class="pt-4 border-t border-[#453157] space-y-2.5">
+                <!-- 1. Complete Sale WITHOUT Receipt (Green) -->
                 <button
                   type="button"
                   id="complete-sale-btn"
-                  (click)="completeCheckout()"
-                  [disabled]="isCheckoutDisabled()"
+                  (click)="completeCheckout(false)"
+                  [disabled]="isCheckoutDisabled() || isSaleCompleted()"
                   class="w-full min-h-[50px] py-3.5 px-4 rounded-xl text-sm sm:text-base font-black text-white bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer text-center"
                 >
                   @if (!pwaService.isOnline()) {
@@ -863,7 +912,7 @@ export interface LookupProductDisplay {
                       </svg>
                       <span>غير متصل بالإنترنت - إتمام البيع معطل</span>
                     </span>
-                  } @else if (isCompletingSale()) {
+                  } @else if (isCompletingSale() && !completingWithPrint()) {
                     <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                     <span>جاري إتمام البيع وخصم المخزون...</span>
                   } @else if (isSaleCompleted()) {
@@ -871,26 +920,35 @@ export interface LookupProductDisplay {
                       <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                       </svg>
-                      <span>تم إتمام البيع - إعادة طباعة الإيصال</span>
+                      <span>تم إتمام البيع بنجاح</span>
                     </span>
                   } @else {
-                    <span>إتمام البيع وطباعة الإيصال</span>
+                    <span>إتمام البيع بدون إيصال</span>
                   }
                 </button>
 
-                <!-- Print Receipt Only Button (Without recording sale or deducting stock) -->
+                <!-- 2. Complete Sale WITH Receipt Printing (Blue) -->
                 <button
                   type="button"
-                  id="print-receipt-only-btn"
-                  (click)="printCurrentReceipt()"
-                  [disabled]="cart().length === 0 || isPrintingReceipt() || isSaleCompleted()"
-                  class="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] active:bg-[#115E59] border border-[#14B8A6]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer text-center"
-                  title="طباعة الإيصال فقط دون تسجيل الفاتورة في المبيعات أو خصم المخزون"
+                  id="complete-sale-print-btn"
+                  (click)="completeCheckout(true)"
+                  [disabled]="isCheckoutDisabled()"
+                  class="w-full min-h-[46px] py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] border border-[#60A5FA]/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer text-center"
                 >
-                  <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
-                  </svg>
-                  <span>طباعة الإيصال فقط (بدون تسجيل)</span>
+                  @if (isCompletingSale() && completingWithPrint()) {
+                    <span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                    <span>جاري إتمام البيع وطباعة الإيصال...</span>
+                  } @else if (isSaleCompleted()) {
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    <span>{{ completedReceipt() ? 'إعادة طباعة الإيصال' : 'طباعة إيصال الفاتورة المكتملة' }}</span>
+                  } @else {
+                    <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                    </svg>
+                    <span>إتمام البيع مع طباعة الإيصال</span>
+                  }
                 </button>
 
                 @if (isSaleCompleted()) {
@@ -1008,6 +1066,8 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly paymentMode = signal<PaymentMode>('Cash');
   readonly splitCashInput = signal<string>('');
   readonly splitWalletInput = signal<string>('');
+  readonly creditPaidInput = signal<string>('');
+  readonly creditPaymentMethod = signal<'Cash' | 'ElectronicWallet'>('Cash');
 
   readonly splitCashAmount = computed(() => {
     const raw = this.splitCashInput().trim();
@@ -1023,22 +1083,36 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     return isNaN(num) || num < 0 ? 0 : Math.round(num * 100) / 100;
   });
 
+  readonly creditPaidAmount = computed(() => {
+    const raw = this.creditPaidInput().trim();
+    if (!raw) return 0;
+    const num = parseFloat(raw);
+    return isNaN(num) || num < 0 ? 0 : Math.round(num * 100) / 100;
+  });
+
   // Backward-compatible computed signals for cashAmount and walletAmount
   readonly cashAmount = computed(() => {
     if (this.paymentMode() === 'Cash') return this.grandTotal();
     if (this.paymentMode() === 'Split') return this.splitCashAmount();
+    if (this.paymentMode() === 'Credit' && this.creditPaymentMethod() === 'Cash') {
+      return this.creditPaidAmount();
+    }
     return 0;
   });
 
   readonly walletAmount = computed(() => {
     if (this.paymentMode() === 'ElectronicWallet') return this.grandTotal();
     if (this.paymentMode() === 'Split') return this.splitWalletAmount();
+    if (this.paymentMode() === 'Credit' && this.creditPaymentMethod() === 'ElectronicWallet') {
+      return this.creditPaidAmount();
+    }
     return 0;
   });
 
   // Processing & Modal Signals
   readonly isSavingDraft = signal<boolean>(false);
   readonly isCompletingSale = this.posService.isCompletingSale;
+  readonly completingWithPrint = signal<boolean>(false);
   readonly activeDraftsCount = this.posService.activeDraftsCount;
   readonly draftsDrawerOpen = signal<boolean>(false);
   readonly receiptModalOpen = signal<boolean>(false);
@@ -1060,7 +1134,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       return this.grandTotal();
     }
     if (this.paymentMode() === 'Credit') {
-      return 0;
+      return this.creditPaidAmount();
     }
     return Math.round((this.splitCashAmount() + this.splitWalletAmount()) * 100) / 100;
   });
@@ -1071,7 +1145,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   });
 
   readonly isOverpaid = computed(() => {
-    if (this.paymentMode() === 'Split') {
+    if (this.paymentMode() === 'Split' || this.paymentMode() === 'Credit') {
       return this.paidAmount() > this.grandTotal();
     }
     return false;
@@ -1212,7 +1286,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       this.openDraftsDrawer();
     } else if (event.key === 'F10') {
       event.preventDefault();
-      this.completeCheckout();
+      this.completeCheckout(false);
     }
   }
 
@@ -1368,6 +1442,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.completedReceipt.set(null);
     this.selectedCustomer.set(null);
     this.cart.set([]);
+    this.resetPaymentInputs();
     this.setFullCash();
     this.sessionRestoration.clearActiveDraft();
     this.sessionRestoration.clearTemporaryCart();
@@ -1433,6 +1508,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       this.currentDraftInvoiceNumber.set(null);
       this.cart.set([]);
       this.selectedCustomer.set(null);
+      this.resetPaymentInputs();
       this.setFullCash();
       this.sessionRestoration.clearActiveDraft();
       this.sessionRestoration.clearTemporaryCart();
@@ -1551,13 +1627,19 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.isPrintingReceipt.set(false);
     this.router.navigate(['/pos'], { replaceUrl: true });
     this.paymentMode.set('Cash');
-    this.splitCashInput.set('');
-    this.splitWalletInput.set('');
+    this.resetPaymentInputs();
     this.selectedCustomer.set(null);
     this.sessionRestoration.clearActiveDraft();
     this.sessionRestoration.clearTemporaryCart();
     this.toastService.showInfo('تم تفريغ سلة المبيعات');
     this.focusScannerInput();
+  }
+
+  private resetPaymentInputs(): void {
+    this.splitCashInput.set('');
+    this.splitWalletInput.set('');
+    this.creditPaidInput.set('');
+    this.creditPaymentMethod.set('Cash');
   }
 
   // Payment Mode & Tender Splitting Controls
@@ -1579,6 +1661,14 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   onSplitWalletChange(val: string): void {
     this.splitWalletInput.set(val || '');
+  }
+
+  onCreditPaidChange(val: string | number): void {
+    this.creditPaidInput.set(val !== null && val !== undefined ? String(val) : '');
+  }
+
+  selectCreditPaymentMethod(method: 'Cash' | 'ElectronicWallet'): void {
+    this.creditPaymentMethod.set(method);
   }
 
   onCashAmountChange(val: number): void {
@@ -1609,16 +1699,15 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.selectedCustomer.set(customer);
     this.customerSearchQuery.set('');
     this.customerSearchResults.set([]);
-    if (this.paymentMode() === 'Split') {
-      this.paymentMode.set('Cash');
-      this.splitCashInput.set('');
-      this.splitWalletInput.set('');
-    }
-    this.toastService.showSuccess(`تم ربط العميل "${customer.name}" بالفاتورة`);
+    this.resetPaymentInputs();
+    this.paymentMode.set('Credit');
+    this.toastService.showSuccess(`تم ربط العميل "${customer.name}" بالفاتورة (آجل)`);
   }
 
   clearCustomer(): void {
     this.selectedCustomer.set(null);
+    this.creditPaidInput.set('');
+    this.creditPaymentMethod.set('Cash');
     if (this.paymentMode() === 'Credit') {
       this.paymentMode.set('Cash');
     }
@@ -1722,7 +1811,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
             this.fetchStockForProduct(item.productId);
           }
         }
-        this.setFullCash();
+        this.resetPaymentInputs();
+        if (draft.customerId && draft.customerName) {
+          this.selectPaymentMode('Credit');
+        } else {
+          this.setFullCash();
+        }
         this.posMode.set('Invoice');
         this.closeDraftsDrawer();
         this.sessionRestoration.saveSnapshot('/pos', undefined, draft.id);
@@ -1759,7 +1853,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       return this.isOverpaid() || this.paidAmount() <= 0;
     }
     if (this.paymentMode() === 'Credit') {
-      return !this.selectedCustomer() || this.grandTotal() <= 0;
+      return !this.selectedCustomer() || this.grandTotal() <= 0 || this.isOverpaid();
     }
     return this.grandTotal() <= 0;
   }
@@ -1787,17 +1881,22 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.triggerDirectThermalPrint();
   }
 
-  completeCheckout(): void {
+  completeCheckout(shouldPrint = false): void {
     if (!this.pwaService.isOnline()) {
       this.toastService.showError('تعذر إتمام عملية البيع: لا يوجد اتصال بالإنترنت. لحماية سلامة المخزون والعمليات المالية، يتطلب إتمام الدفع اتصالاً نشطاً.');
       return;
     }
     if (this.isCheckoutDisabled()) return;
 
-    // Prevent duplicate sale submissions if already completed; trigger direct reprint if requested
+    // Prevent duplicate sale submissions if already completed; print/reprint only if requested
     if (this.isSaleCompleted()) {
-      if (this.completedReceipt() && !this.isPrintingReceipt()) {
+      if (!shouldPrint || this.isPrintingReceipt()) {
+        return;
+      }
+      if (this.completedReceipt()) {
         this.triggerDirectThermalPrint();
+      } else if (this.lastCompletedInvoiceId()) {
+        this.fetchAndPrintReceipt(this.lastCompletedInvoiceId()!);
       }
       return;
     }
@@ -1820,7 +1919,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         this.toastService.showError('يرجى ربط الفاتورة بعميل لإتمام البيع الآجل');
         return;
       }
-      // Credit sale: payments remains empty so invoice is recorded with remainingAmount = grandTotal
+      if (this.creditPaidAmount() > 0) {
+        payments.push({
+          amount: this.creditPaidAmount(),
+          paymentMethod: this.creditPaymentMethod()
+        });
+      }
     } else {
       // Split payment mode: ONLY positive amounts are added!
       if (this.splitCashAmount() > 0) {
@@ -1831,30 +1935,38 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       }
     }
 
+    this.completingWithPrint.set(shouldPrint);
     const draftItems = this.cart().map((i) => ({ productId: i.productId, quantitySold: i.quantity }));
     const draftId = this.currentDraftId();
 
     if (draftId) {
       // Update draft items first then complete
       this.posService.updateDraft(draftId, { customerId: this.selectedCustomer()?.id, items: draftItems }).subscribe({
-        next: () => this.executeSaleCompletion(draftId, payments),
-        error: (err) => this.toastService.showError(err.parsedError?.detail || 'فشل في تحديث بيانات البيع')
+        next: () => this.executeSaleCompletion(draftId, payments, shouldPrint),
+        error: (err) => {
+          this.completingWithPrint.set(false);
+          this.toastService.showError(err.parsedError?.detail || 'فشل في تحديث بيانات البيع');
+        }
       });
     } else {
       // Create draft first then complete
       this.posService.createDraft({ customerId: this.selectedCustomer()?.id, items: draftItems }).subscribe({
         next: (created) => {
           this.currentDraftId.set(created.id);
-          this.executeSaleCompletion(created.id, payments);
+          this.executeSaleCompletion(created.id, payments, shouldPrint);
         },
-        error: (err) => this.toastService.showError(err.parsedError?.detail || 'فشل في تسجيل عملية البيع')
+        error: (err) => {
+          this.completingWithPrint.set(false);
+          this.toastService.showError(err.parsedError?.detail || 'فشل في تسجيل عملية البيع');
+        }
       });
     }
   }
 
-  private executeSaleCompletion(draftId: number, payments: PaymentInput[]): void {
+  private executeSaleCompletion(draftId: number, payments: PaymentInput[], shouldPrint: boolean): void {
     this.posService.completeSale(draftId, { payments }).subscribe({
       next: (completed) => {
+        this.completingWithPrint.set(false);
         this.isSaleCompleted.set(true);
         this.lastCompletedInvoiceId.set(completed.id);
         this.lastCompletedInvoiceNumber.set(completed.invoiceNumber);
@@ -1868,22 +1980,31 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         // Lightweight success notification without displaying intermediate receipt modal
         this.toastService.showSuccess(`تمت عملية البيع بنجاح (رقم الفاتورة: ${completed.invoiceNumber})`);
 
-        // Fetch 9-field simple receipt (DEC-07) and trigger direct thermal printing immediately
-        this.posService.getSimpleReceipt(completed.id).subscribe({
-          next: (receipt) => {
-            this.completedReceipt.set(receipt);
-            this.receiptModalOpen.set(false);
-            this.triggerDirectThermalPrint();
-          },
-          error: () => {
-            // Receipt preparation failed after successful sale; do NOT repeat or resubmit the sale
-            this.toastService.showError('تعذر جلب بيانات الإيصال للطباعة التلقائية، ولكن تم حفظ الفاتورة بنجاح.');
-          }
-        });
+        if (shouldPrint) {
+          this.fetchAndPrintReceipt(completed.id);
+        } else {
+          this.focusScannerInput();
+        }
       },
       error: (err) => {
+        this.completingWithPrint.set(false);
         const detail = err.parsedError?.detail || 'فشل في إتمام عملية البيع وخصم المخزون';
         this.toastService.showError(detail);
+      }
+    });
+  }
+
+  private fetchAndPrintReceipt(invoiceId: number): void {
+    // Fetch 9-field simple receipt (DEC-07) and trigger direct thermal printing immediately
+    this.posService.getSimpleReceipt(invoiceId).subscribe({
+      next: (receipt) => {
+        this.completedReceipt.set(receipt);
+        this.receiptModalOpen.set(false);
+        this.triggerDirectThermalPrint();
+      },
+      error: () => {
+        // Receipt preparation failed after successful sale; do NOT repeat or resubmit the sale
+        this.toastService.showError('تعذر جلب بيانات الإيصال للطباعة التلقائية، ولكن تم حفظ الفاتورة بنجاح.');
       }
     });
   }
@@ -1948,8 +2069,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.currentDraftId.set(null);
     this.currentDraftInvoiceNumber.set(null);
     this.paymentMode.set('Cash');
-    this.splitCashInput.set('');
-    this.splitWalletInput.set('');
+    this.resetPaymentInputs();
     this.selectedCustomer.set(null);
     this.sessionRestoration.clearActiveDraft();
     this.sessionRestoration.clearTemporaryCart();
@@ -2023,6 +2143,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       }
       if (temp.customer) {
         this.selectedCustomer.set(temp.customer);
+        this.paymentMode.set('Credit');
       }
       if (temp.draftId) {
         this.currentDraftId.set(temp.draftId);
