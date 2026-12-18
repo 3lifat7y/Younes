@@ -18,6 +18,7 @@ export interface InventoryItemDto {
   sellingPrice: number;
   availableQuantity: number;
   lastUpdatedUtc: string;
+  unitsPerCarton?: number | null;
 }
 
 export interface InventoryFilterParams {
@@ -32,4 +33,5 @@ export interface ProductStockDto {
   productName: string;
   availableQuantity: number;
   lastUpdatedUtc: string;
+  unitsPerCarton?: number | null;
 }

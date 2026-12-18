@@ -14,6 +14,9 @@ public class Product : AuditableEntity<int>, IAggregateRoot
     public int? SupplierId { get; private set; }
     public decimal DefaultPurchasePrice { get; private set; }
     public decimal SellingPrice { get; private set; }
+    public int? UnitsPerCarton { get; private set; }
+    public decimal? CartonSellingPrice { get; private set; }
+    public decimal? CartonPurchasePrice { get; private set; }
 
     // Navigation properties
     public virtual Category? Category { get; private set; }
@@ -32,11 +35,15 @@ public class Product : AuditableEntity<int>, IAggregateRoot
         int? categoryId,
         int? supplierId,
         decimal defaultPurchasePrice,
-        decimal sellingPrice)
+        decimal sellingPrice,
+        int? unitsPerCarton = null,
+        decimal? cartonSellingPrice = null,
+        decimal? cartonPurchasePrice = null)
     {
         SetName(name);
         SetCategoryAndSupplier(categoryId, supplierId);
         SetPricing(defaultPurchasePrice, sellingPrice);
+        SetCartonSettings(unitsPerCarton, cartonSellingPrice, cartonPurchasePrice);
     }
 
     public void UpdateDetails(
@@ -44,11 +51,45 @@ public class Product : AuditableEntity<int>, IAggregateRoot
         int? categoryId,
         int? supplierId,
         decimal defaultPurchasePrice,
-        decimal sellingPrice)
+        decimal sellingPrice,
+        int? unitsPerCarton = null,
+        decimal? cartonSellingPrice = null,
+        decimal? cartonPurchasePrice = null)
     {
         SetName(name);
         SetCategoryAndSupplier(categoryId, supplierId);
         SetPricing(defaultPurchasePrice, sellingPrice);
+        SetCartonSettings(unitsPerCarton, cartonSellingPrice, cartonPurchasePrice);
+    }
+
+    public void SetCartonSettings(int? unitsPerCarton, decimal? cartonSellingPrice, decimal? cartonPurchasePrice)
+    {
+        if (unitsPerCarton.HasValue && unitsPerCarton.Value < 2)
+        {
+            throw new BusinessRuleValidationException("INVALID_UNITS_PER_CARTON", "Units per carton must be at least 2.");
+        }
+
+        if (cartonSellingPrice.HasValue && cartonSellingPrice.Value < 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_CARTON_SELLING_PRICE", "Carton selling price cannot be negative.");
+        }
+
+        if (cartonPurchasePrice.HasValue && cartonPurchasePrice.Value < 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_CARTON_PURCHASE_PRICE", "Carton purchase price cannot be negative.");
+        }
+
+        UnitsPerCarton = unitsPerCarton;
+        CartonSellingPrice = cartonSellingPrice;
+        CartonPurchasePrice = cartonPurchasePrice;
+    }
+
+    public void ApplyDefaultUnitsPerCartonIfUnset(int unitsPerCarton)
+    {
+        if (!UnitsPerCarton.HasValue && unitsPerCarton >= 2)
+        {
+            UnitsPerCarton = unitsPerCarton;
+        }
     }
 
     private void SetName(string name)

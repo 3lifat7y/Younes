@@ -80,7 +80,9 @@ public class GetReturnableInvoiceItemsQueryHandler : IRequestHandler<GetReturnab
                 alreadyReturned,
                 eligibleQty,
                 item.SellingPricePerUnit,
-                item.LineTotal);
+                item.LineTotal,
+                item.UnitType,
+                item.UnitsPerPack);
         }).ToList();
 
         return new ReturnableInvoiceLookupDto(

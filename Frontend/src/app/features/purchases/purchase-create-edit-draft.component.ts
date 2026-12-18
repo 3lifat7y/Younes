@@ -38,6 +38,11 @@ interface LineItemView {
   quantity: number | null;
   actualPurchasePricePerUnit: number;
   lineTotal: number;
+  cartonQuantity?: number | null;
+  loosePieceQuantity?: number | null;
+  unitsPerCartonSnapshot?: number | null;
+  cartonPurchasePriceSnapshot?: number | null;
+  useCartonEntry?: boolean;
 }
 
 /**
@@ -362,7 +367,7 @@ interface LineItemView {
                   <svg class="w-4 h-4 text-[#F2BE45] flex-shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                   <span>
                     أدخل كمية الصنف 
-                    <strong class="text-white font-bold">[{{ getPendingProductName() }}]</strong>
+                    <strong class="text-[#F4EFF8] font-bold">[{{ getPendingProductName() }}]</strong>
                   </span>
                 </div>
                 <button
@@ -373,7 +378,7 @@ interface LineItemView {
                   حقل الكمية
                 </button>
               </div>
-              <p class="text-[11px] text-[#F4EFF8]/90">
+              <p class="text-[11px] text-[#F4EFF8]">
                 ثم اضغط على زر <span class="font-bold text-[#F2BE45]">"تأكيد الكمية والمنتج التالي"</span> في بطاقة الصنف بالأسفل.
               </p>
             </div>
@@ -432,188 +437,155 @@ interface LineItemView {
               <p>امسح باركود أول عبوة عطر أو ابحث في الدليل لإدراج البنود وحساب التكلفة</p>
             </div>
           } @else {
-            <!-- Desktop Table (md and above) -->
-            <div class="hidden md:block overflow-x-auto rounded-xl border border-[#453157]">
-              <table class="w-full text-right text-xs">
-                <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold">
-                  <tr>
-                    <th class="px-3 py-2.5">#</th>
-                    <th class="px-3 py-2.5">اسم المنتج والباركود</th>
-                    <th class="px-3 py-2.5 w-28">الكمية الموردة</th>
-                    <th class="px-3 py-2.5 w-36">سعر الشراء الفعلي للوحدة</th>
-                    <th class="px-3 py-2.5">إجمالي البند</th>
-                    <th class="px-3 py-2.5 text-center w-16">إجراء</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-[#453157]/50 bg-[#1C1426]">
-                  @for (item of lineItems(); track item.productId; let idx = $index) {
-                    <tr class="hover:bg-[#30213D]/30 transition-colors">
-                      <td class="px-3 py-2.5 text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
-                      <td class="px-3 py-2.5">
-                        <p class="font-bold text-[#F4EFF8]">{{ item.productName }}</p>
-                        @if (item.barcodeNumber) {
-                          <p class="text-[10px] font-mono text-[#F2BE45]">{{ item.barcodeNumber }}</p>
-                        }
-                      </td>
-                      <td class="px-3 py-2.5">
-                        <input
-                          #qtyInput
-                          [attr.data-product-id]="item.productId"
-                          type="number"
-                          min="1"
-                          step="any"
-                          [value]="item.quantity !== null && item.quantity !== undefined ? item.quantity : ''"
-                          (input)="updateQuantity(item.productId, $event)"
-                          (keydown)="onQuantityKeydown(item.productId, $event)"
-                          placeholder="أدخل الكمية"
-                          class="w-24 rounded-md bg-[#30213D] border text-[#F4EFF8] px-2 py-1 text-center font-bold focus:outline-none focus:ring-1"
-                          [ngClass]="isQuantityInvalid(item.quantity) ? 'border-[#EF4444] focus:ring-[#EF4444]' : 'border-[#453157] focus:ring-[#F2BE45]'"
-                        />
-                        @if (isQuantityInvalid(item.quantity)) {
-                          <p class="text-[10px] text-[#EF4444] font-semibold mt-1">الكمية مطلوبة (> 0)</p>
-                        }
-                      </td>
-                      <td class="px-3 py-2.5">
-                        <div class="relative flex items-center">
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            [value]="item.actualPurchasePricePerUnit"
-                            (change)="updateActualPrice(item.productId, $event)"
-                            (input)="updateActualPrice(item.productId, $event)"
-                            class="w-28 rounded-md bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-2 pr-7 py-1 text-right font-bold focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
-                          />
-                          <span class="absolute right-2 text-[10px] text-[#D99B32] pointer-events-none font-semibold">
-                            ج.م
-                          </span>
-                        </div>
-                      </td>
-                      <td class="px-3 py-2.5 font-bold text-[#F2BE45] font-mono">
-                        {{ item.lineTotal | number:'1.2-2' }} ج.م
-                      </td>
-                      <td class="px-3 py-2.5 text-center">
-                        <button
-                          type="button"
-                          (click)="removeLineItem(item.productId)"
-                          class="min-w-[28px] min-h-[28px] inline-flex items-center justify-center p-1 rounded-md text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer"
-                          title="حذف هذا الصنف من الفاتورة"
-                        >
-                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                        </button>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Mobile Responsive Cards List (Screen width < md) -->
-            <div class="block md:hidden space-y-3">
+            <!-- Unified Responsive Product Card Grid (1 col mobile / 2 col tablet & laptop / 3 col wide desktop) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 items-stretch" id="purchase-items-card-grid">
               @for (item of lineItems(); track item.productId; let idx = $index) {
-                <div 
-                  class="mobile-product-card rounded-xl border p-3.5 space-y-3 transition-colors shadow-sm"
-                  [ngClass]="pendingQuantityProductId() === item.productId 
-                    ? 'bg-[#30213D]/90 border-[#F2BE45] ring-1 ring-[#F2BE45]/60' 
-                    : 'bg-[#22192E] border-[#453157]'"
+                <div
+                  class="mobile-product-card rounded-2xl border p-4 flex flex-col justify-between gap-3.5 transition-all shadow-md"
+                  [ngClass]="pendingQuantityProductId() === item.productId
+                    ? 'bg-[#2A1D38] border-[#F2BE45] ring-1 ring-[#F2BE45]/60'
+                    : 'bg-[#1C1426] border-[#453157] hover:border-[#F2BE45]/50'"
                   [attr.data-card-product-id]="item.productId"
                 >
-                  <!-- Card Header: Product Name, Barcode & Remove button -->
-                  <div class="flex items-start justify-between gap-2 border-b border-[#453157]/50 pb-2.5">
-                    <div class="flex items-start gap-2 min-w-0">
-                      <span class="text-xs font-mono text-[#B9AFC2] bg-[#30213D] px-2 py-0.5 rounded flex-shrink-0">
-                        #{{ idx + 1 }}
-                      </span>
-                      <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-[#F4EFF8] truncate" [title]="item.productName">
-                          {{ item.productName }}
-                        </h3>
-                        @if (item.barcodeNumber) {
-                          <p class="text-[11px] font-mono text-[#F2BE45] mt-0.5">{{ item.barcodeNumber }}</p>
-                        }
+                  <!-- Top Content -->
+                  <div class="space-y-3.5">
+                    <!-- Card Header: Index Badge + Product Name/Barcode + Delete Action -->
+                    <div class="flex items-start justify-between gap-2.5 pb-2.5 border-b border-[#453157]/60">
+                      <div class="flex items-start gap-2.5 min-w-0">
+                        <span class="text-xs font-mono font-bold text-[#F2BE45] bg-[#30213D] border border-[#453157] px-2 py-0.5 rounded-lg flex-shrink-0">
+                          #{{ idx + 1 }}
+                        </span>
+                        <div class="min-w-0">
+                          <h3 class="text-sm font-bold text-[#F4EFF8] leading-snug truncate" [title]="item.productName">
+                            {{ item.productName }}
+                          </h3>
+                          @if (item.barcodeNumber) {
+                            <p class="text-[11px] font-mono text-[#D99B32] mt-0.5">{{ item.barcodeNumber }}</p>
+                          }
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        (click)="removeLineItem(item.productId)"
+                        class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 text-[#EF4444] hover:bg-[#7F1D1D]/35 active:bg-[#7F1D1D]/55 rounded-lg transition-colors cursor-pointer flex-shrink-0"
+                        title="حذف هذا الصنف من الفاتورة"
+                        aria-label="حذف الصنف"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      (click)="removeLineItem(item.productId)"
-                      class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1.5 -mr-1 -mt-1 text-[#EF4444] hover:bg-[#7F1D1D]/30 active:bg-[#7F1D1D]/50 rounded-lg transition-colors cursor-pointer flex-shrink-0"
-                      title="حذف هذا الصنف من الفاتورة"
-                      aria-label="حذف الصنف"
-                    >
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                    </button>
-                  </div>
 
-                  <!-- Inputs Grid: Quantity & Purchase Price -->
-                  <div class="grid grid-cols-2 gap-2.5 items-start">
-                    <!-- Quantity Input -->
-                    <div>
-                      <label class="block text-[11px] font-medium text-[#B9AFC2] mb-1">
-                        الكمية الموردة <span class="text-[#EF4444]">*</span>
-                      </label>
-                      <input
-                        #qtyInput
-                        [attr.data-product-id]="item.productId"
-                        type="number"
-                        min="1"
-                        step="any"
-                        inputmode="decimal"
-                        [value]="item.quantity !== null && item.quantity !== undefined ? item.quantity : ''"
-                        (input)="updateQuantity(item.productId, $event)"
-                        (keydown)="onQuantityKeydown(item.productId, $event)"
-                        placeholder="الكمية"
-                        class="mobile-qty-input w-full h-11 rounded-lg bg-[#30213D] border text-[#F4EFF8] px-2 text-center text-sm font-bold focus:outline-none focus:ring-2"
-                        [ngClass]="isQuantityInvalid(item.quantity) && (pendingQuantityProductId() === item.productId || item.quantity !== null) ? 'border-[#EF4444] focus:ring-[#EF4444]' : 'border-[#453157] focus:ring-[#F2BE45]'"
-                      />
+                    <!-- Section 1: Quantity Intake (Piece vs Carton + Loose) -->
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-[#B9AFC2]">الكمية الموردة:</span>
+                        <button
+                          type="button"
+                          (click)="toggleCartonEntry(item.productId)"
+                          class="px-2.5 py-1 rounded-lg bg-[#30213D] hover:bg-[#453157] border border-[#F2BE45]/45 text-[#F2BE45] text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          {{ item.useCartonEntry ? 'بالقطعة فقط' : '+ كرتونة' }}
+                        </button>
+                      </div>
+
+                      @if (item.useCartonEntry) {
+                        <div class="p-2.5 rounded-xl bg-[#150E1F] border border-[#453157] space-y-2">
+                          <div class="grid grid-cols-3 gap-2">
+                            <div class="space-y-1">
+                              <label class="block text-[10px] text-[#B9AFC2] text-center font-medium">كراتين</label>
+                              <input
+                                #qtyInput
+                                [attr.data-product-id]="item.productId"
+                                type="number"
+                                min="0"
+                                step="1"
+                                inputmode="numeric"
+                                [value]="item.cartonQuantity ?? 0"
+                                (input)="updateCartonFields(item.productId, 'cartonQuantity', $event)"
+                                (keydown)="onQuantityKeydown(item.productId, $event)"
+                                class="mobile-qty-input w-full h-10 rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-1.5 text-center text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                              />
+                            </div>
+                            <div class="space-y-1">
+                              <label class="block text-[10px] text-[#B9AFC2] text-center font-medium">العدد / كرتونة</label>
+                              <input
+                                type="number"
+                                min="2"
+                                step="1"
+                                inputmode="numeric"
+                                [value]="item.unitsPerCartonSnapshot ?? 12"
+                                (input)="updateCartonFields(item.productId, 'unitsPerCartonSnapshot', $event)"
+                                class="w-full h-10 rounded-lg bg-[#30213D] border border-[#453157] text-[#F2BE45] px-1.5 text-center text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                              />
+                            </div>
+                            <div class="space-y-1">
+                              <label class="block text-[10px] text-[#B9AFC2] text-center font-medium">أجزاء (+)</label>
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                inputmode="numeric"
+                                [value]="item.loosePieceQuantity && item.loosePieceQuantity > 0 ? item.loosePieceQuantity : ''"
+                                (input)="updateCartonFields(item.productId, 'loosePieceQuantity', $event)"
+                                (keydown)="onQuantityKeydown(item.productId, $event)"
+                                class="w-full h-10 rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] px-1.5 text-center text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                              />
+                            </div>
+                          </div>
+                          <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#F2BE45]/10 border border-[#F2BE45]/30 text-[11px]">
+                            <span class="text-[#D99B32] font-mono">
+                              ({{ item.cartonQuantity ?? 0 }} × {{ item.unitsPerCartonSnapshot ?? 12 }}) + {{ item.loosePieceQuantity ?? 0 }}
+                            </span>
+                            <span class="font-bold font-mono text-[#F2BE45]">
+                              الإجمالي: {{ item.quantity ?? 0 }} قطعة
+                            </span>
+                          </div>
+                        </div>
+                      } @else {
+                        <div>
+                          <input
+                            #qtyInput
+                            [attr.data-product-id]="item.productId"
+                            type="number"
+                            min="1"
+                            step="any"
+                            inputmode="decimal"
+                            [value]="item.quantity !== null && item.quantity !== undefined ? item.quantity : ''"
+                            (input)="updateQuantity(item.productId, $event)"
+                            (keydown)="onQuantityKeydown(item.productId, $event)"
+                            placeholder="أدخل الكمية (بالقطعة)"
+                            class="mobile-qty-input w-full h-10 rounded-lg bg-[#30213D] border text-[#F4EFF8] px-3 text-center text-sm font-bold font-mono focus:outline-none focus:ring-2"
+                            [ngClass]="isQuantityInvalid(item.quantity) && (pendingQuantityProductId() === item.productId || item.quantity !== null) ? 'border-[#EF4444] focus:ring-[#EF4444]' : 'border-[#453157] focus:ring-[#F2BE45]'"
+                          />
+                        </div>
+                      }
+
                       @if (isQuantityInvalid(item.quantity) && (pendingQuantityProductId() === item.productId || item.quantity !== null)) {
-                        <p class="text-[10px] text-[#EF4444] font-semibold mt-1">الكمية مطلوبة (> 0)</p>
+                        <p class="text-[11px] text-[#EF4444] font-semibold">الكمية مطلوبة (&gt; 0)</p>
                       }
                     </div>
+                  </div>
 
-                    <!-- Price Input -->
-                    <div>
-                      <label class="block text-[11px] font-medium text-[#B9AFC2] mb-1">
-                        سعر الشراء للوحدة
-                      </label>
-                      <div class="relative flex items-center">
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          inputmode="decimal"
-                          [value]="item.actualPurchasePricePerUnit"
-                          (change)="updateActualPrice(item.productId, $event)"
-                          (input)="updateActualPrice(item.productId, $event)"
-                          class="w-full h-11 rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-2 pr-7 text-right text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
-                        />
-                        <span class="absolute right-2 text-xs text-[#D99B32] pointer-events-none font-semibold">
-                          ج.م
-                        </span>
-                      </div>
+                  <!-- Card Footer: Line Total & Pending Confirm Action -->
+                  <div class="pt-3 border-t border-[#453157]/60 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs text-[#B9AFC2] font-medium">إجمالي البند:</span>
+                      <span class="font-black text-[#F2BE45] font-mono text-base">
+                        {{ item.lineTotal | number:'1.2-2' }} <span class="text-xs text-[#D99B32] font-bold">ج.م</span>
+                      </span>
                     </div>
-                  </div>
 
-                  <!-- Total Item Amount & Line Summary -->
-                  <div class="flex items-center justify-between pt-2 border-t border-[#453157]/40 text-xs">
-                    <span class="text-[#B9AFC2]">إجمالي البند:</span>
-                    <span class="font-bold text-[#F2BE45] font-mono text-sm">
-                      {{ item.lineTotal | number:'1.2-2' }} ج.م
-                    </span>
-                  </div>
-
-                  <!-- Mobile Quantity Confirmation Button for Pending Product -->
-                  @if (pendingQuantityProductId() === item.productId) {
-                    <div class="pt-1">
+                    @if (pendingQuantityProductId() === item.productId) {
                       <button
                         type="button"
                         (click)="confirmCurrentProductQuantity()"
                         class="mobile-confirm-qty-btn w-full min-h-[40px] px-4 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] active:bg-[#B88226] text-[#1C1426] font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-colors cursor-pointer"
                       >
-                        <svg class="w-4 h-4 text-[#1C1426]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                         <span>تأكيد الكمية والمنتج التالي</span>
                       </button>
-                    </div>
-                  }
+                    }
+                  </div>
                 </div>
               }
             </div>
@@ -845,24 +817,28 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
         }
 
         const localSnap = this.purchaseDraftService.getDraftSnapshotById(id);
-        const serverLines: LineItemView[] = (invoice.items || []).map((it) => ({
-          productId: it.productId,
-          productName: it.productName,
-          barcodeNumber: it.barcodeNumber || null,
-          quantity: it.quantity,
-          actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
-          lineTotal: it.lineTotal
-        }));
-
-        let linesToUse = serverLines;
-        if (localSnap && localSnap.draftId === id && localSnap.items && localSnap.items.length >= serverLines.length && localSnap.items.length > 0) {
-          linesToUse = localSnap.items.map((it) => ({
+        const serverLines: LineItemView[] = (invoice.items || []).map((it) => {
+          const hasCarton = (it.cartonQuantity ?? 0) > 0 && (it.unitsPerCartonSnapshot ?? 0) >= 2;
+          return {
             productId: it.productId,
             productName: it.productName,
             barcodeNumber: it.barcodeNumber || null,
             quantity: it.quantity,
             actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
-            lineTotal: it.lineTotal
+            lineTotal: it.lineTotal,
+            cartonQuantity: it.cartonQuantity ?? null,
+            loosePieceQuantity: it.loosePieceQuantity ?? null,
+            unitsPerCartonSnapshot: it.unitsPerCartonSnapshot ?? null,
+            cartonPurchasePriceSnapshot: it.cartonPurchasePriceSnapshot ?? null,
+            useCartonEntry: hasCarton
+          };
+        });
+
+        let linesToUse = serverLines;
+        if (localSnap && localSnap.draftId === id && localSnap.items && localSnap.items.length >= serverLines.length && localSnap.items.length > 0) {
+          linesToUse = localSnap.items.map((it) => ({
+            ...it,
+            barcodeNumber: it.barcodeNumber || null
           }));
         }
 
@@ -1205,10 +1181,10 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
           ? existing.quantity
           : 0;
         const updatedQty = currentQty + 1;
+        const updatedItem = { ...existing, quantity: updatedQty };
         copy[existingIndex] = {
-          ...existing,
-          quantity: updatedQty,
-          lineTotal: updatedQty * existing.actualPurchasePricePerUnit
+          ...updatedItem,
+          lineTotal: this.computeLineTotal(updatedItem)
         };
         return copy;
       });
@@ -1226,7 +1202,12 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
         barcodeNumber: product.barcodeNumber || null,
         quantity: null,
         actualPurchasePricePerUnit: product.defaultPurchasePrice,
-        lineTotal: 0
+        lineTotal: 0,
+        unitsPerCartonSnapshot: product.unitsPerCarton ?? null,
+        cartonPurchasePriceSnapshot: product.cartonPurchasePrice ?? null,
+        cartonQuantity: 0,
+        loosePieceQuantity: null,
+        useCartonEntry: false
       };
       this.lineItems.update((items) => [newLine, ...items]);
       this.toastService.showSuccess(`تمت إضافة "${product.name}" إلى الفاتورة`);
@@ -1300,37 +1281,95 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
 
       const copy = [...items];
       const item = copy[index];
-      const validForCalculation = parsedQty !== null && parsedQty > 0 ? parsedQty : 0;
+      const updatedItem = { ...item, quantity: parsedQty };
       copy[index] = {
-        ...item,
-        quantity: parsedQty,
-        lineTotal: validForCalculation * item.actualPurchasePricePerUnit
+        ...updatedItem,
+        lineTotal: this.computeLineTotal(updatedItem)
       };
       return copy;
     });
     this.triggerAutoSave();
   }
 
-  updateActualPrice(target: number, event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const price = parseFloat(input.value);
-    const validPrice = isNaN(price) || price < 0 ? 0 : price;
-
-    this.lineItems.update((items) => {
-      const index = items.findIndex((it, i) => it.productId === target || (i === target && !items.some((x) => x.productId === target)));
-      if (index === -1) return items;
-
-      const copy = [...items];
-      const item = copy[index];
-      const qty = item.quantity !== null && item.quantity > 0 ? item.quantity : 0;
-      copy[index] = {
-        ...item,
-        actualPurchasePricePerUnit: validPrice,
-        lineTotal: qty * validPrice
-      };
-      return copy;
-    });
+  toggleCartonEntry(productId: number): void {
+    this.lineItems.update((items) =>
+      items.map((it) => {
+        if (it.productId !== productId) return it;
+        const nextMode = !it.useCartonEntry;
+        if (nextMode) {
+          const units = it.unitsPerCartonSnapshot && it.unitsPerCartonSnapshot >= 2 ? it.unitsPerCartonSnapshot : 12;
+          const cartons = it.cartonQuantity && it.cartonQuantity > 0 ? it.cartonQuantity : 1;
+          const loose = it.loosePieceQuantity && it.loosePieceQuantity > 0 ? it.loosePieceQuantity : 0;
+          const totalQty = (cartons * units) + loose;
+          const updatedItem: LineItemView = {
+            ...it,
+            useCartonEntry: true,
+            unitsPerCartonSnapshot: units,
+            cartonQuantity: cartons,
+            loosePieceQuantity: loose > 0 ? loose : null,
+            quantity: totalQty
+          };
+          return {
+            ...updatedItem,
+            lineTotal: this.computeLineTotal(updatedItem)
+          };
+        }
+        const pieceItem: LineItemView = {
+          ...it,
+          useCartonEntry: false
+        };
+        return {
+          ...pieceItem,
+          lineTotal: this.computeLineTotal(pieceItem)
+        };
+      })
+    );
     this.triggerAutoSave();
+  }
+
+  updateCartonFields(productId: number, field: 'cartonQuantity' | 'unitsPerCartonSnapshot' | 'loosePieceQuantity', event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const trimmed = input.value.trim();
+    const raw = parseInt(trimmed, 10);
+    const num = isNaN(raw) || raw < 0 ? 0 : raw;
+    const storedVal: number | null = field === 'loosePieceQuantity' && (trimmed === '' || num === 0) ? null : num;
+
+    this.lineItems.update((items) =>
+      items.map((it) => {
+        if (it.productId !== productId) return it;
+        const updated = { ...it, [field]: storedVal };
+        const cartons = updated.cartonQuantity ?? 0;
+        const units = updated.unitsPerCartonSnapshot ?? 0;
+        const loose = updated.loosePieceQuantity ?? 0;
+        const totalQty = (cartons > 0 && units >= 2 ? cartons * units : 0) + loose;
+        const nextItem: LineItemView = {
+          ...updated,
+          quantity: totalQty > 0 ? totalQty : null
+        };
+        return {
+          ...nextItem,
+          lineTotal: this.computeLineTotal(nextItem)
+        };
+      })
+    );
+    this.triggerAutoSave();
+  }
+
+  private computeLineTotal(item: Partial<LineItemView>): number {
+    const qty = item.quantity !== null && item.quantity !== undefined && item.quantity > 0 ? item.quantity : 0;
+    if (qty <= 0) return 0;
+
+    const hasCarton = item.useCartonEntry
+      && (item.cartonQuantity ?? 0) > 0
+      && (item.unitsPerCartonSnapshot ?? 0) >= 2;
+
+    if (hasCarton && item.cartonPurchasePriceSnapshot != null) {
+      const loose = item.loosePieceQuantity ?? 0;
+      const total = (item.cartonQuantity! * item.cartonPurchasePriceSnapshot) + (loose * (item.actualPurchasePricePerUnit || 0));
+      return Math.round(total * 100) / 100;
+    }
+
+    return Math.round(qty * (item.actualPurchasePricePerUnit || 0) * 100) / 100;
   }
 
   removeLineItem(target: number): void {
@@ -1409,11 +1448,18 @@ export class PurchaseCreateEditDraftComponent implements OnInit, CanComponentDea
     this.conflictError.set(null);
 
     const formRaw = this.purchaseForm.getRawValue();
-    const itemsPayload: PurchaseItemInputDto[] = this.lineItems().map((it) => ({
-      productId: it.productId,
-      quantity: it.quantity!,
-      actualPurchasePricePerUnit: it.actualPurchasePricePerUnit
-    }));
+    const itemsPayload: PurchaseItemInputDto[] = this.lineItems().map((it) => {
+      const hasCarton = it.useCartonEntry && (it.cartonQuantity ?? 0) > 0 && (it.unitsPerCartonSnapshot ?? 0) >= 2;
+      return {
+        productId: it.productId,
+        quantity: it.quantity!,
+        actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+        cartonQuantity: hasCarton ? it.cartonQuantity! : null,
+        loosePieceQuantity: hasCarton ? (it.loosePieceQuantity ?? 0) : null,
+        unitsPerCartonSnapshot: hasCarton ? it.unitsPerCartonSnapshot! : null,
+        cartonPurchasePriceSnapshot: hasCarton ? (it.cartonPurchasePriceSnapshot ?? null) : null
+      };
+    });
 
     if (this.isEditMode()) {
       const invoiceId = this.editingInvoiceId()!;

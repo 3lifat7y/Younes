@@ -3,7 +3,11 @@ namespace PosSystem.Application.Features.Purchases.DTOs;
 public record PurchaseItemInputDto(
     int ProductId,
     int Quantity,
-    decimal ActualPurchasePricePerUnit);
+    decimal ActualPurchasePricePerUnit = 0m,
+    int? CartonQuantity = null,
+    int? LoosePieceQuantity = null,
+    int? UnitsPerCartonSnapshot = null,
+    decimal? CartonPurchasePriceSnapshot = null);
 
 public record PurchaseInvoiceItemDto(
     int Id,
@@ -12,7 +16,11 @@ public record PurchaseInvoiceItemDto(
     int Quantity,
     decimal ActualPurchasePricePerUnit,
     decimal LineTotal,
-    string? BarcodeNumber = null);
+    string? BarcodeNumber = null,
+    int? CartonQuantity = null,
+    int? LoosePieceQuantity = null,
+    int? UnitsPerCartonSnapshot = null,
+    decimal? CartonPurchasePriceSnapshot = null);
 
 public record PurchaseInvoiceDto(
     int Id,

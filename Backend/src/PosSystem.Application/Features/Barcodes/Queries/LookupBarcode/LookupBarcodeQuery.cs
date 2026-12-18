@@ -42,7 +42,10 @@ public class LookupBarcodeQueryHandler : IRequestHandler<LookupBarcodeQuery, Bar
                 p.Supplier?.Name,
                 p.SellingPrice,
                 p.DefaultPurchasePrice,
-                barcode.BarcodeNumber);
+                barcode.BarcodeNumber,
+                p.UnitsPerCarton,
+                p.CartonSellingPrice,
+                p.CartonPurchasePrice);
         }
 
         // Check if code was superseded in reservations of an active product

@@ -13,6 +13,10 @@ export interface PurchaseItemInputDto {
   productId: number;
   quantity: number;
   actualPurchasePricePerUnit: number;
+  cartonQuantity?: number | null;
+  loosePieceQuantity?: number | null;
+  unitsPerCartonSnapshot?: number | null;
+  cartonPurchasePriceSnapshot?: number | null;
 }
 
 export interface PurchaseInvoiceItemDto {
@@ -23,6 +27,10 @@ export interface PurchaseInvoiceItemDto {
   actualPurchasePricePerUnit: number;
   lineTotal: number;
   barcodeNumber?: string | null;
+  cartonQuantity?: number | null;
+  loosePieceQuantity?: number | null;
+  unitsPerCartonSnapshot?: number | null;
+  cartonPurchasePriceSnapshot?: number | null;
 }
 
 export interface PurchaseInvoiceDto {
@@ -81,6 +89,13 @@ export interface PurchaseDraftLineItem {
   quantity: number | null;
   actualPurchasePricePerUnit: number;
   lineTotal: number;
+  cartonQuantity?: number | null;
+  loosePieceQuantity?: number | null;
+  unitsPerCartonSnapshot?: number | null;
+  cartonPurchasePriceSnapshot?: number | null;
+  priceEntryMode?: 'piece' | 'carton';
+  enteredPrice?: number | null;
+  useCartonEntry?: boolean;
 }
 
 export interface PurchaseDraftSnapshot {

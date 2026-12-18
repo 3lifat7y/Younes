@@ -314,11 +314,18 @@ export class PurchaseDraftService implements OnDestroy {
     this.autoSaveStatus.set('SAVING');
     this.saveError.set(null);
 
-    const itemsPayload = snapshot.items.map((it) => ({
-      productId: it.productId,
-      quantity: it.quantity!,
-      actualPurchasePricePerUnit: it.actualPurchasePricePerUnit
-    }));
+    const itemsPayload = snapshot.items.map((it) => {
+      const hasCarton = it.useCartonEntry && (it.cartonQuantity ?? 0) > 0 && (it.unitsPerCartonSnapshot ?? 0) >= 2;
+      return {
+        productId: it.productId,
+        quantity: it.quantity!,
+        actualPurchasePricePerUnit: it.actualPurchasePricePerUnit,
+        cartonQuantity: hasCarton ? it.cartonQuantity! : null,
+        loosePieceQuantity: hasCarton ? (it.loosePieceQuantity ?? 0) : null,
+        unitsPerCartonSnapshot: hasCarton ? it.unitsPerCartonSnapshot! : null,
+        cartonPurchasePriceSnapshot: hasCarton ? (it.cartonPurchasePriceSnapshot ?? null) : null
+      };
+    });
 
     const save$ = snapshot.draftId
       ? this.purchasesService.updatePurchase(snapshot.draftId, {

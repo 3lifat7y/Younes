@@ -12,6 +12,10 @@ public class PurchaseInvoiceItemConfiguration : IEntityTypeConfiguration<Purchas
         {
             t.HasCheckConstraint("CK_PurchaseInvoiceItems_Quantity", "[Quantity] > 0");
             t.HasCheckConstraint("CK_PurchaseInvoiceItems_ActualPurchasePricePerUnit", "[ActualPurchasePricePerUnit] >= 0");
+            t.HasCheckConstraint("CK_PurchaseInvoiceItems_CartonQuantity", "[CartonQuantity] IS NULL OR [CartonQuantity] >= 0");
+            t.HasCheckConstraint("CK_PurchaseInvoiceItems_LoosePieceQuantity", "[LoosePieceQuantity] IS NULL OR [LoosePieceQuantity] >= 0");
+            t.HasCheckConstraint("CK_PurchaseInvoiceItems_UnitsPerCartonSnapshot", "[UnitsPerCartonSnapshot] IS NULL OR [UnitsPerCartonSnapshot] >= 2");
+            t.HasCheckConstraint("CK_PurchaseInvoiceItems_CartonPurchasePriceSnapshot", "[CartonPurchasePriceSnapshot] IS NULL OR [CartonPurchasePriceSnapshot] >= 0");
         });
 
         builder.HasKey(i => i.Id);
@@ -36,6 +40,19 @@ public class PurchaseInvoiceItemConfiguration : IEntityTypeConfiguration<Purchas
         builder.Property(i => i.LineTotal)
             .HasPrecision(18, 4)
             .IsRequired();
+
+        builder.Property(i => i.CartonQuantity)
+            .IsRequired(false);
+
+        builder.Property(i => i.LoosePieceQuantity)
+            .IsRequired(false);
+
+        builder.Property(i => i.UnitsPerCartonSnapshot)
+            .IsRequired(false);
+
+        builder.Property(i => i.CartonPurchasePriceSnapshot)
+            .HasPrecision(18, 4)
+            .IsRequired(false);
 
         builder.HasQueryFilter(i => !i.PurchaseInvoice!.IsDeleted);
 

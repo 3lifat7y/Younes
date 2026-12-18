@@ -200,4 +200,29 @@ public class SalesInvoiceDomainTests
         act.Should().Throw<BusinessRuleValidationException>()
             .WithMessage("*exceed invoice subtotal*");
     }
+
+    [Fact]
+    public void AddItem_AsCarton_ShouldTrackUnitTypeUnitsPerPackAndTotalPieces()
+    {
+        var invoice = new SalesInvoice("INV-CARTON-SALE-01", 1, DateTime.UtcNow);
+        invoice.AddItem(1, "Oud Royal", 2, 1800m, 100m, SalesInvoiceItem.UnitCarton, 12);
+
+        var item = invoice.Items.Single();
+        item.UnitType.Should().Be(SalesInvoiceItem.UnitCarton);
+        item.UnitsPerPack.Should().Be(12);
+        item.TotalPiecesSold.Should().Be(24);
+        item.LineTotal.Should().Be(3600m);
+        invoice.TotalAmount.Should().Be(3600m);
+    }
+
+    [Fact]
+    public void AddItem_AsCartonWithInvalidUnitsPerPack_ShouldThrowBusinessRuleValidationException()
+    {
+        var invoice = new SalesInvoice("INV-CARTON-SALE-02", 1, DateTime.UtcNow);
+
+        var act = () => invoice.AddItem(1, "Oud Royal", 1, 500m, 100m, SalesInvoiceItem.UnitCarton, 1);
+
+        act.Should().Throw<BusinessRuleValidationException>()
+            .WithMessage("*at least 2*");
+    }
 }

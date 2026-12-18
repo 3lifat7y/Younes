@@ -44,6 +44,8 @@ export interface SalesInvoiceItemDetailDto {
   lineProfit?: number | null;
   quantityReturned?: number;
   netQuantity?: number;
+  unitType?: 'Piece' | 'Carton';
+  unitsPerPack?: number;
 }
 
 export interface InvoiceReturnItemDto {
@@ -119,6 +121,8 @@ export interface SalesReportInvoiceItemDto {
   lineTotal: number;
   lineProfit?: number | null;
   hasUndeterminedCost: boolean;
+  unitType?: 'Piece' | 'Carton';
+  unitsPerPack?: number;
 }
 
 export interface SalesReportInvoiceDto {

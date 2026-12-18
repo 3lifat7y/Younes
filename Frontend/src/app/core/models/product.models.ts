@@ -15,6 +15,9 @@ export interface ProductDto {
   barcodeNumber: string | null;
   barcodeFormat?: string | null;
   barcodeSource?: string | null;
+  unitsPerCarton?: number | null;
+  cartonSellingPrice?: number | null;
+  cartonPurchasePrice?: number | null;
   createdAtUtc: string;
   lastModifiedAtUtc: string | null;
 }
@@ -25,6 +28,9 @@ export interface CreateProductRequest {
   supplierId: number | null;
   defaultPurchasePrice: number;
   sellingPrice: number;
+  unitsPerCarton?: number | null;
+  cartonSellingPrice?: number | null;
+  cartonPurchasePrice?: number | null;
 }
 
 export interface UpdateProductRequest {
@@ -33,6 +39,9 @@ export interface UpdateProductRequest {
   supplierId: number | null;
   defaultPurchasePrice: number;
   sellingPrice: number;
+  unitsPerCarton?: number | null;
+  cartonSellingPrice?: number | null;
+  cartonPurchasePrice?: number | null;
 }
 
 export interface BarcodeDto {

@@ -9,6 +9,9 @@ namespace PosSystem.Domain.Entities;
 /// </summary>
 public class SalesInvoiceItem : BaseEntity<int>
 {
+    public const string UnitPiece = "Piece";
+    public const string UnitCarton = "Carton";
+
     public int SalesInvoiceId { get; private set; }
     public int ProductId { get; private set; }
     public string ProductNameSnapshot { get; private set; } = string.Empty;
@@ -16,6 +19,10 @@ public class SalesInvoiceItem : BaseEntity<int>
     public decimal SellingPricePerUnit { get; private set; }
     public decimal LineTotal { get; private set; }
     public decimal? UnitPurchaseCost { get; private set; }
+    public string UnitType { get; private set; } = UnitPiece;
+    public int UnitsPerPack { get; private set; } = 1;
+
+    public int TotalPiecesSold => QuantitySold * UnitsPerPack;
 
     // Navigation properties
     public virtual SalesInvoice? SalesInvoice { get; private set; }
@@ -29,7 +36,9 @@ public class SalesInvoiceItem : BaseEntity<int>
         string productNameSnapshot,
         int quantitySold,
         decimal sellingPricePerUnit,
-        decimal? unitPurchaseCost = null)
+        decimal? unitPurchaseCost = null,
+        string unitType = UnitPiece,
+        int unitsPerPack = 1)
     {
         if (productId <= 0)
         {
@@ -56,12 +65,28 @@ public class SalesInvoiceItem : BaseEntity<int>
             throw new BusinessRuleValidationException("INVALID_PURCHASE_COST", "Unit purchase cost cannot be negative.");
         }
 
+        var normalizedUnitType = string.Equals(unitType, UnitCarton, StringComparison.OrdinalIgnoreCase)
+            ? UnitCarton
+            : UnitPiece;
+
+        if (normalizedUnitType == UnitCarton && unitsPerPack < 2)
+        {
+            throw new BusinessRuleValidationException("INVALID_UNITS_PER_CARTON", "Units per carton must be at least 2 when selling by carton.");
+        }
+
+        if (normalizedUnitType == UnitPiece)
+        {
+            unitsPerPack = 1;
+        }
+
         ProductId = productId;
         ProductNameSnapshot = productNameSnapshot.Trim();
         QuantitySold = quantitySold;
         SellingPricePerUnit = sellingPricePerUnit;
         LineTotal = quantitySold * sellingPricePerUnit;
         UnitPurchaseCost = unitPurchaseCost;
+        UnitType = normalizedUnitType;
+        UnitsPerPack = unitsPerPack;
     }
 
     public void SetUnitPurchaseCost(decimal? unitPurchaseCost)

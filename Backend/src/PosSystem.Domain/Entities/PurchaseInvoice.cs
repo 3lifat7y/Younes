@@ -48,14 +48,28 @@ public class PurchaseInvoice : AuditableEntity<int>, IAggregateRoot
         int productId,
         string productNameSnapshot,
         int quantity,
-        decimal actualPurchasePricePerUnit)
+        decimal actualPurchasePricePerUnit,
+        int? cartonQuantity = null,
+        int? loosePieceQuantity = null,
+        int? unitsPerCartonSnapshot = null,
+        decimal? cartonPurchasePriceSnapshot = null,
+        decimal? lineTotalOverride = null)
     {
         if (Status != PurchaseInvoiceStatus.Draft && Status != PurchaseInvoiceStatus.Received)
         {
             throw new BusinessRuleValidationException("INVALID_INVOICE_STATE", $"Cannot add items to invoice with status '{Status}'.");
         }
 
-        var item = new PurchaseInvoiceItem(productId, productNameSnapshot, quantity, actualPurchasePricePerUnit);
+        var item = new PurchaseInvoiceItem(
+            productId,
+            productNameSnapshot,
+            quantity,
+            actualPurchasePricePerUnit,
+            cartonQuantity,
+            loosePieceQuantity,
+            unitsPerCartonSnapshot,
+            cartonPurchasePriceSnapshot,
+            lineTotalOverride);
         Items.Add(item);
         RecalculateTotal();
     }

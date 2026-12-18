@@ -117,4 +117,30 @@ public class PurchaseInvoiceDomainTests
         act.Should().Throw<BusinessRuleValidationException>()
             .WithMessage("*Purchase invoice number is required*");
     }
+
+    [Fact]
+    public void AddItem_WithCartonAndLoosePieces_ShouldStoreSnapshotAndCalculateTotal()
+    {
+        var invoice = new PurchaseInvoice("INV-CARTON-01", 1, DateTime.UtcNow);
+        // 2 cartons × 12 + 3 loose = 27 pieces, carton price = 1200 => 100/piece
+        invoice.AddItem(1, "Perfume Box", 27, 100m, cartonQuantity: 2, loosePieceQuantity: 3, unitsPerCartonSnapshot: 12, cartonPurchasePriceSnapshot: 1200m);
+
+        var item = invoice.Items.Single();
+        item.Quantity.Should().Be(27);
+        item.LineTotal.Should().Be(2700m);
+        item.CartonQuantity.Should().Be(2);
+        item.LoosePieceQuantity.Should().Be(3);
+        item.UnitsPerCartonSnapshot.Should().Be(12);
+        item.CartonPurchasePriceSnapshot.Should().Be(1200m);
+    }
+
+    [Fact]
+    public void AddItem_WhenCartonMathMismatchesTotalPieces_ShouldThrowBusinessRuleValidationException()
+    {
+        var invoice = new PurchaseInvoice("INV-CARTON-ERR", 1, DateTime.UtcNow);
+
+        var act = () => invoice.AddItem(1, "Perfume Box", 20, 100m, cartonQuantity: 2, loosePieceQuantity: 3, unitsPerCartonSnapshot: 12);
+        act.Should().Throw<BusinessRuleValidationException>()
+            .WithMessage("*Total pieces*");
+    }
 }

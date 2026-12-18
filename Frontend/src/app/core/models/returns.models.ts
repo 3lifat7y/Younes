@@ -50,6 +50,8 @@ export interface ReturnableInvoiceItemDto {
   eligibleQuantity: number;
   sellingPricePerUnit: number;
   lineTotal: number;
+  unitType?: 'Piece' | 'Carton';
+  unitsPerPack?: number;
   // Local UI state
   returnQuantity?: number;
   selected?: boolean;

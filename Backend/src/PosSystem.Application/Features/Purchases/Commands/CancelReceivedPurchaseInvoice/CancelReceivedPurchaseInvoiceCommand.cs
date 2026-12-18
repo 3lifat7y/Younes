@@ -104,6 +104,11 @@ public class CancelReceivedPurchaseInvoiceCommandHandler : IRequestHandler<Cance
                 i.ProductNameSnapshot,
                 i.Quantity,
                 i.ActualPurchasePricePerUnit,
-                i.LineTotal)).ToList());
+                i.LineTotal,
+                null,
+                i.CartonQuantity,
+                i.LoosePieceQuantity,
+                i.UnitsPerCartonSnapshot,
+                i.CartonPurchasePriceSnapshot)).ToList());
     }
 }

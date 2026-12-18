@@ -10,6 +10,8 @@
 export interface DraftItemInput {
   productId: number;
   quantitySold: number;
+  unitType?: 'Piece' | 'Carton';
+  unitsPerPack?: number | null;
 }
 
 export interface PaymentInput {
@@ -24,6 +26,8 @@ export interface SalesInvoiceDraftItemDto {
   sellingPricePerUnit: number;
   lineTotal: number;
   barcodeNumber?: string | null;
+  unitType?: 'Piece' | 'Carton';
+  unitsPerPack?: number;
 }
 
 export interface SalesInvoiceDraftDto {
@@ -99,6 +103,9 @@ export interface BarcodeLookupDto {
   sellingPrice: number;
   defaultPurchasePrice: number;
   barcodeNumber: string;
+  unitsPerCarton?: number | null;
+  cartonSellingPrice?: number | null;
+  cartonPurchasePrice?: number | null;
 }
 
 export interface CustomerLookupDto {
@@ -116,4 +123,9 @@ export interface CartLineItem {
   quantity: number;
   lineTotal: number;
   availableStock?: number;
+  unitType?: 'Piece' | 'Carton';
+  unitsPerPack?: number;
+  pieceSellingPrice?: number;
+  unitsPerCarton?: number | null;
+  cartonSellingPrice?: number | null;
 }

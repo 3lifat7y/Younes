@@ -34,6 +34,10 @@ public class CreatePurchaseInvoiceCommandValidator : AbstractValidator<CreatePur
             item.RuleFor(i => i.ProductId).GreaterThan(0).WithMessage("Valid product ID is required.");
             item.RuleFor(i => i.Quantity).GreaterThan(0).WithMessage("Quantity must be greater than zero.");
             item.RuleFor(i => i.ActualPurchasePricePerUnit).GreaterThanOrEqualTo(0).WithMessage("Purchase price cannot be negative.");
+            item.RuleFor(i => i.CartonQuantity).GreaterThanOrEqualTo(0).When(i => i.CartonQuantity.HasValue).WithMessage("Carton quantity cannot be negative.");
+            item.RuleFor(i => i.LoosePieceQuantity).GreaterThanOrEqualTo(0).When(i => i.LoosePieceQuantity.HasValue).WithMessage("Loose piece quantity cannot be negative.");
+            item.RuleFor(i => i.UnitsPerCartonSnapshot).GreaterThanOrEqualTo(2).When(i => i.UnitsPerCartonSnapshot.HasValue).WithMessage("Units per carton must be at least 2.");
+            item.RuleFor(i => i.CartonPurchasePriceSnapshot).GreaterThanOrEqualTo(0).When(i => i.CartonPurchasePriceSnapshot.HasValue).WithMessage("Carton purchase price cannot be negative.");
         });
     }
 }
@@ -89,11 +93,23 @@ public class CreatePurchaseInvoiceCommandHandler : IRequestHandler<CreatePurchas
         foreach (var item in request.Items)
         {
             var product = products[item.ProductId];
+            var (effectiveUnitPrice, cartonPriceSnapshot, lineTotal) = PurchaseInvoiceItem.ResolvePricingFromProduct(
+                product,
+                item.Quantity,
+                item.CartonQuantity,
+                item.LoosePieceQuantity,
+                item.UnitsPerCartonSnapshot);
+
             invoice.AddItem(
                 item.ProductId,
                 product.Name,
                 item.Quantity,
-                item.ActualPurchasePricePerUnit);
+                effectiveUnitPrice,
+                item.CartonQuantity,
+                item.LoosePieceQuantity,
+                item.UnitsPerCartonSnapshot,
+                cartonPriceSnapshot,
+                lineTotal);
         }
 
         _context.PurchaseInvoices.Add(invoice);
@@ -119,6 +135,10 @@ public class CreatePurchaseInvoiceCommandHandler : IRequestHandler<CreatePurchas
                 i.Quantity,
                 i.ActualPurchasePricePerUnit,
                 i.LineTotal,
-                products.TryGetValue(i.ProductId, out var prod) ? prod.Barcode?.BarcodeNumber : null)).ToList());
+                products.TryGetValue(i.ProductId, out var prod) ? prod.Barcode?.BarcodeNumber : null,
+                i.CartonQuantity,
+                i.LoosePieceQuantity,
+                i.UnitsPerCartonSnapshot,
+                i.CartonPurchasePriceSnapshot)).ToList());
     }
 }

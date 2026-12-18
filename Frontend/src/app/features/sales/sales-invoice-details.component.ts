@@ -234,7 +234,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                   <tr class="hover:bg-[#30213D]/30 transition-colors">
                     <td class="px-4 py-3 text-center text-[#B9AFC2] font-mono whitespace-nowrap">{{ idx + 1 }}</td>
                     <td class="px-4 py-3 font-bold text-[#F4EFF8] break-words">
-                      {{ item.productName }}
+                      <span>{{ item.productName }}</span>
+                      @if (item.unitType === 'Carton' && (item.unitsPerPack ?? 1) > 1) {
+                        <span class="mr-2 px-1.5 py-0.5 rounded bg-[#78350F]/60 text-[#FCD34D] border border-[#F59E0B]/40 text-[10px] font-mono">
+                          كرتونة ×{{ item.unitsPerPack }}
+                        </span>
+                      }
                     </td>
                     <td class="px-4 py-3 text-center font-mono font-bold text-[#F4EFF8] whitespace-nowrap">
                       {{ item.sellingPricePerUnit | number:'1.2-2' }} <span class="text-[10px] text-[#B9AFC2]">ج.م</span>
@@ -283,7 +288,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                       #{{ idx + 1 }}
                     </span>
                     <h4 class="font-bold text-[#F4EFF8] text-sm break-words leading-snug">
-                      {{ item.productName }}
+                      <span>{{ item.productName }}</span>
+                      @if (item.unitType === 'Carton' && (item.unitsPerPack ?? 1) > 1) {
+                        <span class="mr-1.5 px-1.5 py-0.5 rounded bg-[#78350F]/60 text-[#FCD34D] border border-[#F59E0B]/40 text-[10px] font-mono">
+                          كرتونة ×{{ item.unitsPerPack }}
+                        </span>
+                      }
                     </h4>
                   </div>
                   @if ((item.quantityReturned ?? 0) > 0) {

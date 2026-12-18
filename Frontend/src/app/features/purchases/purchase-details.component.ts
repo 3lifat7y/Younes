@@ -270,7 +270,12 @@ import { PurchaseCancelModalComponent } from './purchase-cancel-modal.component'
                     <td class="px-4 py-3 text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
                     <td class="px-4 py-3 font-bold text-[#F4EFF8]">{{ item.productName }}</td>
                     <td class="px-4 py-3 text-center font-bold text-[#F2BE45] font-mono">
-                      {{ item.quantity }} عبوة
+                      <div>{{ item.quantity }} قطعة</div>
+                      @if (item.cartonQuantity && item.unitsPerCartonSnapshot) {
+                        <div class="text-[10px] font-normal text-[#B9AFC2] mt-0.5">
+                          ({{ item.cartonQuantity }} كرتونة × {{ item.unitsPerCartonSnapshot }}{{ item.loosePieceQuantity ? ' + ' + item.loosePieceQuantity + ' قطعة' : '' }})
+                        </div>
+                      }
                     </td>
                     <td class="px-4 py-3 font-mono text-[#D99B32]">
                       {{ item.actualPurchasePricePerUnit | number:'1.2-2' }} ج.م

@@ -104,9 +104,10 @@ public class CompleteSaleCommandHandler : IRequestHandler<CompleteSaleCommand, C
             var now = DateTime.UtcNow;
 
             // 1. Duplicate line aggregation pipeline & Atomic stock deduction (Decisions 04 & 05)
+            // Always deduct in base pieces (QuantitySold * UnitsPerPack)
             var stockDeductions = invoice.Items
                 .GroupBy(i => i.ProductId)
-                .Select(g => new StockDeductionItem(g.Key, g.Sum(x => x.QuantitySold)))
+                .Select(g => new StockDeductionItem(g.Key, g.Sum(x => x.QuantitySold * x.UnitsPerPack)))
                 .ToList();
 
             await _inventoryService.DeductStockAtomicAsync(stockDeductions, cancellationToken);

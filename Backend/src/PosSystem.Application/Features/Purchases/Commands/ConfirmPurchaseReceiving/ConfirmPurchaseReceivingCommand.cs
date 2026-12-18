@@ -71,6 +71,11 @@ public class ConfirmPurchaseReceivingCommandHandler : IRequestHandler<ConfirmPur
                 // Subsequent receipt: increment existing stock
                 inventoryItem.Increment(item.Quantity, now);
             }
+
+            if (item.Product != null && item.UnitsPerCartonSnapshot.HasValue && item.UnitsPerCartonSnapshot.Value >= 2)
+            {
+                item.Product.ApplyDefaultUnitsPerCartonIfUnset(item.UnitsPerCartonSnapshot.Value);
+            }
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -110,7 +115,11 @@ public class ConfirmPurchaseReceivingCommandHandler : IRequestHandler<ConfirmPur
                 i.Quantity,
                 i.ActualPurchasePricePerUnit,
                 i.LineTotal,
-                i.Product?.Barcode?.BarcodeNumber)).ToList(),
+                i.Product?.Barcode?.BarcodeNumber,
+                i.CartonQuantity,
+                i.LoosePieceQuantity,
+                i.UnitsPerCartonSnapshot,
+                i.CartonPurchasePriceSnapshot)).ToList(),
             invoice.CreatedByUserId,
             recordedByName,
             invoice.ReceivedByUserId,

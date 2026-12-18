@@ -351,6 +351,11 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                     {{ ' ' }}
                     <span class="font-sans font-semibold">عبوة</span>
                   </span>
+                  @if (item.unitsPerCarton && item.unitsPerCarton >= 2 && item.availableQuantity > 0) {
+                    <div class="text-[10px] text-[#B9AFC2] font-mono mt-0.5">
+                      {{ formatCartonBreakdown(item.availableQuantity, item.unitsPerCarton) }}
+                    </div>
+                  }
                 </td>
 
                 <!-- Stock Level Badge -->
@@ -434,6 +439,11 @@ export type InventoryStockFilter = 'ALL' | 'LOW_STOCK' | 'OUT_OF_STOCK';
                       {{ ' ' }}
                       <span class="font-sans font-semibold">عبوة</span>
                     </span>
+                    @if (item.unitsPerCarton && item.unitsPerCarton >= 2 && item.availableQuantity > 0) {
+                      <span class="block text-[10px] text-[#B9AFC2] font-mono mt-0.5">
+                        {{ formatCartonBreakdown(item.availableQuantity, item.unitsPerCarton) }}
+                      </span>
+                    }
                   </div>
                   <div class="text-left">
                     <span class="text-[#B9AFC2] block text-[10px] mb-0.5">حالة الرصيد</span>
@@ -677,5 +687,13 @@ export class InventoryListComponent implements OnInit {
     } else {
       return 'bg-[#7F1D1D]/50 text-[#FCA5A5] border border-[#EF4444]/50';
     }
+  }
+
+  formatCartonBreakdown(qty: number, unitsPerCarton: number): string {
+    const cartons = Math.floor(qty / unitsPerCarton);
+    const remainder = qty % unitsPerCarton;
+    if (cartons <= 0) return `${remainder} قطعة`;
+    if (remainder === 0) return `${cartons} كرتونة`;
+    return `${cartons} كرتونة + ${remainder} قطعة`;
   }
 }

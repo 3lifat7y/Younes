@@ -1535,28 +1535,29 @@ describe('PosCashierRegisterComponent', () => {
       expect(tableAfter).toBeNull();
     });
 
-    it('12. Desktop layout remains functional with all columns and controls', () => {
+    it('12. Desktop layout renders unified card grid with all controls', () => {
       component.addProductToCart(prodStock25);
       fixture.detectChanges();
 
-      const headers = fixture.nativeElement.querySelectorAll('#pos-cart-table thead th');
-      expect(headers.length).toBe(6);
-      expect(headers[1].textContent).toContain('الصنف والباركود');
-      expect(headers[2].textContent).toContain('السعر');
-      expect(headers[3].textContent).toContain('الكمية');
-      expect(headers[4].textContent).toContain('الإجمالي');
-      expect(headers[5].textContent).toContain('حذف');
+      const grid = fixture.nativeElement.querySelector('#pos-cart-table');
+      expect(grid).toBeTruthy();
+      expect(grid.classList.contains('grid')).toBeTrue();
 
-      const qtyControls = fixture.nativeElement.querySelectorAll('#pos-cart-table button');
+      const card = grid.querySelector('.pos-mobile-card');
+      expect(card).toBeTruthy();
+      expect(card.textContent).toContain('سعر الوحدة:');
+      expect(card.textContent).toContain('الإجمالي:');
+
+      const qtyControls = grid.querySelectorAll('button');
       expect(qtyControls.length).toBeGreaterThanOrEqual(2);
     });
 
-    it('13. Mobile layout remains readable and responsive', () => {
+    it('13. Responsive card layout remains readable without horizontal table scroll', () => {
       component.addProductToCart(prodStock25);
       fixture.detectChanges();
 
-      const scrollContainer = fixture.nativeElement.querySelector('.overflow-x-auto');
-      expect(scrollContainer).toBeTruthy();
+      const grid = fixture.nativeElement.querySelector('#pos-cart-table');
+      expect(grid).toBeTruthy();
 
       const stockBadges = fixture.nativeElement.querySelectorAll('#pos-cart-table .font-mono');
       expect(stockBadges.length).toBeGreaterThanOrEqual(3);
@@ -1575,7 +1576,7 @@ describe('PosCashierRegisterComponent', () => {
       component.addProductToCart(prodStock25);
       fixture.detectChanges();
 
-      const mobileCardsContainer = fixture.nativeElement.querySelector('#pos-cart-mobile-cards');
+      const mobileCardsContainer = fixture.nativeElement.querySelector('#pos-cart-table');
       expect(mobileCardsContainer).toBeTruthy();
 
       const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
@@ -1648,6 +1649,42 @@ describe('PosCashierRegisterComponent', () => {
 
       const mobileCard = fixture.nativeElement.querySelector('.pos-mobile-card');
       expect(mobileCard.textContent).toContain('تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ 3 قطع.');
+    });
+
+    it('19. Carton card supports adding extra loose pieces inside the same card and updates total and stock accurately', () => {
+      component.addProductToCart(prodStock25); // price 35, stock 25
+      component.setCartItemUnitType(0, 'Carton'); // default 12 units/carton => 420
+      fixture.detectChanges();
+
+      const incExtraBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.extra-pieces-inc');
+      expect(incExtraBtn).toBeTruthy();
+
+      incExtraBtn.click();
+      incExtraBtn.click();
+      fixture.detectChanges();
+
+      // Unified single card displayed
+      const cards = fixture.nativeElement.querySelectorAll('.pos-mobile-card');
+      expect(cards.length).toBe(1);
+      expect(cards[0].textContent).toContain('الإجمالي: 14 قطعة');
+      expect(cards[0].textContent).toContain('1 كرتونة + 2 قطعة');
+
+      // Underlying cart holds both Carton & Piece lines
+      expect(component.cart().length).toBe(2);
+      expect(component.grandTotal()).toBe((12 * 35) + (2 * 35)); // 490
+      expect(component.getExpectedStock(component.displayCartItems()[0])).toBe(25 - 14); // 11
+
+      // Setting extra pieces back to 0 removes Piece line
+      component.setCartonExtraPieces(prodStock25.id, 0);
+      fixture.detectChanges();
+      expect(component.cart().length).toBe(1);
+      expect(component.grandTotal()).toBe(12 * 35);
+
+      // Re-add extra pieces and remove unified card -> removes both lines
+      component.setCartonExtraPieces(prodStock25.id, 3);
+      component.removeCartCard(component.displayCartItems()[0]);
+      fixture.detectChanges();
+      expect(component.cart().length).toBe(0);
     });
   });
 

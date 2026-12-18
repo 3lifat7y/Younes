@@ -433,7 +433,12 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
 
                       <!-- Product Name -->
                       <td class="p-3 font-bold text-[#F4EFF8]">
-                        {{ item.productName }}
+                        <span>{{ item.productName }}</span>
+                        @if (item.unitType === 'Carton' && (item.unitsPerPack ?? 1) > 1) {
+                          <span class="mr-2 px-1.5 py-0.5 rounded bg-[#78350F]/60 text-[#FCD34D] border border-[#F59E0B]/40 text-[10px] font-mono">
+                            كرتونة ×{{ item.unitsPerPack }}
+                          </span>
+                        }
                         @if (item.eligibleQuantity <= 0) {
                           <span class="mr-2 px-1.5 py-0.5 rounded bg-[#7F1D1D] text-[#FCA5A5] text-[10px] font-normal">
                             تم استرجاع كامل الكمية

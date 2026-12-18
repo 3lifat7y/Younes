@@ -11,10 +11,12 @@ public record InventoryItemDto(
     string? SupplierName,
     decimal SellingPrice,
     int AvailableQuantity,
-    DateTime LastUpdatedUtc);
+    DateTime LastUpdatedUtc,
+    int? UnitsPerCarton = null);
 
 public record ProductStockDto(
     int ProductId,
     string ProductName,
     int AvailableQuantity,
-    DateTime LastUpdatedUtc);
+    DateTime LastUpdatedUtc,
+    int? UnitsPerCarton = null);

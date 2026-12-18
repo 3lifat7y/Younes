@@ -123,7 +123,7 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
                 decimal? lineProfit = null;
                 if (!hasMissingCost && item.UnitPurchaseCost.HasValue)
                 {
-                    lineProfit = (item.SellingPricePerUnit - item.UnitPurchaseCost.Value) * netQty;
+                    lineProfit = (item.SellingPricePerUnit - (item.UnitPurchaseCost.Value * item.UnitsPerPack)) * netQty;
                 }
 
                 itemDtos.Add(new SalesReportInvoiceItemDto(
@@ -136,7 +136,9 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
                     item.UnitPurchaseCost,
                     lineTotal,
                     lineProfit,
-                    hasMissingCost));
+                    hasMissingCost,
+                    item.UnitType,
+                    item.UnitsPerPack));
             }
 
             var totalQtySold = itemDtos.Sum(x => x.QuantitySold);

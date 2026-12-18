@@ -100,7 +100,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
                     .Select(g => new
                     {
                         SalesInvoiceId = g.Key,
-                        GrossProfit = g.Sum(item => (item.SellingPricePerUnit - item.UnitPurchaseCost!.Value) * item.QuantitySold)
+                        GrossProfit = g.Sum(item => (item.SellingPricePerUnit - (item.UnitPurchaseCost!.Value * item.UnitsPerPack)) * item.QuantitySold)
                     })
                     .ToDictionaryAsync(x => x.SalesInvoiceId, x => x.GrossProfit, cancellationToken);
 
@@ -110,7 +110,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
                     .Select(g => new
                     {
                         SalesInvoiceId = g.Key,
-                        ProfitReduction = g.Sum(ri => (ri.SalesInvoiceItem!.SellingPricePerUnit - ri.SalesInvoiceItem.UnitPurchaseCost!.Value) * ri.QuantityReturned)
+                        ProfitReduction = g.Sum(ri => (ri.SalesInvoiceItem!.SellingPricePerUnit - (ri.SalesInvoiceItem.UnitPurchaseCost!.Value * ri.SalesInvoiceItem.UnitsPerPack)) * ri.QuantityReturned)
                     })
                     .ToDictionaryAsync(x => x.SalesInvoiceId, x => x.ProfitReduction, cancellationToken);
 
@@ -222,7 +222,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
                 {
                     var returnedQty = returnsByItem.GetValueOrDefault(item.Id, 0);
                     var netQty = Math.Max(0, item.QuantitySold - returnedQty);
-                    invoiceProfit += (item.SellingPricePerUnit - item.UnitPurchaseCost.Value) * netQty;
+                    invoiceProfit += (item.SellingPricePerUnit - (item.UnitPurchaseCost.Value * item.UnitsPerPack)) * netQty;
                 }
             }
 

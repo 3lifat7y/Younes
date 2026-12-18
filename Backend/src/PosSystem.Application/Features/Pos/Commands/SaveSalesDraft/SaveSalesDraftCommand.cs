@@ -29,6 +29,9 @@ public class SaveSalesDraftCommandValidator : AbstractValidator<SaveSalesDraftCo
         {
             item.RuleFor(i => i.ProductId).GreaterThan(0).WithMessage("Valid product ID is required.");
             item.RuleFor(i => i.QuantitySold).GreaterThan(0).WithMessage("Quantity sold must be greater than zero.");
+            item.RuleFor(i => i.UnitsPerPack).GreaterThanOrEqualTo(2)
+                .When(i => string.Equals(i.UnitType, SalesInvoiceItem.UnitCarton, StringComparison.OrdinalIgnoreCase) && i.UnitsPerPack.HasValue)
+                .WithMessage("Units per carton must be at least 2.");
         });
     }
 }
@@ -121,7 +124,39 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
         foreach (var itemInput in request.Items)
         {
             var product = products[itemInput.ProductId];
-            invoice.AddItem(product.Id, product.Name, itemInput.QuantitySold, product.SellingPrice, product.DefaultPurchasePrice);
+            var isCarton = string.Equals(itemInput.UnitType, SalesInvoiceItem.UnitCarton, StringComparison.OrdinalIgnoreCase);
+
+            if (isCarton)
+            {
+                var unitsPerPack = itemInput.UnitsPerPack ?? product.UnitsPerCarton ?? 0;
+                if (unitsPerPack < 2)
+                {
+                    throw new BusinessRuleValidationException(
+                        "INVALID_UNITS_PER_CARTON",
+                        $"يرجى تحديد عدد القطع داخل الكرتونة للمنتج '{product.Name}' (على الأقل قطعتان).");
+                }
+
+                var cartonPrice = product.CartonSellingPrice ?? (product.SellingPrice * unitsPerPack);
+                invoice.AddItem(
+                    product.Id,
+                    product.Name,
+                    itemInput.QuantitySold,
+                    cartonPrice,
+                    product.DefaultPurchasePrice,
+                    SalesInvoiceItem.UnitCarton,
+                    unitsPerPack);
+            }
+            else
+            {
+                invoice.AddItem(
+                    product.Id,
+                    product.Name,
+                    itemInput.QuantitySold,
+                    product.SellingPrice,
+                    product.DefaultPurchasePrice,
+                    SalesInvoiceItem.UnitPiece,
+                    1);
+            }
         }
 
         var subtotal = invoice.Items.Sum(i => i.LineTotal);
@@ -154,7 +189,9 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
                 i.QuantitySold,
                 i.SellingPricePerUnit,
                 i.LineTotal,
-                products.TryGetValue(i.ProductId, out var pr) ? pr.Barcode?.BarcodeNumber : null)).ToList(),
+                products.TryGetValue(i.ProductId, out var pr) ? pr.Barcode?.BarcodeNumber : null,
+                i.UnitType,
+                i.UnitsPerPack)).ToList(),
             invoice.CreatedAtUtc,
             null,
             invoice.DiscountAmount);

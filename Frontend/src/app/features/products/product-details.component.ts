@@ -179,6 +179,35 @@ import { ManualBarcodeModalComponent } from './manual-barcode-modal.component';
                     <span class="text-xs text-[#B9AFC2]">ج.م</span>
                   </div>
                 </div>
+
+                @if (product()?.unitsPerCarton) {
+                  <div class="sm:col-span-2 p-3.5 rounded-xl bg-[#1C1426] border border-[#F2BE45]/40 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span class="text-[#F2BE45] font-bold">إعدادات الكرتونة الافتراضية:</span>
+                      <span class="text-[#F4EFF8] font-mono mr-2">{{ product()?.unitsPerCarton }} قطعة / كرتونة</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
+                      <span class="text-[#B9AFC2]">
+                        بيع الكرتونة:
+                        <strong class="text-[#F2BE45]">
+                          {{ (product()?.cartonSellingPrice ?? ((product()?.sellingPrice || 0) * (product()?.unitsPerCarton || 1))) | number:'1.2-2' }} ج.م
+                        </strong>
+                        @if (product()?.cartonSellingPrice == null) {
+                          <span class="text-[10px] text-[#8E829B] font-sans mr-1">(تلقائي)</span>
+                        }
+                      </span>
+                      <span class="text-[#B9AFC2]">
+                        شراء الكرتونة:
+                        <strong class="text-[#F4EFF8]">
+                          {{ (product()?.cartonPurchasePrice ?? ((product()?.defaultPurchasePrice || 0) * (product()?.unitsPerCarton || 1))) | number:'1.2-2' }} ج.م
+                        </strong>
+                        @if (product()?.cartonPurchasePrice == null) {
+                          <span class="text-[10px] text-[#8E829B] font-sans mr-1">(تلقائي)</span>
+                        }
+                      </span>
+                    </div>
+                  </div>
+                }
               </div>
 
               <div class="pt-2 text-[11px] text-[#B9AFC2] border-t border-[#453157]/40 flex items-center justify-between">

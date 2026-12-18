@@ -154,7 +154,9 @@ public class ProcessSaleReturnCommandHandler : IRequestHandler<ProcessSaleReturn
                     req.QuantityReturned,
                     originalItem.SellingPricePerUnit);
 
-                stockIncrements.Add(new StockDeductionItem(originalItem.ProductId, req.QuantityReturned));
+                stockIncrements.Add(new StockDeductionItem(
+                    originalItem.ProductId,
+                    req.QuantityReturned * originalItem.UnitsPerPack));
             }
 
             // Increment stock atomically in a single batch

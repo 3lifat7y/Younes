@@ -72,8 +72,11 @@ export interface LookupProductDisplay {
     ProductSearchComponent,
     CopyInvoiceButtonComponent
   ],
+  host: {
+    class: 'block lg:h-full'
+  },
   template: `
-    <div class="min-h-full flex flex-col gap-3 select-none max-w-full overflow-x-hidden" dir="rtl">
+    <div class="lg:h-full min-h-full flex flex-col gap-3 select-none max-w-full overflow-x-hidden" dir="rtl">
       <!-- POS Top Status & Control Bar -->
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] shadow-md flex-shrink-0">
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -349,7 +352,7 @@ export interface LookupProductDisplay {
           <!-- LEFT PANEL (Col 1-8): Barcode Input & Cart Line Items Table/Cards -->
           <div class="lg:col-span-8 flex flex-col gap-3 min-h-0">
             <!-- Unified Barcode Scanner & Product Search (Invoice Mode: Automatic Product Addition) -->
-            <div class="p-2.5 sm:p-3 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-2 flex-shrink-0">
+            <div class="relative z-20 p-2.5 sm:p-3 rounded-xl bg-[#1C1426] border border-[#453157] shadow-sm flex items-center gap-2 flex-shrink-0">
               <app-product-search
                 #invoiceSearch
                 placeholder="امسح باركود العطر أو ابحث باسمه (إضافة فورية للسلة)..."
@@ -374,8 +377,8 @@ export interface LookupProductDisplay {
                 </span>
               </div>
 
-              <!-- Table Body / Mobile Cards Viewport -->
-              <div class="flex-1 overflow-y-auto p-2 sm:p-2.5">
+              <!-- Unified Responsive Cart Product Cards Viewport -->
+              <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4">
                 @if (cart().length === 0) {
                   <div class="h-full min-h-[160px] flex flex-col items-center justify-center text-center p-6 sm:p-8 space-y-2 text-[#B9AFC2]">
                     <p class="text-sm font-bold text-[#F4EFF8]">سلة الفاتورة فارغة حالياً</p>
@@ -384,196 +387,183 @@ export interface LookupProductDisplay {
                     </p>
                   </div>
                 } @else {
-                  <!-- Desktop Table View (>= md) -->
-                  <div class="hidden md:block overflow-x-auto touch-scroll hide-scrollbar">
-                    <table id="pos-cart-table" class="w-full text-right text-xs min-w-[500px]">
-                      <thead class="bg-[#30213D] text-[#B9AFC2] font-semibold sticky top-0 z-10">
-                        <tr>
-                          <th class="px-3 py-2 w-10">#</th>
-                          <th class="px-3 py-2">الصنف والباركود</th>
-                          <th class="px-3 py-2 w-28 text-center">السعر</th>
-                          <th class="px-3 py-2 w-36 text-center">الكمية</th>
-                          <th class="px-3 py-2 w-28 text-center">الإجمالي</th>
-                          <th class="px-3 py-2 w-12 text-center">حذف</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-[#453157]/40 bg-[#1C1426]">
-                        @for (item of cart(); track item.productId; let idx = $index) {
-                          <tr class="hover:bg-[#30213D]/30 transition-colors">
-                            <td class="px-3 py-2.5 text-[#B9AFC2] font-mono">{{ idx + 1 }}</td>
-                            <td class="px-3 py-2.5">
-                              <p class="font-bold text-[#F4EFF8]">{{ item.productName }}</p>
-                              @if (item.barcodeNumber) {
-                                <p class="text-[10px] text-[#D99B32] font-mono">{{ item.barcodeNumber }}</p>
-                              }
-
-                              <!-- Real-Time Stock Status & Expected Remaining Calculation -->
-                              <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] select-none">
-                                <span class="text-[#B9AFC2]">
-                                  المخزون الحالي: <strong class="font-mono text-[#F4EFF8]">{{ item.availableStock ?? 0 }}</strong>
-                                </span>
-                                <span class="text-[#453157] font-bold">|</span>
-                                <span class="text-[#B9AFC2]">
-                                  كمية البيع: <strong class="font-mono text-[#F2BE45]">{{ item.quantity }}</strong>
-                                </span>
-                                <span class="text-[#453157] font-bold">|</span>
-                                <span [ngClass]="getExpectedStock(item) < 0 ? 'text-[#EF4444]' : 'text-[#4ADE80]'">
-                                  المتبقي بعد البيع:
-                                  <strong
-                                    class="font-mono px-1.5 py-0.5 rounded text-xs"
-                                    [ngClass]="getExpectedStock(item) < 0 ? 'bg-[#7F1D1D]/60 text-[#FCA5A5] border border-[#EF4444]/60' : 'bg-[#14532D]/40 text-[#86EFAC] border border-[#22C55E]/40'"
-                                  >
-                                    {{ getExpectedStock(item) }}
-                                  </strong>
-                                </span>
-                              </div>
-
-                              <!-- Negative Stock Warning (Critical Business Rule) -->
-                              @if (getExpectedStock(item) < 0) {
-                                <div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#7F1D1D]/40 border border-[#EF4444]/50 text-[#FCA5A5] text-[10px] font-semibold">
-                                  <svg class="w-3.5 h-3.5 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                                  </svg>
-                                  <span>تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ {{ getShortageQuantity(item) }} قطع.</span>
-                                </div>
-                              }
-                            </td>
-                            <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F4EFF8]">
-                              {{ item.sellingPrice | number:'1.2-2' }}
-                            </td>
-                            <!-- Quantity Increment / Decrement Controls -->
-                            <td class="px-3 py-2.5 text-center">
-                              <div class="inline-flex items-center gap-1 bg-[#30213D] border border-[#453157] rounded-lg p-0.5">
-                                <button
-                                  type="button"
-                                  (click)="decrementItemQuantity(idx)"
-                                  class="min-w-[32px] min-h-[32px] rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
-                                  title="تقليل الكمية"
-                                >
-                                  -
-                                </button>
-                                <input
-                                  type="number"
-                                  min="1"
-                                  [value]="item.quantity"
-                                  (input)="onQuantityInputChange(idx, $event)"
-                                  (change)="onQuantityInputChange(idx, $event)"
-                                  class="w-12 text-center bg-transparent text-[#F2BE45] font-bold font-mono text-xs focus:outline-none"
-                                />
-                                <button
-                                  type="button"
-                                  (click)="incrementItemQuantity(idx)"
-                                  class="min-w-[32px] min-h-[32px] rounded bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
-                                  title="زيادة الكمية"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            </td>
-                            <td class="px-3 py-2.5 text-center font-mono font-bold text-[#F2BE45]">
-                              {{ item.lineTotal | number:'1.2-2' }}
-                            </td>
-                            <td class="px-3 py-2.5 text-center">
-                              <button
-                                type="button"
-                                (click)="removeCartItem(idx)"
-                                class="min-w-[32px] min-h-[32px] p-1.5 rounded-lg text-[#EF4444] hover:bg-[#7F1D1D]/40 transition-colors cursor-pointer flex items-center justify-center"
-                                title="حذف الصنف من السلة"
-                                aria-label="حذف الصنف من السلة"
-                              >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                              </button>
-                            </td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <!-- Mobile Dedicated Product Cards (< md) -->
-                  <div class="block md:hidden space-y-2.5" id="pos-cart-mobile-cards">
-                    @for (item of cart(); track item.productId; let idx = $index) {
-                      <div class="rounded-xl border border-[#453157] bg-[#1C1426] p-3 space-y-2.5 shadow-sm pos-mobile-card">
-                        <!-- Card Header: Product Name + Barcode + Remove Button -->
-                        <div class="flex items-start justify-between gap-2">
-                          <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-1.5">
-                              <span class="text-[10px] font-mono font-bold text-[#B9AFC2] px-1.5 py-0.5 rounded bg-[#30213D] flex-shrink-0">
+                  <div
+                    id="pos-cart-table"
+                    class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-3.5 items-stretch"
+                  >
+                    @for (item of displayCartItems(); track item.productId + '-' + (item.unitType || 'Piece'); let idx = $index) {
+                      <div
+                        class="pos-mobile-card rounded-2xl border p-4 flex flex-col justify-between gap-3.5 shadow-md transition-all"
+                        [ngClass]="getExpectedStock(item) < 0
+                          ? 'bg-[#211524] border-[#EF4444]/60 hover:border-[#EF4444]'
+                          : 'bg-[#171020] border-[#453157] hover:border-[#F2BE45]/50'"
+                      >
+                        <!-- Top Section -->
+                        <div class="space-y-3">
+                          <!-- Card Header: Index + Product Name & Barcode + Remove Action -->
+                          <div class="flex items-start justify-between gap-2.5 pb-2.5 border-b border-[#453157]/60">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                              <span class="text-xs font-mono font-bold text-[#F2BE45] bg-[#30213D] border border-[#453157] px-2 py-0.5 rounded-lg flex-shrink-0">
                                 #{{ idx + 1 }}
                               </span>
-                              <h4 class="font-bold text-sm text-[#F4EFF8] leading-tight truncate">
-                                {{ item.productName }}
-                              </h4>
+                              <div class="min-w-0">
+                                <h4 class="font-bold text-sm text-[#F4EFF8] leading-snug truncate" [title]="item.productName">
+                                  {{ item.productName }}
+                                </h4>
+                                @if (item.barcodeNumber) {
+                                  <p class="text-[11px] text-[#D99B32] font-mono mt-0.5">{{ item.barcodeNumber }}</p>
+                                }
+                              </div>
                             </div>
-                            @if (item.barcodeNumber) {
-                              <p class="text-[10px] text-[#D99B32] font-mono mt-0.5">{{ item.barcodeNumber }}</p>
-                            }
-                          </div>
-                          <button
-                            type="button"
-                            (click)="removeCartItem(idx)"
-                            class="min-w-[40px] min-h-[40px] rounded-lg text-[#EF4444] hover:bg-[#7F1D1D]/30 active:bg-[#7F1D1D]/50 flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer mobile-remove-btn"
-                            title="حذف الصنف من السلة"
-                            aria-label="حذف الصنف"
-                          >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </div>
-
-                        <!-- Real-Time Stock & Expected Stock Badges -->
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] p-2 rounded-lg bg-[#171020]/60 border border-[#453157]/60">
-                          <span class="text-[#B9AFC2]">
-                            المخزون الحالي: <strong class="font-mono text-[#F4EFF8]">{{ item.availableStock ?? 0 }}</strong>
-                          </span>
-                          <span class="text-[#453157] font-bold">|</span>
-                          <span class="text-[#B9AFC2]">
-                            كمية البيع: <strong class="font-mono text-[#F2BE45]">{{ item.quantity }}</strong>
-                          </span>
-                          <span class="text-[#453157] font-bold">|</span>
-                          <span [ngClass]="getExpectedStock(item) < 0 ? 'text-[#EF4444]' : 'text-[#4ADE80]'">
-                            المتبقي بعد البيع:
-                            <strong
-                              class="font-mono px-1.5 py-0.5 rounded text-xs"
-                              [ngClass]="getExpectedStock(item) < 0 ? 'bg-[#7F1D1D]/60 text-[#FCA5A5] border border-[#EF4444]/60' : 'bg-[#14532D]/40 text-[#86EFAC] border border-[#22C55E]/40'"
-                            >
-                              {{ getExpectedStock(item) }}
-                            </strong>
-                          </span>
-                        </div>
-
-                        <!-- Negative Stock Warning on Mobile -->
-                        @if (getExpectedStock(item) < 0) {
-                          <div class="flex items-center gap-1.5 p-2 rounded-lg bg-[#7F1D1D]/40 border border-[#EF4444]/50 text-[#FCA5A5] text-[11px] font-semibold">
-                            <svg class="w-3.5 h-3.5 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                            </svg>
-                            <span>تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ {{ getShortageQuantity(item) }} قطع.</span>
-                          </div>
-                        }
-
-                        <!-- Prices & Touch-Friendly Quantity Row -->
-                        <div class="pt-2 border-t border-[#453157]/40 flex items-center justify-between gap-2">
-                          <!-- Price Info (Unit Price & Line Total) -->
-                          <div class="space-y-0.5">
-                            <div class="text-[10px] text-[#B9AFC2]">
-                              سعر الوحدة: <span class="font-mono font-bold text-[#F4EFF8]">{{ item.sellingPrice | number:'1.2-2' }}</span> ج.م
-                            </div>
-                            <div class="text-xs">
-                              الإجمالي: <strong class="font-mono font-black text-sm text-[#F2BE45]">{{ item.lineTotal | number:'1.2-2' }}</strong>
-                              <span class="text-[10px] text-[#D99B32] mr-0.5">ج.م</span>
-                            </div>
-                          </div>
-
-                          <!-- Touch-Friendly Quantity Controls (min-h-[40px] min-w-[40px]) -->
-                          <div class="inline-flex items-center bg-[#30213D] border border-[#453157] rounded-xl p-0.5 shadow-sm">
                             <button
                               type="button"
-                              (click)="decrementItemQuantity(idx)"
-                              class="min-w-[40px] min-h-[40px] rounded-lg bg-[#1C1426] hover:bg-[#453157] active:bg-[#453157] text-[#F4EFF8] text-lg font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm select-none mobile-qty-dec"
+                              (click)="removeCartCard(item)"
+                              class="mobile-remove-btn min-w-[34px] min-h-[34px] p-1.5 rounded-lg text-[#EF4444] hover:bg-[#7F1D1D]/35 active:bg-[#7F1D1D]/55 flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer"
+                              title="حذف الصنف من السلة"
+                              aria-label="حذف الصنف من السلة"
+                            >
+                              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </div>
+
+                          <!-- Unit Type Selector (Default: Piece | Toggle: Carton) -->
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="inline-flex rounded-lg bg-[#1C1426] border border-[#453157] p-0.5">
+                              <button
+                                type="button"
+                                (click)="setCartItemUnitType(getCartIndex(item), 'Piece')"
+                                [ngClass]="(item.unitType || 'Piece') === 'Piece' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow-sm' : 'text-[#B9AFC2] hover:text-[#F4EFF8]'"
+                                class="px-3 py-1 rounded-md text-xs cursor-pointer transition-colors"
+                              >
+                                قطعة
+                              </button>
+                              <button
+                                type="button"
+                                (click)="setCartItemUnitType(getCartIndex(item), 'Carton')"
+                                [ngClass]="item.unitType === 'Carton' ? 'bg-[#F2BE45] text-[#1C1426] font-bold shadow-sm' : 'text-[#B9AFC2] hover:text-[#F4EFF8]'"
+                                class="px-3 py-1 rounded-md text-xs cursor-pointer transition-colors"
+                              >
+                                كرتونة
+                              </button>
+                            </div>
+                            @if (item.unitType === 'Carton') {
+                              <span class="text-[11px] text-[#FCD34D] font-mono font-bold bg-[#F2BE45]/10 border border-[#F2BE45]/30 px-2 py-0.5 rounded-lg">
+                                الإجمالي: {{ getTotalCardPieces(item) }} قطعة
+                              </span>
+                            }
+                          </div>
+
+                          <!-- Carton Details: Units/Carton + Optional Extra Loose Pieces -->
+                          @if (item.unitType === 'Carton') {
+                            <div class="p-2.5 rounded-xl bg-[#1C1426] border border-[#453157]/70 space-y-2">
+                              <div class="flex items-center justify-between gap-2 text-[11px]">
+                                <span class="text-[#B9AFC2] font-medium">العدد في الكرتونة:</span>
+                                <input
+                                  type="number"
+                                  min="2"
+                                  step="1"
+                                  [value]="item.unitsPerPack || 12"
+                                  (input)="onCartItemUnitsPerPackChange(getCartIndex(item), $event)"
+                                  (change)="onCartItemUnitsPerPackChange(getCartIndex(item), $event)"
+                                  class="w-16 h-8 text-center rounded-lg bg-[#30213D] border border-[#453157] text-[#F2BE45] font-mono font-bold focus:outline-none focus:ring-1 focus:ring-[#F2BE45]"
+                                />
+                              </div>
+                              <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#453157]/50 text-[11px]">
+                                <span class="text-[#B9AFC2] font-medium">قطع إضافية (+):</span>
+                                <div class="inline-flex items-center bg-[#30213D] border border-[#453157] rounded-lg p-0.5 gap-0.5">
+                                  <button
+                                    type="button"
+                                    (click)="decrementExtraPieces(item.productId)"
+                                    [disabled]="getExtraPiecesCount(item.productId) === 0"
+                                    class="extra-pieces-dec min-w-[28px] min-h-[28px] rounded-md bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer disabled:opacity-35 transition-colors"
+                                    title="تقليل القطع الإضافية"
+                                    aria-label="تقليل القطع الإضافية"
+                                  >
+                                    -
+                                  </button>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="1"
+                                    [value]="getExtraPiecesCount(item.productId)"
+                                    (input)="onExtraPiecesInputChange(item.productId, $event)"
+                                    (change)="onExtraPiecesInputChange(item.productId, $event)"
+                                    class="extra-pieces-input w-11 text-center bg-transparent text-[#F4EFF8] font-bold font-mono text-xs focus:outline-none"
+                                    aria-label="عدد القطع الإضافية"
+                                  />
+                                  <button
+                                    type="button"
+                                    (click)="incrementExtraPieces(item.productId)"
+                                    class="extra-pieces-inc min-w-[28px] min-h-[28px] rounded-md bg-[#1C1426] hover:bg-[#453157] text-[#F4EFF8] font-bold flex items-center justify-center cursor-pointer transition-colors"
+                                    title="إضافة قطعة"
+                                    aria-label="إضافة قطعة"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          }
+
+                          <!-- Real-Time Stock Status & Expected Remaining Box -->
+                          <div class="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-[#1C1426] border border-[#453157]/70 text-center select-none">
+                            <div class="space-y-0.5">
+                              <span class="block text-[10px] text-[#B9AFC2]">المخزون الحالي:</span>
+                              <strong class="block font-mono text-xs font-bold text-[#F4EFF8]">{{ item.availableStock ?? 0 }}</strong>
+                            </div>
+                            <div class="space-y-0.5 border-x border-[#453157]/60 px-1">
+                              <span class="block text-[10px] text-[#B9AFC2]">كمية البيع:</span>
+                              <strong class="block font-mono text-[11px] font-bold text-[#F2BE45] leading-snug">
+                                {{ item.quantity }} {{ item.unitType === 'Carton' ? 'كرتونة' : 'قطعة' }}@if (item.unitType === 'Carton' && getExtraPiecesCount(item.productId) > 0) { + {{ getExtraPiecesCount(item.productId) }} قطعة}
+                              </strong>
+                            </div>
+                            <div class="space-y-0.5">
+                              <span class="block text-[10px]" [ngClass]="getExpectedStock(item) < 0 ? 'text-[#FCA5A5]' : 'text-[#86EFAC]'">
+                                المتبقي بعد البيع:
+                              </span>
+                              <strong
+                                dir="ltr"
+                                class="inline-block font-mono px-2 py-0.5 rounded-md text-xs font-bold"
+                                [ngClass]="getExpectedStock(item) < 0 ? 'bg-[#7F1D1D]/60 text-[#FCA5A5] border border-[#EF4444]/60' : 'bg-[#14532D]/40 text-[#86EFAC] border border-[#22C55E]/40'"
+                              >
+                                {{ getExpectedStock(item) }}
+                              </strong>
+                            </div>
+                          </div>
+
+                          <!-- Negative Stock Warning (Critical Business Rule) -->
+                          @if (getExpectedStock(item) < 0) {
+                            <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#7F1D1D]/40 border border-[#EF4444]/50 text-[#FCA5A5] text-[11px] font-semibold">
+                              <svg class="w-4 h-4 text-[#EF4444] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                              </svg>
+                              <span>تحذير: الكمية المطلوبة أكبر من المخزون المتاح بـ {{ getShortageQuantity(item) }} قطع.</span>
+                            </div>
+                          }
+                        </div>
+
+                        <!-- Card Footer: Prices & Quantity Stepper -->
+                        <div class="pt-3 border-t border-[#453157]/60 flex items-center justify-between gap-3">
+                          <div class="space-y-1 min-w-0">
+                            <div class="flex items-baseline flex-wrap gap-1 text-[11px] text-[#B9AFC2]">
+                              <span>{{ item.unitType === 'Carton' ? 'سعر الكرتونة:' : 'سعر الوحدة:' }}</span>
+                              <span dir="ltr" class="font-mono font-bold text-[#F4EFF8]">{{ item.sellingPrice | number:'1.2-2' }}</span>
+                              <span class="text-[#D99B32]">ج.م</span>
+                            </div>
+                            <div class="flex items-baseline flex-wrap gap-1 text-xs text-[#B9AFC2]">
+                              <span>الإجمالي:</span>
+                              <strong dir="ltr" class="font-mono font-black text-base text-[#F2BE45]">{{ getCombinedLineTotal(item) | number:'1.2-2' }}</strong>
+                              <span class="text-[11px] text-[#D99B32] font-bold">ج.م</span>
+                            </div>
+                          </div>
+
+                          <div class="inline-flex items-center bg-[#30213D] border border-[#453157] rounded-xl p-1 gap-0.5 shadow-sm flex-shrink-0">
+                            <button
+                              type="button"
+                              (click)="decrementItemQuantity(getCartIndex(item))"
+                              class="mobile-qty-dec min-w-[36px] min-h-[36px] rounded-lg bg-[#1C1426] hover:bg-[#453157] active:bg-[#453157] text-[#F4EFF8] text-base font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm select-none"
                               title="تقليل الكمية"
                               aria-label="تقليل الكمية"
                             >
@@ -583,15 +573,15 @@ export interface LookupProductDisplay {
                               type="number"
                               min="1"
                               [value]="item.quantity"
-                              (input)="onQuantityInputChange(idx, $event)"
-                              (change)="onQuantityInputChange(idx, $event)"
-                              class="w-12 text-center bg-transparent text-[#F2BE45] font-black font-mono text-sm focus:outline-none mobile-qty-input"
+                              (input)="onQuantityInputChange(getCartIndex(item), $event)"
+                              (change)="onQuantityInputChange(getCartIndex(item), $event)"
+                              class="mobile-qty-input w-12 text-center bg-transparent text-[#F2BE45] font-black font-mono text-sm focus:outline-none"
                               aria-label="كمية البيع"
                             />
                             <button
                               type="button"
-                              (click)="incrementItemQuantity(idx)"
-                              class="min-w-[40px] min-h-[40px] rounded-lg bg-[#1C1426] hover:bg-[#453157] active:bg-[#453157] text-[#F4EFF8] text-lg font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm select-none mobile-qty-inc"
+                              (click)="incrementItemQuantity(getCartIndex(item))"
+                              class="mobile-qty-inc min-w-[36px] min-h-[36px] rounded-lg bg-[#1C1426] hover:bg-[#453157] active:bg-[#453157] text-[#F4EFF8] text-base font-bold flex items-center justify-center cursor-pointer transition-colors shadow-sm select-none"
                               title="زيادة الكمية"
                               aria-label="زيادة الكمية"
                             >
@@ -639,7 +629,7 @@ export interface LookupProductDisplay {
           </div>
 
           <!-- RIGHT PANEL (Col 9-12): Totals, Payment Tender Splitting & Complete Sale -->
-          <div class="lg:col-span-4 flex flex-col gap-3 min-h-0">
+          <div class="lg:col-span-4 flex flex-col gap-3 min-h-0 lg:overflow-y-auto">
             <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-xl p-3.5 sm:p-5 flex flex-col justify-between lg:overflow-y-auto">
               <!-- Financial Summary Header -->
               <div class="space-y-4">
@@ -1190,6 +1180,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     return net > 0 ? Math.round(net * 100) / 100 : 0;
   });
 
+  readonly displayCartItems = computed(() => {
+    const items = this.cart();
+    const cartonProductIds = new Set(items.filter((i) => i.unitType === 'Carton').map((i) => i.productId));
+    return items.filter((i) => !(i.unitType !== 'Carton' && cartonProductIds.has(i.productId)));
+  });
+
   readonly totalUnitsCount = computed(() => {
     return this.cart().reduce((acc, curr) => acc + curr.quantity, 0);
   });
@@ -1218,12 +1214,18 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   /**
    * Calculate expected remaining stock after completing the current invoice.
-   * Expected Remaining Stock = Current Available Stock - Current Invoice Quantity
+   * Sums base pieces across ALL cart lines sharing the same productId (Piece + Carton).
    */
   getExpectedStock(item: CartLineItem): number {
     const currentStock = typeof item.availableStock === 'number' ? item.availableStock : 0;
-    const qty = typeof item.quantity === 'number' && !isNaN(item.quantity) && item.quantity > 0 ? item.quantity : 0;
-    return currentStock - qty;
+    const totalRequestedPieces = this.cart()
+      .filter((l) => l.productId === item.productId)
+      .reduce((sum, l) => {
+        const qty = typeof l.quantity === 'number' && !isNaN(l.quantity) && l.quantity > 0 ? l.quantity : 0;
+        const factor = l.unitType === 'Carton' ? (l.unitsPerPack || 1) : 1;
+        return sum + (qty * factor);
+      }, 0);
+    return currentStock - totalRequestedPieces;
   }
 
   /**
@@ -1549,14 +1551,43 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.focusScannerInput();
   }
 
-  addProductByBarcode(b: { productId: number; productName: string; barcodeNumber: string; sellingPrice: number }): void {
-    this.addProductDetails(b.productId, b.productName, b.barcodeNumber, b.sellingPrice);
+  addProductByBarcode(b: {
+    productId: number;
+    productName: string;
+    barcodeNumber: string;
+    sellingPrice: number;
+    unitsPerCarton?: number | null;
+    cartonSellingPrice?: number | null;
+  }): void {
+    this.addProductDetails(
+      b.productId,
+      b.productName,
+      b.barcodeNumber,
+      b.sellingPrice,
+      b.unitsPerCarton ?? null,
+      b.cartonSellingPrice ?? null
+    );
   }
 
   addProductToCart(product: ProductDto): void {
-    this.addProductDetails(product.id, product.name, product.barcodeNumber, product.sellingPrice);
+    this.addProductDetails(
+      product.id,
+      product.name,
+      product.barcodeNumber,
+      product.sellingPrice,
+      product.unitsPerCarton ?? null,
+      product.cartonSellingPrice ?? null
+    );
     this.scannerQuery.set('');
     this.productSearchResults.set([]);
+  }
+
+  private buildDraftItemsPayload(): Array<{ productId: number; quantitySold: number; unitType?: 'Piece' | 'Carton'; unitsPerPack?: number | null }> {
+    return this.cart().map((i) =>
+      i.unitType === 'Carton'
+        ? { productId: i.productId, quantitySold: i.quantity, unitType: 'Carton' as const, unitsPerPack: i.unitsPerPack || 12 }
+        : { productId: i.productId, quantitySold: i.quantity }
+    );
   }
 
   private clearCompletedSaleStateIfAny(): void {
@@ -1573,7 +1604,14 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
   }
 
-  private addProductDetails(id: number, name: string, barcode: string | null, price: number): void {
+  private addProductDetails(
+    id: number,
+    name: string,
+    barcode: string | null,
+    price: number,
+    unitsPerCarton: number | null = null,
+    cartonSellingPrice: number | null = null
+  ): void {
     if (this.isSaleCompleted()) {
       // Prior sale was completed; starting a new sale transaction automatically
       this.isSaleCompleted.set(false);
@@ -1593,7 +1631,8 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       this.router.navigate(['/pos'], { replaceUrl: true });
     }
 
-    const existingIndex = this.cart().findIndex((i) => i.productId === id);
+    // Default unit when scanning/adding is always Piece (aggregate by productId + unitType)
+    const existingIndex = this.cart().findIndex((i) => i.productId === id && (i.unitType || 'Piece') === 'Piece');
 
     if (existingIndex >= 0) {
       // Duplicate Line Item Aggregation (DEC-05 / REQ-POS-03)
@@ -1610,16 +1649,21 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       });
       this.toastService.showInfo(`تمت زيادة كمية "${name}" في السلة (${this.cart()[existingIndex].quantity})`);
     } else {
-      // Append new line with unit selling price and initial stock
+      // Append new line with unit selling price and initial stock (default unit: Piece)
       const initialStock = this.productStockCache.get(id);
       const newLine: CartLineItem = {
         productId: id,
         productName: name,
         barcodeNumber: barcode,
         sellingPrice: price,
+        pieceSellingPrice: price,
         quantity: 1,
         lineTotal: price,
-        availableStock: initialStock
+        availableStock: initialStock,
+        unitType: 'Piece',
+        unitsPerPack: 1,
+        unitsPerCarton: unitsPerCarton,
+        cartonSellingPrice: cartonSellingPrice
       };
       this.cart.update((items) => [newLine, ...items]);
       this.toastService.showSuccess(`تمت إضافة "${name}" إلى السلة`);
@@ -1631,6 +1675,81 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
     this.playChirpSound();
     this.focusScannerInput();
+  }
+
+  setCartItemUnitType(index: number, unitType: 'Piece' | 'Carton'): void {
+    this.clearCompletedSaleStateIfAny();
+    this.cart.update((items) => {
+      const copy = [...items];
+      const item = copy[index];
+      if (!item || (item.unitType || 'Piece') === unitType) return items;
+
+      const piecePrice = item.pieceSellingPrice ?? item.sellingPrice;
+
+      // If another line already exists with same productId + target unitType, merge quantities
+      const existingTargetIdx = copy.findIndex(
+        (other, i) => i !== index && other.productId === item.productId && (other.unitType || 'Piece') === unitType
+      );
+      if (existingTargetIdx >= 0) {
+        const target = copy[existingTargetIdx];
+        const mergedQty = target.quantity + item.quantity;
+        copy[existingTargetIdx] = {
+          ...target,
+          quantity: mergedQty,
+          lineTotal: mergedQty * target.sellingPrice
+        };
+        copy.splice(index, 1);
+        return copy;
+      }
+
+      if (unitType === 'Carton') {
+        const units = item.unitsPerCarton && item.unitsPerCarton >= 2 ? item.unitsPerCarton : 12;
+        const cartonPrice = item.cartonSellingPrice != null
+          ? item.cartonSellingPrice
+          : Math.round(piecePrice * units * 100) / 100;
+        copy[index] = {
+          ...item,
+          unitType: 'Carton',
+          unitsPerPack: units,
+          pieceSellingPrice: piecePrice,
+          sellingPrice: cartonPrice,
+          lineTotal: item.quantity * cartonPrice
+        };
+      } else {
+        copy[index] = {
+          ...item,
+          unitType: 'Piece',
+          unitsPerPack: 1,
+          sellingPrice: piecePrice,
+          lineTotal: item.quantity * piecePrice
+        };
+      }
+      return copy;
+    });
+  }
+
+  onCartItemUnitsPerPackChange(index: number, event: Event): void {
+    this.clearCompletedSaleStateIfAny();
+    const input = event.target as HTMLInputElement;
+    const raw = parseInt(input.value, 10);
+    if (isNaN(raw) || raw < 2) return;
+
+    this.cart.update((items) => {
+      const copy = [...items];
+      const item = copy[index];
+      if (!item || item.unitType !== 'Carton') return items;
+      const piecePrice = item.pieceSellingPrice ?? item.sellingPrice;
+      const cartonPrice = item.cartonSellingPrice != null
+        ? item.cartonSellingPrice
+        : Math.round(piecePrice * raw * 100) / 100;
+      copy[index] = {
+        ...item,
+        unitsPerPack: raw,
+        sellingPrice: cartonPrice,
+        lineTotal: item.quantity * cartonPrice
+      };
+      return copy;
+    });
   }
 
   incrementItemQuantity(index: number): void {
@@ -1672,6 +1791,111 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       });
     } else if (event.type === 'change') {
       this.removeCartItem(index);
+    }
+  }
+
+  getCartIndex(item: CartLineItem): number {
+    return this.cart().findIndex(
+      (i) => i.productId === item.productId && (i.unitType || 'Piece') === (item.unitType || 'Piece')
+    );
+  }
+
+  getExtraPiecesCount(productId: number): number {
+    const pieceLine = this.cart().find(
+      (i) => i.productId === productId && (i.unitType || 'Piece') === 'Piece'
+    );
+    return pieceLine?.quantity ?? 0;
+  }
+
+  getTotalCardPieces(item: CartLineItem): number {
+    const cartonPieces = item.unitType === 'Carton'
+      ? item.quantity * (item.unitsPerPack || 1)
+      : item.quantity;
+    const extra = item.unitType === 'Carton' ? this.getExtraPiecesCount(item.productId) : 0;
+    return cartonPieces + extra;
+  }
+
+  getCombinedLineTotal(item: CartLineItem): number {
+    if (item.unitType !== 'Carton') return item.lineTotal;
+    const pieceLine = this.cart().find(
+      (i) => i.productId === item.productId && (i.unitType || 'Piece') === 'Piece'
+    );
+    return item.lineTotal + (pieceLine?.lineTotal ?? 0);
+  }
+
+  incrementExtraPieces(productId: number): void {
+    this.setCartonExtraPieces(productId, this.getExtraPiecesCount(productId) + 1);
+  }
+
+  decrementExtraPieces(productId: number): void {
+    const next = Math.max(0, this.getExtraPiecesCount(productId) - 1);
+    this.setCartonExtraPieces(productId, next);
+  }
+
+  onExtraPiecesInputChange(productId: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const parsed = parseInt(input.value, 10);
+    if (isNaN(parsed)) {
+      if (event.type === 'change') {
+        this.setCartonExtraPieces(productId, 0);
+      }
+      return;
+    }
+    this.setCartonExtraPieces(productId, Math.max(0, parsed));
+  }
+
+  setCartonExtraPieces(productId: number, extraQty: number): void {
+    this.clearCompletedSaleStateIfAny();
+    this.cart.update((items) => {
+      const copy = [...items];
+      const pieceIdx = copy.findIndex(
+        (i) => i.productId === productId && (i.unitType || 'Piece') === 'Piece'
+      );
+
+      if (extraQty <= 0) {
+        if (pieceIdx >= 0) copy.splice(pieceIdx, 1);
+        return copy;
+      }
+
+      if (pieceIdx >= 0) {
+        const existing = copy[pieceIdx];
+        copy[pieceIdx] = {
+          ...existing,
+          quantity: extraQty,
+          lineTotal: extraQty * existing.sellingPrice
+        };
+        return copy;
+      }
+
+      const cartonLine = copy.find((i) => i.productId === productId && i.unitType === 'Carton');
+      if (!cartonLine) return items;
+
+      const piecePrice = cartonLine.pieceSellingPrice ?? Math.round((cartonLine.sellingPrice / (cartonLine.unitsPerPack || 1)) * 100) / 100;
+      copy.push({
+        productId: cartonLine.productId,
+        productName: cartonLine.productName,
+        barcodeNumber: cartonLine.barcodeNumber,
+        sellingPrice: piecePrice,
+        pieceSellingPrice: piecePrice,
+        quantity: extraQty,
+        lineTotal: extraQty * piecePrice,
+        availableStock: cartonLine.availableStock,
+        unitType: 'Piece',
+        unitsPerPack: 1,
+        unitsPerCarton: cartonLine.unitsPerCarton,
+        cartonSellingPrice: cartonLine.cartonSellingPrice
+      });
+      return copy;
+    });
+  }
+
+  removeCartCard(item: CartLineItem): void {
+    this.clearCompletedSaleStateIfAny();
+    if (item.unitType === 'Carton') {
+      this.cart.update((items) => items.filter((i) => i.productId !== item.productId));
+    } else {
+      const idx = this.getCartIndex(item);
+      if (idx >= 0) this.removeCartItem(idx);
     }
   }
 
@@ -1824,7 +2048,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
 
     this.isSavingDraft.set(true);
-    const draftItems = this.cart().map((i) => ({ productId: i.productId, quantitySold: i.quantity }));
+    const draftItems = this.buildDraftItemsPayload();
     const draftId = this.currentDraftId();
     const discountAmount = this.discountAmount();
 
@@ -1890,9 +2114,14 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
           productName: i.productName,
           barcodeNumber: i.barcodeNumber || null,
           sellingPrice: i.sellingPricePerUnit,
+          pieceSellingPrice: (i.unitType === 'Carton' && (i.unitsPerPack || 1) > 1)
+            ? Math.round((i.sellingPricePerUnit / (i.unitsPerPack || 1)) * 100) / 100
+            : i.sellingPricePerUnit,
           quantity: i.quantitySold,
           lineTotal: i.lineTotal,
-          availableStock: this.productStockCache.get(i.productId)
+          availableStock: this.productStockCache.get(i.productId),
+          unitType: i.unitType || 'Piece',
+          unitsPerPack: i.unitsPerPack || 1
         }));
 
         this.cart.set(lines);
@@ -1960,7 +2189,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       invoiceNumber: this.currentDraftInvoiceNumber() || (this.currentDraftId() ? `DFT-${this.currentDraftId()}` : 'فاتورة مبيعات جديدة'),
       dateTimeLocal: this.getCairoNowFormatted(),
       items: this.cart().map((item) => ({
-        productName: item.productName,
+        productName: item.unitType === 'Carton' && (item.unitsPerPack || 1) > 1
+          ? `${item.productName} (كرتونة ×${item.unitsPerPack})`
+          : item.productName,
         quantity: item.quantity,
         unitSellingPrice: item.sellingPrice
       })),
@@ -2030,7 +2261,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
 
     this.completingWithPrint.set(shouldPrint);
-    const draftItems = this.cart().map((i) => ({ productId: i.productId, quantitySold: i.quantity }));
+    const draftItems = this.buildDraftItemsPayload();
     const draftId = this.currentDraftId();
     const discountAmount = this.discountAmount();
 

@@ -51,7 +51,9 @@ public class GetDraftByIdQueryHandler : IRequestHandler<GetDraftByIdQuery, Sales
                 i.QuantitySold,
                 i.SellingPricePerUnit,
                 i.LineTotal,
-                i.Product?.Barcode?.BarcodeNumber)).ToList(),
+                i.Product?.Barcode?.BarcodeNumber,
+                i.UnitType,
+                i.UnitsPerPack)).ToList(),
             invoice.CreatedAtUtc,
             invoice.Customer?.PhoneNumber,
             invoice.DiscountAmount);

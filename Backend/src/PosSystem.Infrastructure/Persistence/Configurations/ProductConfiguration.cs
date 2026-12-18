@@ -12,6 +12,9 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         {
             t.HasCheckConstraint("CK_Products_DefaultPurchasePrice", "[DefaultPurchasePrice] >= 0");
             t.HasCheckConstraint("CK_Products_SellingPrice", "[SellingPrice] >= 0");
+            t.HasCheckConstraint("CK_Products_UnitsPerCarton", "[UnitsPerCarton] IS NULL OR [UnitsPerCarton] >= 2");
+            t.HasCheckConstraint("CK_Products_CartonSellingPrice", "[CartonSellingPrice] IS NULL OR [CartonSellingPrice] >= 0");
+            t.HasCheckConstraint("CK_Products_CartonPurchasePrice", "[CartonPurchasePrice] IS NULL OR [CartonPurchasePrice] >= 0");
         });
 
         builder.HasKey(p => p.Id);
@@ -33,6 +36,17 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.SellingPrice)
             .HasPrecision(18, 4)
             .IsRequired();
+
+        builder.Property(p => p.UnitsPerCarton)
+            .IsRequired(false);
+
+        builder.Property(p => p.CartonSellingPrice)
+            .HasPrecision(18, 4)
+            .IsRequired(false);
+
+        builder.Property(p => p.CartonPurchasePrice)
+            .HasPrecision(18, 4)
+            .IsRequired(false);
 
         builder.Property(p => p.CreatedAtUtc)
             .IsRequired()

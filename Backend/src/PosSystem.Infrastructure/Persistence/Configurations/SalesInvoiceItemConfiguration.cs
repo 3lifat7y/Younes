@@ -14,6 +14,7 @@ public class SalesInvoiceItemConfiguration : IEntityTypeConfiguration<SalesInvoi
             t.HasCheckConstraint("CK_SalesInvoiceItems_SellingPricePerUnit", "[SellingPricePerUnit] >= 0");
             t.HasCheckConstraint("CK_SalesInvoiceItems_LineTotal", "[LineTotal] >= 0");
             t.HasCheckConstraint("CK_SalesInvoiceItems_UnitPurchaseCost", "[UnitPurchaseCost] IS NULL OR [UnitPurchaseCost] >= 0");
+            t.HasCheckConstraint("CK_SalesInvoiceItems_UnitsPerPack", "[UnitsPerPack] >= 1");
         });
 
         builder.HasKey(i => i.Id);
@@ -42,6 +43,15 @@ public class SalesInvoiceItemConfiguration : IEntityTypeConfiguration<SalesInvoi
         builder.Property(i => i.UnitPurchaseCost)
             .HasPrecision(18, 4)
             .IsRequired(false);
+
+        builder.Property(i => i.UnitType)
+            .HasMaxLength(20)
+            .IsRequired()
+            .HasDefaultValue(SalesInvoiceItem.UnitPiece);
+
+        builder.Property(i => i.UnitsPerPack)
+            .IsRequired()
+            .HasDefaultValue(1);
 
         builder.HasQueryFilter(i => !i.SalesInvoice!.IsDeleted);
 

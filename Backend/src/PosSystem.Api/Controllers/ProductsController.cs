@@ -127,7 +127,10 @@ public class ProductsController : ApiControllerBase
             request.CategoryId,
             request.SupplierId,
             request.DefaultPurchasePrice,
-            request.SellingPrice);
+            request.SellingPrice,
+            request.UnitsPerCarton,
+            request.CartonSellingPrice,
+            request.CartonPurchasePrice);
 
         var result = await Mediator.Send(command);
         return Ok(result);
@@ -210,7 +213,10 @@ public record UpdateProductRequest(
     int? CategoryId,
     int? SupplierId,
     decimal DefaultPurchasePrice,
-    decimal SellingPrice);
+    decimal SellingPrice,
+    int? UnitsPerCarton = null,
+    decimal? CartonSellingPrice = null,
+    decimal? CartonPurchasePrice = null);
 
 public record GenerateBarcodeRequest(
     bool ConfirmReplacement = false,

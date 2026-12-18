@@ -1,6 +1,10 @@
 namespace PosSystem.Application.Features.Pos.DTOs;
 
-public record DraftItemInput(int ProductId, int QuantitySold);
+public record DraftItemInput(
+    int ProductId,
+    int QuantitySold,
+    string UnitType = "Piece",
+    int? UnitsPerPack = null);
 
 public record PaymentInput(decimal Amount, string PaymentMethod);
 
@@ -10,7 +14,9 @@ public record SalesInvoiceDraftItemDto(
     int QuantitySold,
     decimal SellingPricePerUnit,
     decimal LineTotal,
-    string? BarcodeNumber = null);
+    string? BarcodeNumber = null,
+    string UnitType = "Piece",
+    int UnitsPerPack = 1);
 
 public record SalesInvoiceDraftDto(
     int Id,

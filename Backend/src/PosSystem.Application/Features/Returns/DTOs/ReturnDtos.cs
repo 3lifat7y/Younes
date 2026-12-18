@@ -43,7 +43,9 @@ public record ReturnableInvoiceItemDto(
     int PreviouslyReturnedQuantity,
     int EligibleQuantity,
     decimal SellingPricePerUnit,
-    decimal LineTotal);
+    decimal LineTotal,
+    string UnitType = "Piece",
+    int UnitsPerPack = 1);
 
 public record ProcessReturnItemInput(
     int SalesInvoiceItemId,

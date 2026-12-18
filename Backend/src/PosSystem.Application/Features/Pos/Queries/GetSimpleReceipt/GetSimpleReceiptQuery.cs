@@ -48,7 +48,9 @@ public class GetSimpleReceiptQueryHandler : IRequestHandler<GetSimpleReceiptQuer
         // Map strictly the 9 approved items (Decision 07)
         var receiptItems = invoice.Items
             .Select(i => new ReceiptItemDto(
-                i.ProductNameSnapshot,
+                i.UnitType == SalesInvoiceItem.UnitCarton
+                    ? $"{i.ProductNameSnapshot} (كرتونة ×{i.UnitsPerPack})"
+                    : i.ProductNameSnapshot,
                 i.QuantitySold,
                 i.SellingPricePerUnit))
             .ToList();

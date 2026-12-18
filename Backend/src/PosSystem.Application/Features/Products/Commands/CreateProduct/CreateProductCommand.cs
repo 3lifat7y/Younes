@@ -13,7 +13,10 @@ public record CreateProductCommand(
     int? CategoryId,
     int? SupplierId,
     decimal DefaultPurchasePrice,
-    decimal SellingPrice) : IRequest<ProductDto>;
+    decimal SellingPrice,
+    int? UnitsPerCarton = null,
+    decimal? CartonSellingPrice = null,
+    decimal? CartonPurchasePrice = null) : IRequest<ProductDto>;
 
 public class CreateProductCommandValidator : AbstractValidator<CreateProductCommand>
 {
@@ -35,6 +38,15 @@ public class CreateProductCommandValidator : AbstractValidator<CreateProductComm
 
         RuleFor(x => x.SellingPrice)
             .GreaterThanOrEqualTo(0).WithMessage("Selling price cannot be negative.");
+
+        RuleFor(x => x.UnitsPerCarton)
+            .GreaterThanOrEqualTo(2).When(x => x.UnitsPerCarton.HasValue).WithMessage("Units per carton must be at least 2.");
+
+        RuleFor(x => x.CartonSellingPrice)
+            .GreaterThanOrEqualTo(0).When(x => x.CartonSellingPrice.HasValue).WithMessage("Carton selling price cannot be negative.");
+
+        RuleFor(x => x.CartonPurchasePrice)
+            .GreaterThanOrEqualTo(0).When(x => x.CartonPurchasePrice.HasValue).WithMessage("Carton purchase price cannot be negative.");
     }
 }
 
@@ -86,7 +98,10 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
             request.CategoryId,
             request.SupplierId,
             request.DefaultPurchasePrice,
-            request.SellingPrice);
+            request.SellingPrice,
+            request.UnitsPerCarton,
+            request.CartonSellingPrice,
+            request.CartonPurchasePrice);
 
         _context.Products.Add(product);
         await _context.SaveChangesAsync(cancellationToken);
@@ -102,6 +117,11 @@ public class CreateProductCommandHandler : IRequestHandler<CreateProductCommand,
             product.SellingPrice,
             null,
             product.CreatedAtUtc,
-            product.LastModifiedAtUtc);
+            product.LastModifiedAtUtc,
+            null,
+            null,
+            product.UnitsPerCarton,
+            product.CartonSellingPrice,
+            product.CartonPurchasePrice);
     }
 }

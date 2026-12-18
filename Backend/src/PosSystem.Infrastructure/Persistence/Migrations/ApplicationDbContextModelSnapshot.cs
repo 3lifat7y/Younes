@@ -441,6 +441,14 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("CartonPurchasePrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("CartonSellingPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<int?>("CategoryId")
                         .HasColumnType("int");
 
@@ -485,6 +493,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int?>("SupplierId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("UnitsPerCarton")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
@@ -495,9 +506,15 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Products", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Products_CartonPurchasePrice", "[CartonPurchasePrice] IS NULL OR [CartonPurchasePrice] >= 0");
+
+                            t.HasCheckConstraint("CK_Products_CartonSellingPrice", "[CartonSellingPrice] IS NULL OR [CartonSellingPrice] >= 0");
+
                             t.HasCheckConstraint("CK_Products_DefaultPurchasePrice", "[DefaultPurchasePrice] >= 0");
 
                             t.HasCheckConstraint("CK_Products_SellingPrice", "[SellingPrice] >= 0");
+
+                            t.HasCheckConstraint("CK_Products_UnitsPerCarton", "[UnitsPerCarton] IS NULL OR [UnitsPerCarton] >= 2");
                         });
                 });
 
@@ -614,9 +631,19 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<decimal?>("CartonPurchasePriceSnapshot")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("CartonQuantity")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("LineTotal")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("LoosePieceQuantity")
+                        .HasColumnType("int");
 
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
@@ -632,6 +659,9 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
+                    b.Property<int?>("UnitsPerCartonSnapshot")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId")
@@ -644,7 +674,15 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_PurchaseInvoiceItems_ActualPurchasePricePerUnit", "[ActualPurchasePricePerUnit] >= 0");
 
+                            t.HasCheckConstraint("CK_PurchaseInvoiceItems_CartonPurchasePriceSnapshot", "[CartonPurchasePriceSnapshot] IS NULL OR [CartonPurchasePriceSnapshot] >= 0");
+
+                            t.HasCheckConstraint("CK_PurchaseInvoiceItems_CartonQuantity", "[CartonQuantity] IS NULL OR [CartonQuantity] >= 0");
+
+                            t.HasCheckConstraint("CK_PurchaseInvoiceItems_LoosePieceQuantity", "[LoosePieceQuantity] IS NULL OR [LoosePieceQuantity] >= 0");
+
                             t.HasCheckConstraint("CK_PurchaseInvoiceItems_Quantity", "[Quantity] > 0");
+
+                            t.HasCheckConstraint("CK_PurchaseInvoiceItems_UnitsPerCartonSnapshot", "[UnitsPerCartonSnapshot] IS NULL OR [UnitsPerCartonSnapshot] >= 2");
                         });
                 });
 
@@ -1003,6 +1041,18 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<string>("UnitType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Piece");
+
+                    b.Property<int>("UnitsPerPack")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.HasKey("Id");
 
                     b.HasIndex("ProductId")
@@ -1020,6 +1070,8 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_SalesInvoiceItems_SellingPricePerUnit", "[SellingPricePerUnit] >= 0");
 
                             t.HasCheckConstraint("CK_SalesInvoiceItems_UnitPurchaseCost", "[UnitPurchaseCost] IS NULL OR [UnitPurchaseCost] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesInvoiceItems_UnitsPerPack", "[UnitsPerPack] >= 1");
                         });
                 });
 

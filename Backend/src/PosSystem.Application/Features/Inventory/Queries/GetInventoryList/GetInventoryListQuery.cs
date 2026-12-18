@@ -65,7 +65,8 @@ public class GetInventoryListQueryHandler : IRequestHandler<GetInventoryListQuer
                 i.Product.Supplier != null ? i.Product.Supplier.Name : null,
                 i.Product.SellingPrice,
                 i.AvailableQuantity,
-                i.LastUpdatedUtc))
+                i.LastUpdatedUtc,
+                i.Product.UnitsPerCarton))
             .ToListAsync(cancellationToken);
     }
 }

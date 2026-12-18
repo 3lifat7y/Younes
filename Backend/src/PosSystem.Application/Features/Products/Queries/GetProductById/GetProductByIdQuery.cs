@@ -45,6 +45,9 @@ public class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQuery, P
             product.CreatedAtUtc,
             product.LastModifiedAtUtc,
             product.Barcode?.BarcodeFormat,
-            product.Barcode?.Source);
+            product.Barcode?.Source,
+            product.UnitsPerCarton,
+            product.CartonSellingPrice,
+            product.CartonPurchasePrice);
     }
 }

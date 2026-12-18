@@ -14,7 +14,10 @@ public record UpdateProductCommand(
     int? CategoryId,
     int? SupplierId,
     decimal DefaultPurchasePrice,
-    decimal SellingPrice) : IRequest<ProductDto>;
+    decimal SellingPrice,
+    int? UnitsPerCarton = null,
+    decimal? CartonSellingPrice = null,
+    decimal? CartonPurchasePrice = null) : IRequest<ProductDto>;
 
 public class UpdateProductCommandValidator : AbstractValidator<UpdateProductCommand>
 {
@@ -39,6 +42,15 @@ public class UpdateProductCommandValidator : AbstractValidator<UpdateProductComm
 
         RuleFor(x => x.SellingPrice)
             .GreaterThanOrEqualTo(0).WithMessage("Selling price cannot be negative.");
+
+        RuleFor(x => x.UnitsPerCarton)
+            .GreaterThanOrEqualTo(2).When(x => x.UnitsPerCarton.HasValue).WithMessage("Units per carton must be at least 2.");
+
+        RuleFor(x => x.CartonSellingPrice)
+            .GreaterThanOrEqualTo(0).When(x => x.CartonSellingPrice.HasValue).WithMessage("Carton selling price cannot be negative.");
+
+        RuleFor(x => x.CartonPurchasePrice)
+            .GreaterThanOrEqualTo(0).When(x => x.CartonPurchasePrice.HasValue).WithMessage("Carton purchase price cannot be negative.");
     }
 }
 
@@ -97,7 +109,10 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
             request.CategoryId,
             request.SupplierId,
             request.DefaultPurchasePrice,
-            request.SellingPrice);
+            request.SellingPrice,
+            request.UnitsPerCarton,
+            request.CartonSellingPrice,
+            request.CartonPurchasePrice);
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -112,6 +127,11 @@ public class UpdateProductCommandHandler : IRequestHandler<UpdateProductCommand,
             product.SellingPrice,
             product.Barcode?.BarcodeNumber,
             product.CreatedAtUtc,
-            product.LastModifiedAtUtc);
+            product.LastModifiedAtUtc,
+            product.Barcode?.BarcodeFormat,
+            product.Barcode?.Source,
+            product.UnitsPerCarton,
+            product.CartonSellingPrice,
+            product.CartonPurchasePrice);
     }
 }

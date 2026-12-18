@@ -35,7 +35,9 @@ public record SalesInvoiceItemDetailDto(
     decimal? UnitPurchaseCost = null,
     decimal? LineProfit = null,
     int QuantityReturned = 0,
-    int NetQuantity = 0);
+    int NetQuantity = 0,
+    string UnitType = "Piece",
+    int UnitsPerPack = 1);
 
 public record InvoiceReturnItemDto(
     int ProductId,
@@ -92,7 +94,9 @@ public record SalesReportInvoiceItemDto(
     decimal? UnitPurchaseCost,
     decimal LineTotal,
     decimal? LineProfit,
-    bool HasUndeterminedCost);
+    bool HasUndeterminedCost,
+    string UnitType = "Piece",
+    int UnitsPerPack = 1);
 
 public record SalesReportInvoiceDto(
     int Id,

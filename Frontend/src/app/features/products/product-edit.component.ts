@@ -142,6 +142,71 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
               </div>
             </div>
 
+            <!-- Optional Carton Defaults Section -->
+            <div class="rounded-xl bg-[#1C1426] border border-[#453157] p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-xs font-bold text-[#F2BE45]">إعدادات الكرتونة (اختياري)</h3>
+                  <p class="text-[11px] text-[#B9AFC2]">نفس الباركود الواحد يعمل للتجزئة (قطعة) وللكرتونة عند الحاجة.</p>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-[#30213D] text-[#B9AFC2]">اختياري</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-medium text-[#B9AFC2] mb-1">عدد القطع في الكرتونة</label>
+                  <input
+                    type="number"
+                    min="2"
+                    step="1"
+                    formControlName="unitsPerCarton"
+                    placeholder="مثال: 12"
+                    class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                  />
+                  @if (isFieldInvalid('unitsPerCarton')) {
+                    <p class="mt-1 text-[11px] text-[#EF4444]">العدد في الكرتونة يجب أن يكون 2 أو أكثر.</p>
+                  }
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[#B9AFC2] mb-1">سعر بيع الكرتونة (ج.م)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    formControlName="cartonSellingPrice"
+                    placeholder="تلقائي: سعر القطعة × العدد"
+                    class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                  />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-[#B9AFC2] mb-1">سعر شراء الكرتونة الافتراضي</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    formControlName="cartonPurchasePrice"
+                    placeholder="تلقائي: سعر الشراء × العدد"
+                    class="w-full rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] placeholder-[#8E829B] px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45]"
+                  />
+                </div>
+              </div>
+              @if ((form.get('unitsPerCarton')?.value ?? 0) >= 2) {
+                <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-[#453157]/60 text-[11px] font-mono text-[#B9AFC2]">
+                  <span>
+                    سعر بيع الكرتونة المحسوب:
+                    <strong class="text-[#F2BE45]">
+                      {{ (form.get('cartonSellingPrice')?.value ?? ((form.get('sellingPrice')?.value || 0) * (form.get('unitsPerCarton')?.value || 0))) | number:'1.2-2' }} ج.م
+                    </strong>
+                  </span>
+                  <span>
+                    سعر شراء الكرتونة المحسوب:
+                    <strong class="text-[#F4EFF8]">
+                      {{ (form.get('cartonPurchasePrice')?.value ?? ((form.get('defaultPurchasePrice')?.value || 0) * (form.get('unitsPerCarton')?.value || 0))) | number:'1.2-2' }} ج.م
+                    </strong>
+                  </span>
+                </div>
+              }
+            </div>
+
             <!-- Barcode Readonly Notice Card -->
             <div class="p-3.5 rounded-xl bg-[#1C1426] border border-[#453157] flex items-center justify-between text-xs">
               <div>
@@ -211,7 +276,10 @@ export class ProductEditComponent implements OnInit {
     categoryId: [null],
     supplierId: [null],
     defaultPurchasePrice: [0, [Validators.required, Validators.min(0)]],
-    sellingPrice: [0, [Validators.required, Validators.min(0.01)]]
+    sellingPrice: [0, [Validators.required, Validators.min(0.01)]],
+    unitsPerCarton: [null, [Validators.min(2)]],
+    cartonSellingPrice: [null, [Validators.min(0)]],
+    cartonPurchasePrice: [null, [Validators.min(0)]]
   });
 
   ngOnInit(): void {
@@ -234,7 +302,10 @@ export class ProductEditComponent implements OnInit {
           categoryId: data.categoryId,
           supplierId: data.supplierId,
           defaultPurchasePrice: data.defaultPurchasePrice,
-          sellingPrice: data.sellingPrice
+          sellingPrice: data.sellingPrice,
+          unitsPerCarton: data.unitsPerCarton ?? null,
+          cartonSellingPrice: data.cartonSellingPrice ?? null,
+          cartonPurchasePrice: data.cartonPurchasePrice ?? null
         });
         this.isLoading.set(false);
       },
@@ -279,7 +350,10 @@ export class ProductEditComponent implements OnInit {
       categoryId: val.categoryId != null && val.categoryId !== '' ? Number(val.categoryId) : null,
       supplierId: val.supplierId != null && val.supplierId !== '' ? Number(val.supplierId) : null,
       defaultPurchasePrice: Number(val.defaultPurchasePrice),
-      sellingPrice: Number(val.sellingPrice)
+      sellingPrice: Number(val.sellingPrice),
+      unitsPerCarton: val.unitsPerCarton != null && val.unitsPerCarton !== '' ? Number(val.unitsPerCarton) : null,
+      cartonSellingPrice: val.cartonSellingPrice != null && val.cartonSellingPrice !== '' ? Number(val.cartonSellingPrice) : null,
+      cartonPurchasePrice: val.cartonPurchasePrice != null && val.cartonPurchasePrice !== '' ? Number(val.cartonPurchasePrice) : null
     };
 
     this.productsService.updateProduct(prod.id, request).subscribe({

@@ -44,6 +44,7 @@ public class GetStockByProductIdQueryHandler : IRequestHandler<GetStockByProduct
             product.Id,
             product.Name,
             inventoryItem.AvailableQuantity,
-            inventoryItem.LastUpdatedUtc);
+            inventoryItem.LastUpdatedUtc,
+            product.UnitsPerCarton);
     }
 }

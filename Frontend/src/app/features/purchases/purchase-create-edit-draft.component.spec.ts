@@ -303,16 +303,15 @@ describe('PurchaseCreateEditDraftComponent', () => {
       component.updateQuantity(mockProduct2.id, { target: { value: '10' } } as unknown as Event);
       component.confirmQuantity(mockProduct2.id);
 
-      // Edit product 1 (now at index 1)
+      // Edit product 1 quantity (now at index 1) — price remains sourced from product catalog
       component.updateQuantity(mockProduct1.id, { target: { value: '8' } } as unknown as Event);
-      component.updateActualPrice(mockProduct1.id, { target: { value: '475' } } as unknown as Event);
 
       const p1 = component.lineItems().find((it) => it.productId === mockProduct1.id)!;
       const p2 = component.lineItems().find((it) => it.productId === mockProduct2.id)!;
 
       expect(p1.quantity).toBe(8);
-      expect(p1.actualPurchasePricePerUnit).toBe(475);
-      expect(p1.lineTotal).toBe(8 * 475);
+      expect(p1.actualPurchasePricePerUnit).toBe(500);
+      expect(p1.lineTotal).toBe(8 * 500);
 
       expect(p2.quantity).toBe(10);
       expect(p2.actualPurchasePricePerUnit).toBe(250);
@@ -431,7 +430,8 @@ describe('PurchaseCreateEditDraftComponent', () => {
       expect(card.textContent).toContain(mockProduct1.name);
       expect(card.textContent).toContain(mockProduct1.barcodeNumber);
       expect(card.textContent).toContain('الكمية الموردة');
-      expect(card.textContent).toContain('سعر الشراء للوحدة');
+      expect(card.textContent).toContain('إجمالي البند');
+      expect(card.querySelector('input[type="number"][step="0.01"]')).toBeFalsy();
     });
 
     it('Mobile 2: Newly added product card starts with empty Quantity input and highlights pending card', () => {
@@ -624,18 +624,15 @@ describe('PurchaseCreateEditDraftComponent', () => {
       expect(component.calculatedTotalAmount()).toBe(1500);
     });
 
-    it('Mobile 12: Updating actual purchase price in mobile card updates total correctly', () => {
+    it('Mobile 12: Line total and invoice total auto-calculate from product purchase price without price input', () => {
       component.addProductToLines(mockProduct1);
       component.updateQuantity(mockProduct1.id, { target: { value: '5' } } as unknown as Event);
       component.confirmCurrentProductQuantity();
-
-      // Change price from 500 to 450
-      component.updateActualPrice(mockProduct1.id, { target: { value: '450' } } as unknown as Event);
       fixture.detectChanges();
 
-      expect(component.lineItems()[0].actualPurchasePricePerUnit).toBe(450);
-      expect(component.lineItems()[0].lineTotal).toBe(2250);
-      expect(component.calculatedTotalAmount()).toBe(2250);
+      expect(component.lineItems()[0].actualPurchasePricePerUnit).toBe(500);
+      expect(component.lineItems()[0].lineTotal).toBe(2500);
+      expect(component.calculatedTotalAmount()).toBe(2500);
     });
 
     it('Mobile 13: Viewport simulation for 375px, 390px, and 430px widths', () => {
@@ -651,7 +648,7 @@ describe('PurchaseCreateEditDraftComponent', () => {
       const card = fixture.nativeElement.querySelector('.mobile-product-card');
       expect(card).toBeTruthy();
       expect(card.querySelector('.mobile-qty-input')).toBeTruthy();
-      expect(card.querySelector('input[type="number"][step="0.01"]')).toBeTruthy();
+      expect(card.querySelector('input[type="number"][step="0.01"]')).toBeFalsy();
       expect(card.querySelector('button[title="حذف هذا الصنف من الفاتورة"]')).toBeTruthy();
       expect(card.querySelector('.mobile-confirm-qty-btn')).toBeTruthy();
     });
@@ -793,15 +790,7 @@ describe('PurchaseCreateEditDraftComponent', () => {
       triggerAutoSaveSpy.calls.reset();
       notifyChangeSpy.calls.reset();
 
-      // 3. Price update
-      component.updateActualPrice(mockProduct1.id, { target: { value: '550' } } as unknown as Event);
-      expect(triggerAutoSaveSpy).toHaveBeenCalled();
-      expect(notifyChangeSpy).toHaveBeenCalled();
-
-      triggerAutoSaveSpy.calls.reset();
-      notifyChangeSpy.calls.reset();
-
-      // 4. Remove item
+      // 3. Remove item
       component.removeLineItem(mockProduct1.id);
       expect(triggerAutoSaveSpy).toHaveBeenCalled();
       expect(notifyChangeSpy).toHaveBeenCalled();

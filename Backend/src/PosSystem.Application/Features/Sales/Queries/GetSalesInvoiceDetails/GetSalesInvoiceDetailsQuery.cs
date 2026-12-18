@@ -66,7 +66,7 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
 
             if (i.UnitPurchaseCost.HasValue)
             {
-                lineProfit = (i.SellingPricePerUnit - i.UnitPurchaseCost.Value) * netQty;
+                lineProfit = (i.SellingPricePerUnit - (i.UnitPurchaseCost.Value * i.UnitsPerPack)) * netQty;
                 totalProfitSum += lineProfit.Value;
             }
             else
@@ -83,7 +83,9 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
                 i.UnitPurchaseCost,
                 lineProfit,
                 returnedQty,
-                netQty);
+                netQty,
+                i.UnitType,
+                i.UnitsPerPack);
         }).ToList();
 
         var cashierName = invoice.CashierUser?.FullName

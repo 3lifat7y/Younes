@@ -12,4 +12,7 @@ public record BarcodeLookupDto(
     string? SupplierName,
     decimal SellingPrice,
     decimal DefaultPurchasePrice,
-    string BarcodeNumber);
+    string BarcodeNumber,
+    int? UnitsPerCarton = null,
+    decimal? CartonSellingPrice = null,
+    decimal? CartonPurchasePrice = null);

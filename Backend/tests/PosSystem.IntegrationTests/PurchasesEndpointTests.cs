@@ -58,7 +58,7 @@ public class PurchasesEndpointTests : IClassFixture<CustomWebApplicationFactory>
         created.Should().NotBeNull();
         created!.InvoiceNumber.Should().Be(invoiceNum);
         created.Status.Should().Be(PurchaseInvoiceStatus.Draft);
-        created.TotalAmount.Should().Be(3000m); // 20 * 150
+        created.TotalAmount.Should().Be(2000m); // 20 * 100 (auto-sourced from Product.DefaultPurchasePrice)
         created.Items.Should().HaveCount(1);
     }
 
@@ -289,7 +289,7 @@ public class PurchasesEndpointTests : IClassFixture<CustomWebApplicationFactory>
         updated.InvoiceNumber.Should().Be(updatedInvoiceNum);
         updated.SupplierId.Should().Be(supplierId2);
         updated.Status.Should().Be(PurchaseInvoiceStatus.Draft);
-        updated.TotalAmount.Should().Be(1800m); // 12 * 150
+        updated.TotalAmount.Should().Be(1200m); // 12 * 100 (auto-sourced from Product.DefaultPurchasePrice)
         updated.Items.Should().HaveCount(1);
         updated.Items[0].ProductId.Should().Be(productId2);
         updated.Items[0].Quantity.Should().Be(12);

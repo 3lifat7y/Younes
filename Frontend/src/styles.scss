@@ -272,11 +272,22 @@ button:active,
   /* Secondary Surfaces: Table headers, Sub-panels, Filter bars */
   .bg-\[\#30213D\],
   .bg-\[\#281A38\],
+  .bg-\[\#150E1F\],
   .bg-\[\#1C1426\]\/50,
   .bg-\[\#1C1426\]\/40,
   .bg-\[\#1C1426\]\/60,
   .bg-\[\#1C1426\]\/70 {
     background-color: var(--surface-secondary) !important; /* #F1EBF7 */
+  }
+
+  /* Highlighted Pending / Alert Card Surfaces */
+  .bg-\[\#2A1D38\],
+  .bg-\[\#F2BE45\]\/10 {
+    background-color: #FFFBEB !important;
+  }
+
+  .bg-\[\#211524\] {
+    background-color: #FEF2F2 !important;
   }
 
   /* Muted Surfaces & Table Row Hovers */
