@@ -643,15 +643,56 @@ export interface LookupProductDisplay {
             <div class="flex-1 rounded-xl bg-[#1C1426] border border-[#453157] shadow-xl p-3.5 sm:p-5 flex flex-col justify-between lg:overflow-y-auto">
               <!-- Financial Summary Header -->
               <div class="space-y-4">
-                <div class="border-b border-[#453157] pb-3">
-                  <p class="text-xs text-[#B9AFC2] font-medium">المبلغ الإجمالي النهائي (Zero Tax - REQ-POS-04)</p>
-                  <div class="flex items-baseline justify-between mt-1">
-                    <span class="text-3xl sm:text-4xl font-black text-[#F2BE45] font-mono tracking-tight">
-                      {{ grandTotal() | number:'1.2-2' }}
-                    </span>
-                    <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+                <div class="border-b border-[#453157] pb-3 space-y-2.5">
+                  <div>
+                    <p class="text-xs text-[#B9AFC2] font-medium">المبلغ الإجمالي النهائي (Zero Tax - REQ-POS-04)</p>
+                    <div class="flex items-baseline justify-between mt-1">
+                      <span class="text-3xl sm:text-4xl font-black text-[#F2BE45] font-mono tracking-tight">
+                        {{ grandTotal() | number:'1.2-2' }}
+                      </span>
+                      <span class="text-sm font-bold text-[#D99B32]">ج.م</span>
+                    </div>
+                    <p class="text-[10px] text-[#4ADE80] mt-0.5">ضريبة المبيعات: 0.00 ج.م (0% معتمد)</p>
                   </div>
-                  <p class="text-[10px] text-[#4ADE80] mt-0.5">ضريبة المبيعات: 0.00 ج.م (0% معتمد)</p>
+
+                  <!-- Discount Input (EGP - internal only, not shown on customer receipt) -->
+                  <div class="p-2.5 rounded-xl bg-[#171020]/70 border border-[#453157] space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <label for="pos-discount-input" class="text-xs font-bold text-[#F4EFF8] whitespace-nowrap">
+                        الخصم (ج.م):
+                      </label>
+                      <div class="relative flex items-center w-36">
+                        <input
+                          id="pos-discount-input"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          [ngModel]="discountInput()"
+                          (ngModelChange)="onDiscountChange($event)"
+                          (input)="onDiscountChange($any($event.target).value)"
+                          [disabled]="isSaleCompleted()"
+                          placeholder="0.00"
+                          class="w-full min-h-[36px] rounded-lg bg-[#30213D] border border-[#453157] text-[#F4EFF8] pl-3 pr-9 py-1 text-sm font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#F2BE45] disabled:opacity-50"
+                        />
+                        <span class="absolute right-2.5 text-[11px] text-[#D99B32] font-semibold pointer-events-none">ج.م</span>
+                      </div>
+                    </div>
+                    @if (discountAmount() > 0 && !isDiscountInvalid()) {
+                      <div class="flex items-center justify-between text-[11px] text-[#B9AFC2] pt-1 border-t border-[#453157]/50">
+                        <span>قبل الخصم: <strong class="font-mono text-[#F4EFF8]">{{ subtotalAmount() | number:'1.2-2' }}</strong> ج.م</span>
+                        <span class="text-[#FCA5A5] font-mono font-bold">-{{ discountAmount() | number:'1.2-2' }} ج.م</span>
+                      </div>
+                    }
+                    @if (isDiscountInvalid()) {
+                      <p class="text-[11px] text-[#FCA5A5] font-semibold">
+                        قيمة الخصم لا يمكن أن تكون سالبة أو تتجاوز إجمالي الأصناف ({{ subtotalAmount() | number:'1.2-2' }} ج.م).
+                      </p>
+                    } @else if (subtotalAmount() > 0 && discountAmount() === subtotalAmount()) {
+                      <p class="text-[11px] text-[#FCD34D] font-semibold">
+                        الخصم يساوي إجمالي الفاتورة بالكامل (الصافي 0.00 ج.م).
+                      </p>
+                    }
+                  </div>
                 </div>
 
                 <!-- Payment Method Selector & Tender Splitting Form (UX Redesign) -->
@@ -1062,6 +1103,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly customerSearchQuery = signal<string>('');
   readonly customerSearchResults = signal<CustomerLookupDto[]>([]);
 
+  // Discount State (EGP, internal only - not printed on receipt)
+  readonly discountInput = signal<string>('');
+
   // Payment Mode and Tender State (Section 3 Redesign)
   readonly paymentMode = signal<PaymentMode>('Cash');
   readonly splitCashInput = signal<string>('');
@@ -1121,8 +1165,29 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   readonly isPrintingReceipt = signal<boolean>(false);
 
   // Computed Financial Metrics
-  readonly grandTotal = computed(() => {
+  readonly subtotalAmount = computed(() => {
     return Math.round(this.cart().reduce((acc, curr) => acc + curr.lineTotal, 0) * 100) / 100;
+  });
+
+  readonly discountAmount = computed(() => {
+    const raw = this.discountInput().trim();
+    if (!raw) return 0;
+    const num = parseFloat(raw);
+    return isNaN(num) || num < 0 ? 0 : Math.round(num * 100) / 100;
+  });
+
+  readonly isDiscountInvalid = computed(() => {
+    const raw = this.discountInput().trim();
+    if (raw) {
+      const num = parseFloat(raw);
+      if (!isNaN(num) && num < 0) return true;
+    }
+    return this.discountAmount() > this.subtotalAmount();
+  });
+
+  readonly grandTotal = computed(() => {
+    const net = this.subtotalAmount() - this.discountAmount();
+    return net > 0 ? Math.round(net * 100) / 100 : 0;
   });
 
   readonly totalUnitsCount = computed(() => {
@@ -1207,11 +1272,18 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       const currentCart = this.cart();
       const currentCustomer = this.selectedCustomer();
       const draftId = this.currentDraftId();
+      const draftInvoiceNumber = this.currentDraftInvoiceNumber();
+      const discountAmount = this.discountAmount();
+      if (this.isSaleCompleted()) {
+        return;
+      }
       if (currentCart.length > 0) {
         this.sessionRestoration.saveTemporaryCart({
           draftId: draftId,
+          draftInvoiceNumber: draftInvoiceNumber,
           cart: currentCart,
-          customer: currentCustomer
+          customer: currentCustomer,
+          discountAmount: discountAmount
         });
       } else {
         if (!this.isCompletingSale()) {
@@ -1244,8 +1316,10 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     if (this.cart().length > 0 && !this.isSaleCompleted()) {
       this.sessionRestoration.saveTemporaryCart({
         draftId: this.currentDraftId(),
+        draftInvoiceNumber: this.currentDraftInvoiceNumber(),
         cart: this.cart(),
-        customer: this.selectedCustomer()
+        customer: this.selectedCustomer(),
+        discountAmount: this.discountAmount()
       });
     }
   }
@@ -1254,12 +1328,14 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     if (this.routeSubscription) {
       this.routeSubscription.unsubscribe();
     }
-    // Save temporary recovery cart if non-empty and unsaved
-    if (this.cart().length > 0) {
+    // Save temporary recovery cart if non-empty and not completed
+    if (this.cart().length > 0 && !this.isSaleCompleted()) {
       this.sessionRestoration.saveTemporaryCart({
         draftId: this.currentDraftId(),
+        draftInvoiceNumber: this.currentDraftInvoiceNumber(),
         cart: this.cart(),
-        customer: this.selectedCustomer()
+        customer: this.selectedCustomer(),
+        discountAmount: this.discountAmount()
       });
     }
   }
@@ -1442,6 +1518,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.completedReceipt.set(null);
     this.selectedCustomer.set(null);
     this.cart.set([]);
+    this.discountInput.set('');
     this.resetPaymentInputs();
     this.setFullCash();
     this.sessionRestoration.clearActiveDraft();
@@ -1507,6 +1584,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       this.currentDraftId.set(null);
       this.currentDraftInvoiceNumber.set(null);
       this.cart.set([]);
+      this.discountInput.set('');
       this.selectedCustomer.set(null);
       this.resetPaymentInputs();
       this.setFullCash();
@@ -1618,6 +1696,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   clearCart(): void {
     this.cart.set([]);
+    this.discountInput.set('');
     this.currentDraftId.set(null);
     this.currentDraftInvoiceNumber.set(null);
     this.isSaleCompleted.set(false);
@@ -1653,6 +1732,11 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   setFullWallet(): void {
     this.selectPaymentMode('ElectronicWallet');
+  }
+
+  onDiscountChange(val: string | number): void {
+    this.clearCompletedSaleStateIfAny();
+    this.discountInput.set(val !== null && val !== undefined ? String(val) : '');
   }
 
   onSplitCashChange(val: string): void {
@@ -1734,16 +1818,22 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
   // Draft Operations (DEC-04)
   saveDraft(): void {
     if (this.cart().length === 0 || this.isSavingDraft()) return;
+    if (this.isDiscountInvalid()) {
+      this.toastService.showError('يرجى تصحيح قيمة الخصم قبل حفظ المسودة');
+      return;
+    }
 
     this.isSavingDraft.set(true);
     const draftItems = this.cart().map((i) => ({ productId: i.productId, quantitySold: i.quantity }));
     const draftId = this.currentDraftId();
+    const discountAmount = this.discountAmount();
 
     if (draftId) {
-      this.posService.updateDraft(draftId, { customerId: this.selectedCustomer()?.id, items: draftItems }).subscribe({
+      this.posService.updateDraft(draftId, { customerId: this.selectedCustomer()?.id, items: draftItems, discountAmount }).subscribe({
         next: (updated) => {
           this.isSavingDraft.set(false);
           this.currentDraftInvoiceNumber.set(updated.invoiceNumber);
+          this.sessionRestoration.saveSnapshot('/pos', undefined, updated.id);
           this.toastService.showSuccess(`تم تحديث المسودة (${updated.invoiceNumber}) في السيرفر`);
         },
         error: (err) => {
@@ -1752,7 +1842,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         }
       });
     } else {
-      this.posService.createDraft({ customerId: this.selectedCustomer()?.id, items: draftItems }).subscribe({
+      this.posService.createDraft({ customerId: this.selectedCustomer()?.id, items: draftItems, discountAmount }).subscribe({
         next: (created) => {
           this.isSavingDraft.set(false);
           this.currentDraftId.set(created.id);
@@ -1806,6 +1896,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
         }));
 
         this.cart.set(lines);
+        this.discountInput.set(draft.discountAmount && draft.discountAmount > 0 ? String(draft.discountAmount) : '');
         for (const item of lines) {
           if (item.availableStock === undefined) {
             this.fetchStockForProduct(item.productId);
@@ -1848,6 +1939,9 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
     if (this.isSaleCompleted()) {
       return false;
+    }
+    if (this.isDiscountInvalid()) {
+      return true;
     }
     if (this.paymentMode() === 'Split') {
       return this.isOverpaid() || this.paidAmount() <= 0;
@@ -1938,11 +2032,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     this.completingWithPrint.set(shouldPrint);
     const draftItems = this.cart().map((i) => ({ productId: i.productId, quantitySold: i.quantity }));
     const draftId = this.currentDraftId();
+    const discountAmount = this.discountAmount();
 
     if (draftId) {
       // Update draft items first then complete
-      this.posService.updateDraft(draftId, { customerId: this.selectedCustomer()?.id, items: draftItems }).subscribe({
-        next: () => this.executeSaleCompletion(draftId, payments, shouldPrint),
+      this.posService.updateDraft(draftId, { customerId: this.selectedCustomer()?.id, items: draftItems, discountAmount }).subscribe({
+        next: () => this.executeSaleCompletion(draftId, payments, shouldPrint, discountAmount),
         error: (err) => {
           this.completingWithPrint.set(false);
           this.toastService.showError(err.parsedError?.detail || 'فشل في تحديث بيانات البيع');
@@ -1950,10 +2045,10 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       });
     } else {
       // Create draft first then complete
-      this.posService.createDraft({ customerId: this.selectedCustomer()?.id, items: draftItems }).subscribe({
+      this.posService.createDraft({ customerId: this.selectedCustomer()?.id, items: draftItems, discountAmount }).subscribe({
         next: (created) => {
           this.currentDraftId.set(created.id);
-          this.executeSaleCompletion(created.id, payments, shouldPrint);
+          this.executeSaleCompletion(created.id, payments, shouldPrint, discountAmount);
         },
         error: (err) => {
           this.completingWithPrint.set(false);
@@ -1963,8 +2058,8 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
     }
   }
 
-  private executeSaleCompletion(draftId: number, payments: PaymentInput[], shouldPrint: boolean): void {
-    this.posService.completeSale(draftId, { payments }).subscribe({
+  private executeSaleCompletion(draftId: number, payments: PaymentInput[], shouldPrint: boolean, discountAmount: number): void {
+    this.posService.completeSale(draftId, { payments, discountAmount }).subscribe({
       next: (completed) => {
         this.completingWithPrint.set(false);
         this.isSaleCompleted.set(true);
@@ -2066,6 +2161,7 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
 
   private resetPosAfterSale(): void {
     this.cart.set([]);
+    this.discountInput.set('');
     this.currentDraftId.set(null);
     this.currentDraftInvoiceNumber.set(null);
     this.paymentMode.set('Cash');
@@ -2147,6 +2243,12 @@ export class PosCashierRegisterComponent implements OnInit, OnDestroy {
       }
       if (temp.draftId) {
         this.currentDraftId.set(temp.draftId);
+      }
+      if (temp.draftInvoiceNumber) {
+        this.currentDraftInvoiceNumber.set(temp.draftInvoiceNumber);
+      }
+      if (typeof temp.discountAmount === 'number' && temp.discountAmount > 0) {
+        this.discountInput.set(String(temp.discountAmount));
       }
       this.toastService.showInfo('تم استعادة سلة المبيعات تلقائياً بعد التحديث');
       return true;

@@ -32,6 +32,7 @@ export interface SalesInvoiceDraftDto {
   customerId?: number | null;
   customerName?: string | null;
   customerPhoneNumber?: string | null;
+  discountAmount?: number;
   totalAmount: number;
   items: SalesInvoiceDraftItemDto[];
   createdAtUtc: string;
@@ -42,6 +43,7 @@ export interface SalesInvoiceDraftSummaryDto {
   invoiceNumber: string;
   customerId?: number | null;
   customerName?: string | null;
+  discountAmount?: number;
   totalAmount: number;
   totalItems: number;
   createdAtUtc: string;
@@ -50,15 +52,18 @@ export interface SalesInvoiceDraftSummaryDto {
 export interface SaveSalesDraftRequest {
   customerId?: number | null;
   items: DraftItemInput[];
+  discountAmount?: number;
 }
 
 export interface CompleteSaleRequest {
   payments?: PaymentInput[];
+  discountAmount?: number;
 }
 
 export interface CompleteSaleResultDto {
   id: number;
   invoiceNumber: string;
+  discountAmount?: number;
   totalAmount: number;
   paidAmount: number;
   remainingAmount: number;

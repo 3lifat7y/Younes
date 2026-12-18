@@ -148,7 +148,7 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
             decimal? invoiceProfit = null;
             if (!invoiceHasUndeterminedCost)
             {
-                invoiceProfit = itemDtos.Sum(x => x.LineProfit ?? 0m);
+                invoiceProfit = itemDtos.Sum(x => x.LineProfit ?? 0m) - inv.DiscountAmount;
             }
 
             invoiceDtos.Add(new SalesReportInvoiceDto(
@@ -168,7 +168,8 @@ public class GetSalesReportQueryHandler : IRequestHandler<GetSalesReportQuery, S
                 invoiceHasUndeterminedCost,
                 totalQtyReturned > 0,
                 refundAmount,
-                itemDtos));
+                itemDtos,
+                inv.DiscountAmount));
         }
 
         // 5. Aggregate Summary Figures

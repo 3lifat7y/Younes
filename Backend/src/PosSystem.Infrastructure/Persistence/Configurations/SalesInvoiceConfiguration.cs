@@ -11,6 +11,7 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
     {
         builder.ToTable("SalesInvoices", t =>
         {
+            t.HasCheckConstraint("CK_SalesInvoices_DiscountAmount", "[DiscountAmount] >= 0");
             t.HasCheckConstraint("CK_SalesInvoices_TotalAmount", "[TotalAmount] >= 0");
             t.HasCheckConstraint("CK_SalesInvoices_PaidAmount", "[PaidAmount] >= 0");
             t.HasCheckConstraint("CK_SalesInvoices_RemainingAmount", "[RemainingAmount] >= 0");
@@ -34,6 +35,11 @@ public class SalesInvoiceConfiguration : IEntityTypeConfiguration<SalesInvoice>
 
         builder.Property(s => s.InvoiceDate)
             .IsRequired();
+
+        builder.Property(s => s.DiscountAmount)
+            .HasPrecision(18, 4)
+            .IsRequired()
+            .HasDefaultValue(0m);
 
         builder.Property(s => s.TotalAmount)
             .HasPrecision(18, 4)

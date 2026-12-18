@@ -12,12 +12,16 @@ namespace PosSystem.Application.Features.Pos.Commands.SaveSalesDraft;
 public record SaveSalesDraftCommand(
     int? Id,
     int? CustomerId,
-    List<DraftItemInput> Items) : IRequest<SalesInvoiceDraftDto>;
+    List<DraftItemInput> Items,
+    decimal DiscountAmount = 0m) : IRequest<SalesInvoiceDraftDto>;
 
 public class SaveSalesDraftCommandValidator : AbstractValidator<SaveSalesDraftCommand>
 {
     public SaveSalesDraftCommandValidator()
     {
+        RuleFor(x => x.DiscountAmount)
+            .GreaterThanOrEqualTo(0).WithMessage("Discount amount cannot be negative.");
+
         RuleFor(x => x.Items)
             .NotNull().WithMessage("Draft items list cannot be null.");
 
@@ -120,6 +124,13 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
             invoice.AddItem(product.Id, product.Name, itemInput.QuantitySold, product.SellingPrice, product.DefaultPurchasePrice);
         }
 
+        var subtotal = invoice.Items.Sum(i => i.LineTotal);
+        if (request.DiscountAmount > subtotal)
+        {
+            throw new BusinessRuleValidationException("INVALID_DISCOUNT_AMOUNT", "قيمة الخصم لا يمكن أن تتجاوز إجمالي أصناف الفاتورة.");
+        }
+        invoice.SetDiscountAmount(request.DiscountAmount);
+
         await _context.SaveChangesAsync(cancellationToken);
 
         string? customerName = null;
@@ -144,6 +155,8 @@ public class SaveSalesDraftCommandHandler : IRequestHandler<SaveSalesDraftComman
                 i.SellingPricePerUnit,
                 i.LineTotal,
                 products.TryGetValue(i.ProductId, out var pr) ? pr.Barcode?.BarcodeNumber : null)).ToList(),
-            invoice.CreatedAtUtc);
+            invoice.CreatedAtUtc,
+            null,
+            invoice.DiscountAmount);
     }
 }

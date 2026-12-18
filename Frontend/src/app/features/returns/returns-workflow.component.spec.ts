@@ -7,7 +7,7 @@ import { ReturnsWorkflowComponent } from './returns-workflow.component';
 import { ReturnsService } from '../../core/services/returns.service';
 import { ToastService } from '../../core/services/toast.service';
 import { of } from 'rxjs';
-import { ReturnableInvoiceLookupDto, SaleReturnResultDto } from '../../core/models/returns.models';
+import { ReturnableInvoiceLookupDto, ReturnableInvoiceSearchResultDto, SaleReturnResultDto } from '../../core/models/returns.models';
 
 describe('ReturnsWorkflowComponent', () => {
   let component: ReturnsWorkflowComponent;
@@ -66,7 +66,7 @@ describe('ReturnsWorkflowComponent', () => {
 
     returnsServiceSpy = jasmine.createSpyObj(
       'ReturnsService',
-      ['lookupOriginalInvoice', 'processReturn', 'getReceipt', 'clearSelection']
+      ['lookupOriginalInvoice', 'searchInvoices', 'processReturn', 'getReceipt', 'getReturnsList', 'clearSelection']
     );
     returnsServiceSpy.isBackendReady = signal<boolean>(true);
     returnsServiceSpy.selectedInvoice = selectedInvoiceSignal;
@@ -76,8 +76,33 @@ describe('ReturnsWorkflowComponent', () => {
     returnsServiceSpy.error = signal<string | null>(null);
 
     returnsServiceSpy.lookupOriginalInvoice.and.returnValue(of(mockInvoice));
+    returnsServiceSpy.searchInvoices.and.returnValue(of([
+      {
+        salesInvoiceId: mockInvoice.salesInvoiceId,
+        invoiceNumber: mockInvoice.invoiceNumber,
+        invoiceDate: mockInvoice.invoiceDate,
+        invoiceDateCairo: '2026-11-06 02:00 PM',
+        customerName: mockInvoice.customerName,
+        totalAmount: mockInvoice.totalAmount,
+        paidAmount: mockInvoice.paidAmount,
+        remainingAmount: mockInvoice.remainingAmount,
+        discountAmount: 0,
+        paymentStatus: mockInvoice.paymentStatus,
+        totalItemsCount: 1,
+        matchingItems: [
+          {
+            productId: 10,
+            productName: 'عطر يونس مسك',
+            barcodeNumber: '100010',
+            quantitySold: 2,
+            sellingPricePerUnit: 850
+          }
+        ]
+      }
+    ] as ReturnableInvoiceSearchResultDto[]));
     returnsServiceSpy.processReturn.and.returnValue(of(mockReturnResult));
     returnsServiceSpy.getReceipt.and.returnValue(of({} as any));
+    returnsServiceSpy.getReturnsList.and.returnValue(of({ items: [], totalCount: 0, page: 1, pageSize: 50, totalPages: 0 }));
 
     toastServiceSpy = jasmine.createSpyObj('ToastService', ['showSuccess', 'showError', 'showWarning', 'showInfo']);
 
@@ -111,8 +136,60 @@ describe('ReturnsWorkflowComponent', () => {
     component.searchInvoiceQuery = 'INV-20261106-0001';
     component.lookupInvoice();
 
-    expect(returnsServiceSpy.lookupOriginalInvoice).toHaveBeenCalledWith('INV-20261106-0001');
+    expect(returnsServiceSpy.searchInvoices).toHaveBeenCalledWith('INV-20261106-0001');
+    expect(returnsServiceSpy.lookupOriginalInvoice).toHaveBeenCalledWith(101);
     expect(toastServiceSpy.showSuccess).toHaveBeenCalled();
+  });
+
+  it('should display multiple matching invoices when searching by product name or barcode', () => {
+    const multipleResults: ReturnableInvoiceSearchResultDto[] = [
+      {
+        salesInvoiceId: 202,
+        invoiceNumber: 'INV-20261218-0002',
+        invoiceDate: '2026-12-18T12:00:00Z',
+        invoiceDateCairo: '2026-12-18 02:00 PM',
+        customerName: null,
+        totalAmount: 500,
+        paidAmount: 500,
+        remainingAmount: 0,
+        discountAmount: 50,
+        paymentStatus: 'Paid',
+        totalItemsCount: 1,
+        matchingItems: [{ productId: 10, productName: 'عطر يونس مسك', barcodeNumber: '100010', quantitySold: 1, sellingPricePerUnit: 550 }]
+      },
+      {
+        salesInvoiceId: 101,
+        invoiceNumber: 'INV-20261106-0001',
+        invoiceDate: '2026-11-06T12:00:00Z',
+        invoiceDateCairo: '2026-11-06 02:00 PM',
+        customerName: 'عميل نقدي',
+        totalAmount: 850,
+        paidAmount: 850,
+        remainingAmount: 0,
+        discountAmount: 0,
+        paymentStatus: 'Paid',
+        totalItemsCount: 1,
+        matchingItems: [{ productId: 10, productName: 'عطر يونس مسك', barcodeNumber: '100010', quantitySold: 1, sellingPricePerUnit: 850 }]
+      }
+    ];
+    returnsServiceSpy.searchInvoices.and.returnValue(of(multipleResults));
+
+    component.searchInvoiceQuery = '100010';
+    component.lookupInvoice();
+    fixture.detectChanges();
+
+    expect(component.searchResults().length).toBe(2);
+    expect(component.searchResults()[0].invoiceNumber).toBe('INV-20261218-0002');
+    expect(fixture.nativeElement.textContent).toContain('عليها خصم: 50.00 ج.م');
+  });
+
+  it('should show warning banner when selected invoice had a discount', () => {
+    selectedInvoiceSignal.set({ ...mockInvoice, discountAmount: 75 });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('هذه الفاتورة كان مطبق عليها خصم بقيمة');
+    expect(text).toContain('75.00 ج.م');
   });
 
   it('should calculate refund total and enable submission when item selected', () => {

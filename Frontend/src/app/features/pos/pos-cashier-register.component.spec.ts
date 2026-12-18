@@ -420,7 +420,8 @@ describe('PosCashierRegisterComponent', () => {
 
       expect(mockPosService.createDraft).toHaveBeenCalledWith({
         customerId: undefined,
-        items: [{ productId: 102, quantitySold: 1 }]
+        items: [{ productId: 102, quantitySold: 1 }],
+        discountAmount: 0
       });
       expect(component.currentDraftId()).toBe(8);
       expect(component.currentDraftInvoiceNumber()).toBe('DFT-0008');
@@ -434,7 +435,8 @@ describe('PosCashierRegisterComponent', () => {
 
       expect(mockPosService.updateDraft).toHaveBeenCalledWith(8, {
         customerId: undefined,
-        items: [{ productId: 102, quantitySold: 1 }]
+        items: [{ productId: 102, quantitySold: 1 }],
+        discountAmount: 0
       });
       expect(mockToastService.showSuccess).toHaveBeenCalled();
     });
@@ -808,7 +810,8 @@ describe('PosCashierRegisterComponent', () => {
       component.completeCheckout();
 
       expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
-        payments: [{ amount: 850, paymentMethod: 'Cash' }]
+        payments: [{ amount: 850, paymentMethod: 'Cash' }],
+        discountAmount: 0
       });
     });
 
@@ -822,7 +825,8 @@ describe('PosCashierRegisterComponent', () => {
       component.completeCheckout();
 
       expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
-        payments: [{ amount: 850, paymentMethod: 'ElectronicWallet' }]
+        payments: [{ amount: 850, paymentMethod: 'ElectronicWallet' }],
+        discountAmount: 0
       });
     });
 
@@ -842,7 +846,8 @@ describe('PosCashierRegisterComponent', () => {
         payments: [
           { amount: 350, paymentMethod: 'Cash' },
           { amount: 500, paymentMethod: 'ElectronicWallet' }
-        ]
+        ],
+        discountAmount: 0
       });
     });
 
@@ -865,7 +870,8 @@ describe('PosCashierRegisterComponent', () => {
       component.completeCheckout();
 
       expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
-        payments: [{ amount: 400, paymentMethod: 'Cash' }]
+        payments: [{ amount: 400, paymentMethod: 'Cash' }],
+        discountAmount: 0
       });
     });
 
@@ -880,7 +886,8 @@ describe('PosCashierRegisterComponent', () => {
       component.completeCheckout();
 
       expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
-        payments: [{ amount: 500, paymentMethod: 'ElectronicWallet' }]
+        payments: [{ amount: 500, paymentMethod: 'ElectronicWallet' }],
+        discountAmount: 0
       });
     });
 
@@ -899,7 +906,8 @@ describe('PosCashierRegisterComponent', () => {
         payments: [
           { amount: 200, paymentMethod: 'Cash' },
           { amount: 300, paymentMethod: 'ElectronicWallet' }
-        ]
+        ],
+        discountAmount: 0
       });
     });
 
@@ -952,7 +960,8 @@ describe('PosCashierRegisterComponent', () => {
 
       expect(mockPosService.completeSale).toHaveBeenCalledTimes(1);
       expect(mockPosService.completeSale).toHaveBeenCalledWith(jasmine.any(Number), {
-        payments: [{ amount: 850, paymentMethod: 'Cash' }]
+        payments: [{ amount: 850, paymentMethod: 'Cash' }],
+        discountAmount: 0
       });
     });
 
@@ -972,7 +981,8 @@ describe('PosCashierRegisterComponent', () => {
         payments: [
           { amount: 400, paymentMethod: 'Cash' },
           { amount: 450, paymentMethod: 'ElectronicWallet' }
-        ]
+        ],
+        discountAmount: 0
       });
     });
 
@@ -1748,7 +1758,7 @@ describe('PosCashierRegisterComponent', () => {
       expect(component.remainingAmount()).toBe(300);
 
       component.completeCheckout();
-      expect(mockPosService.completeSale).toHaveBeenCalledWith(8, { payments: [] });
+      expect(mockPosService.completeSale).toHaveBeenCalledWith(8, { payments: [], discountAmount: 0 });
 
       component.clearCustomer();
       fixture.detectChanges();
@@ -1784,8 +1794,39 @@ describe('PosCashierRegisterComponent', () => {
 
       component.completeCheckout();
       expect(mockPosService.completeSale).toHaveBeenCalledWith(8, {
-        payments: [{ amount: 100, paymentMethod: 'ElectronicWallet' }]
+        payments: [{ amount: 100, paymentMethod: 'ElectronicWallet' }],
+        discountAmount: 0
       });
+    });
+
+    it('should deduct EGP discount from grandTotal, disable checkout when invalid, and send discountAmount', () => {
+      component.startNewInvoice();
+      component.addProductToCart(sampleProduct); // 300
+      fixture.detectChanges();
+
+      expect(component.subtotalAmount()).toBe(300);
+      expect(component.grandTotal()).toBe(300);
+
+      component.onDiscountChange('50');
+      fixture.detectChanges();
+      expect(component.discountAmount()).toBe(50);
+      expect(component.grandTotal()).toBe(250);
+      expect(component.isDiscountInvalid()).toBeFalse();
+      expect(component.isCheckoutDisabled()).toBeFalse();
+
+      // Exceeding subtotal marks invalid and disables checkout
+      component.onDiscountChange('350');
+      fixture.detectChanges();
+      expect(component.isDiscountInvalid()).toBeTrue();
+      expect(component.isCheckoutDisabled()).toBeTrue();
+
+      // Valid discount sent on draft save & complete sale
+      component.onDiscountChange('40');
+      fixture.detectChanges();
+      component.saveDraft();
+      expect(mockPosService.createDraft).toHaveBeenCalledWith(jasmine.objectContaining({
+        discountAmount: 40
+      }));
     });
 
     it('should flag overpayment and disable checkout when Credit partial paid amount exceeds grandTotal', () => {

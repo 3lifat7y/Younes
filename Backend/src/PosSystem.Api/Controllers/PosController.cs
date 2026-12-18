@@ -30,7 +30,7 @@ public class PosController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SalesInvoiceDraftDto>> CreateDraft([FromBody] SaveSalesDraftRequest request)
     {
-        var command = new SaveSalesDraftCommand(null, request.CustomerId, request.Items);
+        var command = new SaveSalesDraftCommand(null, request.CustomerId, request.Items, request.DiscountAmount);
         var result = await Mediator.Send(command);
         return Ok(result);
     }
@@ -44,7 +44,7 @@ public class PosController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<SalesInvoiceDraftDto>> UpdateDraft(int id, [FromBody] SaveSalesDraftRequest request)
     {
-        var command = new SaveSalesDraftCommand(id, request.CustomerId, request.Items);
+        var command = new SaveSalesDraftCommand(id, request.CustomerId, request.Items, request.DiscountAmount);
         var result = await Mediator.Send(command);
         return Ok(result);
     }
@@ -94,7 +94,7 @@ public class PosController : ApiControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CompleteSaleResultDto>> CompleteSale(int id, [FromBody] CompleteSaleRequest? request)
     {
-        var command = new CompleteSaleCommand(id, request?.Payments);
+        var command = new CompleteSaleCommand(id, request?.Payments, request?.DiscountAmount);
         var result = await Mediator.Send(command);
         return Ok(result);
     }
@@ -138,5 +138,5 @@ public class PosController : ApiControllerBase
     }
 }
 
-public record SaveSalesDraftRequest(int? CustomerId, List<DraftItemInput> Items);
-public record CompleteSaleRequest(List<PaymentInput>? Payments);
+public record SaveSalesDraftRequest(int? CustomerId, List<DraftItemInput> Items, decimal DiscountAmount = 0m);
+public record CompleteSaleRequest(List<PaymentInput>? Payments, decimal? DiscountAmount = null);

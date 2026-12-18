@@ -14,7 +14,8 @@ public record HistoricalSalesInvoiceDto(
     bool HasUndeterminedCost = false,
     decimal OriginalTotalAmount = 0m,
     decimal TotalRefundAmount = 0m,
-    bool HasReturns = false);
+    bool HasReturns = false,
+    decimal DiscountAmount = 0m);
 
 public record SalesInvoicesListResponse(
     int TotalCount,
@@ -78,7 +79,8 @@ public record SalesInvoiceDetailsDto(
     decimal OriginalTotalAmount = 0m,
     decimal TotalRefundAmount = 0m,
     bool HasReturns = false,
-    IReadOnlyList<InvoiceReturnSummaryDto>? Returns = null);
+    IReadOnlyList<InvoiceReturnSummaryDto>? Returns = null,
+    decimal DiscountAmount = 0m);
 
 public record SalesReportInvoiceItemDto(
     int ProductId,
@@ -109,7 +111,8 @@ public record SalesReportInvoiceDto(
     bool HasUndeterminedCost,
     bool HasReturns,
     decimal TotalRefundAmount,
-    IReadOnlyList<SalesReportInvoiceItemDto> Items);
+    IReadOnlyList<SalesReportInvoiceItemDto> Items,
+    decimal DiscountAmount = 0m);
 
 public record SalesReportDto(
     string Period,

@@ -163,4 +163,41 @@ public class SalesInvoiceDomainTests
         act.Should().Throw<BusinessRuleValidationException>()
             .WithMessage("*already fully paid*");
     }
+
+    [Fact]
+    public void SetDiscountAmount_ShouldDeductFromTotalAndRemaining()
+    {
+        var invoice = new SalesInvoice("INV-20261218-0001", 1, DateTime.UtcNow);
+        invoice.AddItem(1, "Oud Royal", 2, 500m); // Subtotal = 1000
+        invoice.SetDiscountAmount(150m);
+
+        invoice.DiscountAmount.Should().Be(150m);
+        invoice.TotalAmount.Should().Be(850m);
+        invoice.RemainingAmount.Should().Be(850m);
+    }
+
+    [Fact]
+    public void SetDiscountAmount_WhenNegative_ShouldThrowBusinessRuleValidationException()
+    {
+        var invoice = new SalesInvoice("INV-20261218-0002", 1, DateTime.UtcNow);
+        invoice.AddItem(1, "Oud Royal", 1, 500m);
+
+        var act = () => invoice.SetDiscountAmount(-10m);
+
+        act.Should().Throw<BusinessRuleValidationException>()
+            .WithMessage("*cannot be negative*");
+    }
+
+    [Fact]
+    public void Complete_WhenDiscountExceedsSubtotal_ShouldThrowBusinessRuleValidationException()
+    {
+        var invoice = new SalesInvoice("INV-20261218-0003", 1, DateTime.UtcNow);
+        invoice.AddItem(1, "Oud Royal", 1, 200m);
+        invoice.SetDiscountAmount(250m);
+
+        var act = () => invoice.Complete(DateTime.UtcNow);
+
+        act.Should().Throw<BusinessRuleValidationException>()
+            .WithMessage("*exceed invoice subtotal*");
+    }
 }

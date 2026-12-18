@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { SalesHistoryListComponent } from './sales-history-list.component';
 import { SalesService } from '../../core/services/sales.service';
+import { PosService } from '../../core/services/pos.service';
 import { ToastService } from '../../core/services/toast.service';
 import {
   HistoricalSalesInvoiceDto,
@@ -170,7 +173,17 @@ describe('SalesHistoryListComponent', () => {
       imports: [SalesHistoryListComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: SalesService, useValue: mockSalesService },
+        {
+          provide: PosService,
+          useValue: {
+            activeDrafts: signal([]),
+            activeDraftsCount: signal(0),
+            getActiveDrafts: jasmine.createSpy('getActiveDrafts').and.returnValue(of([]))
+          }
+        },
         { provide: ToastService, useValue: mockToastService }
       ]
     }).compileComponents();
@@ -471,7 +484,7 @@ describe('SalesHistoryListComponent', () => {
       fixture.detectChanges();
 
       const headers = Array.from(fixture.nativeElement.querySelectorAll('table th')) as HTMLElement[];
-      expect(headers.length).toBe(9); // #, Invoice Number, Date, Customer, Total, Paid, Remaining, Status, Actions
+      expect(headers.length).toBe(10); // #, Invoice Number, Date, Customer, Total, Discount, Paid, Remaining, Status, Actions
 
       const headerTexts = headers.map(th => th.textContent?.trim());
       expect(headerTexts).toContain('#');
@@ -479,6 +492,7 @@ describe('SalesHistoryListComponent', () => {
       expect(headerTexts).toContain('تاريخ ووقت الفاتورة');
       expect(headerTexts).toContain('العميل');
       expect(headerTexts).toContain('الإجمالي (ج.م)');
+      expect(headerTexts).toContain('الخصم (ج.م)');
       expect(headerTexts).toContain('المدفوع (ج.م)');
       expect(headerTexts).toContain('المتبقي (ج.م)');
       expect(headerTexts).toContain('حالة السداد');
@@ -487,6 +501,28 @@ describe('SalesHistoryListComponent', () => {
       // Verify less important columns (sales rep and profit) are moved away from desktop table
       expect(headerTexts.some(h => h?.includes('سجلت بواسطة'))).toBeFalse();
       expect(headerTexts.some(h => h?.includes('ربح الفاتورة'))).toBeFalse();
+    });
+
+    it('should display discount badge and amount for discounted invoices', () => {
+      mockSalesService.invoices.set([
+        {
+          id: 20,
+          invoiceNumber: 'INV-20261218-0020',
+          invoiceDateTimeLocal: '2026-12-18 11:20 PM',
+          totalAmount: 450,
+          discountAmount: 50,
+          paidAmount: 450,
+          remainingAmount: 0,
+          paymentStatus: 'Paid',
+          customerName: 'عميل نقدي',
+          profit: 100,
+          hasUndeterminedCost: false
+        }
+      ]);
+      fixture.detectChanges();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent || '';
+      expect(text).toContain('خصم: 50.00');
     });
 
     it('should display "غير محدد" in mobile card when invoice has undetermined cost', () => {
@@ -535,20 +571,20 @@ describe('SalesHistoryListComponent', () => {
       expect(table.classList.contains('min-w-[1180px]')).toBeFalse();
 
       const thList = Array.from(table.querySelectorAll('thead th')) as HTMLElement[];
-      expect(thList.length).toBe(9);
+      expect(thList.length).toBe(10);
 
       // Verify small columns have compact widths
       const indexTh = thList[0];
       expect(indexTh.classList.contains('w-10')).toBeTrue();
       expect(indexTh.classList.contains('whitespace-nowrap')).toBeTrue();
 
-      const actionsTh = thList[8];
+      const actionsTh = thList[9];
       expect(actionsTh.classList.contains('w-20')).toBeTrue();
       expect(actionsTh.classList.contains('whitespace-nowrap')).toBeTrue();
 
       // Verify single-line enforcement on invoice numbers, dates, and amounts
       const firstRowTds = Array.from(table.querySelectorAll('tbody tr:first-child td')) as HTMLElement[];
-      expect(firstRowTds.length).toBe(9);
+      expect(firstRowTds.length).toBe(10);
 
       // # (cell 0)
       expect(firstRowTds[0].classList.contains('whitespace-nowrap')).toBeTrue();
@@ -558,14 +594,16 @@ describe('SalesHistoryListComponent', () => {
       expect(firstRowTds[2].classList.contains('whitespace-nowrap')).toBeTrue();
       // Total Amount cell (cell 4)
       expect(firstRowTds[4].classList.contains('whitespace-nowrap')).toBeTrue();
-      // Paid Amount cell (cell 5)
+      // Discount Amount cell (cell 5)
       expect(firstRowTds[5].classList.contains('whitespace-nowrap')).toBeTrue();
-      // Remaining Amount cell (cell 6)
+      // Paid Amount cell (cell 6)
       expect(firstRowTds[6].classList.contains('whitespace-nowrap')).toBeTrue();
-      // Payment Status cell (cell 7)
+      // Remaining Amount cell (cell 7)
       expect(firstRowTds[7].classList.contains('whitespace-nowrap')).toBeTrue();
-      // Actions (cell 8)
+      // Payment Status cell (cell 8)
       expect(firstRowTds[8].classList.contains('whitespace-nowrap')).toBeTrue();
+      // Actions (cell 9)
+      expect(firstRowTds[9].classList.contains('whitespace-nowrap')).toBeTrue();
     });
   });
 });

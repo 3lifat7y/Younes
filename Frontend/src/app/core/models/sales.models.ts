@@ -19,6 +19,7 @@ export interface HistoricalSalesInvoiceDto {
   profit?: number | null;
   hasUndeterminedCost?: boolean;
   originalTotalAmount?: number;
+  discountAmount?: number;
   totalRefundAmount?: number;
   hasReturns?: boolean;
 }
@@ -87,6 +88,7 @@ export interface SalesInvoiceDetailsDto {
   totalProfit?: number | null;
   hasUndeterminedCost?: boolean;
   originalTotalAmount?: number;
+  discountAmount?: number;
   totalRefundAmount?: number;
   hasReturns?: boolean;
   returns?: InvoiceReturnSummaryDto[];
@@ -135,6 +137,7 @@ export interface SalesReportInvoiceDto {
   profit?: number | null;
   hasUndeterminedCost: boolean;
   hasReturns: boolean;
+  discountAmount?: number;
   totalRefundAmount: number;
   items: SalesReportInvoiceItemDto[];
 }

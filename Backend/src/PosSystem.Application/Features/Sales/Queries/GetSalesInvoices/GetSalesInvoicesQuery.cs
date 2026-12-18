@@ -85,7 +85,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
 
             var invoiceHeaders = await query
                 .Where(i => !missingCostInvoiceIds.Contains(i.Id))
-                .Select(i => new { i.Id, i.TotalAmount, i.PaidAmount })
+                .Select(i => new { i.Id, i.TotalAmount, i.PaidAmount, i.DiscountAmount })
                 .ToListAsync(cancellationToken);
 
             if (invoiceHeaders.Count > 0)
@@ -150,7 +150,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
 
                     var grossProfit = grossProfitsByInvoice.GetValueOrDefault(hdr.Id, 0m);
                     var profitRed = returnProfitRedByInvoice.GetValueOrDefault(hdr.Id, 0m);
-                    var netFullProfit = grossProfit - profitRed;
+                    var netFullProfit = grossProfit - profitRed - hdr.DiscountAmount;
                     var collectedRatio = Math.Min(1m, netCollected / netTotal);
 
                     periodTotalProfit += netFullProfit * collectedRatio;
@@ -241,7 +241,7 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
                 else
                 {
                     var collectedRatio = Math.Min(1m, netCollectedAmount / netTotalAmount);
-                    realizedInvoiceProfit = Math.Round(invoiceProfit * collectedRatio, 2, MidpointRounding.AwayFromZero);
+                    realizedInvoiceProfit = Math.Round((invoiceProfit - i.DiscountAmount) * collectedRatio, 2, MidpointRounding.AwayFromZero);
                 }
             }
 
@@ -259,7 +259,8 @@ public class GetSalesInvoicesQueryHandler : IRequestHandler<GetSalesInvoicesQuer
                 invoiceHasUndeterminedCost,
                 i.TotalAmount,
                 refundAmount,
-                refundAmount > 0m);
+                refundAmount > 0m,
+                i.DiscountAmount);
         }).ToList();
 
         return new SalesInvoicesListResponse(

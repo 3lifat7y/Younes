@@ -4,6 +4,7 @@ import { Observable, tap, catchError, throwError, finalize } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   ReturnableInvoiceLookupDto,
+  ReturnableInvoiceSearchResultDto,
   ProcessSaleReturnRequest,
   SaleReturnResultDto,
   ReturnsListResponse,
@@ -29,6 +30,22 @@ export class ReturnsService {
   readonly lastReceipt = signal<ReturnReceiptDto | null>(null);
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
+
+  /**
+   * Search completed sales invoices by invoice number, ID, product name, or product barcode (sorted newest first)
+   */
+  searchInvoices(query: string, maxResults: number = 50): Observable<ReturnableInvoiceSearchResultDto[]> {
+    const params = new HttpParams()
+      .set('query', query.trim())
+      .set('maxResults', maxResults.toString());
+    return this.http.get<ReturnableInvoiceSearchResultDto[]>(`${this.endpoint}/search-invoices`, { params }).pipe(
+      catchError((err) => {
+        const errorMsg = err?.error?.detail || err?.error?.message || 'تعذر البحث عن الفواتير.';
+        this.error.set(errorMsg);
+        return throwError(() => err);
+      })
+    );
+  }
 
   /**
    * Look up original sales invoice and calculate return-eligible items

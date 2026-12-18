@@ -53,6 +53,7 @@ public class GetDraftByIdQueryHandler : IRequestHandler<GetDraftByIdQuery, Sales
                 i.LineTotal,
                 i.Product?.Barcode?.BarcodeNumber)).ToList(),
             invoice.CreatedAtUtc,
-            invoice.Customer?.PhoneNumber);
+            invoice.Customer?.PhoneNumber,
+            invoice.DiscountAmount);
     }
 }

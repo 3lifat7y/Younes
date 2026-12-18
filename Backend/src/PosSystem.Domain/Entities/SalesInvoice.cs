@@ -15,6 +15,7 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
     public int? CustomerId { get; private set; }
     public int CashierUserId { get; private set; }
     public DateTime InvoiceDate { get; private set; }
+    public decimal DiscountAmount { get; private set; }
     public decimal TotalAmount { get; private set; }
     public decimal PaidAmount { get; private set; }
     public decimal RemainingAmount { get; private set; }
@@ -52,9 +53,26 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
         CustomerId = customerId;
         Status = SalesInvoiceStatus.Draft;
         PaymentStatus = SalesInvoicePaymentStatus.Unpaid;
+        DiscountAmount = 0m;
         TotalAmount = 0m;
         PaidAmount = 0m;
         RemainingAmount = 0m;
+    }
+
+    public void SetDiscountAmount(decimal discountAmount)
+    {
+        if (Status == SalesInvoiceStatus.Completed)
+        {
+            throw new BusinessRuleValidationException("INVOICE_ALREADY_COMPLETED", "Cannot modify discount on a completed invoice.");
+        }
+
+        if (discountAmount < 0)
+        {
+            throw new BusinessRuleValidationException("INVALID_DISCOUNT_AMOUNT", "Discount amount cannot be negative.");
+        }
+
+        DiscountAmount = discountAmount;
+        RecalculateTotals();
     }
 
     public void SetCustomer(int? customerId)
@@ -100,6 +118,12 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
         if (!Items.Any())
         {
             throw new BusinessRuleValidationException("CANNOT_COMPLETE_EMPTY_INVOICE", "Cannot complete a sales invoice without line items.");
+        }
+
+        var subtotal = Items.Sum(i => i.LineTotal);
+        if (DiscountAmount > subtotal)
+        {
+            throw new BusinessRuleValidationException("INVALID_DISCOUNT_AMOUNT", "Discount amount cannot exceed invoice subtotal.");
         }
 
         Status = SalesInvoiceStatus.Completed;
@@ -187,11 +211,16 @@ public class SalesInvoice : AuditableEntity<int>, IAggregateRoot
 
     public void RecalculateTotals()
     {
-        // Zero tax: Total is pure sum of line totals (Decision 01 & No Tax Rule)
-        TotalAmount = Items.Sum(i => i.LineTotal);
+        // Zero tax: Total is pure sum of line totals minus optional invoice discount (Decision 01 & No Tax Rule)
+        var subtotal = Items.Sum(i => i.LineTotal);
+        TotalAmount = Math.Max(0, subtotal - DiscountAmount);
         RemainingAmount = Math.Max(0, TotalAmount - PaidAmount);
 
-        if (PaidAmount == 0)
+        if (Status == SalesInvoiceStatus.Completed && RemainingAmount == 0)
+        {
+            PaymentStatus = SalesInvoicePaymentStatus.Paid;
+        }
+        else if (PaidAmount == 0)
         {
             PaymentStatus = SalesInvoicePaymentStatus.Unpaid;
         }

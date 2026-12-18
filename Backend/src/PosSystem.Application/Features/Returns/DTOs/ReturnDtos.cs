@@ -11,7 +11,29 @@ public record ReturnableInvoiceLookupDto(
     decimal RemainingAmount,
     string Status,
     string PaymentStatus,
-    List<ReturnableInvoiceItemDto> Items);
+    List<ReturnableInvoiceItemDto> Items,
+    decimal DiscountAmount = 0m);
+
+public record ReturnableInvoiceSearchMatchItemDto(
+    int ProductId,
+    string ProductName,
+    string? BarcodeNumber,
+    int QuantitySold,
+    decimal SellingPricePerUnit);
+
+public record ReturnableInvoiceSearchResultDto(
+    int SalesInvoiceId,
+    string InvoiceNumber,
+    DateTime InvoiceDate,
+    string InvoiceDateCairo,
+    string? CustomerName,
+    decimal TotalAmount,
+    decimal PaidAmount,
+    decimal RemainingAmount,
+    decimal DiscountAmount,
+    string PaymentStatus,
+    int TotalItemsCount,
+    List<ReturnableInvoiceSearchMatchItemDto> MatchingItems);
 
 public record ReturnableInvoiceItemDto(
     int SalesInvoiceItemId,

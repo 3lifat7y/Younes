@@ -385,6 +385,15 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               </div>
             }
 
+            @if ((invoice()?.discountAmount ?? 0) > 0) {
+              <div class="flex items-center justify-between text-[#FCA5A5]">
+                <span>الخصم المطبق على الفاتورة:</span>
+                <span class="font-bold font-mono">
+                  -{{ invoice()?.discountAmount | number:'1.2-2' }} ج.م
+                </span>
+              </div>
+            }
+
             <div class="flex items-center justify-between text-[#B9AFC2]">
               <span>المبلغ المدفوع:</span>
               <span class="font-bold text-[#4ADE80] font-mono">

@@ -9,9 +9,10 @@ import {
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { SalesService } from '../../core/services/sales.service';
+import { PosService } from '../../core/services/pos.service';
 import { ToastService } from '../../core/services/toast.service';
 import {
   HistoricalSalesInvoiceDto,
@@ -21,6 +22,7 @@ import {
 } from '../../core/models/sales.models';
 import { SimpleSalesReceiptDto } from '../../core/models/pos.models';
 import { SimpleReceiptModalComponent } from '../pos/simple-receipt-modal.component';
+import { ActiveDraftsDrawerComponent } from '../pos/active-drafts-drawer.component';
 import { SalesReportPrintModalComponent } from './sales-report-print-modal.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
@@ -50,6 +52,7 @@ export function getCairoTodayIso(): string {
     FormsModule,
     RouterLink,
     SimpleReceiptModalComponent,
+    ActiveDraftsDrawerComponent,
     SalesReportPrintModalComponent,
     CopyInvoiceButtonComponent
   ],
@@ -79,6 +82,21 @@ export function getCairoTodayIso(): string {
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
             </svg>
             <span>طباعة سجل المبيعات</span>
+          </button>
+
+          <button
+            type="button"
+            id="sales-history-drafts-btn"
+            (click)="openDraftsDrawer()"
+            class="px-4 py-2 rounded-lg bg-[#30213D] hover:bg-[#453157] text-[#FCD34D] border border-[#F59E0B]/40 text-xs font-bold transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer"
+            title="استعراض المسودات المعلقة"
+          >
+            <span>المسودات المعلقة</span>
+            @if (activeDraftsCount() > 0) {
+              <span class="px-1.5 py-0.5 rounded-full bg-[#F59E0B] text-[#1C1426] text-[10px] font-black">
+                {{ activeDraftsCount() }}
+              </span>
+            }
           </button>
 
           <a
@@ -418,6 +436,7 @@ export function getCairoTodayIso(): string {
                   <th class="px-3 py-3 whitespace-nowrap w-40">تاريخ ووقت الفاتورة</th>
                   <th class="px-3.5 py-3">العميل</th>
                   <th class="px-2.5 py-3 text-center whitespace-nowrap w-24">الإجمالي (ج.م)</th>
+                  <th class="px-2.5 py-3 text-center whitespace-nowrap w-28">الخصم (ج.م)</th>
                   <th class="px-2.5 py-3 text-center whitespace-nowrap w-24">المدفوع (ج.م)</th>
                   <th class="px-2.5 py-3 text-center whitespace-nowrap w-24">المتبقي (ج.م)</th>
                   <th class="px-2.5 py-3 text-center whitespace-nowrap w-28">حالة السداد</th>
@@ -448,6 +467,15 @@ export function getCairoTodayIso(): string {
                         <div class="mt-0.5 text-[10px] font-normal text-[#F59E0B]">
                           مرتجع: -{{ inv.totalRefundAmount | number:'1.2-2' }} (من {{ inv.originalTotalAmount | number:'1.2-2' }})
                         </div>
+                      }
+                    </td>
+                    <td class="px-2.5 py-3 text-center whitespace-nowrap">
+                      @if ((inv.discountAmount ?? 0) > 0) {
+                        <span class="px-2 py-0.5 rounded-full bg-[#78350F]/70 text-[#FCD34D] border border-[#F59E0B]/50 text-[10px] font-bold font-mono inline-block whitespace-nowrap">
+                          خصم: {{ inv.discountAmount | number:'1.2-2' }}
+                        </span>
+                      } @else {
+                        <span class="text-[#8E829B] font-mono">—</span>
                       }
                     </td>
                     <td class="px-2.5 py-3 text-center font-mono text-[#4ADE80] whitespace-nowrap">
@@ -555,6 +583,11 @@ export function getCairoTodayIso(): string {
                         مرتجع: -{{ inv.totalRefundAmount | number:'1.2-2' }}
                       </span>
                     }
+                    @if ((inv.discountAmount ?? 0) > 0) {
+                      <span class="inline-block mt-1 px-1.5 py-0.5 rounded-full bg-[#78350F]/70 text-[#FCD34D] border border-[#F59E0B]/50 text-[9px] font-bold font-mono">
+                        خصم: {{ inv.discountAmount | number:'1.2-2' }}
+                      </span>
+                    }
                   </div>
                   <div class="p-1 rounded bg-[#1C1426]/50">
                     <span class="text-[10px] text-[#B9AFC2] block">المدفوع</span>
@@ -660,6 +693,13 @@ export function getCairoTodayIso(): string {
         (closed)="closeReceiptModal()"
       />
 
+      <!-- Active Sales Drafts Drawer -->
+      <app-active-drafts-drawer
+        [isOpen]="draftsDrawerOpen()"
+        (closed)="closeDraftsDrawer()"
+        (selectDraft)="onResumeDraft($event)"
+      />
+
       <!-- Sales Report Print & Financial Summary Modal (DEC-08) -->
       <app-sales-report-print-modal
         [isOpen]="reportModalOpen()"
@@ -674,7 +714,12 @@ export function getCairoTodayIso(): string {
 })
 export class SalesHistoryListComponent implements OnInit, OnDestroy {
   private readonly salesService = inject(SalesService);
+  private readonly posService = inject(PosService);
+  private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
+
+  readonly activeDraftsCount = this.posService.activeDraftsCount;
+  readonly draftsDrawerOpen = signal<boolean>(false);
 
   readonly invoices = this.salesService.invoices;
   readonly periodTotalAmount = this.salesService.periodTotalAmount;
@@ -749,6 +794,7 @@ export class SalesHistoryListComponent implements OnInit, OnDestroy {
       });
 
     this.loadInvoices();
+    this.posService.getActiveDrafts().subscribe({ error: () => {} });
   }
 
   ngOnDestroy(): void {
@@ -931,5 +977,18 @@ export class SalesHistoryListComponent implements OnInit, OnDestroy {
   closeReceiptModal(): void {
     this.receiptModalOpen.set(false);
     this.activeReceipt.set(null);
+  }
+
+  openDraftsDrawer(): void {
+    this.draftsDrawerOpen.set(true);
+  }
+
+  closeDraftsDrawer(): void {
+    this.draftsDrawerOpen.set(false);
+  }
+
+  onResumeDraft(draftId: number): void {
+    this.closeDraftsDrawer();
+    this.router.navigate(['/pos', draftId]);
   }
 }

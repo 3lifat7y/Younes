@@ -40,7 +40,12 @@ export class PosService {
   createDraft(request: SaveSalesDraftRequest): Observable<SalesInvoiceDraftDto> {
     this.isLoading.set(true);
     return this.http.post<SalesInvoiceDraftDto>(`${this.endpoint}/drafts`, request).pipe(
-      tap(() => this.refreshActiveDrafts()),
+      tap((created) => {
+        if (created) {
+          this.upsertDraftSummary(created);
+        }
+        this.refreshActiveDrafts();
+      }),
       finalize(() => this.isLoading.set(false))
     );
   }
@@ -51,7 +56,12 @@ export class PosService {
   updateDraft(id: number, request: SaveSalesDraftRequest): Observable<SalesInvoiceDraftDto> {
     this.isLoading.set(true);
     return this.http.put<SalesInvoiceDraftDto>(`${this.endpoint}/drafts/${id}`, request).pipe(
-      tap(() => this.refreshActiveDrafts()),
+      tap((updated) => {
+        if (updated) {
+          this.upsertDraftSummary(updated);
+        }
+        this.refreshActiveDrafts();
+      }),
       finalize(() => this.isLoading.set(false))
     );
   }
@@ -120,6 +130,29 @@ export class PosService {
       params = params.set('query', query.trim());
     }
     return this.http.get<CustomerLookupDto[]>(`${this.customersEndpoint}/lookup`, { params });
+  }
+
+  private upsertDraftSummary(draft: SalesInvoiceDraftDto): void {
+    const summary: SalesInvoiceDraftSummaryDto = {
+      id: draft.id,
+      invoiceNumber: draft.invoiceNumber,
+      customerId: draft.customerId ?? null,
+      customerName: draft.customerName ?? null,
+      totalAmount: draft.totalAmount,
+      discountAmount: draft.discountAmount ?? 0,
+      totalItems: draft.items?.length ?? 0,
+      createdAtUtc: draft.createdAtUtc
+    };
+    this.activeDrafts.update((list) => {
+      const idx = list.findIndex((d) => d.id === summary.id);
+      if (idx >= 0) {
+        const copy = [...list];
+        copy[idx] = summary;
+        return copy;
+      }
+      return [summary, ...list];
+    });
+    this.activeDraftsCount.set(this.activeDrafts().length);
   }
 
   private refreshActiveDrafts(): void {

@@ -176,11 +176,12 @@ public class GetSalesInvoiceDetailsQueryHandler : IRequestHandler<GetSalesInvoic
             completedByName,
             invoice.LastModifiedByUserId,
             modifiedByName,
-            invoiceHasUndeterminedCost ? null : totalProfitSum,
+            invoiceHasUndeterminedCost ? null : (totalProfitSum - invoice.DiscountAmount),
             invoiceHasUndeterminedCost,
             invoice.TotalAmount,
             totalRefundAmount,
             invoiceReturns.Count > 0 || totalRefundAmount > 0m,
-            returnDtos);
+            returnDtos,
+            invoice.DiscountAmount);
     }
 }

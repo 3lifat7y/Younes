@@ -11,13 +11,20 @@ namespace PosSystem.Application.Features.Pos.Commands.CompleteSale;
 
 public record CompleteSaleCommand(
     int DraftInvoiceId,
-    List<PaymentInput>? Payments = null) : IRequest<CompleteSaleResultDto>;
+    List<PaymentInput>? Payments = null,
+    decimal? DiscountAmount = null) : IRequest<CompleteSaleResultDto>;
 
 public class CompleteSaleCommandValidator : AbstractValidator<CompleteSaleCommand>
 {
     public CompleteSaleCommandValidator()
     {
         RuleFor(x => x.DraftInvoiceId).GreaterThan(0).WithMessage("Valid draft invoice ID is required.");
+
+        When(x => x.DiscountAmount.HasValue, () =>
+        {
+            RuleFor(x => x.DiscountAmount!.Value)
+                .GreaterThanOrEqualTo(0).WithMessage("Discount amount cannot be negative.");
+        });
 
         When(x => x.Payments != null && x.Payments.Any(), () =>
         {
@@ -73,6 +80,16 @@ public class CompleteSaleCommandHandler : IRequestHandler<CompleteSaleCommand, C
             if (!invoice.Items.Any())
             {
                 throw new BusinessRuleValidationException("CANNOT_COMPLETE_EMPTY_INVOICE", "Cannot complete a sales invoice without line items.");
+            }
+
+            if (request.DiscountAmount.HasValue)
+            {
+                var subtotal = invoice.Items.Sum(i => i.LineTotal);
+                if (request.DiscountAmount.Value > subtotal)
+                {
+                    throw new BusinessRuleValidationException("INVALID_DISCOUNT_AMOUNT", "قيمة الخصم لا يمكن أن تتجاوز إجمالي أصناف الفاتورة.");
+                }
+                invoice.SetDiscountAmount(request.DiscountAmount.Value);
             }
 
             // Validate initial payment sum does not exceed total amount
@@ -140,7 +157,8 @@ public class CompleteSaleCommandHandler : IRequestHandler<CompleteSaleCommand, C
                 invoice.RemainingAmount,
                 invoice.Status,
                 invoice.PaymentStatus,
-                invoice.CompletedAtUtc!.Value);
+                invoice.CompletedAtUtc!.Value,
+                invoice.DiscountAmount);
         }
         catch
         {

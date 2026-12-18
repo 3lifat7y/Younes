@@ -8,7 +8,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { PrintManagerService } from '../../core/services/print-manager.service';
 import { PrintingConfigurationService } from '../../core/services/printing-configuration.service';
 import { PrintAgentService } from '../../core/services/print-agent.service';
-import { ReturnableInvoiceItemDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto, ReturnSummaryDto } from '../../core/models/returns.models';
+import { ReturnableInvoiceItemDto, ReturnableInvoiceSearchResultDto, ProcessSaleReturnRequest, SaleReturnResultDto, ReturnReceiptDto, ReturnSummaryDto } from '../../core/models/returns.models';
 import { ProductSearchComponent } from '../../shared/components/product-search/product-search.component';
 import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice-button/copy-invoice-button.component';
 
@@ -241,28 +241,104 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
               type="text"
               [(ngModel)]="searchInvoiceQuery"
               (keyup.enter)="lookupInvoice()"
-              placeholder="أدخل رقم الفاتورة الموحد (مثال: INV-20261105-0001) أو المعرّف الرقمي (مثال: 1, 2)..."
-              class="w-full px-4 py-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors font-mono"
+              placeholder="أدخل رقم الفاتورة، باركود المنتج، أو اسم المنتج..."
+              class="w-full px-4 py-2.5 rounded-xl bg-[#30213D] border border-[#453157] text-xs text-[#F4EFF8] placeholder-[#A69AA8] focus:border-[#F2BE45] focus:outline-none transition-colors"
             />
           </div>
           <button
             type="button"
             (click)="lookupInvoice()"
-            [disabled]="!searchInvoiceQuery || returnsService.isLoading()"
+            [disabled]="!searchInvoiceQuery || returnsService.isLoading() || isSearchingInvoices()"
             class="min-h-[40px] px-5 py-2 rounded-xl bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs sm:text-sm font-bold transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-md cursor-pointer"
           >
-            @if (returnsService.isLoading()) {
+            @if (returnsService.isLoading() || isSearchingInvoices()) {
               <span class="w-4 h-4 border-2 border-[#100B18] border-t-transparent rounded-full animate-spin"></span>
-              <span>جاري الفحص...</span>
+              <span>جاري البحث...</span>
             } @else {
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-              <span>فحص الفاتورة الأصلية</span>
+              <span>بحث عن الفاتورة</span>
             }
           </button>
         </div>
 
+        <!-- Matching Invoices List (when searching by product name/barcode or multiple matches) -->
+        @if (searchResults().length > 0 && !returnsService.selectedInvoice()) {
+          <div class="space-y-2.5 pt-2">
+            <div class="flex items-center justify-between text-xs text-[#B9AFC2]">
+              <span>تم العثور على <strong class="text-[#F2BE45] font-mono">{{ searchResults().length }}</strong> فاتورة (مرتبة من الأحدث للأقدم):</span>
+              <button
+                type="button"
+                (click)="searchResults.set([])"
+                class="text-[11px] text-[#FCA5A5] hover:underline cursor-pointer"
+              >
+                مسح النتائج
+              </button>
+            </div>
+            <div class="max-h-80 overflow-y-auto space-y-2 pr-1">
+              @for (res of searchResults(); track res.salesInvoiceId) {
+                <div class="p-3.5 rounded-xl bg-[#30213D] border border-[#453157] hover:border-[#F2BE45]/70 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="space-y-1.5 text-xs min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-mono font-bold text-[#F2BE45] text-sm">{{ res.invoiceNumber }}</span>
+                      <app-copy-invoice-button [invoiceNumber]="res.invoiceNumber" />
+                      <span class="text-[11px] font-mono text-[#B9AFC2]">{{ res.invoiceDateCairo }}</span>
+                      @if (res.customerName) {
+                        <span class="px-2 py-0.5 rounded bg-[#1C1426] text-[#E5DEEC] text-[10px]">{{ res.customerName }}</span>
+                      }
+                      @if (res.discountAmount > 0) {
+                        <span class="px-2 py-0.5 rounded-full bg-[#78350F] text-[#FCD34D] border border-[#F59E0B]/50 text-[10px] font-bold">
+                          عليها خصم: {{ res.discountAmount | number:'1.2-2' }} ج.م
+                        </span>
+                      }
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#B9AFC2]">
+                      <span>الإجمالي: <strong class="font-mono text-[#F4EFF8]">{{ res.totalAmount | number:'1.2-2' }} ج.م</strong></span>
+                      <span>المسدد: <strong class="font-mono text-[#86EFAC]">{{ res.paidAmount | number:'1.2-2' }} ج.م</strong></span>
+                      @if (res.remainingAmount > 0) {
+                        <span>المتبقي: <strong class="font-mono text-[#F87171]">{{ res.remainingAmount | number:'1.2-2' }} ج.م</strong></span>
+                      }
+                    </div>
+                    @if (res.matchingItems.length) {
+                      <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        @for (m of res.matchingItems; track m.productId) {
+                          <span class="px-2 py-0.5 rounded-md bg-[#1C1426]/80 border border-[#453157] text-[11px] text-[#E5DEEC]">
+                            {{ m.productName }}
+                            @if (m.barcodeNumber) {
+                              <span class="text-[#D99B32] font-mono mr-1">({{ m.barcodeNumber }})</span>
+                            }
+                            <span class="text-[#FCD34D] font-mono mr-1">× {{ m.quantitySold }}</span>
+                          </span>
+                        }
+                      </div>
+                    }
+                  </div>
+                  <button
+                    type="button"
+                    (click)="selectSearchResult(res)"
+                    class="min-h-[36px] px-4 py-1.5 rounded-lg bg-[#F2BE45] hover:bg-[#D99B32] text-[#100B18] text-xs font-bold transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+                  >
+                    اختيار الفاتورة
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
         <!-- Invoice Details Snapshot if Found -->
         @if (returnsService.selectedInvoice(); as inv) {
+          @if ((inv.discountAmount ?? 0) > 0) {
+            <div class="p-3.5 rounded-xl bg-[#78350F]/40 border-2 border-[#F59E0B] text-xs text-[#FEF3C7] flex items-center gap-2.5">
+              <svg class="w-5 h-5 text-[#F59E0B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span>
+                <strong>تنبيه هام:</strong> هذه الفاتورة كان مطبق عليها خصم بقيمة
+                <strong class="font-mono text-[#FCD34D]">{{ inv.discountAmount | number:'1.2-2' }} ج.م</strong>
+                — يُرجى مراجعة المبلغ المسترد للعميل بدقة قبل تأكيد عملية الإرجاع.
+              </span>
+            </div>
+          }
           <div class="p-4 rounded-xl bg-[#30213D] border border-[#453157] flex flex-wrap items-center justify-between gap-4 text-xs">
             <div class="space-y-0.5">
               <span class="text-[#B9AFC2]">رقم الفاتورة:</span>
@@ -982,6 +1058,8 @@ export class ReturnsWorkflowComponent implements OnInit {
   readonly returnsHistory = signal<ReturnSummaryDto[]>([]);
   readonly historyLoading = signal<boolean>(false);
   readonly historySearchQuery = signal<string>('');
+  readonly searchResults = signal<ReturnableInvoiceSearchResultDto[]>([]);
+  readonly isSearchingInvoices = signal<boolean>(false);
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe((params) => {
@@ -1048,13 +1126,58 @@ export class ReturnsWorkflowComponent implements OnInit {
   });
 
   lookupInvoice(): void {
-    if (!this.searchInvoiceQuery.trim()) {
+    const query = this.searchInvoiceQuery.trim();
+    if (!query) {
       return;
     }
 
-    this.returnsService.lookupOriginalInvoice(this.searchInvoiceQuery.trim()).subscribe({
+    this.returnsService.selectedInvoice.set(null);
+    this.searchResults.set([]);
+    this.isSearchingInvoices.set(true);
+
+    this.returnsService.searchInvoices(query).subscribe({
+      next: (results) => {
+        this.isSearchingInvoices.set(false);
+        if (!results || results.length === 0) {
+          this.toast.showError('تعذر العثور على أي فاتورة مكتملة تطابق رقم الفاتورة أو باركود أو اسم المنتج.');
+          return;
+        }
+
+        const exactInvoiceMatch = results.find(
+          (r) => r.invoiceNumber.toLowerCase() === query.toLowerCase()
+        );
+        if (exactInvoiceMatch) {
+          this.loadInvoiceById(exactInvoiceMatch.salesInvoiceId);
+          return;
+        }
+
+        if (results.length === 1) {
+          this.loadInvoiceById(results[0].salesInvoiceId);
+          return;
+        }
+
+        this.searchResults.set(results);
+      },
+      error: (err) => {
+        this.isSearchingInvoices.set(false);
+        const msg = err?.error?.detail || 'تعذر البحث عن الفواتير المطلوبة.';
+        this.toast.showError(msg);
+      }
+    });
+  }
+
+  selectSearchResult(result: ReturnableInvoiceSearchResultDto): void {
+    this.loadInvoiceById(result.salesInvoiceId);
+  }
+
+  private loadInvoiceById(invoiceIdOrNumber: string | number): void {
+    this.returnsService.lookupOriginalInvoice(invoiceIdOrNumber).subscribe({
       next: (invoice) => {
+        this.searchResults.set([]);
         this.toast.showSuccess(`تم جلب الفاتورة رقم ${invoice.invoiceNumber}`);
+        if ((invoice.discountAmount ?? 0) > 0) {
+          this.toast.showWarning(`تنبيه: الفاتورة عليها خصم بقيمة ${invoice.discountAmount!.toFixed(2)} ج.م`);
+        }
       },
       error: (err) => {
         const msg = err?.error?.detail || 'تعذر العثور على الفاتورة المطلوبة أو أنها غير مكتملة.';
@@ -1215,6 +1338,7 @@ export class ReturnsWorkflowComponent implements OnInit {
   resetWorkflow(): void {
     this.returnsService.clearSelection();
     this.searchInvoiceQuery = '';
+    this.searchResults.set([]);
     this.returnReason = '';
     this.showReceiptModal = false;
     this.showConfirmModal = false;

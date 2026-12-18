@@ -10,11 +10,35 @@ export interface ReturnableInvoiceLookupDto {
   customerId?: number | null;
   customerName?: string | null;
   totalAmount: number;
+  discountAmount?: number;
   paidAmount: number;
   remainingAmount: number;
   status: string;
   paymentStatus: string;
   items: ReturnableInvoiceItemDto[];
+}
+
+export interface ReturnableInvoiceSearchMatchItemDto {
+  productId: number;
+  productName: string;
+  barcodeNumber?: string | null;
+  quantitySold: number;
+  sellingPricePerUnit: number;
+}
+
+export interface ReturnableInvoiceSearchResultDto {
+  salesInvoiceId: number;
+  invoiceNumber: string;
+  invoiceDate: string;
+  invoiceDateCairo: string;
+  customerName?: string | null;
+  totalAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  discountAmount: number;
+  paymentStatus: string;
+  totalItemsCount: number;
+  matchingItems: ReturnableInvoiceSearchMatchItemDto[];
 }
 
 export interface ReturnableInvoiceItemDto {

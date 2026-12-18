@@ -94,6 +94,7 @@ public class GetReturnableInvoiceItemsQueryHandler : IRequestHandler<GetReturnab
             invoice.RemainingAmount,
             invoice.Status,
             invoice.PaymentStatus,
-            returnableItems);
+            returnableItems,
+            invoice.DiscountAmount);
     }
 }

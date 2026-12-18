@@ -13,6 +13,19 @@ namespace PosSystem.Api.Controllers;
 public class ReturnsController : ApiControllerBase
 {
     /// <summary>
+    /// Search completed sales invoices by invoice number, ID, product name, or product barcode (sorted newest first).
+    /// </summary>
+    [HttpGet("search-invoices")]
+    [ProducesResponseType(typeof(IReadOnlyList<ReturnableInvoiceSearchResultDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ReturnableInvoiceSearchResultDto>>> SearchInvoices(
+        [FromQuery] string query,
+        [FromQuery] int maxResults = 50)
+    {
+        var result = await Mediator.Send(new SearchReturnableInvoicesQuery(query, maxResults));
+        return Ok(result);
+    }
+
+    /// <summary>
     /// Look up a completed sales invoice and calculate eligible returnable items and quantities.
     /// </summary>
     [HttpGet("lookup-invoice/{invoiceIdOrNumber}")]

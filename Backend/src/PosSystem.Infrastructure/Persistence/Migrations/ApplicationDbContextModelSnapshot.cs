@@ -868,6 +868,12 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
                     b.Property<int?>("DeletedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("DiscountAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasDefaultValue(0m);
+
                     b.Property<DateTime>("InvoiceDate")
                         .HasColumnType("datetime2");
 
@@ -953,6 +959,8 @@ namespace PosSystem.Infrastructure.Persistence.Migrations
 
                     b.ToTable("SalesInvoices", null, t =>
                         {
+                            t.HasCheckConstraint("CK_SalesInvoices_DiscountAmount", "[DiscountAmount] >= 0");
+
                             t.HasCheckConstraint("CK_SalesInvoices_PaidAmount", "[PaidAmount] >= 0");
 
                             t.HasCheckConstraint("CK_SalesInvoices_RemainingAmount", "[RemainingAmount] >= 0");

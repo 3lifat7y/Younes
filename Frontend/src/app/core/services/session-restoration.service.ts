@@ -9,8 +9,10 @@ export interface SessionSnapshot {
 
 export interface TemporaryCartPayload {
   draftId?: number | null;
+  draftInvoiceNumber?: string | null;
   cart: any[];
   customer?: any;
+  discountAmount?: number;
   savedAtUtc?: string;
 }
 

@@ -20,7 +20,8 @@ public record SalesInvoiceDraftDto(
     decimal TotalAmount,
     IReadOnlyList<SalesInvoiceDraftItemDto> Items,
     DateTime CreatedAtUtc,
-    string? CustomerPhoneNumber = null);
+    string? CustomerPhoneNumber = null,
+    decimal DiscountAmount = 0m);
 
 public record SalesInvoiceDraftSummaryDto(
     int Id,
@@ -29,7 +30,8 @@ public record SalesInvoiceDraftSummaryDto(
     string? CustomerName,
     decimal TotalAmount,
     int TotalItems,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    decimal DiscountAmount = 0m);
 
 public record CompleteSaleResultDto(
     int Id,
@@ -39,7 +41,8 @@ public record CompleteSaleResultDto(
     decimal RemainingAmount,
     string Status,
     string PaymentStatus,
-    DateTime CompletedAtUtc);
+    DateTime CompletedAtUtc,
+    decimal DiscountAmount = 0m);
 
 public record AddPaymentDto(
     decimal Amount,

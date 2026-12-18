@@ -89,11 +89,18 @@ import { CopyInvoiceButtonComponent } from '../../shared/components/copy-invoice
                 </div>
 
                 <div class="flex items-center justify-between pt-1">
-                  <div>
-                    <span class="text-[11px] text-[#B9AFC2]">إجمالي المسودة: </span>
-                    <span class="font-mono font-bold text-[#F2BE45] text-sm">
-                      {{ draft.totalAmount | number:'1.2-2' }} ج.م
-                    </span>
+                  <div class="space-y-0.5">
+                    <div>
+                      <span class="text-[11px] text-[#B9AFC2]">إجمالي المسودة: </span>
+                      <span class="font-mono font-bold text-[#F2BE45] text-sm">
+                        {{ draft.totalAmount | number:'1.2-2' }} ج.م
+                      </span>
+                    </div>
+                    @if ((draft.discountAmount ?? 0) > 0) {
+                      <div class="text-[10px] text-[#FCA5A5] font-mono">
+                        خصم: -{{ draft.discountAmount | number:'1.2-2' }} ج.م
+                      </div>
+                    }
                   </div>
 
                   <div class="flex items-center gap-2">
@@ -187,13 +194,13 @@ export class ActiveDraftsDrawerComponent {
     this.posService.getActiveDrafts().subscribe({
       next: (data) => {
         this.isLoading.set(false);
-        this.drafts.set(data);
+        this.drafts.set(data || []);
       },
       error: (err) => {
         this.isLoading.set(false);
         // Suppress notification if request was rejected due to lack of permission (HTTP 403)
         if (err?.status !== 403) {
-          this.toastService.showError('فشل في استرجاع قائمة المسودات');
+          this.toastService.showError(err?.parsedError?.detail || 'فشل في استرجاع قائمة المسودات');
         }
       }
     });
